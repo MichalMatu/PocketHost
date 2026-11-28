@@ -26,7 +26,7 @@ describe("Host Overview stable and minimal UI", () => {
     const hosting = navGroups.find(group => group.label === "Hosting")
     expect(overview?.items.some(item => item.url === "/host")).toBe(true)
     expect(hosting?.items.map(item => item.url)).toEqual([
-      "/sites/new", "/hosting", "/sites", "/projects", "/projects/new", "/deployments", "/runtime-logs",
+      "/hosting", "/hosting/new", "/sites", "/projects", "/deployments",
     ])
     expect(hosting?.items.some(item => item.url === "/host")).toBe(false)
     expect(navGroups.flatMap(group => group.items).filter(item => item.url === "/host")).toHaveLength(1)
