@@ -21,13 +21,13 @@ Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes
 
 Owner-approved navigation (2026-11-28; source change, deployment pending).
 
-| Menu entry | Route | Responsibility |
-| --- | --- | --- |
-| Overview | `/hosting` | Cross-project runtime inventory, exact project and log links. |
-| Add project | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form. |
-| Static websites | `/sites` | Owned static site catalog and direct creation action. |
-| Node.js applications | `/projects` | Owned Node application catalog and direct creation, diagnostics and backups actions. |
-| Deployments | `/deployments` | Cross-project history, links to the exact project's deployment and log tabs. |
+| Menu entry           | Route          | Responsibility                                                                       |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------ |
+| Overview             | `/hosting`     | Cross-project runtime inventory, exact project and log links.                        |
+| Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.    |
+| Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                |
+| Node.js applications | `/projects`    | Owned Node application catalog and direct creation, diagnostics and backups actions. |
+| Deployments          | `/deployments` | Cross-project history, links to the exact project's deployment and log tabs.         |
 
 The original creation URLs remain valid and highlight Add project. Detail
 URLs highlight their catalog. The cross-project log viewer `/runtime-logs`
@@ -36,6 +36,13 @@ entry. Overview and Deployments link directly to owned project logs.
 Static tabs now accept validated URL queries, including `?tab=logs` and
 `?tab=deployments` (the existing Versions tab). Node uses its existing tab
 queries. No lifecycle, credential or API changes in this slice.
+
+Pre-change Test Lab receipt (live `8a098c7`): 15/15 routes/viewports
+observed; no JavaScript errors, failed requests, overflow, overlapping tabs,
+or unlabeled controls. The baseline gate is REVIEW, not PASS: Add website
+has two small controls and the legacy Project logs viewer has one at each
+viewport. Retain these as explicit existing issues until the detail/form
+composition and log-view cleanup; do not accept any regression.
 
 ### Selected website
 
