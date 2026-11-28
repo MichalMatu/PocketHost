@@ -74,7 +74,7 @@ describe("Hosting selection", () => {
     expect(screen.getByRole("link", { name: "Manage static websites" }).className).toContain("max-md:min-h-10")
     expect(screen.getByRole("link", { name: "Manage Node.js projects" }).className).toContain("max-md:min-h-10")
     expect(screen.getByRole("link", { name: "Deployment history" }).className).toContain("max-md:min-h-10")
-    expect(screen.getByRole("link", { name: "Project logs" }).className).toContain("max-md:min-h-10")
+    expect(screen.getByRole("link", { name: "Add project" }).className).toContain("max-md:min-h-10")
     expect(requests.mock.calls.every(call => call[1]?.method !== "POST")).toBe(true)
   })
 

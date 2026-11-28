@@ -3,6 +3,8 @@ export const routeTitles = Object.freeze({
   dashboard: 'Dashboard',
   hosting: 'Hosting',
   projects: 'Node.js applications',
+  addproject: 'Add project',
+  addwebsite: 'Add website',
   addapplication: 'Add Node.js application',
 });
 

@@ -191,3 +191,12 @@ history remain intact. Node detail, backup and diagnostic routes remain
 legacy in this slice; do not conflate separate scoped reads with Refresh.
 Add the exact /projects/new route to the read-only Test Lab allowlist.
 No real create or deployment operations are performed in visual inspection.
+
+Owner approved consolidated Hosting navigation: Overview, Add project,
+Static websites, Node.js applications, Deployments. Keep both creation
+forms and their contextual catalog actions. Legacy cross-project log
+viewer remains available from Monitoring; exact project log and deployment
+links replace the global picker on Hosting. Static URL tab mapping retains
+existing Versions semantics. The chooser has no remote data and therefore
+no Refresh action. Remaining slice: unified detail/create composition and
+log filters, without changing existing log access or mutation contracts.

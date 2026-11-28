@@ -19,14 +19,23 @@ Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes
 
 ## Hosting
 
-| Menu entry (current order) | Route           | Display and actions                                                                                                                                                                                      |
-| -------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Add website                | `/sites/new`    | Site name, empty site, ZIP/folder import, starter HTML or HTML+CSS; capacity and verified creation; return to catalog.                                                                                   |
-| Hosting overview           | `/hosting`      | Static and Node inventories, runtime status, release and links to details and logs; Node readiness; links to deployments and both catalogs.                                                              |
-| Static websites            | `/sites`        | Compact site list: name, port, file count, bytes, state; add, refresh and per-site detail links.                                                                                                         |
-| Node.js applications       | `/projects`     | Owner access, project picker, runtime, source and releases, dependencies/build, reviewed execution and publish, maintenance/rollback, logs, traffic, data/SQLite, backup and creation/import disclosure. |
-| Deployments                | `/deployments`  | Static and Node active/previous releases and event histories; detail and log links; Node rollback review link.                                                                                           |
-| Project logs               | `/runtime-logs` | Select static/Node project, up to 50 log lines, search, refresh, links to project and Monitoring.                                                                                                        |
+Owner-approved navigation (2026-11-28; source change, deployment pending).
+
+| Menu entry | Route | Responsibility |
+| --- | --- | --- |
+| Overview | `/hosting` | Cross-project runtime inventory, exact project and log links. |
+| Add project | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form. |
+| Static websites | `/sites` | Owned static site catalog and direct creation action. |
+| Node.js applications | `/projects` | Owned Node application catalog and direct creation, diagnostics and backups actions. |
+| Deployments | `/deployments` | Cross-project history, links to the exact project's deployment and log tabs. |
+
+The original creation URLs remain valid and highlight Add project. Detail
+URLs highlight their catalog. The cross-project log viewer `/runtime-logs`
+remains reachable through Monitoring and old links; it is no longer a menu
+entry. Overview and Deployments link directly to owned project logs.
+Static tabs now accept validated URL queries, including `?tab=logs` and
+`?tab=deployments` (the existing Versions tab). Node uses its existing tab
+queries. No lifecycle, credential or API changes in this slice.
 
 ### Selected website
 
@@ -42,7 +51,7 @@ Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes
 | Logs          | On-demand owned runtime logs.                                                         |
 | Settings      | Site ID and guarded deletion of a stopped site.                                       |
 
-Creation navigates to the verified new site; deletion returns to the catalog. Existing detail links from Hosting, Deployments, Project logs, recovery coverage and public publication resolve to the site workspace. Tabs currently hold local UI state, not independently addressable URLs.
+Creation navigates to the verified new site; deletion returns to the catalog. Existing detail links from Hosting, Deployments, Project logs, recovery coverage and public publication resolve to the site workspace. Tabs have validated URL queries, while their existing controls and state guards remain intact.
 
 ### Selected Node application
 
@@ -91,15 +100,15 @@ The last four views share the TermuxCenterPage section shell; these are separate
 | Network access | `/settings/network`    | Gateway observation, interfaces/bind selection, enable/disable Home LAN and observed admin/demo URLs. |
 | Appearance     | `/settings/appearance` | Color theme selection. Header also exposes theme customization.                                       |
 
-Global shell: sidebar/logo to Dashboard, command search derived from navigation, sidebar toggle and appearance controls. Sidebar active state currently uses exact path matching; selected-site detail needs parent highlighting without marking Add website active.
+Global shell: sidebar/logo to Dashboard, command search derived from navigation, sidebar toggle and appearance controls. Hosting detail routes highlight their catalog; both creation forms highlight Add project.
 
 Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned-site` is the separately enabled owned demo workspace (not a sidebar item); catch-all is not-found.
 
 ## Consolidation recommendations (not implemented)
 
-- Keep the just-approved Add website first. In UX-02 add a separate Node creation entry and align both hosting lifecycles. Reassess Hosting order after that, without silently moving the new first item.
+- The approved five-entry Hosting menu supersedes the old separate creation entries.
 - Hosting overview should be a cross-project summary/entry hub, not another full runtime manager. Link each row directly to the relevant project workspace and section.
-- Keep global Deployments and Project logs as cross-project indexes; move project-specific actions/data into one detail workspace, using common components and exact project/section deep links. Add direct back-links with preserved project selection.
+- Keep global Deployments as a cross-project index. Preserve legacy Project logs through Monitoring; use exact project tab links in Hosting. Further unify log presentation and project detail composition.
 - Dashboard = host health trends; Monitoring = process diagnostics; Host inventory = technical inventory. Remove repeated presentation, not the underlying observations. Consider making Host inventory a Dashboard secondary view after scope review.
 - Services overview repeats sidebar destinations. Replace link-only grid with a useful service summary or compact landing; retain independent service URLs. Health checks and Hosting workloads share runtime observations; give one canonical runtime/health component clear responsibilities. Link to exact owned projects, not only the catalog.
 - Cloudflare global connector diagnostics and per-site public session are different contexts backed by one publication state. Add mutual context links; do not duplicate connector controls. SSH and Local Agent remain independent protected surfaces; link terminal and relevant diagnostics rather than clone them.

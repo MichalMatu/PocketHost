@@ -148,7 +148,7 @@ it("Runtime logs reads only selected owned project, redacts secrets, and can swi
   expect(screen.getByRole("heading", { level: 1, name: "Project logs" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Example static (Static)" }).getAttribute("aria-pressed")).toBe("true")
   expect(screen.getByRole("link", { name: "Open Sites manager" }).getAttribute("href"))
-    .toBe("/sites/" + staticSite.id)
+    .toBe("/sites/" + staticSite.id + "?tab=logs")
   expect(screen.getByText(/\[sensitive log line hidden\]/)).toBeTruthy()
   expect(screen.queryByText(/Bearer sensitive/)).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "Example Node (Node.js)" }))
