@@ -38,7 +38,7 @@ async function unlockNodeOwner() {
     return fetchOriginal(url, options)
   })
   const user = userEvent.setup()
-  await user.type(screen.getByLabelText("Node owner token"), OWNER_TOKEN)
+  await user.type(await screen.findByLabelText("Node owner token"), OWNER_TOKEN)
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
   await screen.findByText("Owner authenticated for Node management.")
 }
