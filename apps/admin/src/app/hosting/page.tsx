@@ -1,4 +1,5 @@
 import { siteDetailPath } from "@/app/sites/site-route"
+import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link } from "react-router-dom"
 
@@ -81,7 +82,7 @@ export default function HostingPage() {
               : <InventoryList>
                 {staticInventory.items.map(site => (
                   <InventoryRow key={site.id} name={site.name} to={siteDetailPath(site.id)} state={site.state}
-                    logsTo={"/runtime-logs?project=" + encodeURIComponent("static:" + site.id)}>
+                    logsTo={siteDetailPath(site.id, "Logs")}>
                     <span title={site.activeRelease ?? undefined}>{releaseLabel(site.activeRelease)}</span>
                     <span>{site.releases} releases</span>
                     {site.state === "running" && (
@@ -101,8 +102,8 @@ export default function HostingPage() {
               : <InventoryList>
                 {nodeInventory.items.map(project => (
                   <InventoryRow key={project.id} name={project.name}
-                    to={"/projects?project=" + encodeURIComponent(project.id)} state={project.state}
-                    logsTo={"/runtime-logs?project=" + encodeURIComponent("node:" + project.id)}>
+                    to={nodeDetailPath(project.id)} state={project.state}
+                    logsTo={nodeDetailPath(project.id, "logs")}>
                     <span title={project.activeRelease ?? undefined}>{releaseLabel(project.activeRelease)}</span>
                     {project.port !== null && <span>Port: {project.port}</span>}
                     {project.state !== project.desired && <span>Desired: {project.desired}</span>}
@@ -115,12 +116,12 @@ export default function HostingPage() {
       <Card>
         <CardHeader>
           <CardTitle><h2>Hosting operations</h2></CardTitle>
-          <CardDescription>Review release history and application output.</CardDescription>
+          <CardDescription>Review release history across projects.</CardDescription>
         </CardHeader>
         <CardContent>
           <nav aria-label="Hosting operations" className="flex flex-wrap gap-2">
             <Link to="/deployments" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Deployment history</Link>
-            <Link to="/runtime-logs" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Project logs</Link>
+            <Link to="/hosting/new" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Add project</Link>
           </nav>
         </CardContent>
       </Card>

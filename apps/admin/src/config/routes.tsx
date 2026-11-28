@@ -60,6 +60,7 @@ export const routes: RouteObject[] = [
   // PocketHost-owned test site; opt-in DEV-only actions (no external service controls)
   { path: "/owned-site", lazy: page(() => import("@/app/owned-site/page")) },
   { path: "/hosting", lazy: page(() => import("@/app/hosting/page")) },
+  { path: "/hosting/new", lazy: page(() => import("@/app/hosting/add-project-page")) },
   { path: "/sites", lazy: page(() => import("@/app/sites/page")) },
   { path: "/sites/new", lazy: page(() => import("@/app/sites/page")) },
   { path: "/sites/:id", lazy: page(() => import("@/app/sites/page")) },

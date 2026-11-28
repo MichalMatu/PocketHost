@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
-import { siteDetailPath } from "./site-route"
+import { siteDetailPath, siteTabQuery, siteWorkspaceTab } from "./site-route"
 import { useOwnedSiteCreation } from "./use-owned-site-creation"
 import { useOwnedSiteInventory } from "./use-owned-site-inventory"
 import { SiteCreationWorkspace } from "./site-creation-workspace"
@@ -15,7 +15,7 @@ import { SiteCatalog } from "./site-catalog"
 export default function SitesPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const adding = matchPath("/sites/new", location.pathname) !== null
   const selectedSiteId = adding ? null :
     matchPath("/sites/:id", location.pathname)?.params.id ?? searchParams.get("site")
@@ -69,7 +69,9 @@ export default function SitesPage() {
           {notice && !error && <p role="status" className="text-sm">{notice}</p>}
           {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}
           {!creation.creating && (selected
-              ? <SiteDetailPanel key={selected.id} site={selected} onChange={removedId => reload(undefined, removedId)}
+              ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
+                  onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
+                  onChange={removedId => reload(undefined, removedId)}
                   onRemoved={name => {
                     if (selection.current === selected.id) void navigate("/sites", {
                       replace: true, state: { siteId: null, notice: "Deleted " + name + "." },

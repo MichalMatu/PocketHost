@@ -1,4 +1,5 @@
 import { siteDetailPath } from "@/app/sites/site-route"
+import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { BaseLayout } from "@/components/layouts/base-layout"
@@ -120,8 +121,8 @@ export default function RuntimeLogsPage() {
     line.toLowerCase().includes(search.trim().toLowerCase()))
   const hasSourceError = staticStatus === "error" || nodeStatus === "error"
   const projectLink = selected?.kind === "node"
-    ? "/projects?project=" + encodeURIComponent(selected.id)
-    : selected ? siteDetailPath(selected.id) : "/sites"
+    ? nodeDetailPath(selected.id, "logs")
+    : selected ? siteDetailPath(selected.id, "Logs") : "/sites"
 
   return (
     <BaseLayout>

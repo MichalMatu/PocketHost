@@ -1,4 +1,5 @@
 import { siteDetailPath } from "@/app/sites/site-route"
+import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link } from "react-router-dom"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -124,8 +125,8 @@ export default function DeploymentsPage() {
                   Last operation: {latest ? latest.action + " · " + localTime(latest.at) : "No deployment recorded"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <Link className={buttonVariants({ variant: "secondary" })} to={siteDetailPath(site.id)}>Open site settings</Link>
-                  <Link className={buttonVariants({ variant: "ghost" })} to={"/runtime-logs?project=" + encodeURIComponent("static:" + site.id)}>Logs</Link>
+                  <Link className={buttonVariants({ variant: "secondary" })} to={siteDetailPath(site.id, "Versions")}>Open site settings</Link>
+                  <Link className={buttonVariants({ variant: "ghost" })} to={siteDetailPath(site.id, "Logs")}>Logs</Link>
                   {site.state === "unknown"
                     ? <span className="text-muted-foreground text-xs">Runtime unverified; rollback unavailable</span>
                     : site.canRollback
@@ -167,7 +168,7 @@ export default function DeploymentsPage() {
               <p className="text-muted-foreground text-sm">No Node projects yet.</p>}
             {nodeState === "ready" && nodeProjects.map(node => {
               const latest = node.history[node.history.length - 1]
-              const projectUrl = "/projects?project=" + encodeURIComponent(node.id)
+              const projectUrl = nodeDetailPath(node.id, "deployments")
               return <section className="space-y-3 py-4 first:pt-0 last:pb-0" key={node.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="min-w-0 break-words text-base font-semibold">{node.name}</h3>
@@ -182,7 +183,7 @@ export default function DeploymentsPage() {
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Link className={buttonVariants({ variant: "secondary" })} to={projectUrl}>Open project</Link>
-                  <Link className={buttonVariants({ variant: "ghost" })} to={"/runtime-logs?project=" + encodeURIComponent("node:" + node.id)}>Logs</Link>
+                  <Link className={buttonVariants({ variant: "ghost" })} to={nodeDetailPath(node.id, "logs")}>Logs</Link>
                   {node.state === "unknown"
                     ? <span className="text-muted-foreground text-xs">Runtime unverified; rollback unavailable</span>
                     : node.previousGoodRelease

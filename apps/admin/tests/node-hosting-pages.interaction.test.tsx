@@ -286,7 +286,7 @@ it("Hosting overview groups management and operations without duplicate instruct
   expect(screen.getByRole("link", { name: "Manage Node.js projects" }).getAttribute("href")).toBe("/projects")
   expect(screen.getByRole("navigation", { name: "Hosting operations" })).toBeTruthy()
   expect(screen.getByRole("link", { name: "Deployment history" }).getAttribute("href")).toBe("/deployments")
-  expect(screen.getByRole("link", { name: "Project logs" }).getAttribute("href")).toBe("/runtime-logs")
+  expect(screen.getByRole("link", { name: "Add project" }).getAttribute("href")).toBe("/hosting/new")
   expect(screen.queryByText(/Current inventory from PocketHost-owned/)).toBeNull()
 })
 

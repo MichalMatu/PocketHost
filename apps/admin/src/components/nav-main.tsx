@@ -41,6 +41,7 @@ export function NavMain({
   const { isMobile, setOpenMobile } = useSidebar()
   const closeMobileMenu = () => { if (isMobile) setOpenMobile(false) }
   const activePage = (url: string) => location.pathname === url ||
+    (url === "/hosting/new" && ["/sites/new", "/projects/new"].includes(location.pathname)) ||
     ((url === "/projects" || url === "/sites") && location.pathname.startsWith(url + "/") &&
       location.pathname !== url + "/new")
 

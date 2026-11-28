@@ -2,6 +2,7 @@ import * as React from "react"
 import { Activity, FolderOpen, History, Play, RefreshCw, RotateCcw, Square, Upload, FileArchive } from "lucide-react"
 
 import { TrafficPanel } from "@/components/traffic-panel"
+import { type SiteTab } from "./site-route"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
@@ -17,8 +18,9 @@ import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected } from "./site-client"
 
-export function SiteDetailPanel({ site, onChange, onRemoved }: {
-  site: FleetSite; onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
+  site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
+  onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
   // React state is applied after this event turn; the ref prevents a second
@@ -226,15 +228,15 @@ export function SiteDetailPanel({ site, onChange, onRemoved }: {
         </p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         {message && <p role="status" className="text-sm">{message}</p>}
-        <Tabs defaultValue="Overview" className="gap-4">
-          <TabsList aria-label="Website sections" className="max-w-full flex-wrap group-data-horizontal/tabs:h-auto">
-            <TabsTrigger value="Overview" className="min-h-9 px-3">Overview</TabsTrigger>
-            <TabsTrigger value="Files" className="min-h-9 px-3">Files</TabsTrigger>
-            <TabsTrigger value="Versions" className="min-h-9 px-3">Versions</TabsTrigger>
-            <TabsTrigger value="Traffic" className="min-h-9 px-3">Traffic</TabsTrigger>
-            <TabsTrigger value="Public access" className="min-h-9 px-3">Public access</TabsTrigger>
-            <TabsTrigger value="Logs" className="min-h-9 px-3">Logs</TabsTrigger>
-            <TabsTrigger value="Settings" className="min-h-9 px-3">Settings</TabsTrigger>
+        <Tabs defaultValue="Overview" value={tab} onValueChange={value => onTab?.(value as SiteTab)} className="gap-4">
+          <TabsList aria-label="Website sections" className="w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
+            <TabsTrigger value="Overview" className="h-10 flex-none px-3">Overview</TabsTrigger>
+            <TabsTrigger value="Files" className="h-10 flex-none px-3">Files</TabsTrigger>
+            <TabsTrigger value="Versions" className="h-10 flex-none px-3">Versions</TabsTrigger>
+            <TabsTrigger value="Logs" className="h-10 flex-none px-3">Logs</TabsTrigger>
+            <TabsTrigger value="Traffic" className="h-10 flex-none px-3">Traffic</TabsTrigger>
+            <TabsTrigger value="Public access" className="h-10 flex-none px-3">Public access</TabsTrigger>
+            <TabsTrigger value="Settings" className="h-10 flex-none px-3">Settings</TabsTrigger>
           </TabsList>
           <TabsContent value="Overview" keepMounted className="space-y-4">
             <SiteProcessSummary site={site} />

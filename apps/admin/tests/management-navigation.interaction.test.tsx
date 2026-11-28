@@ -35,9 +35,14 @@ it("keeps product search and sidebar synchronized with every active management r
   render(<MemoryRouter><CommandSearch open onOpenChange={onOpenChange} /></MemoryRouter>)
   expect(await screen.findByText("File Manager")).toBeTruthy()
   expect(screen.getByText("Android & Shizuku")).toBeTruthy()
-  expect(screen.getByText("Project logs")).toBeTruthy()
-  expect(screen.getByText("Add website")).toBeTruthy()
-  expect(screen.getByText("Add application")).toBeTruthy()
+  expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([
+    "/hosting", "/hosting/new", "/sites", "/projects", "/deployments",
+  ])
+  expect(screen.getByText("Add project")).toBeTruthy()
+  expect(screen.queryByText("Project logs")).toBeNull()
+  expect(screen.queryByText("Add website")).toBeNull()
+  expect(screen.queryByText("Add application")).toBeNull()
+  expect(allRoutes.some(route => route.path === "/runtime-logs")).toBe(true)
   expect(allRoutes.some(route => route.path === "/projects/:id")).toBe(true)
   expect(allRoutes.some(route => route.path === "/sites/new")).toBe(true)
   expect(allRoutes.some(route => route.path === "/sites/:id")).toBe(true)

@@ -64,7 +64,7 @@ describe("Hosting selection", () => {
     expect(screen.getByRole("link", { name: "Manage Node.js projects" }).getAttribute("href"))
       .toBe("/projects")
     expect(screen.getByRole("link", { name: "Deployment history" }).getAttribute("href")).toBe("/deployments")
-    expect(screen.getByRole("link", { name: "Project logs" }).getAttribute("href")).toBe("/runtime-logs")
+    expect(screen.getByRole("link", { name: "Add project" }).getAttribute("href")).toBe("/hosting/new")
     const refresh = screen.getByRole("button", { name: "Refresh" })
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(refresh.closest("header")).toBeTruthy()
@@ -125,12 +125,12 @@ describe("Hosting selection", () => {
     expect(screen.getByRole("link", { name: "My site" }).getAttribute("href"))
       .toBe("/sites/" + encodeURIComponent(site.id))
     expect(screen.getByRole("link", { name: "My Node" }).getAttribute("href"))
-      .toBe("/projects?project=" + encodeURIComponent(nodeId))
+      .toBe("/projects/" + encodeURIComponent(nodeId))
     expect(screen.getAllByRole("link", { name: "Logs" }).map(link => link.getAttribute("href")))
       .toEqual([
-        "/runtime-logs?project=" + encodeURIComponent("static:" + site.id),
-        "/runtime-logs?project=" + encodeURIComponent("static:site-" + "d".repeat(32)),
-        "/runtime-logs?project=" + encodeURIComponent("node:" + nodeId),
+        "/sites/" + encodeURIComponent(site.id) + "?tab=logs",
+        "/sites/site-" + "d".repeat(32) + "?tab=logs",
+        "/projects/" + encodeURIComponent(nodeId) + "?tab=logs",
       ])
     expect(requests.mock.calls.every(call => call[1]?.method !== "POST")).toBe(true)
   })
