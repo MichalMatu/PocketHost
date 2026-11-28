@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react"
 
+import { HostingLoading } from "@/components/hosting-loading"
 import { InventoryList, InventoryRow } from "@/components/inventory-card"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
@@ -26,7 +27,7 @@ export function SiteCatalog({ sites, loading, error, notice, creating, onAdd }: 
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loading && <p role="status">Reading owned site inventory…</p>}
+        {loading && <HostingLoading label="Reading owned site inventory…" rows={sites.length} />}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         {notice && !error && <p role="status">{notice}</p>}
         {creating && <p role="status">Creating site and verifying readback…</p>}

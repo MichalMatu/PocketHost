@@ -1,5 +1,6 @@
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowLeft, Plus, Archive, Wrench } from "lucide-react"
+import { HostingLoading } from "@/components/hosting-loading"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -76,7 +77,7 @@ export default function ProjectsPage() {
               onRemoved={() => go("/projects")} />
           : c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
             ? <p role="alert">Application not found.</p>
-            : c.catalogState === "loading" || c.catalogState === "ready" ? <p role="status">Loading application…</p> : null
+            : c.catalogState === "loading" || c.catalogState === "ready" ? <Card><CardContent><HostingLoading label="Loading application…" panel /></CardContent></Card> : null
         : null}
     </div>
   </BaseLayout>

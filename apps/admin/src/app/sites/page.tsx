@@ -5,6 +5,8 @@ import { RefreshCw } from "lucide-react"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { HostingLoading } from "@/components/hosting-loading"
 import { siteDetailPath, siteTabQuery, siteWorkspaceTab } from "./site-route"
 import { useOwnedSiteCreation } from "./use-owned-site-creation"
 import { useOwnedSiteInventory } from "./use-owned-site-inventory"
@@ -64,7 +66,8 @@ export default function SitesPage() {
               </Button>
             </div>
           </div>
-          {loading && <p role="status" className="text-sm">Reading owned site inventory…</p>}
+          {loading && (selected ? <p role="status" className="sr-only">Reading owned site inventory…</p>
+            : <Card><CardContent><HostingLoading label="Reading owned site inventory…" panel /></CardContent></Card>)}
           {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
           {notice && !error && <p role="status" className="text-sm">{notice}</p>}
           {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}

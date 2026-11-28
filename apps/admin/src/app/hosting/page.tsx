@@ -4,6 +4,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
+import { HostingLoading } from "@/components/hosting-loading"
 import { InventoryCard, InventoryList, InventoryRow } from "@/components/inventory-card"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -54,8 +55,8 @@ export default function HostingPage() {
     // Invalidate prior inventory when Refresh starts, without an effect-time sync setState.
     void Promise.resolve().then(() => {
       if (controller.signal.aborted) return
-      setStaticInventory(loadingSites)
-      setNodeInventory(loadingNodes)
+      setStaticInventory(previous => ({ status: "loading", items: previous.items }))
+      setNodeInventory(previous => ({ status: "loading", items: previous.items }))
     })
     void readStaticHosting(requestSignal)
       .then(value => { if (!controller.signal.aborted) setStaticInventory(value) })
@@ -76,6 +77,7 @@ export default function HostingPage() {
         <InventoryCard headingId="static-hosting-heading" title="Static Hosting"
           statusLabel="Static hosting status" status={statusText(staticInventory)}
           loading={staticInventory.status === "loading"} manageTo="/sites" manageLabel="Manage static websites">
+          {staticInventory.status === "loading" && <HostingLoading rows={staticInventory.items.length} />}
           {staticInventory.status === "enabled" && (
             staticInventory.items.length === 0
               ? <p className="text-muted-foreground">No static websites yet.</p>
@@ -96,6 +98,7 @@ export default function HostingPage() {
         <InventoryCard headingId="node-hosting-heading" title="Node.js Hosting"
           statusLabel="Node hosting status" status={statusText(nodeInventory)}
           loading={nodeInventory.status === "loading"} manageTo="/projects" manageLabel="Manage Node.js projects">
+          {nodeInventory.status === "loading" && <HostingLoading rows={nodeInventory.items.length} />}
           {nodeInventory.status === "enabled" && (
             nodeInventory.items.length === 0
               ? <p className="text-muted-foreground">No Node.js projects yet.</p>

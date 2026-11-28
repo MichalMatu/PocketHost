@@ -2,6 +2,7 @@ import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
+import { HostingLoading } from "@/components/hosting-loading"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -147,7 +148,7 @@ export default function RuntimeLogsPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            {catalogLoading && <p role="status" className="text-sm">Loading owned projects…</p>}
+            {catalogLoading && targets.length === 0 && <HostingLoading label="Loading owned projects…" />}
             {staticStatus === "disabled" && <p className="text-sm text-muted-foreground">Static hosting is disabled.</p>}
             {nodeStatus === "disabled" && <p className="text-sm text-muted-foreground">Node Hosting is disabled.</p>}
             {unknownRequested && <p role="alert" className="text-sm text-destructive">
@@ -179,6 +180,7 @@ export default function RuntimeLogsPage() {
             </div>}
           </CardContent>
         </Card>
+        {!selected && catalogLoading && <Card><CardContent><HostingLoading panel /></CardContent></Card>}
         {selected && <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -203,7 +205,7 @@ export default function RuntimeLogsPage() {
                 Errors only
               </label>
             </div>
-            {logState === "loading" && <p role="status">Reading bounded project logs…</p>}
+            {logState === "loading" && <HostingLoading label="Reading bounded project logs…" panel />}
             {logState === "error" && <p role="alert" className="text-sm text-destructive">
               Logs are unavailable or project ownership could not be verified. No output is shown.
             </p>}

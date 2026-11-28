@@ -200,3 +200,23 @@ links replace the global picker on Hosting. Static URL tab mapping retains
 existing Versions semantics. The chooser has no remote data and therefore
 no Refresh action. Remaining slice: unified detail/create composition and
 log filters, without changing existing log access or mutation contracts.
+
+## Hosting row and load stability sprint (2026-11-28)
+
+Owner reported inconsistent project entry rows and transient input during
+navigation. Source audit: Node access mode starts fail-closed as protected;
+its token form must not render until the initial catalog settles. Keep the
+existing owner checks and access mode unchanged. Use one HostingProjectRow
+for static and Node catalogs and Overview inventory. Links remain links;
+legacy guarded project selection remains a button. Preserve status and
+metadata rather than pretending Node source readiness is runtime health.
+Reserve loading space with non-pulsing HostingLoading placeholders in
+Overview, catalogs, detail entry, Deployments and the legacy logs viewer.
+Creation forms remain mounted; do not invent an intermediate form. No
+changes to GET/POST contracts, source selection or hosted data. Backup and
+diagnostic controls already remain mounted and gated; the owner input
+fix also applies there. Validate pending/trusted/protected transitions with
+controlled delayed fixture responses on A8; observe actual loading and
+settled geometry in the read-only Mac Lab before acceptance. This is not
+full detail/form/log composition acceptance; known legacy small controls
+remain separately tracked.

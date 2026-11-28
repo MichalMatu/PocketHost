@@ -2,6 +2,7 @@ import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link } from "react-router-dom"
+import { HostingLoading } from "@/components/hosting-loading"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -34,7 +35,6 @@ export default function DeploymentsPage() {
   const [nodeError, setNodeError] = React.useState<string | null>(null)
 
   const loadSites = React.useCallback(async (signal?: AbortSignal) => {
-    setSites([])
     setStaticState("loading")
     setStaticError(null)
     try {
@@ -43,6 +43,7 @@ export default function DeploymentsPage() {
       })
       if (signal?.aborted) return
       if (response.status === 404) {
+        setSites([])
         setStaticState("disabled")
         return
       }
@@ -65,7 +66,6 @@ export default function DeploymentsPage() {
   }, [])
 
   const loadNodes = React.useCallback(async (signal?: AbortSignal) => {
-    setNodeProjects([])
     setNodeState("loading")
     setNodeError(null)
     try {
@@ -102,7 +102,7 @@ export default function DeploymentsPage() {
             <CardAction><Link to="/sites" aria-label="Manage static sites" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Manage</Link></CardAction>
           </CardHeader>
           <CardContent className="divide-y">
-            {staticState === "loading" && <p role="status">Loading static deployments…</p>}
+            {staticState === "loading" && <HostingLoading label="Loading static deployments…" rows={sites.length} panel />}
             {staticState === "disabled" && <p role="status" className="text-muted-foreground text-sm">
               Static hosting is not enabled on this panel.
             </p>}
@@ -159,7 +159,7 @@ export default function DeploymentsPage() {
             <CardAction><Link to="/projects" aria-label="Manage Node projects" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Manage</Link></CardAction>
           </CardHeader>
           <CardContent className="divide-y">
-            {nodeState === "loading" && <p role="status">Loading Node deployments…</p>}
+            {nodeState === "loading" && <HostingLoading label="Loading Node deployments…" rows={nodeProjects.length} panel />}
             {nodeState === "disabled" && <p role="status" className="text-muted-foreground text-sm">
               Node Hosting is not enabled on this panel.
             </p>}

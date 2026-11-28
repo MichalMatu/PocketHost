@@ -5,7 +5,9 @@ import type { NodeProjectController } from "../state/use-node-project-controller
 
 export function NodeAccessView({ controller, showTrusted = true }: { controller: NodeProjectController; showTrusted?: boolean }) {
   const { accessMode, ownerAuthorized, ownerConfigured, token, busy, lanView, tokenRef, setToken, revokeOwnerAccess, action, setMessage, catalogState } = controller
-  if (accessMode === "trusted-lan" && !showTrusted) return null
+  // The initial protected default is a fail-closed policy, not a resolved UI mode.
+  // Never mount a token input while the first catalog response is pending.
+  if (catalogState === "loading" || (accessMode === "trusted-lan" && !showTrusted)) return null
   return <>
     <NodeOwnerPanel trusted={accessMode === "trusted-lan"} authorized={ownerAuthorized}
       configured={ownerConfigured} token={token} busy={busy} lanView={lanView}
