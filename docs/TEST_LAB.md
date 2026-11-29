@@ -91,3 +91,16 @@ All existing origin and HTTP write protections remain in effect. The report
 marks these measurements as `navigationMode=detail-spa`; they measure
 workspace readiness, not completion of every asynchronous data request or
 all loading frames. The default capture behavior is unchanged.
+
+## Opt-in loading marker observation
+
+Add `--loading-observation=true` to a scoped capture to sample visible
+root fallback, route progress, hosting skeleton and traffic-loading markers
+at nominal 50 ms intervals from document initialization or in-page navigation
+start through the existing readiness and screenshot settle delay. Sampling
+stops on completion or after at most 20 seconds / 401 samples. Reports store
+only fixed marker names, counts and first/last sampled offsets; no DOM text,
+URLs or response bodies. Document timing is the current document's Navigation
+Timing entry (not a new navigation on SPA transitions). This is diagnostic,
+not proof of every transient frame, data completeness or production latency.
+No explicit data-read buttons are clicked by this option.

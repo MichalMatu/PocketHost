@@ -12,6 +12,7 @@ import { gallery } from './capture-gallery.mjs';
 import { isRouteReady, routeTitles } from './route-readiness.mjs';
 import { captureMobileNavigation } from './mobile-navigation-capture.mjs';
 import { captureCommandSearch } from './command-search-capture.mjs';
+import { installLoadingObservation, finishLoadingObservation } from './loading-observation.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const routes = { ...routePaths, ...detailRoutes };
@@ -30,7 +31,7 @@ const screens = [
 function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
-    const match = /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa)=(.+)$/.exec(
+    const match = /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation)=(.+)$/.exec(
       input,
     );
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
@@ -43,6 +44,8 @@ function options(argv) {
     throw Error('Command search option must be true');
   if (args['detail-spa'] && args['detail-spa'] !== 'true')
     throw Error('Detail SPA option must be true');
+  if (args['loading-observation'] && args['loading-observation'] !== 'true')
+    throw Error('Loading observation option must be true');
   let base;
   try {
     base = new URL(args.base);
@@ -89,6 +92,7 @@ function options(argv) {
     mobileMenu: args['mobile-menu'] === 'true',
     commandSearch: args['command-search'] === 'true',
     detailSpa: args['detail-spa'] === 'true',
+    loadingObservation: args['loading-observation'] === 'true',
   };
 }
 
@@ -198,6 +202,7 @@ async function main() {
       return target.origin === config.origin ? route.continue() : route.abort();
     });
     const page = await ctx.newPage();
+    if (config.loadingObservation) await page.addInitScript(installLoadingObservation);
     let jsErrors = 0,
       consoleErrors = 0,
       failedRequests = 0,
@@ -264,6 +269,7 @@ async function main() {
       const priorDetail = previousDetail;
       previousDetail = null;
       let navigationReadyMs = null;
+      let loadingObservation = null;
       const navigationStarted = Date.now();
       let previousJs = jsErrors,
         previousConsole = consoleErrors;
@@ -271,6 +277,7 @@ async function main() {
         previousBlocked = blockedRequests;
       let previousCanceled = canceledRequests;
       try {
+        if (config.loadingObservation) await page.evaluate(installLoadingObservation);
         if (
           config.detailSpa &&
           detail &&
@@ -316,6 +323,8 @@ async function main() {
       } catch {
         navigationError = 'Navigation unavailable';
       }
+      if (config.loadingObservation)
+        loadingObservation = await page.evaluate(finishLoadingObservation).catch(() => null);
       for (const vp of screens) {
         const cap = {
           route,
@@ -323,6 +332,7 @@ async function main() {
           status,
           navigationMode,
           navigationReadyMs,
+          ...(config.loadingObservation ? { loadingObservation } : {}),
           geometry: null,
           jsErrors: 0,
           consoleErrors: 0,
