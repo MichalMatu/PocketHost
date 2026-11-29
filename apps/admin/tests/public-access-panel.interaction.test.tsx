@@ -98,11 +98,15 @@ it("selects the visible URL and gives manual instructions when copying is denied
 })
 
 it("renders dedicated publication controls without a disclosure or implicit request", async () => {
-  const fetcher = vi.fn(async (_path: string, _init: RequestInit) => ({
-    ok: true, json: async () => ({
-      publication: { siteId: null, state: "stopped", url: null, reason: null },
-    }),
-  }))
+  const fetcher = vi.fn(async (path: string, init: RequestInit) => {
+    expect(path).toBe("/api/v1/sites/publication")
+    expect(init.method).toBe("GET")
+    return {
+      ok: true, json: async () => ({
+        publication: { siteId: null, state: "stopped", url: null, reason: null },
+      }),
+    }
+  })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><PublicAccessPanel standalone siteId={id} running /></MemoryRouter>)
   const heading = screen.getByRole("heading", { name: "Public access · Quick Tunnel" })
