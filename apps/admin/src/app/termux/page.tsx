@@ -4,7 +4,7 @@ import { Archive, Boxes, RefreshCw, ShieldCheck } from "lucide-react"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
@@ -110,7 +110,13 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
   
           {section === "packages" && <section className="space-y-4">
             <Card>
-              <CardHeader><CardTitle>Software inventory and catalog</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Software inventory and catalog</CardTitle>
+                <CardDescription>
+                  {snapshot ? "Node.js " + snapshot.host.runtime.nodeVersion + " · " + snapshot.host.runtime.architecture +
+                    (errors.snapshot ? " · last known sample" : "") : reading ? "Checking Node.js runtime…" : "Node.js runtime unavailable"}
+                </CardDescription>
+              </CardHeader>
               <CardContent>
                 <PackageManager summary={snapshot?.packages} summaryError={errors.snapshot}
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />

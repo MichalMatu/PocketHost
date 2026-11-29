@@ -151,6 +151,8 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
 test('PocketHost dashboard is home without any sample dashboard route', () => {
   assert.match(routes, /path: "\/", element: <Navigate to="\/dashboard" replace \/>/);
   assert.match(routes, /path: "\/system", element: <Navigate to="\/dashboard" replace \/>/);
+  assert.match(routes, /path: "\/host", element: <Navigate to="\/packages" replace \/>/);
+  assert.doesNotMatch(navigation, /url: "\/host"/);
   assert.match(
     routes,
     /path: "\/dashboard", lazy: page\(\(\) => import\("@\/app\/termux\/system-page"\)\)/,

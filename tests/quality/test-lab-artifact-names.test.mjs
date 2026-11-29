@@ -10,7 +10,6 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
   for (const route of [
     'dashboard',
     'monitoring',
-    'host',
     'hosting',
     'addproject',
     'sites',
@@ -92,7 +91,6 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
   assert.deepEqual(Object.keys(routePaths), [
     'dashboard',
     'monitoring',
-    'host',
     'hosting',
     'addproject',
     'sites',

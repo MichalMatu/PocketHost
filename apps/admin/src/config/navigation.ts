@@ -12,7 +12,6 @@ export const navGroups = [
     items: [
       { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
       { title: "Monitoring", url: "/observability", icon: Activity },
-      { title: "Host inventory", url: "/host", icon: ServerCog },
     ],
   },
   {

@@ -3,7 +3,7 @@ import { freshCpu, type useSystemData } from "./system-data"
 
 /** Derive display values from the observed sample timestamp, not the render clock. */
 export function systemViewData({
-  host, bridge, internet, samples, historyState, loading, sampledAt,
+  host, bridge, samples, historyState, loading, sampledAt,
 }: ReturnType<typeof useSystemData>) {
   // Use a timestamp captured by the polling effect, never an impure clock read during render.
   const referenceTimeMs = sampledAt === null ? null : Date.parse(sampledAt)
@@ -21,19 +21,10 @@ export function systemViewData({
   const batteryTempC = collectedFresh ? lastCollected?.batteryTempC ?? null : null
   const dnsMs = collectedFresh ? lastCollected?.dnsMs ?? null : null
   const dnsFailed = collectedFresh ? lastCollected?.dnsFailed ?? null : null
-  const alerts: string[] = []
-  if (historyState === "ok" && !collectedFresh) alerts.push("Collector history is stale")
-  if (batteryPercent !== null && batteryCharging === false && batteryPercent <= 20)
-    alerts.push("Low battery · " + batteryPercent + "%")
+  const lowBattery = batteryPercent !== null && batteryCharging === false && batteryPercent <= 20
   const storageAvailable = host?.runtime.storage?.availableMiB ?? null
-  if (storageAvailable != null && storageAvailable <= 512)
-    alerts.push("Low Termux storage · " + Math.round(storageAvailable) + " MiB left")
+  const lowStorage = storageAvailable !== null && storageAvailable <= 512
   const stoppedServices = host?.services.filter(service => service.state === "stopped").length ?? 0
-  if (stoppedServices > 0)
-    alerts.push(stoppedServices + " observed services stopped · verify desired state in Services")
-  if (host?.services.some(service => service.state === "unknown"))
-    alerts.push("Some service states unknown")
-  if (internet?.state === "unreachable") alerts.push("Internet TCP probe failed")
 
   const chartSamples = samples.map(sample => ({ ...sample, timestamp: Date.parse(sample.observedAt) }))
   const trafficSamples = chartSamples.map((sample, i) => ({
@@ -64,17 +55,19 @@ export function systemViewData({
   const servicesRunning = host?.services.filter(service => service.state === "running").length ?? null
   const serviceUnknown = host?.services.some(service => service.state === "unknown") ?? false
   const active = !sampledAt && loading
-  const bridgeState = !bridge ? "Android Bridge: status API unavailable"
-    : bridge.connected && bridge.authorized
-      ? cpu === null ? "Android Bridge: CPU sample unavailable" : "Android Bridge: authorized"
-      : "Android Bridge: disconnected or unauthorized"
+  const bridgeState = !bridge ? "Companion status API unavailable"
+    : !bridge.connected ? "PocketHost Companion disconnected"
+    : !bridge.authorized ? "Shizuku authorization required"
+    : !companionReady ? "Authorized Companion reading not fresh"
+    : cpu === null ? "Android CPU sample unavailable"
+    : androidTrafficReady ? "Companion + Shizuku" : "Android network reading unavailable"
   const bridgeHealth = !bridge ? "Bridge status API unavailable"
     : bridge.connected ? bridge.authorized ? "Connected · authorized" : "Connected · authorization required"
     : "Disconnected · last status received"
 
   return {
     collectorLabel, batteryPercent, batteryCharging, batteryTempC, dnsMs, dnsFailed,
-    alerts, chartSamples, trafficSamples, lastTraffic, trafficFresh, rxMbps, txMbps,
+    lowBattery, lowStorage, stoppedServices, chartSamples, trafficSamples, lastTraffic, trafficFresh, rxMbps, txMbps,
     companionReady, cpu, androidTrafficReady, dnsReady, servicesRunning, serviceUnknown,
     active, bridgeState, bridgeHealth,
   }

@@ -35,6 +35,8 @@ it("keeps product search and sidebar synchronized with every active management r
   render(<MemoryRouter><CommandSearch open onOpenChange={onOpenChange} /></MemoryRouter>)
   expect(await screen.findByText("File Manager")).toBeTruthy()
   expect(screen.getByText("Android & Shizuku")).toBeTruthy()
+  expect(screen.queryByText("Host inventory")).toBeNull()
+  expect(paths).not.toContain("/host")
   expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([
     "/hosting", "/hosting/new", "/sites", "/projects", "/deployments",
   ])

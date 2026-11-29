@@ -5,7 +5,6 @@ import { detailRoutes } from './detail-routes.mjs';
 export const routePaths = Object.freeze({
   dashboard: '/dashboard',
   monitoring: '/observability',
-  host: '/host',
   hosting: '/hosting',
   addproject: '/hosting/new',
   sites: '/sites',

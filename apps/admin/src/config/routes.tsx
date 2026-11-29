@@ -36,7 +36,7 @@ export const routes: RouteObject[] = [
   // Use relative path "dashboard" instead of "/dashboard" for basename compatibility
   { path: "/", element: <Navigate to="/dashboard" replace /> },
   // PocketHost read-only status
-  { path: "/host", lazy: page(() => import("@/app/host/page")) },
+  { path: "/host", element: <Navigate to="/packages" replace /> },
   { path: "/observability", lazy: page(() => import("@/app/observability/page")) },
   { path: "/shizuku", lazy: page(() => import("@/app/shizuku/page")) },
   { path: "/phone-settings", lazy: page(() => import("@/app/phone-settings/page")) },

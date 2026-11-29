@@ -70,7 +70,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
   const { samples, historyState, historyRange, setHistoryRange, recentEvents, internet } = data
   const {
     chartSamples, trafficSamples, cpu, androidTrafficReady, rxMbps, txMbps,
-    trafficFresh, lastTraffic, companionReady, bridgeHealth,
+    trafficFresh, lastTraffic, companionReady, bridgeHealth, collectorLabel,
   } = view
 
   return (
@@ -119,6 +119,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
           <div className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 pt-2 text-xs">
             {cpu !== null && <span>CPU · Android</span>}
             <span>RAM used · system-wide</span>
+            <span role="status">{collectorLabel}</span>
             {historyState !== "ok" && <span>{historyState === "unavailable" ? "Saved history unavailable" : "Loading saved history…"}</span>}
           </div>
         </CardContent>
