@@ -1,11 +1,7 @@
 import * as React from "react"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { RefreshCw } from "lucide-react"
-
-import { BaseLayout } from "@/components/layouts/base-layout"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { ProjectBack, WorkspaceCard } from "@/components/project-workspace"
 import { HostingLoading } from "@/components/hosting-loading"
 import { siteDetailPath, siteTabQuery, siteWorkspaceTab } from "./site-route"
 import { useOwnedSiteCreation } from "./use-owned-site-creation"
@@ -53,37 +49,32 @@ export default function SitesPage() {
     </StandardPageLayout>
   )
 
+  const feedback = <>
+    {loading && <p role="status" className="sr-only">Reading owned site inventory…</p>}
+    {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+    {notice && !error && <p role="status" className="text-sm">{notice}</p>}
+    {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}
+  </>
   return (
-    <BaseLayout>
-      <div className="space-y-5 px-4 pb-8 lg:px-6">
-        {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} /> : <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl font-semibold">Website details</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" onClick={() => void navigate("/sites")}>Show all sites</Button>
-              <Button variant="outline" disabled={loading || creation.creating} onClick={() => void refresh()}>
-                <RefreshCw /> Refresh
-              </Button>
-            </div>
-          </div>
-          {loading && (selected ? <p role="status" className="sr-only">Reading owned site inventory…</p>
-            : <Card><CardContent><HostingLoading label="Reading owned site inventory…" panel /></CardContent></Card>)}
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-          {notice && !error && <p role="status" className="text-sm">{notice}</p>}
-          {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}
-          {!creation.creating && (selected
-              ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
-                  onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
-                  onChange={removedId => reload(undefined, removedId)}
-                  onRemoved={name => {
-                    if (selection.current === selected.id) void navigate("/sites", {
-                      replace: true, state: { siteId: null, notice: "Deleted " + name + "." },
-                    })
-                  }} />
-              : !loading && !error && <p role="alert" className="text-sm">This static site was not found in the owned inventory.</p>)}
-        </>}
-        <p className="text-muted-foreground text-xs">Use the management panel only on a trusted LAN.</p>
-      </div>
-    </BaseLayout>
+    <StandardPageLayout title={adding ? "Add website" : "Website details"}
+      onRefresh={() => void refresh()} refreshDisabled={loading || creation.creating}>
+      {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} />
+        : !creation.creating && selected
+          ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
+              onBack={() => void navigate("/sites")} feedback={feedback}
+              onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
+              onChange={removedId => reload(undefined, removedId)}
+              onRemoved={name => {
+                if (selection.current === selected.id) void navigate("/sites", {
+                  replace: true, state: { siteId: null, notice: "Deleted " + name + "." },
+                })
+              }} />
+          : <WorkspaceCard title="Website details" action={<ProjectBack label="Show all sites" onBack={() => void navigate("/sites")} />}>
+              {feedback}
+              {loading && <HostingLoading panel />}
+              {!loading && !error && !creation.creating && <p role="alert" className="text-sm">This static site was not found in the owned inventory.</p>}
+            </WorkspaceCard>}
+      <p className="text-muted-foreground text-xs">Use the management panel only on a trusted LAN.</p>
+    </StandardPageLayout>
   )
 }

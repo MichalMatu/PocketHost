@@ -1,7 +1,7 @@
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { ArrowLeft, Plus, Archive, Wrench } from "lucide-react"
+import { Plus, Archive, Wrench } from "lucide-react"
 import { HostingLoading } from "@/components/hosting-loading"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { ProjectBack, WorkspaceCard } from "@/components/project-workspace"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -12,7 +12,7 @@ import { NodeCatalogView } from "./views/node-catalog-view"
 import { NodeCreateView } from "./views/node-create-view"
 import { NodeBackupsView } from "./views/node-backups-view"
 import { NodeHostDiagnosticsView } from "./views/node-host-diagnostics-view"
-import { NodeRefresh, refreshNodeWorkspace } from "./views/node-refresh"
+import { refreshNodeWorkspace } from "./views/node-refresh"
 import { NodeWorkspace, nodeWorkspaceTab } from "./views/node-workspace"
 
 export default function ProjectsPage() {
@@ -54,31 +54,25 @@ export default function ProjectsPage() {
         </Card>}
     </StandardPageLayout>
   )
-  return <BaseLayout>
-    <div className="space-y-4 px-4 pb-8 lg:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="ghost" disabled={c.busy} onClick={() => go("/projects")}>
-            <ArrowLeft aria-hidden="true" />Applications
-          </Button>
-          {!detail && <h1 className="text-xl font-semibold">{title}</h1>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <NodeRefresh controller={c} projectId={selected?.id} />
-        </div>
-      </div>
-      <NodeAccessView controller={c} showTrusted={false} />
-      <NodeFeedback controller={c} showDiagnostics={diagnostics} />
-      {backups ? <NodeBackupsView controller={c} standalone />
-        : diagnostics ? <NodeHostDiagnosticsView controller={c} />
-        : detail ? c.catalogState === "ready" && selected
-          ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
-              onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
-              onRemoved={() => go("/projects")} />
-          : c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
-            ? <p role="alert">Application not found.</p>
-            : c.catalogState === "loading" || c.catalogState === "ready" ? <Card><CardContent><HostingLoading label="Loading application…" panel /></CardContent></Card> : null
-        : null}
-    </div>
-  </BaseLayout>
+  const back = <ProjectBack label="Applications" disabled={c.busy} onBack={() => go("/projects")} />
+  const feedback = <>
+    <NodeAccessView controller={c} showTrusted={false} />
+    <NodeFeedback controller={c} showDiagnostics={diagnostics} />
+  </>
+  return <StandardPageLayout title={detail ? "Application details" : title}
+    onRefresh={() => refreshNodeWorkspace(c, selected?.id)} refreshDisabled={c.busy}>
+    {detail && c.catalogState === "ready" && selected
+      ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
+          back={back} feedback={feedback}
+          onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
+          onRemoved={() => go("/projects")} />
+      : <WorkspaceCard title={detail ? "Application details" : title} action={back}>
+          {feedback}
+          {backups ? <NodeBackupsView controller={c} standalone />
+            : diagnostics ? <NodeHostDiagnosticsView controller={c} />
+            : c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
+              ? <p role="alert">Application not found.</p>
+              : c.catalogState === "loading" || c.catalogState === "ready" ? <HostingLoading label="Loading application…" panel /> : null}
+        </WorkspaceCard>}
+  </StandardPageLayout>
 }

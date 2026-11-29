@@ -1,4 +1,6 @@
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import type { ReactNode } from "react"
+import { TabsContent } from "@/components/ui/tabs"
+import { ProjectWorkspace, WorkspaceCard } from "@/components/project-workspace"
 import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
 import { TrafficPanel } from "@/components/traffic-panel"
@@ -26,8 +28,9 @@ export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
 }
 
-export function NodeWorkspace({ controller: c, tab, onTab, onRemoved }: {
+export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
+  back?: ReactNode; feedback?: ReactNode
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, buildReview, dependencyReview, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
@@ -36,45 +39,48 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved }: {
       onChange={event => setApproved(event.target.checked)} />
     Approve running this trusted application.
   </label>
-  return <section className="space-y-4">
-    <NodeProjectSummary controller={c} compact />
-    <NodeLifecycleActions compact runtime={runtime} approved={approved} onApprove={setApproved}
-      disabled={busy || !ownerAuthorized || !executionEnabled}
-      onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
-    <Tabs value={tab} onValueChange={value => { if (!busy) onTab(String(value)) }}>
-      <TabsList aria-label="Application sections" className="w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
-        {tabs.map(([key, title]) => <TabsTrigger key={key} value={key} disabled={busy} className="h-10 flex-none px-3">{title}</TabsTrigger>)}
-      </TabsList>
-      <TabsContent value="overview" className="space-y-3 pt-3">
+  return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
+    onTab={value => { if (!busy) onTab(value) }}
+    summary={<WorkspaceCard title={selected.name} action={back}>
+      <NodeProjectSummary controller={c} compact />
+      <NodeLifecycleActions compact runtime={runtime} approved={approved} onApprove={setApproved}
+        disabled={busy || !ownerAuthorized || !executionEnabled}
+        onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
+      {feedback}
+    </WorkspaceCard>}>
+      <TabsContent value="overview" className="space-y-4">
         {tab === "overview" && <>
-          {selected.candidateRelease && selected.candidateRelease !== runtime?.activeRelease && approval}
-          <NodeRuntimeView controller={c} standalone />
+          <WorkspaceCard title="Runtime operations">
+            {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && approval}
+            <NodeRuntimeView controller={c} standalone />
+          </WorkspaceCard>
         </>}
       </TabsContent>
-      <TabsContent value="source" className="space-y-3 pt-3">{tab === "source" && <NodeSourceView controller={c} standalone />}</TabsContent>
-      <TabsContent value="build" className="space-y-3 pt-3">{tab === "build" && <>
+      <TabsContent value="source" className="space-y-4">{tab === "source" && <NodeSourceView controller={c} standalone />}</TabsContent>
+      <TabsContent value="build" className="space-y-4">{tab === "build" && <>
         <NodeBuildView controller={c} standalone />
         <NodeRuntimeDetails runtime={runtime} plan={plan} buildReview={buildReview} dependencyReview={dependencyReview} />
       </>}</TabsContent>
-      <TabsContent value="deployments" className="space-y-3 pt-3">{tab === "deployments" && <>
-        {runtime?.previousGoodRelease && approval}
+      <TabsContent value="deployments" className="space-y-4">{tab === "deployments" && <>
+        <WorkspaceCard title="Releases"><NodeReleasesView controller={c} /></WorkspaceCard>
+        {runtime?.previousGoodRelease && <WorkspaceCard title="Rollback approval">{approval}</WorkspaceCard>}
         <NodeRecoveryView controller={c} standalone />
-        <NodeReleasesView controller={c} />
         <NodeRuntimeHistory history={runtime?.history ?? []} />
       </>}</TabsContent>
-      <TabsContent value="logs" className="space-y-3 pt-3">{tab === "logs" && <>
-        <Button variant="outline" disabled={busy || logsLoading} onClick={() => action(async () => {
+      <TabsContent value="logs" className="space-y-4">{tab === "logs" && <>
+        <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy || logsLoading} onClick={() => action(async () => {
           await loadLogs(selected.id)
-        })}><RefreshCw aria-hidden="true" />Refresh logs</Button>
-        <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />
+        })}><RefreshCw aria-hidden="true" />Refresh logs</Button>}>
+          <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />
+          {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Logs not read yet.</p>}
+        </WorkspaceCard>
       </>}</TabsContent>
-      <TabsContent value="traffic" className="pt-3">{tab === "traffic" && <TrafficPanel key={selected.id} projectId={selected.id} kind="node" />}</TabsContent>
-      <TabsContent value="data" className="pt-3">{tab === "data" && <NodeDataView controller={c} standalone />}</TabsContent>
-      <TabsContent value="settings" className="space-y-3 pt-3">{tab === "settings" && <>
+      <TabsContent value="traffic" className="space-y-4">{tab === "traffic" && <TrafficPanel key={selected.id} projectId={selected.id} kind="node" />}</TabsContent>
+      <TabsContent value="data" className="space-y-4">{tab === "data" && <NodeDataView controller={c} standalone />}</TabsContent>
+      <TabsContent value="settings" className="space-y-4">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
-        <NodeRemoveView controller={c} onRemoved={onRemoved} />
+        <WorkspaceCard title="Danger zone"><NodeRemoveView controller={c} onRemoved={onRemoved} /></WorkspaceCard>
       </>}</TabsContent>
-    </Tabs>
-  </section>
+  </ProjectWorkspace>
 }

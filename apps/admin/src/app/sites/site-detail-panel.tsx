@@ -3,7 +3,8 @@ import { Activity, FolderOpen, History, Play, RefreshCw, RotateCcw, Square, Uplo
 
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
+import { TabsContent } from "@/components/ui/tabs"
+import { ProjectBack, ProjectWorkspace, WorkspaceCard } from "@/components/project-workspace"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
 import { useSiteVersions } from "./use-site-versions"
@@ -12,14 +13,16 @@ import { useSiteHtmlEditor } from "./use-site-html-editor"
 import { useSiteReleaseImport } from "./use-site-release-import"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected } from "./site-client"
 
-export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
+  onBack?: () => void; feedback?: React.ReactNode
   onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
@@ -190,13 +193,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
     }, "Owned logs refreshed.")
   }
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          <FolderOpen className="size-5" /> {site.name}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-5">
+    <ProjectWorkspace label="Website sections" value={tab} defaultValue="Overview"
+      onTab={value => onTab?.(value as SiteTab)}
+      tabs={[["Overview", "Overview"], ["Files", "Files"], ["Versions", "Deployments"], ["Logs", "Logs"],
+        ["Traffic", "Traffic"], ["Public access", "Public access"], ["Settings", "Settings"]]}
+      summary={<WorkspaceCard title={site.name}
+        action={onBack && <ProjectBack label="Show all sites" onBack={onBack} />}>
         <div className="flex flex-wrap gap-2">
           <Badge variant={site.state === "running" ? "secondary" : "outline"}>{site.state}</Badge>
           <Badge variant="outline">127.0.0.1:{site.port}</Badge>
@@ -207,11 +209,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
         {site.state === "unknown" && <p role="alert" className="text-destructive text-sm">
           Process identity is uncertain. All mutations are blocked; no unverified process is signalled.
         </p>}
-        {site.state === "running" && <div className="pb-2 pt-1">
-          <a className="inline-flex py-1 text-sm underline underline-offset-4"
-            target="_blank" rel="noopener noreferrer" href={siteAddress(site)}>Open hosted site</a>
-        </div>}
         <div className="flex flex-wrap gap-2">
+          {site.state === "running" && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={siteAddress(site)}>Open hosted site</a>}
           {site.state === "running" ? <>
             <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("restart")}><RotateCcw /> Restart</Button>
             <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("stop")}><Square /> Stop</Button>
@@ -228,24 +227,15 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
         </p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         {message && <p role="status" className="text-sm">{message}</p>}
-        <Tabs defaultValue="Overview" value={tab} onValueChange={value => onTab?.(value as SiteTab)} className="gap-4">
-          <TabsList aria-label="Website sections" className="w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
-            <TabsTrigger value="Overview" className="h-10 flex-none px-3">Overview</TabsTrigger>
-            <TabsTrigger value="Files" className="h-10 flex-none px-3">Files</TabsTrigger>
-            <TabsTrigger value="Versions" className="h-10 flex-none px-3">Versions</TabsTrigger>
-            <TabsTrigger value="Logs" className="h-10 flex-none px-3">Logs</TabsTrigger>
-            <TabsTrigger value="Traffic" className="h-10 flex-none px-3">Traffic</TabsTrigger>
-            <TabsTrigger value="Public access" className="h-10 flex-none px-3">Public access</TabsTrigger>
-            <TabsTrigger value="Settings" className="h-10 flex-none px-3">Settings</TabsTrigger>
-          </TabsList>
+        {feedback}
+      </WorkspaceCard>}>
           <TabsContent value="Overview" keepMounted className="space-y-4">
             <SiteProcessSummary site={site} />
           </TabsContent>
           <TabsContent value="Files" keepMounted className="space-y-4">
-            <section className="space-y-3 rounded-md border p-3" aria-label={"Quick HTML starter for " + site.name}>
+            <WorkspaceCard title="Quick HTML website">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium">Quick HTML website</p>
                   <p className="text-xs text-muted-foreground">
                     Edit index.html → Publish HTML → Start → Open hosted site.
                     Open the editor again to update; each publish creates a rollback version.
@@ -269,10 +259,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
                 <p className="text-xs text-muted-foreground">
                   {editorRelease ? "Editing active release " + editorRelease.slice(0, 12) + "…" : "Editing new starter page"}
                 </p>
-                <textarea id={site.id + "-html"} rows={11} maxLength={maxStarterHtml}
+                <Textarea id={site.id + "-html"} rows={11} maxLength={maxStarterHtml}
                   value={html} onChange={event => setHtml(event.target.value)}
                   disabled={busy || outcomeUnknown || site.state === "unknown"}
-                  className="w-full rounded-md border bg-background p-3 font-mono text-xs"
+                  className="font-mono text-xs"
                 />
                 <p className="text-xs text-muted-foreground">
                   One static index.html, maximum 32 KiB. Publishing does not start a stopped site.
@@ -284,8 +274,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
                   Publish HTML
                 </Button>
               </div>}
-            </section>
-            <div className="grid gap-3 sm:grid-cols-2">
+            </WorkspaceCard>
+            <WorkspaceCard title="Import release">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <label className="flex items-center gap-2 text-sm font-medium" htmlFor={site.id + "-zip"}>
                   <FileArchive className="size-4" /> Upload static ZIP
@@ -304,12 +295,14 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
                   disabled={busy || outcomeUnknown || site.state === "unknown"} onChange={folder} />
               </div>
             </div>
+            </WorkspaceCard>
+            <WorkspaceCard title="Active files">
             <div className="flex flex-wrap gap-2">
               {site.activeRelease && <a
-                className="inline-flex min-h-9 items-center justify-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                className={buttonVariants({ variant: "outline" })}
                 href={endpoint + "/" + site.id + "/export"}
                 download={site.id + "-" + site.activeRelease + ".zip"}>
-                <FileArchive className="mr-2 size-4" /> Download active ZIP
+                <FileArchive /> Download active ZIP
               </a>}
               <Button variant="outline" disabled={busy || site.state === "unknown" || !site.activeRelease}
                 onClick={toggleAssets}>
@@ -329,14 +322,16 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
                 {assets.length === 0 && <p className="text-muted-foreground text-xs">No active files.</p>}
               </div>
             </section>}
+            </WorkspaceCard>
           </TabsContent>
           <TabsContent value="Versions" keepMounted className="space-y-4">
-              <Button variant="outline" disabled={busy} onClick={toggleVersions}>
+            <WorkspaceCard title="Saved releases" action={<Button variant="outline" disabled={busy} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
-              </Button>
+              </Button>}>
             <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown}
               previewBase={siteAddress(site)} onVersionAction={versionAction} />
-            <SiteDeploymentHistory site={site} />
+            </WorkspaceCard>
+            <WorkspaceCard title="Deployment history"><SiteDeploymentHistory site={site} /></WorkspaceCard>
           </TabsContent>
           <TabsContent value="Traffic" keepMounted className="space-y-4">
             <TrafficPanel key={site.id} projectId={site.id} kind="static" />
@@ -346,26 +341,28 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved }: {
               disabled={busy || outcomeUnknown} />
           </TabsContent>
           <TabsContent value="Logs" keepMounted className="space-y-4">
-              <Button variant="outline" disabled={busy} onClick={loadLogs}><RefreshCw /> Read logs</Button>
+            <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy} onClick={loadLogs}><RefreshCw /> Read logs</Button>}>
             {logs && <section className="space-y-2">
               <h3 className="text-sm font-semibold">Owned runtime logs</h3>
               <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs">
                 {logs.length ? logs.join("\n") : "No owned logs"}
               </pre>
             </section>}
+            {!logs && <p className="text-muted-foreground">Logs not read yet.</p>}
+            </WorkspaceCard>
           </TabsContent>
           <TabsContent value="Settings" keepMounted className="space-y-4">
-            <section className="space-y-2 rounded-md border p-3">
+            <WorkspaceCard title="Website information">
               <p className="break-all font-mono text-xs">{site.id}</p>
+            </WorkspaceCard>
+            <WorkspaceCard title="Danger zone">
               <p className="text-xs text-muted-foreground">
                 Delete this stopped site and all saved versions. Stop a running site first.
               </p>
               <Button variant="destructive" disabled={busy || outcomeUnknown || site.state !== "stopped"}
                 onClick={() => void remove()}>Delete site</Button>
-            </section>
+            </WorkspaceCard>
           </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+    </ProjectWorkspace>
   )
 }

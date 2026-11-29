@@ -220,3 +220,15 @@ controlled delayed fixture responses on A8; observe actual loading and
 settled geometry in the read-only Mac Lab before acceptance. This is not
 full detail/form/log composition acceptance; known legacy small controls
 remain separately tracked.
+
+## Project workspace composition (2026-11-29)
+
+Both project types share ProjectWorkspace: native Tabs first, then native
+Card header with project name, back action, status, lifecycle and feedback.
+Use StandardPageLayout and its single route-owned toolbar Refresh. Static
+Deployments retains the existing Versions value and both deep-link aliases.
+Use named cards for files, imports, releases, logs and settings; do not add
+new business operations. Keep existing approval and stale-response guards.
+Legacy technical disclosures and full form/component cleanup remain a
+separate qualification slice. Actual browser loading duration and geometry
+require before/after read-only Lab evidence; source QA alone is insufficient.
