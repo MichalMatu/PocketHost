@@ -2,14 +2,19 @@
 export const detailRoutes = Object.freeze({
   siteoverview: ['sites', 'overview', 'Overview'],
   sitefiles: ['sites', 'files', 'Files'],
+  sitedeployments: ['sites', 'deployments', 'Deployments'],
   sitetraffic: ['sites', 'traffic', 'Traffic'],
   sitepublic: ['sites', 'public-access', 'Public access'],
   sitelogs: ['sites', 'logs', 'Logs'],
+  sitesettings: ['sites', 'settings', 'Settings'],
   nodeoverview: ['projects', 'overview', 'Overview'],
   nodesource: ['projects', 'source', 'Source'],
   nodebuild: ['projects', 'build', 'Dependencies & build'],
+  nodedeployments: ['projects', 'deployments', 'Deployments'],
   nodetraffic: ['projects', 'traffic', 'Traffic'],
   nodelogs: ['projects', 'logs', 'Logs'],
+  nodedata: ['projects', 'data', 'Data'],
+  nodesettings: ['projects', 'settings', 'Settings'],
 });
 
 export function resolveDetailRoute(alias, catalog) {

@@ -12,6 +12,8 @@ export const routePaths = Object.freeze({
   addwebsite: '/sites/new',
   projects: '/projects',
   addapplication: '/projects/new',
+  nodebackups: '/projects/backups',
+  nodediagnostics: '/projects/diagnostics',
   deployments: '/deployments',
   logs: '/runtime-logs',
   services: '/services',

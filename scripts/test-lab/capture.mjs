@@ -7,6 +7,7 @@ import { screenshotName, routePaths } from './artifact-names.mjs';
 import { canNavigateDetailTab, detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
 import { scrollCaptureTargets } from './scroll-capture-targets.mjs';
 import { inspectPageGeometry } from './layout-geometry.mjs';
+import { inspectCompositionGeometry } from './composition-geometry.mjs';
 import { summarizeCaptureWarnings } from './capture-warnings.mjs';
 import { gallery } from './capture-gallery.mjs';
 import { isRouteReady, routeTitles } from './route-readiness.mjs';
@@ -32,7 +33,7 @@ function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
     const match =
-      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation)=(.+)$/.exec(
+      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation|composition)=(.+)$/.exec(
         input,
       );
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
@@ -47,6 +48,7 @@ function options(argv) {
     throw Error('Detail SPA option must be true');
   if (args['loading-observation'] && args['loading-observation'] !== 'true')
     throw Error('Loading observation option must be true');
+  if (args.composition && args.composition !== 'true') throw Error('Composition option must be true');
   let base;
   try {
     base = new URL(args.base);
@@ -94,6 +96,7 @@ function options(argv) {
     commandSearch: args['command-search'] === 'true',
     detailSpa: args['detail-spa'] === 'true',
     loadingObservation: args['loading-observation'] === 'true',
+    composition: args.composition === 'true',
   };
 }
 
@@ -354,7 +357,10 @@ async function main() {
           }
           // Always start each viewport at the top, including after SPA navigation.
           await page.evaluate(() => globalThis.window.scrollTo({ top: 0, behavior: 'instant' }));
-          if (cap.rendered) cap.geometry = await geometry(page);
+          if (cap.rendered) {
+            cap.geometry = await geometry(page);
+            if (config.composition) cap.composition = await page.evaluate(inspectCompositionGeometry);
+          }
           const scrollTargets = scrollCaptureTargets(cap.geometry?.documentHeight, vp.height);
           cap.stage = 'screenshot';
           const filename = screenshotName(route, vp.name);

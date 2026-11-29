@@ -113,3 +113,20 @@ zero JS/request errors or layout regression. Eight same-project transitions
 at sampled offsets spanning approximately 1.05–1.10 s. No explicit data-read
 buttons clicked; no production performance or full interaction acceptance.
 See the [handoff](HANDOFF_NEXT_CHAT.md) for scoped closure and remaining gaps.
+
+## Hosting reference-module re-audit
+
+The owner requested a complete Hosting composition re-audit before using
+Hosting as the reference for other modules. Cover Overview, Add project,
+Static and Node catalogs, both creation pages, Deployments, Node backups
+and diagnostics, all seven Static and eight Node detail tabs (including
+Settings), and the dependent legacy Project logs viewer. The five newly
+allowlisted detail aliases are `sitedeployments,sitesettings,nodedeployments,nodedata,nodesettings`;
+`nodebackups,nodediagnostics` are fixed standalone routes. Use separate
+bounded batches of at most 12 aliases. The opt-in `--composition=true`
+records the existing metadata-only composition vectors alongside each
+settled screenshot, including cards, headings, buttons, fields and tabs.
+Compare equivalent semantic roles against the pinned composition contract,
+not unrelated content sizes. No real data-read or mutation buttons are
+added by this option. Keep screenshots and raw reports local; report only
+bounded text-free geometry. A measured view is not owner visual approval.

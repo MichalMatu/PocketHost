@@ -46,10 +46,22 @@ test('SPA detail transitions are restricted to distinct fixed tabs of one verifi
   assert.equal(canNavigateDetailTab(overview, overview), false);
   assert.equal(canNavigateDetailTab(null, files), false);
   assert.equal(canNavigateDetailTab(overview, resolveDetailRoute('nodeoverview', catalog)), false);
-  assert.equal(canNavigateDetailTab(overview, { ...files, search: '?tab=settings' }), false);
+  assert.equal(canNavigateDetailTab(overview, { ...files, search: '?tab=unlisted' }), false);
+  assert.equal(canNavigateDetailTab(files, resolveDetailRoute('sitesettings', catalog)), true);
   assert.equal(canNavigateDetailTab(overview, { ...files, tab: 'Publish' }), false);
   assert.equal(
     canNavigateDetailTab(overview, { ...files, path: '/sites/site-' + 'b'.repeat(32) }),
     false,
   );
+});
+
+test('Hosting detail audit covers all seven Static and eight Node tabs', () => {
+  const aliases = Object.keys(detailRoutes);
+  assert.equal(aliases.filter((x) => x.startsWith('site')).length, 7);
+  assert.equal(aliases.filter((x) => x.startsWith('node')).length, 8);
+  assert.deepEqual(detailRoutes.sitedeployments, ['sites', 'deployments', 'Deployments']);
+  assert.deepEqual(detailRoutes.sitesettings, ['sites', 'settings', 'Settings']);
+  assert.deepEqual(detailRoutes.nodedeployments, ['projects', 'deployments', 'Deployments']);
+  assert.deepEqual(detailRoutes.nodedata, ['projects', 'data', 'Data']);
+  assert.deepEqual(detailRoutes.nodesettings, ['projects', 'settings', 'Settings']);
 });
