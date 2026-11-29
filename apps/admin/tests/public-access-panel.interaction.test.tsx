@@ -27,17 +27,32 @@ it("requires explicit publication intent, shows the assigned URL and supports un
   vi.stubGlobal("confirm", vi.fn(() => true))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running siteName="Demo" /></MemoryRouter>)
   const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
   details.open = true
-  fireEvent.click(screen.getByRole("button", { name: "Refresh publication" }))
   await screen.findByText("Not published")
+  const publish = screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  await waitFor(() => expect(publish.disabled).toBe(false))
+  expect(fetcher.mock.calls.map(call => call[1].method)).toEqual(["GET"])
+  fireEvent.click(screen.getByRole("button", { name: "Refresh publication" }))
+  await waitFor(() => expect(publish.disabled).toBe(false))
+  expect(fetcher.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"])
   expect(screen.getByRole("button", { name: "Refresh publication" }).classList.contains("h-8")).toBe(true)
   expect(screen.getByRole("link", { name: "Cloudflare settings" }).classList.contains("h-8")).toBe(true)
   expect(fetcher.mock.calls.every(call => call[1].method === "GET")).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" }))
   expect((await screen.findByRole("link", { name: url })).getAttribute("href")).toBe(url)
   expect(screen.getByText("URL assigned · public reachability not verified")).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: "Unpublish" }))
+  expect(fetcher.mock.calls.filter(call => call[1].method === "POST").map(call => call[0])).toEqual([
+    "/api/v1/sites/" + id + "/publish-public",
+  ])
+  const unpublish = screen.getByRole("button", { name: "Unpublish" }) as HTMLButtonElement
+  await waitFor(() => expect(unpublish.disabled).toBe(false))
+  fireEvent.click(unpublish)
   await waitFor(() => expect(screen.queryByRole("link", { name: url })).toBeNull())
+  expect(fetcher.mock.calls.filter(call => call[1].method === "POST").map(call => call[0])).toEqual([
+    "/api/v1/sites/" + id + "/publish-public",
+    "/api/v1/sites/" + id + "/unpublish-public",
+  ])
 })
 
 it("does not show an untrusted URL or allow publishing after an invalid read", async () => {
@@ -46,8 +61,8 @@ it("does not show an untrusted URL or allow publishing after an invalid read", a
   }) })))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running /></MemoryRouter>)
   const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
   details.open = true
-  fireEvent.click(screen.getByRole("button", { name: "Refresh publication" }))
   await screen.findByRole("alert")
   expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
 })
@@ -58,8 +73,8 @@ async function renderAssignedPublication() {
   }) })))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running /></MemoryRouter>)
   const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
   details.open = true
-  fireEvent.click(screen.getByRole("button", { name: "Refresh publication" }))
   await screen.findByRole("link", { name: url })
   await waitFor(() => expect((screen.getByRole("button", { name: "Refresh publication" }) as HTMLButtonElement).disabled).toBe(false))
 }
