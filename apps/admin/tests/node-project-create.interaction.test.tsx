@@ -69,7 +69,8 @@ it("serializes Node actions before a rerender and releases the gate for later cr
       nodeVersion: "v26.13.0", npmVersion: "11.6.2",
     } }) })
   })
-  await screen.findByText("Node toolchain version read confirmed.")
+  await screen.findByText("Installed tools: Node v26.13.0 · npm 11.6.2")
+  expect(screen.queryByText("Node toolchain version read confirmed.")).toBeNull()
   expect((create as HTMLButtonElement).disabled).toBe(false)
   await user.click(create)
   await screen.findByText("Private Node project created.")
