@@ -3,6 +3,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { z } from "zod"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { WorkspaceCard } from "@/components/project-workspace"
 
 const publicationSchema = z.object({
   publication: z.object({
@@ -17,8 +18,8 @@ const publicationSchema = z.object({
 type Publication = z.infer<typeof publicationSchema>["publication"]
 
 /** Both views read the same server-owned session. Opening the disclosure never publishes. */
-export function PublicAccessPanel({ siteId, siteName, running = false, disabled = false }: {
-  siteId?: string; siteName?: string; running?: boolean; disabled?: boolean
+export function PublicAccessPanel({ siteId, siteName, running = false, disabled = false, standalone = false }: {
+  siteId?: string; siteName?: string; running?: boolean; disabled?: boolean; standalone?: boolean
 }) {
   const [publication, setPublication] = React.useState<Publication | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -89,15 +90,17 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     setCopyMessage("Copy unavailable. Select the address manually.")
   }
 
-  return <details className="rounded-md border p-3"
-    onToggle={event => { if (event.currentTarget.open) void read() }}>
-    <summary className="cursor-pointer text-sm font-medium">Public access · Quick Tunnel</summary>
-    <div className="grid gap-3 pt-3 text-sm">
+  const refresh = <Button variant="outline" disabled={busy} onClick={() => void read()}>
+    Refresh publication
+  </Button>
+  const content = <>
       <p className="text-xs text-muted-foreground">
         Temporary HTTPS address, no account required. Intended for demos, not production.
         The address can change when republished. Active release updates are public;
         unpublish before stopping or restarting the site.
       </p>
+      {standalone && busy && <p role="status" className="text-muted-foreground">Reading publication state…</p>}
+      {standalone && !busy && !error && !publication && <p className="text-muted-foreground">Publication state not checked.</p>}
       {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
       {publication && <p role="status">
         {active && !matching ? "Another site has an active publication." :
@@ -116,9 +119,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         </div>
       </div>}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => void read()}>
-          Refresh publication
-        </Button>
+        {!standalone && refresh}
         {siteId && <Button
           disabled={busy || disabled || !running || !publication || active}
           onClick={() => {
@@ -134,6 +135,13 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
       {siteId ? <Link to="/services/cloudflare" className={buttonVariants({ variant: "link", className: "w-fit" })}>Cloudflare settings</Link> :
         <Link to={publication?.siteId ? siteDetailPath(publication.siteId) : "/sites"}
           className={buttonVariants({ variant: "link", className: "w-fit" })}>Manage static websites</Link>}
-    </div>
+  </>
+  if (standalone) return <WorkspaceCard title="Public access · Quick Tunnel" action={refresh}>
+    {content}
+  </WorkspaceCard>
+  return <details className="rounded-md border p-3"
+    onToggle={event => { if (event.currentTarget.open) void read() }}>
+    <summary className="cursor-pointer text-sm font-medium">Public access · Quick Tunnel</summary>
+    <div className="grid gap-3 pt-3 text-sm">{content}</div>
   </details>
 }

@@ -334,10 +334,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             <WorkspaceCard title="Deployment history"><SiteDeploymentHistory site={site} /></WorkspaceCard>
           </TabsContent>
           <TabsContent value="Traffic" keepMounted className="space-y-4">
-            <TrafficPanel key={site.id} projectId={site.id} kind="static" />
+            <TrafficPanel standalone key={site.id} projectId={site.id} kind="static" />
           </TabsContent>
           <TabsContent value="Public access" keepMounted className="space-y-4">
-            <PublicAccessPanel siteId={site.id} siteName={site.name} running={site.state === "running"}
+            <PublicAccessPanel standalone siteId={site.id} siteName={site.name} running={site.state === "running"}
               disabled={busy || outcomeUnknown} />
           </TabsContent>
           <TabsContent value="Logs" keepMounted className="space-y-4">

@@ -75,7 +75,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
           {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Logs not read yet.</p>}
         </WorkspaceCard>
       </>}</TabsContent>
-      <TabsContent value="traffic" className="space-y-4">{tab === "traffic" && <TrafficPanel key={selected.id} projectId={selected.id} kind="node" />}</TabsContent>
+      <TabsContent value="traffic" className="space-y-4">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" />}</TabsContent>
       <TabsContent value="data" className="space-y-4">{tab === "data" && <NodeDataView controller={c} standalone />}</TabsContent>
       <TabsContent value="settings" className="space-y-4">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}

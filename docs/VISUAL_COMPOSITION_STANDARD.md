@@ -239,3 +239,8 @@ preparation from execution without changing the approval gates. Legacy
 embedded workflow disclosures remain for existing consumers. Static create
 uses one native card and toolbar refresh; runtime metrics and technical
 details are visible in cards. No automatic new network or data mutations.
+
+Dedicated Traffic and Public access tabs use native workspace cards with
+read actions in CardAction rather than an additional disclosure. Embedded
+consumers retain their original disclosure behavior. Data remains read on
+explicit action; no new automatic polling, publication, or exposure.

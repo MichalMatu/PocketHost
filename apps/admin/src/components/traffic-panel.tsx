@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { WorkspaceCard } from "@/components/project-workspace"
+import { HostingLoading } from "@/components/hosting-loading"
 import { formatBytes } from "@/lib/format-memory"
 import { parseTrafficResult, type TrafficRange, type TrafficResult, type TrafficSummary } from "@/lib/traffic-analytics"
 
@@ -30,7 +32,7 @@ function HistoryChart({ summary, metric }: { summary: TrafficSummary; metric: "r
 }
 
 /** Fetch only on explicit open / refresh; never create a background polling loop. */
-export function TrafficPanel({ projectId, kind }: { projectId: string; kind: "static" | "node" }) {
+export function TrafficPanel({ projectId, kind, standalone = false }: { projectId: string; kind: "static" | "node"; standalone?: boolean }) {
   const [open, setOpen] = useState(false)
   const [range, setRange] = useState<TrafficRange>("24h")
   const [version, setVersion] = useState(0)
@@ -55,37 +57,29 @@ export function TrafficPanel({ projectId, kind }: { projectId: string; kind: "st
   }, [key, open, kind, projectId, range])
   const current = loaded?.key === key ? loaded : null
   const data = current?.result
-  return <section className="space-y-3 rounded-lg border p-4 text-sm" aria-label="Traffic Analytics">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h3 className="font-semibold">Traffic Analytics</h3>
-        <p className="text-xs text-muted-foreground">Completed HTTP responses for this project</p></div>
-      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => {
-        if (!open) setVersion(v => v + 1)
-        setOpen(v => !v)
-      }}>{open ? "Hide traffic" : "Show traffic"}</Button>
-    </div>
+  const content = <>
     {open && <>
       <div className="flex flex-wrap gap-2">
         {(["24h", "7d"] as const).map(item => <Button key={item} size="sm"
           variant={range === item ? "default" : "outline"} aria-pressed={range === item}
           onClick={() => setRange(item)}>{item}</Button>)}
-        <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>
+        {!standalone && <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>}
       </div>
-      {!current && <p role="status">Loading traffic…</p>}
+      {!current && (standalone ? <HostingLoading label="Loading traffic…" panel /> : <p role="status">Loading traffic…</p>)}
       {current && !data && <p role="alert">Traffic data unavailable. Try Refresh traffic.</p>}
       {data?.state === "unavailable" && <p role="alert">Traffic storage unavailable.</p>}
       {data?.state === "missing" && <p role="status">No collector snapshot yet. Existing applications begin collecting on their next normal start.</p>}
       {data?.state === "available" && <>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <dl className="grid gap-4 sm:grid-cols-3">
           {[
             ["HTTP requests", data.summary.requests.toLocaleString()],
             ["Response payload", formatBytes(data.summary.bytes)],
             ["RPS (60 s)", data.summary.rps === null ? "Not measured" : data.summary.rps.toFixed(2)],
-          ].map(([label, value]) => <div key={label} className="rounded-md border p-3">
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div className="text-lg font-semibold tabular-nums">{value}</div>
+          ].map(([label, value]) => <div key={label} className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
           </div>)}
-        </div>
+        </dl>
         <p className="text-xs text-muted-foreground">
           {data.current ? "Current process snapshot" : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
           {" "}Writes are batched; recent traffic may not be included yet. RPS is unavailable when the snapshot is older than 30 seconds.
@@ -110,5 +104,25 @@ export function TrafficPanel({ projectId, kind }: { projectId: string; kind: "st
       </>}
       <p className="text-xs text-muted-foreground">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored.</p>
     </>}
+  </>
+  if (standalone) return <WorkspaceCard title="Traffic Analytics"
+    description="Completed HTTP responses for this project"
+    action={<Button variant="outline" disabled={open && !current} onClick={() => {
+      setVersion(v => v + 1)
+      setOpen(true)
+    }}>{open ? "Refresh traffic" : "Load traffic"}</Button>}>
+    {!open && <p className="text-muted-foreground">Traffic has not been read yet.</p>}
+    {content}
+  </WorkspaceCard>
+  return <section className="space-y-3 rounded-lg border p-4 text-sm" aria-label="Traffic Analytics">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h3 className="font-semibold">Traffic Analytics</h3>
+        <p className="text-xs text-muted-foreground">Completed HTTP responses for this project</p></div>
+      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => {
+        if (!open) setVersion(v => v + 1)
+        setOpen(v => !v)
+      }}>{open ? "Hide traffic" : "Show traffic"}</Button>
+    </div>
+    {content}
   </section>
 }

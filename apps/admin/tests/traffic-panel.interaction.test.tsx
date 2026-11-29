@@ -53,3 +53,28 @@ it("shows missing and foreign snapshots without inventing zero traffic", async (
   await screen.findByText("Not measured")
   expect(screen.getByText(/Historical snapshot/)).toBeTruthy()
 })
+
+it("uses a native dedicated traffic card with an explicit read and no redundant disclosure", async () => {
+  const fetcher = vi.fn(async (url: string) => ({
+    ok: true, json: async () => response(id, url.endsWith("7d") ? "7d" : "24h"),
+  }))
+  vi.stubGlobal("fetch", fetcher)
+  const user = userEvent.setup()
+  render(<TrafficPanel standalone projectId={id} kind="static" />)
+  const heading = screen.getByRole("heading", { name: "Traffic Analytics" })
+  const card = heading.closest('[data-slot="card"]')
+  const read = screen.getByRole("button", { name: "Load traffic" })
+  expect(card?.contains(read)).toBe(true)
+  expect(read.closest('[data-slot="card-action"]')).toBeTruthy()
+  expect(fetcher).not.toHaveBeenCalled()
+  await user.click(read)
+  await screen.findByText("128 B")
+  expect(screen.queryByRole("button", { name: "Hide traffic" })).toBeNull()
+  expect(screen.getByRole("button", { name: "Refresh traffic" }).closest('[data-slot="card-action"]')).toBeTruthy()
+  await user.click(screen.getByRole("button", { name: "7d" }))
+  await screen.findByText("128 B")
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    "/api/v1/sites/" + id + "/traffic?range=24h",
+    "/api/v1/sites/" + id + "/traffic?range=7d",
+  ])
+})

@@ -96,3 +96,26 @@ it("selects the visible URL and gives manual instructions when copying is denied
   expect(window.getSelection()?.toString()).toBe(url)
   expect(screen.queryByText("Link copied.")).toBeNull()
 })
+
+it("renders dedicated publication controls without a disclosure or implicit request", async () => {
+  const fetcher = vi.fn(async (_path: string, _init: RequestInit) => ({
+    ok: true, json: async () => ({
+      publication: { siteId: null, state: "stopped", url: null, reason: null },
+    }),
+  }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><PublicAccessPanel standalone siteId={id} running /></MemoryRouter>)
+  const heading = screen.getByRole("heading", { name: "Public access · Quick Tunnel" })
+  const read = screen.getByRole("button", { name: "Refresh publication" })
+  const publish = screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  expect(heading.closest('[data-slot="card"]')?.contains(publish)).toBe(true)
+  expect(read.closest('[data-slot="card-action"]')).toBeTruthy()
+  expect(heading.closest("details")).toBeNull()
+  expect(publish.disabled).toBe(true)
+  expect(fetcher).not.toHaveBeenCalled()
+  fireEvent.click(read)
+  await screen.findByText("Not published")
+  expect(publish.disabled).toBe(false)
+  expect(fetcher.mock.calls).toHaveLength(1)
+  expect(fetcher.mock.calls[0][1].method).toBe("GET")
+})
