@@ -5,16 +5,12 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 
 export function NodeProjectSummary({ controller, compact = false }: { controller: SelectedNodeController; compact?: boolean }) {
   const { selected, runtime, health } = controller
-  if (compact) return <div className="space-y-2">
-    <div className="flex flex-wrap items-center gap-2">
+  if (compact) return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Node runtime summary">
       <Badge variant={runtime?.state === "running" ? "secondary" : "outline"}>{runtime?.state ?? "Not checked"}</Badge>
-    </div>
-    <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground" aria-label="Node runtime summary">
       <span>Port: {runtime?.port ?? "Not assigned"}</span>
       {runtime?.activeRelease && <span title={runtime.activeRelease}>Release: {shortRelease(runtime.activeRelease)}</span>}
       {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update ready</span>}
       {health && <span>HTTP: {health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</span>}
-    </div>
   </div>
   return <>
     <div><h1 className="text-xl font-semibold">{selected.name}</h1>

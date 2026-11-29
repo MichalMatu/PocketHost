@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
-import { TabsContent } from "@/components/ui/tabs"
-import { ProjectWorkspace, WorkspaceCard } from "@/components/project-workspace"
+import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
 import { TrafficPanel } from "@/components/traffic-panel"
@@ -42,45 +41,46 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={selected.name} action={back}>
-      <NodeProjectSummary controller={c} compact />
-      <NodeLifecycleActions compact runtime={runtime} approved={approved} onApprove={setApproved}
-        disabled={busy || !ownerAuthorized || !executionEnabled}
-        onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
+      <div className="flex flex-wrap items-center justify-between gap-3" data-node-summary-row="">
+        <NodeProjectSummary controller={c} compact />
+        <NodeLifecycleActions compact runtime={runtime} approved={approved} onApprove={setApproved}
+          disabled={busy || !ownerAuthorized || !executionEnabled}
+          onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
+      </div>
       {feedback}
     </WorkspaceCard>}>
-      <TabsContent value="overview" className="space-y-4">
+      <ProjectWorkspacePanel value="overview">
         {tab === "overview" && <>
           <WorkspaceCard title="Runtime operations">
             {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && approval}
             <NodeRuntimeView controller={c} standalone />
           </WorkspaceCard>
         </>}
-      </TabsContent>
-      <TabsContent value="source" className="space-y-4">{tab === "source" && <NodeSourceView controller={c} standalone />}</TabsContent>
-      <TabsContent value="build" className="space-y-4">{tab === "build" && <>
+      </ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={c} standalone />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="build">{tab === "build" && <>
         <NodeBuildView controller={c} standalone />
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={buildReview} dependencyReview={dependencyReview} />
-      </>}</TabsContent>
-      <TabsContent value="deployments" className="space-y-4">{tab === "deployments" && <>
-        <WorkspaceCard title="Release inventory"><NodeReleasesView controller={c} /></WorkspaceCard>
-        {runtime?.previousGoodRelease && <WorkspaceCard title="Rollback approval">{approval}</WorkspaceCard>}
-        <NodeRecoveryView controller={c} standalone />
-        <NodeRuntimeHistory history={runtime?.history ?? []} />
-      </>}</TabsContent>
-      <TabsContent value="logs" className="space-y-4">{tab === "logs" && <>
+      </>}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="deployments">{tab === "deployments" && <>
+        <NodeReleasesView controller={c} standalone />
+        <NodeRecoveryView controller={c} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />
+        <NodeRuntimeHistory standalone history={runtime?.history ?? []} />
+      </>}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="logs">{tab === "logs" && <>
         <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy || logsLoading} onClick={() => action(async () => {
           await loadLogs(selected.id)
         })}><RefreshCw aria-hidden="true" />Refresh logs</Button>}>
           <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />
           {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Logs not read yet.</p>}
         </WorkspaceCard>
-      </>}</TabsContent>
-      <TabsContent value="traffic" className="space-y-4">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" />}</TabsContent>
-      <TabsContent value="data" className="space-y-4">{tab === "data" && <NodeDataView controller={c} standalone />}</TabsContent>
-      <TabsContent value="settings" className="space-y-4">{tab === "settings" && <>
+      </>}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="traffic">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="data">{tab === "data" && <NodeDataView controller={c} standalone />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
         <WorkspaceCard title="Danger zone"><NodeRemoveView controller={c} onRemoved={onRemoved} /></WorkspaceCard>
-      </>}</TabsContent>
+      </>}</ProjectWorkspacePanel>
   </ProjectWorkspace>
 }

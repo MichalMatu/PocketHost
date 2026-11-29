@@ -72,3 +72,17 @@ it("renders release roles, dependency details and legacy restaging warning", () 
   expect(Array.from(view.container.querySelectorAll("details")).every(d => !d.open)).toBe(true)
   expect(view.container.querySelectorAll("button")).toHaveLength(1)
 })
+
+it("standalone release list uses one native title, no redundant disclosures and retains metadata", () => {
+  const onRefresh = vi.fn()
+  const { container } = render(<NodeReleaseInventory {...defaults} standalone checked onRefresh={onRefresh}
+    releases={[release(first, true), release(second, false, true)]} activeRelease={first} running />)
+  expect(screen.getAllByRole("heading", { name: "Releases" })).toHaveLength(1)
+  const refresh = screen.getByRole("button", { name: "Refresh releases" })
+  expect(refresh.closest('[data-slot="card-action"]')).toBeTruthy()
+  expect(container.querySelector("details")).toBeNull()
+  expect(screen.getAllByText(/sample@1.0.0/)).toHaveLength(2)
+  expect(screen.getByText("Restaging required before use.")).toBeTruthy()
+  fireEvent.click(refresh)
+  expect(onRefresh).toHaveBeenCalledTimes(1)
+})

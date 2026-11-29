@@ -3,8 +3,7 @@ import { Activity, FolderOpen, History, Play, RefreshCw, RotateCcw, Square, Uplo
 
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
-import { TabsContent } from "@/components/ui/tabs"
-import { ProjectBack, ProjectWorkspace, WorkspaceCard } from "@/components/project-workspace"
+import { ProjectBack, ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
 import { useSiteVersions } from "./use-site-versions"
@@ -229,10 +228,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
         {message && <p role="status" className="text-sm">{message}</p>}
         {feedback}
       </WorkspaceCard>}>
-          <TabsContent value="Overview" keepMounted className="space-y-4">
+          <ProjectWorkspacePanel value="Overview" keepMounted>
             <SiteProcessSummary site={site} />
-          </TabsContent>
-          <TabsContent value="Files" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Files" keepMounted>
             <WorkspaceCard title="Quick HTML website">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -322,8 +321,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
               </div>
             </section>}
             </WorkspaceCard>
-          </TabsContent>
-          <TabsContent value="Versions" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Versions" keepMounted>
             <WorkspaceCard title={versions !== null ? "Saved releases" : "Release inventory"} action={<Button variant="outline" disabled={busy} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
@@ -332,15 +331,15 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
               previewBase={siteAddress(site)} onVersionAction={versionAction} />
             </WorkspaceCard>
             <WorkspaceCard title="Deployment history"><SiteDeploymentHistory site={site} /></WorkspaceCard>
-          </TabsContent>
-          <TabsContent value="Traffic" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Traffic" keepMounted>
             <TrafficPanel standalone key={site.id} projectId={site.id} kind="static" />
-          </TabsContent>
-          <TabsContent value="Public access" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Public access" keepMounted>
             <PublicAccessPanel standalone siteId={site.id} siteName={site.name} running={site.state === "running"}
               disabled={busy || outcomeUnknown} />
-          </TabsContent>
-          <TabsContent value="Logs" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Logs" keepMounted>
             <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy} onClick={loadLogs}><RefreshCw /> Read logs</Button>}>
             {logs && <section className="space-y-2">
               <h3 className="text-sm font-semibold">Owned runtime logs</h3>
@@ -350,8 +349,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             </section>}
             {!logs && <p className="text-muted-foreground">Logs not read yet.</p>}
             </WorkspaceCard>
-          </TabsContent>
-          <TabsContent value="Settings" keepMounted className="space-y-4">
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Settings" keepMounted>
             <WorkspaceCard title="Website information">
               <p className="break-all font-mono text-xs">{site.id}</p>
             </WorkspaceCard>
@@ -362,7 +361,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
               <Button variant="destructive" disabled={busy || outcomeUnknown || site.state !== "stopped"}
                 onClick={() => void remove()}>Delete site</Button>
             </WorkspaceCard>
-          </TabsContent>
+          </ProjectWorkspacePanel>
     </ProjectWorkspace>
   )
 }

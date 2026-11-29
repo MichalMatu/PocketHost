@@ -1,3 +1,4 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { Candidate } from "./node-project-client"
@@ -12,19 +13,19 @@ type Props = {
   activeRelease: string | null | undefined
   running: boolean
   onRefresh: () => void
+  standalone?: boolean
 }
 
 /** Releases are read-only here; the parent owns fetches and selection state. */
 export function NodeReleaseInventory({
-  releases, loading, error, checked, busy, activeRelease, running, onRefresh,
+  releases, loading, error, checked, busy, activeRelease, running, onRefresh, standalone = false,
 }: Props) {
-  return (
-    <section id="node-candidates" aria-label="Source candidates" className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Releases</h3>
-        <Button variant="outline" disabled={busy || loading}
-          onClick={() => onRefresh()}><RefreshCw aria-hidden="true" />Refresh releases</Button>
-      </div>
+  const refresh = <Button variant="outline" disabled={busy || loading}
+    onClick={() => onRefresh()}><RefreshCw aria-hidden="true" />Refresh releases</Button>
+  const content = <section id="node-candidates" aria-label="Source candidates" className="space-y-2">
+      {!standalone && <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Releases</h3>{refresh}
+      </div>}
       {loading && <p role="status" className="text-xs text-muted-foreground">
         Reading releases for selected Node project…
       </p>}
@@ -32,8 +33,8 @@ export function NodeReleaseInventory({
         <p role="alert" className="text-xs text-destructive">
           Could not read source releases for this project.
         </p>
-        <Button variant="outline" disabled={busy}
-          onClick={() => onRefresh()}>Retry releases</Button>
+        {!standalone && <Button variant="outline" disabled={busy}
+          onClick={() => onRefresh()}>Retry releases</Button>}
       </div>}
       {!loading && !error && checked && releases.length === 0 &&
         <p role="status" className="text-xs text-muted-foreground">
@@ -41,7 +42,18 @@ export function NodeReleaseInventory({
         </p>}
       {!loading && !error && !checked &&
         <p className="text-xs text-muted-foreground">Releases not checked yet.</p>}
-      <div className="space-y-2 text-sm">
+      {standalone ? <ul className="divide-y text-sm" aria-label="Source releases">
+        {releases.map(release => <li key={release.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{releaseRole(release, activeRelease, running)}</span>
+              <span className="text-muted-foreground" title={release.id}>{shortRelease(release.id)}</span>
+            </div>
+            <span className="text-muted-foreground break-all">{release.dependencyPlan.packageName}@{release.dependencyPlan.packageVersion} · {release.dependencyPlan.dependencyCount} dependencies</span>
+          </div>
+          {release.sourceIntegrity === "legacy-needs-restaging" && <p className="text-destructive">Restaging required before use.</p>}
+        </li>)}
+      </ul> : <div className="space-y-2 text-sm">
         {releases.map(release => <div key={release.id} className="rounded-md border px-3 py-2">
           <details>
             <summary className="cursor-pointer">
@@ -55,7 +67,7 @@ export function NodeReleaseInventory({
           {release.sourceIntegrity === "legacy-needs-restaging" &&
             <p className="mt-1 text-xs text-destructive">Restaging required before use.</p>}
         </div>)}
-      </div>
+      </div>}
     </section>
-  )
+  return standalone ? <WorkspaceCard title="Releases" action={refresh}>{content}</WorkspaceCard> : content
 }

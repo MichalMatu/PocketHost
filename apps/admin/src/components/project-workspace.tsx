@@ -1,8 +1,8 @@
-import type { ReactNode } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
 
 export function ProjectWorkspace({ tabs, label, value, defaultValue, onTab, disabled, summary, children }: {
@@ -24,6 +24,11 @@ export function ProjectWorkspace({ tabs, label, value, defaultValue, onTab, disa
     {summary}
     {children}
   </Tabs>
+}
+
+/** Match the workspace shell spacing between every peer card. */
+export function ProjectWorkspacePanel(props: Omit<ComponentProps<typeof TabsContent>, "className">) {
+  return <TabsContent {...props} className="space-y-4 md:space-y-6" />
 }
 
 export function ProjectBack({ label, onBack, disabled }: {
