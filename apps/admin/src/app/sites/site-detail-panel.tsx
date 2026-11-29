@@ -241,7 +241,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                     Open the editor again to update; each publish creates a rollback version.
                   </p>
                 </div>
-                <Button size="sm" variant="outline"
+                <Button variant="outline"
                   disabled={busy || outcomeUnknown || site.state === "unknown" || site.fileCount > 1}
                   onClick={toggleHtmlEditor}>
                   {htmlLoading ? "Cancel HTML read" : editorVisible ? "Hide HTML editor" :
@@ -267,7 +267,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                   One static index.html, maximum 32 KiB. Publishing does not start a stopped site.
                   Each publish creates a new version you can roll back.
                 </p>
-                <Button size="sm" disabled={busy || outcomeUnknown || !editorReady || site.state === "unknown" || !html.trim() ||
+                <Button disabled={busy || outcomeUnknown || !editorReady || site.state === "unknown" || !html.trim() ||
                   new TextEncoder().encode(html).length > maxStarterHtml}
                   onClick={publishHtml}>
                   Publish HTML
