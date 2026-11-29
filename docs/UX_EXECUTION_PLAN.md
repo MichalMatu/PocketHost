@@ -7,6 +7,61 @@ purpose: Detailed UX sprint acceptance checklist
 
 # PocketHost UX execution plan
 
+## 29 November — Hosting reference module
+
+**READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual acceptance pending.**
+The owner requested a full Hosting re-audit before using it as a reference
+for other modules. Runtime and test source:
+`0b5062944f26cf0188036b817293dddbe534350c`. This section supersedes older
+Hosting-specific open geometry and aggregate regression items, not the
+remaining whole-product UX gates.
+
+- Scope: 25 routes/tabs (five menu screens, two create forms, seven Static
+  detail tabs, eight Node detail tabs, Node backups/diagnostics and legacy
+  cross-project logs), at mobile, tablet and desktop. Baseline 75/75
+  observed; final 75/75 rendered. No JS errors, failed requests, horizontal
+  overflow, tab overlap or unlabeled controls. Both inventory APIs
+  returned HTTP 200 with valid shapes.
+- Corrections: legacy logs use StandardPageLayout, native cards and one
+  route-owned toolbar refresh, retaining scoped log refresh; standalone
+  Node backups no longer nest cards; Node release and SQLite browse
+  buttons use default sizing. No new CSS or intended business behavior
+  changes. Regression tests cover logs composition and backups.
+- A8 changed-source QA
+  [3089842](https://github.com/MichalMatu/local-agent/commit/3089842c52e756f8fcb2c0b9494c57ea9b169158):
+  5/5 checks, 19/19 UI test files, code budgets PASS. Aggregate Hosting
+  fixture regression
+  [f66ac344](https://github.com/MichalMatu/local-agent/commit/f66ac3446a7314a1acb223d31dfc1070547536f8):
+  36 additional files, 273/273 tests, 8/8 batches. Together 54/54
+  distinct in-scope files (18 previously qualified plus 36 additional);
+  one additional changed-gate file outside that scope also passed.
+- A8 build
+  [315b8e7](https://github.com/MichalMatu/local-agent/commit/315b8e76c69a70ced7d3670f526a381bc52d0f52)
+  and guarded deploy
+  [3a43c8f](https://github.com/MichalMatu/local-agent/commit/3a43c8f85e254fe2543974aaefa5d5fc913329f1)
+  PASS. Project/static inventories, publication, owner policy/token and
+  protected services unchanged. Panel ownership and HTTP verified.
+- Final Mac read-only reports:
+  [pages 30/30](https://github.com/MichalMatu/local-agent/commit/1557efddf3abaf64d329a8ed5e8d06f171dc3cbe),
+  [Static 21/21](https://github.com/MichalMatu/local-agent/commit/f886acad51d6d1ee3cb0eb996d407e39b16d2b0d),
+  [Node 24/24](https://github.com/MichalMatu/local-agent/commit/8f0147bb03361dd03e9da4b5dec224be750c7d45).
+  Private local screenshots: 81 files including extra observations.
+  The remaining 15 small-element observations are five 16px native
+  checkboxes across three viewports, wrapped in clickable labels
+  (40 or 44px minimum height in source). No remaining 28px button
+  findings in captured states.
+- Limits: read-only browser geometry and synthetic interactions are not
+  a manual aesthetic review, exhaustive live-state action acceptance,
+  real data mutation test or production performance benchmark. Advanced
+  live read actions were not explicitly exercised in this capture.
+  No whole-product aggregate regression or UX-07 completion is claimed.
+
+Owner review: http://192.168.0.16:18878/hosting on the trusted LAN.
+Retain the current module as a candidate reference; do not propagate
+its composition to other modules or start another sprint until owner
+acceptance. Documentation-only closeout does not change live runtime,
+require a new build or restart, or authorize another audit.
+
 ## 29 November — scoped editor, geometry and loading closeout
 
 **CLOSED_SCOPED**, not full UX acceptance. Last attested A8 runtime
