@@ -107,7 +107,7 @@ export function TrafficPanel({ projectId, kind, standalone = false }: { projectI
   </>
   if (standalone) return <WorkspaceCard title="Traffic Analytics"
     description="Completed HTTP responses for this project"
-    action={<Button variant="outline" disabled={open && !current} onClick={() => {
+    action={<Button variant="outline" onClick={() => {
       setVersion(v => v + 1)
       setOpen(true)
     }}>{open ? "Refresh traffic" : "Load traffic"}</Button>}>

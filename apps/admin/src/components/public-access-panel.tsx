@@ -99,7 +99,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         The address can change when republished. Active release updates are public;
         unpublish before stopping or restarting the site.
       </p>
-      {standalone && busy && <p role="status" className="text-muted-foreground">Reading publication state…</p>}
+      {standalone && busy && <p role="status" className="text-muted-foreground">Working with publication…</p>}
       {standalone && !busy && !error && !publication && <p className="text-muted-foreground">Publication state not checked.</p>}
       {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
       {publication && <p role="status">
