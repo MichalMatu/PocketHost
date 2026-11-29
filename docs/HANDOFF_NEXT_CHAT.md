@@ -9,17 +9,58 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `a5ec56440c5e68fafafce38b61149f681bae6a3f` (Hosting accepted by owner for current stage; Overview next). Re-verify fresh main and live SHA before future work.
+- **Last device-attested DEV checkout:** `86f7ea465f11c63a4b77bef22fb5fe9f910b2f57` (Overview technical PASS; owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
 - **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Hosting accepted for the current stage; whole-product visual acceptance remains OPEN.
 
-## 29 November — Hosting accepted; Overview migration authorized
+## 29 November — Overview cards-first migration qualified
+
+**READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
+Verified A8 live source: `86f7ea465f11c63a4b77bef22fb5fe9f910b2f57`. Hosting remains accepted.
+
+Dashboard, Monitoring and Host inventory use the existing StandardPageLayout
+with a single route-owned master Refresh, accessible hidden page heading,
+shared card gutters and native controls. Dashboard and Host inventory share
+the compact metric card; Dashboard history controls are inside the resources
+card. Monitoring retains process filters, sort, details, source information
+and stale snapshot/error feedback. Host and Monitoring cancel obsolete
+requests on navigation or refresh. Existing Dashboard polling cadence,
+chart semantics and read-only API contracts are preserved.
+
+- [A8 QA](https://github.com/MichalMatu/local-agent/commit/e8b738bfdec94cbec2550e273ef9a73575be114c):
+  4/4 gates, 7/7 selected UI files in two batches, budgets PASS.
+  [Build](https://github.com/MichalMatu/local-agent/commit/5f097d84b9898610ed629f183d08f3e790afc197)
+  and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/f5175f22660de778d93587eb18dbc63eff8d7d0d)
+  PASS. Exact live SHA, owned PID/start ticks, HTTP routes and source readback
+  confirmed; both hosting inventories, publication, owner token/policy and
+  protected services unchanged.
+- Mac read-only [before](https://github.com/MichalMatu/local-agent/commit/f3fda545407c3344cfd267bc4d1187726e253387)
+  at A8 live a5ec564 (docs-only tool 5bd4782) and
+  [after](https://github.com/MichalMatu/local-agent/commit/2b75fed2289e560b814880ca7d46534793fd2149)
+  at exact live/tool 86f7ea4: 9/9 views each, 17 and 15 private screenshots.
+  Zero JS errors, failed requests, horizontal overflow, tab overlap,
+  small-control flags or unlabeled controls in these captures.
+  Host API HTTP 200 with expected shape. First-card top coordinates
+  (mobile/tablet/desktop, CSS px): Dashboard 284/220/220 -> 72/80/80;
+  Monitoring 180/140/140 -> 72/80/80; Host 144/124/124 -> 72/80/80.
+  All after views have one accessible hidden H1 and no body-level Refresh.
+- Evidence is scoped: screenshot pixels remain private and were not
+  inspected by the coordinator; geometry is not manual visual approval.
+  Live capture did not exercise Refresh, filters or chart controls.
+  Selected fixture tests passed; full-product regression not rerun.
+  No performance improvement claim from single navigation timings.
+
+Owner review: http://192.168.0.16:18878/dashboard and the two other Overview
+routes. Await acceptance or specific feedback before migrating another
+module. Documentation-only closeout; no A8 restart.
+
+## 29 November — Hosting accepted; Overview migration authorized (historical scope; qualified above)
 
 **Hosting ACCEPTED for the current stage by the owner.** Running source
 `a5ec56440c5e68fafafce38b61149f681bae6a3f`. Do not reopen Hosting for
 optional refinements during the next slice. Historical evidence and
 limitations below remain valid; this is not whole-product acceptance.
 
-**Overview — IN PROGRESS.** Owner authorizes direct audit and corrections
+**Overview — original authorized scope.** Owner authorizes direct audit and corrections
 on Dashboard (`/dashboard`), Monitoring (`/observability`) and Host
 inventory (`/host`), using accepted Hosting composition as reference.
 Source audit identifies three separate local page header/Refresh patterns,
