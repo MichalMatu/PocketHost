@@ -1,3 +1,4 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import type {
   RuntimeState,
   RuntimePlan,
@@ -7,6 +8,7 @@ import type {
 import { shortRelease } from "./node-project-display"
 
 type Props = {
+  standalone?: boolean
   runtime: RuntimeState | null
   plan: RuntimePlan | null
   buildReview: BuildReview | null
@@ -14,11 +16,8 @@ type Props = {
 }
 
 /** Presentation only: technical readback and review details remain collapsed by default. */
-export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyReview }: Props) {
-  return (
-    <details data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
-      <summary className="cursor-pointer font-medium">Technical details</summary>
-      <div className="mt-2 space-y-2 text-muted-foreground">
+export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyReview, standalone = false }: Props) {
+  const content = <div className="space-y-2 text-muted-foreground">
         <p aria-label="Node local address" className="text-sm">
           Device loopback: {runtime?.port ? `http://127.0.0.1:${runtime.port}/` : "not assigned"}.
           Not a public or directly reachable LAN URL.
@@ -50,7 +49,10 @@ export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyRevie
         <p className="text-muted-foreground text-xs">Health policy (read-only): {runtime?.healthDecision?.reason ?? "not checked"}.
           No automatic restart is authorized.
         </p>
-      </div>
-    </details>
-  )
+  </div>
+  if (standalone) return <WorkspaceCard title="Technical details">{content}</WorkspaceCard>
+  return <details data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
+    <summary className="cursor-pointer font-medium">Technical details</summary>
+    <div className="mt-2">{content}</div>
+  </details>
 }

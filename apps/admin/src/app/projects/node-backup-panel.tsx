@@ -1,3 +1,4 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 
@@ -85,12 +86,7 @@ function NodeBackupSession({
     onMessage("Owned Node Restic repository inspected without running backup.")
   }
 
-  return <details data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground" open={standalone || undefined}>
-    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-      Scoped Node project backups
-      <span className="ml-2 text-xs font-normal text-muted-foreground">Encrypted Restic · advanced</span>
-    </summary>
-    <div className="space-y-3 border-t px-4 py-4">
+  const content = <>
       <p className="text-xs text-muted-foreground">
         Backup of PocketHost-owned Node projects. Restore only creates isolated staging.
       </p>
@@ -103,8 +99,8 @@ function NodeBackupSession({
         </p>}
       </div>
       {backupStatus && <>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" aria-label="Approve Node Restic operation"
+        <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" className="size-4 shrink-0" aria-label="Approve Node Restic operation"
             disabled={busy || !canMutate}
             checked={backupApproved} onChange={event => setBackupApproved(event.target.checked)} />
           I authorize one backup or staging-only restore of my PocketHost Node project data.
@@ -169,6 +165,12 @@ function NodeBackupSession({
           Backup remains on this A8, not off-device disaster recovery. Use the owner token only on trusted LAN.
         </p>
       </>}
-    </div>
+  </>
+  if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic · advanced">{content}</WorkspaceCard>
+  return <details data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground">
+    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Scoped Node project backups
+      <span className="ml-2 text-xs font-normal text-muted-foreground">Encrypted Restic · advanced</span>
+    </summary>
+    <div className="space-y-3 border-t px-4 py-4">{content}</div>
   </details>
 }

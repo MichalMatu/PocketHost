@@ -12,8 +12,7 @@ import { useSiteAssets } from "./use-site-assets"
 import { useSiteHtmlEditor } from "./use-site-html-editor"
 import { useSiteReleaseImport } from "./use-site-release-import"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
@@ -312,7 +311,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             {assetsLoading && <p role="status" className="text-xs text-muted-foreground">
               Reading active release assets…
             </p>}
-            {assets !== null && <section className="space-y-2 rounded-lg border p-4" aria-label={"Active assets of " + site.name}>
+            {assets !== null && <section className="space-y-2" aria-label={"Active assets of " + site.name}>
               <h3 className="text-sm font-semibold">Active release assets ({assets.length})</h3>
               <div className="max-h-72 overflow-auto">
                 {assets.map(item => <div key={item.name} className="flex justify-between gap-3 border-b py-2 text-xs">
@@ -325,9 +324,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             </WorkspaceCard>
           </TabsContent>
           <TabsContent value="Versions" keepMounted className="space-y-4">
-            <WorkspaceCard title="Saved releases" action={<Button variant="outline" disabled={busy} onClick={toggleVersions}>
+            <WorkspaceCard title={versions !== null ? "Saved releases" : "Release inventory"} action={<Button variant="outline" disabled={busy} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
+            {versions === null && <p className="text-muted-foreground">{versionsLoading ? "Reading saved releases…" : "Releases not read yet."}</p>}
             <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown}
               previewBase={siteAddress(site)} onVersionAction={versionAction} />
             </WorkspaceCard>

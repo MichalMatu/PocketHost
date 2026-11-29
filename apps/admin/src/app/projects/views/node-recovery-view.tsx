@@ -1,14 +1,12 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import { Button } from "@/components/ui/button"
 import { api, type RollbackPreflight } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export function NodeRecoveryView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
   const { busy, ownerAuthorized, runtime, action, setRollbackPreflight, getJson, selected, setMessage, approved, executionEnabled, rollbackPreflight, runRuntimeAction } = controller
-  return <>
-                  <details data-testid="node-recovery" className="rounded-lg border p-3" open={standalone || undefined}>
-                    <summary className="cursor-pointer text-sm font-medium">Maintenance & rollback
-                    </summary>
-                    <div className="mt-3 flex flex-wrap gap-2">
+  const content = <>
+                    <div className="flex flex-wrap gap-2">
                     <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease}
                       onClick={() => action(async () => {
                         setRollbackPreflight(null)
@@ -43,11 +41,15 @@ export function NodeRecoveryView({ controller, standalone = false }: { controlle
                           "Previous verified Node release restored by host.")
                       })}>Rollback active release</Button>
                     </div>
-                  </details>
     {rollbackPreflight && <p className="text-muted-foreground text-xs"
                     aria-label="Node rollback preflight">
                     Rollback to {rollbackPreflight.release ?? "none"}:
                     {rollbackPreflight.allowed ? " verified" : " blocked"} · {rollbackPreflight.reason}.
                   </p>}
   </>
+  if (standalone) return <WorkspaceCard title="Maintenance & rollback">{content}</WorkspaceCard>
+  return <details data-testid="node-recovery" className="rounded-lg border p-3">
+    <summary className="cursor-pointer text-sm font-medium">Maintenance &amp; rollback</summary>
+    <div className="mt-3 space-y-3">{content}</div>
+  </details>
 }

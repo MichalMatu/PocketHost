@@ -1,7 +1,7 @@
 import * as React from "react"
 import { FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import type { useOwnedSiteCreation } from "./use-owned-site-creation"
@@ -11,10 +11,12 @@ type Props = {
   sitesCount: number
   loading: boolean
   error: string | null
+  back?: React.ReactNode
+  feedback?: React.ReactNode
 }
 
 /** Presentational Static Hosting create/import form; the hook owns validation and writes. */
-export function SiteCreationForm({ creation, sitesCount, loading, error }: Props) {
+export function SiteCreationForm({ creation, sitesCount, loading, error, back, feedback }: Props) {
   const {
     name, setName, initialZip, setInitialZip, initialFolder, setInitialFolder,
     publishStarter, setPublishStarter, initialHtml, setInitialHtml, starterKind, chooseStarter,
@@ -28,12 +30,14 @@ export function SiteCreationForm({ creation, sitesCount, loading, error }: Props
   }, [initialFolderInput])
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
-        <CardTitle>New hosted site</CardTitle>
+        <CardTitle><h2>New hosted site</h2></CardTitle>
+        {back && <CardAction>{back}</CardAction>}
         <CardDescription>HTML, CSS and JavaScript. Import a ZIP or folder; up to eight sites.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {feedback}
         <form onSubmit={createSite} aria-busy={creating} className="space-y-4">
           <div className="space-y-1">
             <label htmlFor="new-owned-site" className="text-sm font-medium">Site name</label>
@@ -105,7 +109,7 @@ export function SiteCreationForm({ creation, sitesCount, loading, error }: Props
             </div>
           )}
           <div className="space-y-1">
-            <label className="flex items-center gap-2 text-sm font-medium">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium">
               <input type="checkbox" className="size-4"
                 checked={publishStarter}
                 disabled={creating || loading || initialZip !== null || initialFolder.length > 0}

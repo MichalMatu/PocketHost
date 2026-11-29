@@ -232,3 +232,10 @@ new business operations. Keep existing approval and stale-response guards.
 Legacy technical disclosures and full form/component cleanup remain a
 separate qualification slice. Actual browser loading duration and geometry
 require before/after read-only Lab evidence; source QA alone is insufficient.
+
+Dedicated Node Source, Build, Recovery, Data and Backup views use native
+cards instead of a redundant outer disclosure. Build separates dependency
+preparation from execution without changing the approval gates. Legacy
+embedded workflow disclosures remain for existing consumers. Static create
+uses one native card and toolbar refresh; runtime metrics and technical
+details are visible in cards. No automatic new network or data mutations.

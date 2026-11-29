@@ -59,10 +59,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <TabsContent value="source" className="space-y-4">{tab === "source" && <NodeSourceView controller={c} standalone />}</TabsContent>
       <TabsContent value="build" className="space-y-4">{tab === "build" && <>
         <NodeBuildView controller={c} standalone />
-        <NodeRuntimeDetails runtime={runtime} plan={plan} buildReview={buildReview} dependencyReview={dependencyReview} />
+        <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={buildReview} dependencyReview={dependencyReview} />
       </>}</TabsContent>
       <TabsContent value="deployments" className="space-y-4">{tab === "deployments" && <>
-        <WorkspaceCard title="Releases"><NodeReleasesView controller={c} /></WorkspaceCard>
+        <WorkspaceCard title="Release inventory"><NodeReleasesView controller={c} /></WorkspaceCard>
         {runtime?.previousGoodRelease && <WorkspaceCard title="Rollback approval">{approval}</WorkspaceCard>}
         <NodeRecoveryView controller={c} standalone />
         <NodeRuntimeHistory history={runtime?.history ?? []} />
@@ -79,7 +79,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <TabsContent value="data" className="space-y-4">{tab === "data" && <NodeDataView controller={c} standalone />}</TabsContent>
       <TabsContent value="settings" className="space-y-4">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
-        <NodeRuntimeDetails runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
+        <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
         <WorkspaceCard title="Danger zone"><NodeRemoveView controller={c} onRemoved={onRemoved} /></WorkspaceCard>
       </>}</TabsContent>
   </ProjectWorkspace>

@@ -1,3 +1,5 @@
+import { WorkspaceCard } from "@/components/project-workspace"
+import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
@@ -7,18 +9,11 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 
 export function NodeSourceView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
   const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildApproved, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
-  return <>
-    <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor"
-      className="rounded-lg border" open={standalone || undefined}>
-      <summary className="cursor-pointer px-4 py-3 font-semibold">
-        Source files <span className="ml-2 text-xs font-normal text-muted-foreground">
-          {sourceOrigin === "example" ? "Example — not deployed" :
-            sourceOrigin === "staged" ? "Staged candidate — not necessarily live" :
-            sourceOrigin === "github" ? "GitHub — not staged" :
-            sourceOrigin === "local" ? "Local — not staged" : "Draft — not staged"}
-        </span>
-      </summary>
-      <div className="space-y-3 border-t p-4">
+  const origin = sourceOrigin === "example" ? "Example — not deployed" :
+    sourceOrigin === "staged" ? "Staged candidate — not necessarily live" :
+    sourceOrigin === "github" ? "GitHub — not staged" :
+    sourceOrigin === "local" ? "Local — not staged" : "Draft — not staged"
+  const content = <>
     <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
       <summary className="cursor-pointer font-medium">Deployment requirements</summary>
       <p className="mt-2 text-muted-foreground">
@@ -40,7 +35,7 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
         setError(null); setMessage("JSON API starter loaded. Review and stage when ready.")
       }}>Load JSON API starter</Button>
     <div className="flex flex-wrap items-end gap-2">
-      <label className="grid min-w-56 flex-1 gap-1 text-sm">Public GitHub repository
+      <label className="grid min-w-0 flex-1 gap-1 text-sm">Public GitHub repository
         <Input aria-label="Public GitHub repository" placeholder="owner/repository"
           value={githubRepository} maxLength={150}
           onChange={event => {
@@ -60,8 +55,8 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
         " · Staging only; package installation/build requires separate approval."}
     </p>}
     <label className="grid gap-1 text-sm">Load local Node files
-      <input type="file" aria-label="Load local Node files" multiple accept=".json,.mjs"
-        disabled={busy} className="w-full rounded-md border bg-background p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium"
+      <Input type="file" aria-label="Load local Node files" multiple accept=".json,.mjs"
+        disabled={busy} 
         onChange={event => {
           const picked = Array.from(event.currentTarget.files ?? [])
           event.currentTarget.value = ""
@@ -87,9 +82,9 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
         }} />
     </label>
     <label className="grid gap-1 text-sm">Load Node project folder
-      <input type="file" aria-label="Load Node project folder" multiple
+      <Input type="file" aria-label="Load Node project folder" multiple
         ref={element => { if (element) element.setAttribute("webkitdirectory", "") }}
-        disabled={busy} className="w-full rounded-md border bg-background p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-2 file:text-sm file:font-medium"
+        disabled={busy} 
         onChange={event => {
           const chosen = Array.from(event.currentTarget.files ?? [])
           event.currentTarget.value = ""
@@ -116,13 +111,13 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
       </summary>
       <div className="mt-3 space-y-3">
     <label className="grid gap-1 text-sm">package.json
-      <textarea aria-label="package.json" className="w-full rounded-md border bg-background p-3 font-mono text-xs" rows={8}
+      <Textarea aria-label="package.json" className="font-mono text-xs" rows={8}
         value={manifest} onChange={event => { setManifest(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
     <label className="grid gap-1 text-sm">package-lock.json
-      <textarea aria-label="package-lock.json" className="w-full rounded-md border bg-background p-3 font-mono text-xs" rows={8}
+      <Textarea aria-label="package-lock.json" className="font-mono text-xs" rows={8}
         value={lockfile} onChange={event => { setLockfile(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
     <label className="grid gap-1 text-sm">server.mjs
-      <textarea aria-label="server.mjs" className="w-full rounded-md border bg-background p-3 font-mono text-xs" rows={8}
+      <Textarea aria-label="server.mjs" className="font-mono text-xs" rows={8}
         value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
       </div>
     </details>
@@ -160,7 +155,12 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
           await restoreCandidateSource(controller)
         })}>Restore previous candidate</Button>
     </div>
-      </div>
-    </details>
   </>
+  if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}</WorkspaceCard>
+  return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
+    <summary className="cursor-pointer px-4 py-3 font-semibold">
+      Source files <span className="ml-2 text-xs font-normal text-muted-foreground">{origin}</span>
+    </summary>
+    <div className="space-y-3 border-t p-4">{content}</div>
+  </details>
 }

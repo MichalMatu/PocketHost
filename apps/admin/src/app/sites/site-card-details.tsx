@@ -1,3 +1,5 @@
+import { WorkspaceCard } from "@/components/project-workspace"
+import { buttonVariants } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatBytes } from "@/lib/format-memory"
@@ -7,7 +9,8 @@ import type { FleetRelease, FleetSite } from "@/lib/site-fleet-schema"
 export function SiteProcessSummary({ site }: { site: FleetSite }) {
   return (
     <>
-        <dl className="grid gap-4 rounded-lg border p-4 text-sm sm:grid-cols-2">
+        <WorkspaceCard title="Runtime metrics">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2">
           <div className="min-w-0 space-y-1">
             <dt className="text-xs text-muted-foreground">Process memory</dt>
             <dd className="text-lg font-semibold tabular-nums">
@@ -23,9 +26,9 @@ export function SiteProcessSummary({ site }: { site: FleetSite }) {
             <dd className="text-xs text-muted-foreground">Since process start</dd>
           </div>
         </dl>
-        <details className="rounded-md border p-3 text-sm">
-          <summary className="cursor-pointer font-medium">Runtime details</summary>
-          <dl className="grid gap-3 pt-3 sm:grid-cols-2">
+        </WorkspaceCard>
+        <WorkspaceCard title="Runtime details">
+          <dl className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Active release</dt>
               <dd className="truncate font-mono text-sm font-medium"
@@ -43,7 +46,7 @@ export function SiteProcessSummary({ site }: { site: FleetSite }) {
               </dd>}
             </div>
           </dl>
-        </details>
+        </WorkspaceCard>
     </>
   )
 }
@@ -59,9 +62,8 @@ type VersionProps = {
 export function SiteVersionHistory({ site, versions, busy, previewBase, onVersionAction }: VersionProps) {
   return (
     <>
-        {versions !== null && <section className="space-y-3 rounded-lg border p-4" aria-label={"Saved versions of " + site.name}>
+        {versions !== null && <section className="space-y-3" aria-label={"Saved versions of " + site.name}>
           <div>
-            <h3 className="text-sm font-semibold">Saved releases</h3>
             <p className="text-muted-foreground text-xs">Preview, restore or remove saved releases. Active and rollback versions are protected.</p>
           </div>
           {versions.length === 0 && <p className="text-muted-foreground text-xs">No versions published yet.</p>}
@@ -83,7 +85,7 @@ export function SiteVersionHistory({ site, versions, busy, previewBase, onVersio
                 {site.state === "running" && <a
                   href={previewBase + "__versions/" + release.id + "/"}
                   target="_blank" rel="noopener noreferrer"
-                  className="inline-flex rounded-md border px-3 py-2 text-xs font-medium hover:bg-muted"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                 >Preview</a>}
                 <Button size="sm" variant="outline"
                   disabled={busy || site.state === "unknown" || release.active}
@@ -103,15 +105,14 @@ export function SiteVersionHistory({ site, versions, busy, previewBase, onVersio
 export function SiteDeploymentHistory({ site }: { site: FleetSite }) {
   return (
     <>
-        {site.history.length > 0 && <section className="space-y-2">
-          <h3 className="text-sm font-semibold">Deployment history</h3>
+        {site.history.length > 0 ? <section className="space-y-2">
           <ol className="max-h-48 space-y-1 overflow-auto text-xs">
             {site.history.map((event, i) => <li key={event.at + i} className="flex flex-wrap justify-between gap-2 border-b py-1">
               <span>{event.action} · {event.from?.slice(0, 11) ?? "new"} → {event.to.slice(0, 11)}</span>
               <time className="text-muted-foreground">{event.at}</time>
             </li>)}
           </ol>
-        </section>}
+        </section> : <p className="text-muted-foreground">No deployment history yet.</p>}
     </>
   )
 }

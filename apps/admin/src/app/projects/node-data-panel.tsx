@@ -1,3 +1,4 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { NodeSqlitePanel } from "./node-sqlite-panel"
@@ -248,12 +249,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     }
   }
 
-  return <details data-testid="node-data-panel" className="rounded-xl border bg-card text-card-foreground" open={standalone || undefined}>
-    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-      Application data
-      <span className="ml-2 text-xs font-normal text-muted-foreground">Uploads · database · state</span>
-    </summary>
-    <div className="space-y-3 border-t px-4 py-4">
+  const content = <>
       <p className="text-sm text-muted-foreground">
         Inspect persistent application files independently of source releases and encrypted source Restic backups.
       </p>
@@ -333,6 +329,12 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
         No application-data snapshot or restore action is available here. Local staging code is not yet
         qualified for database-consistent recovery; this inspection does not create a backup.
       </p>
-    </div>
+  </>
+  if (standalone) return <WorkspaceCard title="Application data" description="Uploads · database · state">{content}</WorkspaceCard>
+  return <details data-testid="node-data-panel" className="rounded-xl border bg-card text-card-foreground">
+    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Application data
+      <span className="ml-2 text-xs font-normal text-muted-foreground">Uploads · database · state</span>
+    </summary>
+    <div className="space-y-3 border-t px-4 py-4">{content}</div>
   </details>
 }
