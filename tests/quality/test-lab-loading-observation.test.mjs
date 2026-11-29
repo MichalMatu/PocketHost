@@ -36,11 +36,17 @@ test('loading observation counts only visible fixed markers and stops on finish'
     },
     clock: {
       now: () => now,
-      getEntriesByType: () => [{ responseStart: 10, responseEnd: 20, domContentLoadedEventEnd: 30 }],
+      getEntriesByType: () => [
+        { responseStart: 10, responseEnd: 20, domContentLoadedEventEnd: 30 },
+      ],
     },
   };
   installLoadingObservation(context);
-  statuses.push(marker('Loading page…'), marker('private content'), marker('Loading traffic…', false));
+  statuses.push(
+    marker('Loading page…'),
+    marker('private content'),
+    marker('Loading traffic…', false),
+  );
   skeletons.push(marker('private content'));
   now = 50;
   callback();
