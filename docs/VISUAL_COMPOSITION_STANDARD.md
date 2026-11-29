@@ -16,7 +16,44 @@ logic, API, security, existing appearance configuration, hosted projects and
 protected services. No parallel visual system, cosmetic wrappers or local
 Tailwind replacements for CSS debt.
 
-## 29 November — master Refresh and automatic Hosting reads
+## 29 November — compact HTTP feedback and Static Hosting footer cleanup
+
+**READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
+Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
+
+- Removed repeated generic trusted-LAN footer from the Static website list,
+  create and detail routes. Existing access policy and actionable warnings
+  are unchanged. Static Verify HTTP reports its result in the existing
+  badge, without a second success sentence. Node live readiness likewise
+  uses a compact summary badge and no duplicate acknowledgement. Existing
+  failure, stale-read and mutation guards remain intact.
+- A8 [QA](https://github.com/MichalMatu/local-agent/commit/15ffbe39d6b07870c0d0300e9b41ff9b921ae20b):
+  5/5 gates, 23/23 affected UI files in five batches, budgets PASS.
+  [Build](https://github.com/MichalMatu/local-agent/commit/e592db91029bc2aefd961e067d6fb535b3b00db4)
+  and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/734ce04432924b2e4ef7c3b8f163517a5c64e8a1)
+  PASS; live owner/source/PID/HTTP confirmed and Node/Static inventories,
+  publication, owner policy/token and protected services unchanged.
+- Mac [after observation](https://github.com/MichalMatu/local-agent/commit/b77d37d81dc734d3cb63de426663599b0be947a4):
+  12/12 views at the exact live SHA (sites, add website, Static overview,
+  Node overview; three viewports). Both catalog APIs HTTP 200, shape PASS;
+  zero JS errors, failed requests, overflow, tab overlap or unlabeled
+  controls. Static catalog card is 32px shorter at all three widths.
+  Three existing raw 16px checkbox-glyph flags on Add website are not
+  measurements of its surrounding label. Screenshots remain private.
+  Live capture did not click HTTP verification; successful and unsuccessful
+  readback, stale-response handling and absence of duplicate messages were
+  checked in fixture tests. No full-product QA or owner visual approval.
+- Additional source-wide textual inventory returned 40 matches, not 40
+  confirmed defects. Node plan refresh and legacy log acknowledgements
+  merit subsequent review with their consumer semantics; retain meaningful
+  lifecycle, ownership, readiness and backup messages. This is not a
+  blanket removal of notices or a completed migration of other modules.
+
+Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Await renewed owner visual acceptance before propagating the reference
+to other modules. Documentation-only closeout; no panel restart.
+
+## 29 November — master Refresh and automatic Hosting reads (historical, superseded by compact HTTP feedback follow-up)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; renewed owner visual review pending.**
 Verified A8 live source: `5adcbedf442e1918eada2d39debb424bf5488042`.
