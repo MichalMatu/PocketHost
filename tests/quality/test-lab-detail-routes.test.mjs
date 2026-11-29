@@ -48,5 +48,8 @@ test('SPA detail transitions are restricted to distinct fixed tabs of one verifi
   assert.equal(canNavigateDetailTab(overview, resolveDetailRoute('nodeoverview', catalog)), false);
   assert.equal(canNavigateDetailTab(overview, { ...files, search: '?tab=settings' }), false);
   assert.equal(canNavigateDetailTab(overview, { ...files, tab: 'Publish' }), false);
-  assert.equal(canNavigateDetailTab(overview, { ...files, path: '/sites/site-' + 'b'.repeat(32) }), false);
+  assert.equal(
+    canNavigateDetailTab(overview, { ...files, path: '/sites/site-' + 'b'.repeat(32) }),
+    false,
+  );
 });

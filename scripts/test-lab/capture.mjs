@@ -30,7 +30,9 @@ const screens = [
 function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
-    const match = /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa)=(.+)$/.exec(input);
+    const match = /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa)=(.+)$/.exec(
+      input,
+    );
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
     args[match[1]] = match[2];
   }
