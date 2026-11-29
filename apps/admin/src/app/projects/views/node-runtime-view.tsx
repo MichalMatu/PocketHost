@@ -55,7 +55,6 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
           throw new Error("Node runtime changed since review. Inspect runtime again before acting.")
         }
         setHealth(observed)
-        setMessage("Current Node readiness checked against verified local ownership.")
       })}><Activity aria-hidden="true" />Check live readiness</Button>
       <Button variant="outline" disabled={busy || !ownerAuthorized ||
         runtime?.state !== "running" || !runtime?.activeRelease}

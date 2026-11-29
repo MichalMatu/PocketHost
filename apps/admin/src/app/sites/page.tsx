@@ -75,7 +75,6 @@ export default function SitesPage() {
               {loading && <HostingLoading panel />}
               {!loading && !error && !creation.creating && <p role="alert" className="text-sm">This static site was not found in the owned inventory.</p>}
             </WorkspaceCard>}
-      <p className="text-muted-foreground text-xs">Use the management panel only on a trusted LAN.</p>
     </StandardPageLayout>
   )
 }

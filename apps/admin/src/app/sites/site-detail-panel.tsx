@@ -71,7 +71,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
     )
   }
   const execute = async (
-    job: () => Promise<unknown>, success: string, mutation = false,
+    job: () => Promise<unknown>, success: string | null, mutation = false,
     expected?: (observed: FleetSite) => boolean,
   ) => {
     if (operationInFlight.current || busy || (mutation && outcomeUnknown)) return
@@ -179,7 +179,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       if (!response.ok) throw new Error("HTTP verification is unavailable.")
       const ready = parseFleetHealth(await response.json())
       if (revision === readEpoch.current) setHealth(ready)
-    }, "HTTP check completed.")
+    }, null)
   }
   React.useEffect(() => {
     if (tab !== "Logs") return
@@ -210,7 +210,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
           <Badge variant="outline">127.0.0.1:{site.port}</Badge>
           <Badge variant="outline">{site.fileCount} files · {formatBytes(site.bytes)}</Badge>
           <Badge variant="outline">{site.releases} releases</Badge>
-          {health !== null && <Badge variant="outline">HTTP: {health ? "healthy" : "unavailable"}</Badge>}
+          {health !== null && <Badge variant="outline" role="status">HTTP: {health ? "healthy" : "unavailable"}</Badge>}
         </div>
         {site.state === "unknown" && <p role="alert" className="text-destructive text-sm">
           Process identity is uncertain. All mutations are blocked; no unverified process is signalled.

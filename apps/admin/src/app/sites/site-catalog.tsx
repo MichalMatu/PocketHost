@@ -40,7 +40,6 @@ export function SiteCatalog({ sites, loading, error, notice, creating, onAdd }: 
               </InventoryRow>
             ))}
           </InventoryList>)}
-        <p className="text-muted-foreground text-xs">Use the management panel only on a trusted LAN.</p>
       </CardContent>
     </Card>
   )

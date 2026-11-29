@@ -436,6 +436,21 @@ describe("H2 browser site-manager lifecycle", () => {
     expect(screen.getByRole("button", { name: /Restart/ })).toBeTruthy()
     expect(screen.getByRole("button", { name: /Stop/ })).toBeTruthy()
     await user.click(screen.getByRole("button", { name: /Verify HTTP/ }))
-    await screen.findByText(/HTTP: healthy/)
+    const badge = await screen.findByText("HTTP: healthy")
+    expect(badge.getAttribute("data-slot")).toBe("badge")
+    expect(screen.queryByText("HTTP check completed.")).toBeNull()
+  })
+
+  it("reports an unhealthy HTTP result without a redundant success message", async () => {
+    const user = userEvent.setup()
+    const calls = vi.fn(async (url: RequestInfo | URL) => String(url).endsWith("/health")
+      ? { ok: true, json: async () => ({ healthy: false }) }
+      : { ok: true, json: async () => ({ sites: [project("running", true)] }) })
+    vi.stubGlobal("fetch", calls)
+    renderSites()
+    await user.click(await screen.findByRole("button", { name: /Verify HTTP/ }))
+    const badge = await screen.findByText("HTTP: unavailable")
+    expect(badge.getAttribute("data-slot")).toBe("badge")
+    expect(screen.queryByText("HTTP check completed.")).toBeNull()
   })
 })

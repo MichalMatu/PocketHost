@@ -118,6 +118,18 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(await screen.findByRole("button", { name: /Delete project/i })).toBeTruthy()
 })
 
+it("shows explicit readiness in the summary badge without a duplicate success sentence", async () => {
+  const requests = setup("/projects/" + id)
+  const user = userEvent.setup()
+  await screen.findByRole("button", { name: "Start", exact: true })
+  await user.click(screen.getByRole("button", { name: "Check live readiness" }))
+  const badge = await screen.findByText("HTTP: Not ready")
+  expect(badge.getAttribute("data-slot")).toBe("badge")
+  expect(screen.getByLabelText("Node runtime summary").contains(badge)).toBe(true)
+  expect(screen.queryByText("Current Node readiness checked against verified local ownership.")).toBeNull()
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
 it("rejects unknown IDs without inspecting another application", async () => {
   const requests = setup("/projects/node-" + "c".repeat(32))
   await screen.findByRole("alert", { name: "" })
