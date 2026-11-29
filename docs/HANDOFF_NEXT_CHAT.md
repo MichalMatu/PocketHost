@@ -9,12 +9,64 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `0b5062944f26cf0188036b817293dddbe534350c` (Hosting reference technical PASS; owner acceptance pending). Re-verify fresh main and live SHA before future work.
+- **Last device-attested DEV checkout:** `7388659a36978ee66b88bea0d7e401f3e17ce67e` (Hosting follow-up technical PASS; renewed owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
 - **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Current visual acceptance is OPEN.
 
-## 29 November — Hosting reference module
+## 29 November — owner feedback: Hosting density and information cleanup
 
-**READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual acceptance pending.**
+**READY_FOR_ACCEPTANCE — scoped technical PASS; renewed owner visual review pending.**
+The owner rejected the preceding visual candidate because of uneven card gaps,
+a differently styled history disclosure, inefficient summary layout and
+redundant diagnostic messages. Current deployed source:
+`7388659a36978ee66b88bea0d7e401f3e17ce67e`.
+
+- Shared Static and Node workspace panels now match the shell's 16px mobile
+  and 24px tablet/desktop card spacing. Node runtime status, port, release
+  and lifecycle actions share a wrapping row. Runtime history uses a native
+  Card and Collapsible; release inventory uses one card title/action and
+  inline release metadata. Rollback approval is grouped with its actions;
+  when no verified previous release exists, display that state instead of
+  unusable actions. Preserve approval, ownership and runtime checks.
+- Host diagnostic success sentences are removed at their emitters; actual
+  tool versions, registry counts, loading and errors remain in Diagnostics.
+  The original QA failure was an assertion for the removed success sentence
+  ([aac842f](https://github.com/MichalMatu/local-agent/commit/aac842fcf794f62a168583b74e793cf21772b31c)).
+  The revised test asserts actual versions, absence of the redundant text,
+  and the unchanged action serialization contract.
+- Exact-source A8 QA [dd05fb4](https://github.com/MichalMatu/local-agent/commit/dd05fb4aec3fc748c00af0a31ae76b39839bab63):
+  5/5 gates, 31/31 affected UI files in seven batches and code budgets PASS.
+  The previous 54-file aggregate applies to the prior source, not a new
+  complete aggregate at this SHA. Build
+  [727bd7a](https://github.com/MichalMatu/local-agent/commit/727bd7a7637378c016bc6d48ddfa710b1cb49517)
+  and guarded deployment
+  [e758283](https://github.com/MichalMatu/local-agent/commit/e758283c2831eb8496c4ea838978b40743e1f951)
+  PASS. Runtime owner/HTTP/source readback verified; existing projects,
+  Static inventory, publication, owner token/policy and protected services
+  unchanged.
+- Mac read-only after checks:
+  [Node 24/24](https://github.com/MichalMatu/local-agent/commit/4f1397d1b6868e113c674db393dd977304aeca30),
+  [Static 21/21](https://github.com/MichalMatu/local-agent/commit/c52348d854132aa5828753f47de76ccf0cd65ccd),
+  [pages 30/30](https://github.com/MichalMatu/local-agent/commit/7364b14280fed3a97a0bf80adc8d54cf921e28d8).
+  All 75/75 views rendered, both inventory APIs HTTP 200 with valid shapes,
+  zero JS errors, failed requests, horizontal overflow, tab overlap and
+  unlabeled controls. Measured Node Deployments four cards have matching
+  surfaces and 16/24/24px peer gaps; all seven Static tabs have the same
+  peer gaps. The 15 raw small-control flags remain native checkbox glyphs
+  within larger clickable labels; no new flags. 80 private local screenshots
+  including extra observations, metadata only transferred.
+- No new CSS, real customer mutations, full product QA, production timing
+  benchmark, manual screenshot inspection by the coordinator or owner
+  visual acceptance is claimed. Diagnostic read actions verified by
+  fixtures, not by invoking live diagnostic buttons in the capture.
+
+Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Do not begin another module or propagate this candidate reference before
+owner acceptance. This documentation-only closeout does not deploy or
+restart anything.
+
+## 29 November — Hosting reference module (historical, superseded by owner feedback)
+
+**Historical technical PASS — subsequently reopened by owner feedback.**
 The owner requested a full Hosting re-audit before using it as a reference
 for other modules. Runtime and test source:
 `0b5062944f26cf0188036b817293dddbe534350c`. This section supersedes older
