@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-11-28
+last_reviewed: 2026-11-29
 purpose: V1 source acceptance, deploy boundary and safe future resume
 ---
 
@@ -9,8 +9,45 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `47fe02817e679472024b9ec59560b440e62512a7` (UX-06 Runit presentation deploy PASS, HTTP and protected services verified). QA tooling source `fc5301ec6a83b646e578005455de19a3fe528c00` PASS; subsequent documentation does not change runtime. Re-verify fresh main and live source before future work. Visual acceptance remains open.
+- **Last device-attested DEV checkout:** `a0ee1cecc5c7d6355f22d76cb4a387abf8983f45` (HTML editor sizing deploy PASS, HTTP and protected services verified). QA tooling source `173e5e344e354ebe6db6f840446dc371a555b6f7` PASS; subsequent documentation does not change runtime. Re-verify fresh main and live source before future work. Visual acceptance remains open.
 - **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Current visual acceptance is OPEN.
+
+## 29 November — scoped editor, geometry and loading closeout
+
+**CLOSED_SCOPED**, not full UX acceptance. Last attested A8 runtime
+`a0ee1cecc5c7d6355f22d76cb4a387abf8983f45`; guarded deploy receipt
+`72b5ea95dd8054005506566f41e7bf6ab3ccbf47` PASS with inventories,
+publication, token, policy and protected services unchanged. Latest
+qualified lab source `173e5e344e354ebe6db6f840446dc371a555b6f7`;
+A8 receipt `88cf896dd34c4fd4eb6aba00ead12020448efa9f` PASS,
+32/32 tests across 12 lab files, 9/9 changed-source checks and code budgets.
+The live-to-tool diff is lab/docs only; no runtime deploy for it.
+
+- Shared editor/log presentation deployed earlier at `c69aa5f`; the
+  Static Files HTML editor controls now use default button sizing.
+  Paired Mac document capture `508e58e2817d268109aee4db5b91b213563b223e`:
+  30/30 rendered, no JS errors, failed requests, overflow, tab overlap or
+  unlabeled controls. Six small-control diagnostics are the two Node Build
+  native checkboxes per viewport with larger clickable wrapping labels;
+  Static Files went from one small-control finding per viewport to zero.
+- Mac SPA receipt `e57129421ae85cd57d184fc824fa08c6a6b54c73` and loading
+  receipt `e8e164c336373e7783f1b9467687ab194821f009` each rendered 30/30
+  views without geometry or JS/request regression. Latest eight same-project
+  desktop navigation observations 76–142 ms; two document loads 2380/2382 ms.
+  Root fallback sampled for approximately 1.05–1.10 s, hosting skeleton for
+  one/two samples; document DOMContentLoaded approximately 1.12–1.15 s.
+  These are scoped DEV observations, not production benchmarks, per-viewport
+  timing or proof of data-fetch completion. Logs/traffic read actions were
+  not invoked. No runtime performance change justified by this evidence.
+- Temporary Wi-Fi loss invalidated the initial postdeploy capture; owner
+  restored Wi-Fi. Targeted read-only verification
+  `8bb35d9ae44860ba99a49cc1e2773e7aae9e3f64` and subsequent complete captures
+  succeeded. Do not replay the failed capture or modify gateway policy.
+- Screenshots remain private on Mac; only bounded metadata transferred.
+  Subjective visual coherence, remaining detail tabs, actual read-action
+  loading states, full interaction/aggregate regression and production
+  performance remain unqualified. Do not start another audit or sprint
+  without agreed scope. Reverify main, live SHA and ownership on resume.
 
 ## Previously verified physical recovery and owned workflows
 

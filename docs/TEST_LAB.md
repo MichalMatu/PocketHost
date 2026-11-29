@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-11-27
+last_reviewed: 2026-11-29
 purpose: Manual read-only Mac screenshot and API lab for A8 private-LAN DEV panel
 ---
 
@@ -104,3 +104,12 @@ URLs or response bodies. Document timing is the current document's Navigation
 Timing entry (not a new navigation on SPA transitions). This is diagnostic,
 not proof of every transient frame, data completeness or production latency.
 No explicit data-read buttons are clicked by this option.
+
+**29 November qualification:** A8 tooling `173e5e3` passed 32/32 tests,
+9/9 exact-source checks and budgets (receipt `88cf896`). Mac live
+`a0ee1ce`, loading observation receipt `e8e164c`: 30/30 rendered views,
+zero JS/request errors or layout regression. Eight same-project transitions
+76–142 ms; two document navigations 2380/2382 ms. Root fallback visible
+at sampled offsets spanning approximately 1.05–1.10 s. No explicit data-read
+buttons clicked; no production performance or full interaction acceptance.
+See the [handoff](HANDOFF_NEXT_CHAT.md) for scoped closure and remaining gaps.
