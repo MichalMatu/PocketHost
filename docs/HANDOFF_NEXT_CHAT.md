@@ -9,10 +9,52 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `86f7ea465f11c63a4b77bef22fb5fe9f910b2f57` (Overview technical PASS; owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
+- **Last device-attested DEV checkout:** `5aed383aa95280e17856536612d4ec0e6a22655e` (Overview deduplication technical PASS; owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
 - **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Hosting accepted for the current stage; whole-product visual acceptance remains OPEN.
 
-## 29 November — Overview cards-first migration qualified
+## 29 November — Overview deduplication qualified; next Services slice authorized
+
+**READY_FOR_ACCEPTANCE — technical PASS; owner visual review pending.**
+Current verified A8 live source: `5aed383aa95280e17856536612d4ec0e6a22655e`.
+The owner approved deleting duplicate Dashboard monitoring feedback and Host
+inventory, then explicitly authorized continuing obvious UX cleanup without
+repeated questions. Hosting remains accepted for its existing scope.
+
+- Removed the standalone Monitoring status card; source availability, errors
+  and useful warnings remain in the relevant metric/chart cards. Removed Host
+  inventory and its navigation entry; legacy /host redirects to /packages.
+  Node version and architecture are shown in Packages & Software using the
+  existing snapshot. No telemetry polling or backend API changes.
+- [A8 QA](https://github.com/MichalMatu/local-agent/commit/b881cacfa48f2b16a3b184553c9aab4e97ea43ba):
+  10/10 checks, 46/46 selected UI files, 10 batches, budgets PASS. Initial
+  Cloudflare fixture failure passed in isolation; fixture sequencing was
+  corrected without changing publication code or weakening assertions.
+  [Build](https://github.com/MichalMatu/local-agent/commit/1fa97fc0ae50c0e7805f44917e2430044088e4c8)
+  and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/dad0591a25bcc0102f59bbd7285d59ed0ad7f971)
+  PASS. Exact live SHA, owned PID/start ticks and HTTP routes verified;
+  protected services, hosted inventories, publication and owner policy/token
+  unchanged.
+- Mac read-only [Overview baseline](https://github.com/MichalMatu/local-agent/commit/2b75fed2289e560b814880ca7d46534793fd2149)
+  and [Packages baseline](https://github.com/MichalMatu/local-agent/commit/9c3a9262d588a6aa14100feb6d40fbe85c88ef08)
+  at 86f7ea4; [after](https://github.com/MichalMatu/local-agent/commit/63c6c288436e025b447799af84648042c293a320)
+  at exact live/tool 5aed383, 9/9 views, 15 local screenshots, zero JS errors,
+  failed requests, horizontal overflow, tab overlap, small or unlabeled
+  controls. Dashboard card count 12 to 11; first card remains at 72/80/80
+  CSS px. Packages still has a body refresh and first card at 140/120/120.
+  Host API returned HTTP 200 with expected shape. Geometry is not manual
+  visual approval; pixels remain local, no live control interactions or full
+  backend regression were run.
+
+Next slice: Services overview, Runit and Autostart. Capture exact-live before
+views; use existing cards-first shell, native cards and one route-owned
+refresh where safe. Preserve distinct explicit probes, log reads, ownership
+guards and service actions. Do not auto-trigger mutations, clear required
+confirmation gates or remove independent service routes. Qualify each slice
+before moving on. Owner visual review remains open but is no longer a
+prerequisite for starting the next obvious cleanup slice under the latest
+owner instruction.
+
+## 29 November — Overview cards-first migration qualified (historical; deduplication qualified above)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
 Verified A8 live source: `86f7ea465f11c63a4b77bef22fb5fe9f910b2f57`. Hosting remains accepted.
