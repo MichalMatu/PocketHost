@@ -7,7 +7,29 @@ purpose: Detailed UX sprint acceptance checklist
 
 # PocketHost UX execution plan
 
-## 29 November — compact HTTP feedback and Static Hosting footer cleanup
+## 29 November — Hosting accepted; Overview migration authorized
+
+**Hosting ACCEPTED for the current stage by the owner.** Running source
+`a5ec56440c5e68fafafce38b61149f681bae6a3f`. Do not reopen Hosting for
+optional refinements during the next slice. Historical evidence and
+limitations below remain valid; this is not whole-product acceptance.
+
+**Overview — IN PROGRESS.** Owner authorizes direct audit and corrections
+on Dashboard (`/dashboard`), Monitoring (`/observability`) and Host
+inventory (`/host`), using accepted Hosting composition as reference.
+Source audit identifies three separate local page header/Refresh patterns,
+nonstandard outer gutters and card grids, free-floating status/help
+content, inconsistent metric-card padding and loading presentation.
+Move Refresh into the existing shared shell, use cards-first composition
+and consistent native card actions and metric spacing. Keep the actual
+telemetry source availability, stale/error states, polling cadence,
+process identity/filtering, read-only semantics and chart data intact.
+No Hosting runtime change, new dependency, backend redesign or service
+operation in this slice. Capture exact-live before views, then qualify
+changed source on A8, guarded deployment and matching after views.
+Owner acceptance of the next slice remains open.
+
+## 29 November — compact HTTP feedback and Static Hosting footer cleanup (historical evidence; Hosting accepted above)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
 Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
@@ -41,8 +63,8 @@ Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
   blanket removal of notices or a completed migration of other modules.
 
 Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
-Await renewed owner visual acceptance before propagating the reference
-to other modules. Documentation-only closeout; no panel restart.
+The owner has since accepted this reference for the next Overview slice.
+Historical documentation-only closeout; no panel restart.
 
 ## 29 November — master Refresh and automatic Hosting reads (historical, superseded by compact HTTP feedback follow-up)
 
@@ -255,7 +277,7 @@ Owner directed closure of UX-06 and the current work package, with no new sprint
 
 ## Current priority
 
-The Hosting follow-up is technically closed and awaits renewed owner visual acceptance. Earlier UX-05 and UX-06 scoped implementation/QA remain complete; whole-product visual acceptance is explicitly open. UX-01/02 are deployed; UX-03 and UX-04 retain unresolved shared presentation and real LAN review gaps. UX-07 and all further audits or features are deferred until the owner defines a new scope. Retain React, TypeScript, shadcn/ui, Tailwind and Lucide; no new framework or hosting features. S8–S12 and CF2–CF5 remain deferred with their original approval gates.
+The Hosting follow-up is technically closed and accepted by the owner for the current stage. Overview migration is now authorized as recorded above. Earlier UX-05 and UX-06 scoped implementation/QA remain complete; whole-product visual acceptance is explicitly open. UX-01/02 are deployed; UX-03 and UX-04 retain unresolved shared presentation and real LAN review gaps. UX-07 and all further audits or features are deferred until the owner defines a new scope. Retain React, TypeScript, shadcn/ui, Tailwind and Lucide; no new framework or hosting features. S8–S12 and CF2–CF5 remain deferred with their original approval gates.
 
 Baseline at live `af0b35a`: A8 read-only preflight PASS, 179 TS/TSX/CSS files, three CSS files, four literal `!important` declarations, 17 inline style occurrences. Node Projects 1117 lines, Runit actions 961, Static sites 397. Mac read-only Test Lab captured 26 screenshots across six routes; desktop 1440×900: zero horizontal overflow, JS errors or failed requests, 7 small controls on Sites, 5 on Deployments, 3 on Logs; Sites document height 1471 px. Geometry is diagnostic, not full functional acceptance. Use desktop 1440×900 for the visual before/after comparison; expand coverage only where needed. Preserve the exact live public session and protected services. Source QA/build/deploy on A8 only; Mac Test Lab only for authorized read-only browser captures.
 

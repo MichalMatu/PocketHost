@@ -1,5 +1,5 @@
 ---
-status: hosting-reference-ready-for-acceptance
+status: hosting-reference-accepted
 owner: product
 last_reviewed: 2026-11-29
 purpose: Single ShadcnStore-derived visual composition contract
@@ -7,7 +7,7 @@ purpose: Single ShadcnStore-derived visual composition contract
 
 # PocketHost — visual composition standard
 
-**Cards-first revision — owner requested removal of page-level headers; renewed Hosting visual acceptance is pending.**
+**Cards-first revision — owner requested removal of page-level headers; Hosting reference accepted for the current stage.**
 Hosting is the first consumer of the revised shell. Other routes migrate in
 separately qualified slices.
 This contract supplements [agent rules](../AGENTS.md), [Fast Flow](DEV_ITERATION.md),
@@ -16,7 +16,29 @@ logic, API, security, existing appearance configuration, hosted projects and
 protected services. No parallel visual system, cosmetic wrappers or local
 Tailwind replacements for CSS debt.
 
-## 29 November — compact HTTP feedback and Static Hosting footer cleanup
+## 29 November — Hosting accepted; Overview migration authorized
+
+**Hosting ACCEPTED for the current stage by the owner.** Running source
+`a5ec56440c5e68fafafce38b61149f681bae6a3f`. Do not reopen Hosting for
+optional refinements during the next slice. Historical evidence and
+limitations below remain valid; this is not whole-product acceptance.
+
+**Overview — IN PROGRESS.** Owner authorizes direct audit and corrections
+on Dashboard (`/dashboard`), Monitoring (`/observability`) and Host
+inventory (`/host`), using accepted Hosting composition as reference.
+Source audit identifies three separate local page header/Refresh patterns,
+nonstandard outer gutters and card grids, free-floating status/help
+content, inconsistent metric-card padding and loading presentation.
+Move Refresh into the existing shared shell, use cards-first composition
+and consistent native card actions and metric spacing. Keep the actual
+telemetry source availability, stale/error states, polling cadence,
+process identity/filtering, read-only semantics and chart data intact.
+No Hosting runtime change, new dependency, backend redesign or service
+operation in this slice. Capture exact-live before views, then qualify
+changed source on A8, guarded deployment and matching after views.
+Owner acceptance of the next slice remains open.
+
+## 29 November — compact HTTP feedback and Static Hosting footer cleanup (historical evidence; Hosting accepted above)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
 Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
@@ -50,8 +72,8 @@ Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
   blanket removal of notices or a completed migration of other modules.
 
 Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
-Await renewed owner visual acceptance before propagating the reference
-to other modules. Documentation-only closeout; no panel restart.
+The owner has since accepted this reference for the next Overview slice.
+Historical documentation-only closeout; no panel restart.
 
 ## 29 November — master Refresh and automatic Hosting reads (historical, superseded by compact HTTP feedback follow-up)
 

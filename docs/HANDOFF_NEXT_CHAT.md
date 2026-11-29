@@ -9,10 +9,32 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `a5ec56440c5e68fafafce38b61149f681bae6a3f` (Hosting follow-up technical PASS; renewed owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
-- **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Current visual acceptance is OPEN.
+- **Last device-attested DEV checkout:** `a5ec56440c5e68fafafce38b61149f681bae6a3f` (Hosting accepted by owner for current stage; Overview next). Re-verify fresh main and live SHA before future work.
+- **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Hosting accepted for the current stage; whole-product visual acceptance remains OPEN.
 
-## 29 November — compact HTTP feedback and Static Hosting footer cleanup
+## 29 November — Hosting accepted; Overview migration authorized
+
+**Hosting ACCEPTED for the current stage by the owner.** Running source
+`a5ec56440c5e68fafafce38b61149f681bae6a3f`. Do not reopen Hosting for
+optional refinements during the next slice. Historical evidence and
+limitations below remain valid; this is not whole-product acceptance.
+
+**Overview — IN PROGRESS.** Owner authorizes direct audit and corrections
+on Dashboard (`/dashboard`), Monitoring (`/observability`) and Host
+inventory (`/host`), using accepted Hosting composition as reference.
+Source audit identifies three separate local page header/Refresh patterns,
+nonstandard outer gutters and card grids, free-floating status/help
+content, inconsistent metric-card padding and loading presentation.
+Move Refresh into the existing shared shell, use cards-first composition
+and consistent native card actions and metric spacing. Keep the actual
+telemetry source availability, stale/error states, polling cadence,
+process identity/filtering, read-only semantics and chart data intact.
+No Hosting runtime change, new dependency, backend redesign or service
+operation in this slice. Capture exact-live before views, then qualify
+changed source on A8, guarded deployment and matching after views.
+Owner acceptance of the next slice remains open.
+
+## 29 November — compact HTTP feedback and Static Hosting footer cleanup (historical evidence; Hosting accepted above)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; owner visual review pending.**
 Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
@@ -46,8 +68,8 @@ Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
   blanket removal of notices or a completed migration of other modules.
 
 Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
-Await renewed owner visual acceptance before propagating the reference
-to other modules. Documentation-only closeout; no panel restart.
+The owner has since accepted this reference for the next Overview slice.
+Historical documentation-only closeout; no panel restart.
 
 ## 29 November — master Refresh and automatic Hosting reads (historical, superseded by compact HTTP feedback follow-up)
 
