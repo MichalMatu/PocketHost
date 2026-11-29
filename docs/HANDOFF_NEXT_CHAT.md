@@ -9,10 +9,64 @@ purpose: V1 source acceptance, deploy boundary and safe future resume
 
 - **Source:** `MichalMatu/PocketHost` `main`; G2-qualified runtime source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`.
 - **G0–G2:** terminal `QA_PASS` on the paired Samsung A8 for `pockethost-a8-g2-final-core-d2bacd0-20261123-v1` and `pockethost-a8-g2-final-allui-d2bacd0-20261123-v1`. Historical UI **486/486** (two TSX exclusions corrected in Sprint 4F). Node **469 PASS, 1 SKIP**, line coverage **76.11%**; structure, docs, boundaries, budgets, Markdown, Prettier, root/admin lint, root/admin types and Vite build passed. Android hardlink SKIP.
-- **Last device-attested DEV checkout:** `7388659a36978ee66b88bea0d7e401f3e17ce67e` (Hosting follow-up technical PASS; renewed owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
+- **Last device-attested DEV checkout:** `5adcbedf442e1918eada2d39debb424bf5488042` (Hosting follow-up technical PASS; renewed owner visual acceptance pending). Re-verify fresh main and live SHA before future work.
 - **Browser UX:** historical MVP acceptance does not apply to current visual coherence. Owner explicitly reported inconsistent cards, controls and positioning on 28 November. Current visual acceptance is OPEN.
 
-## 29 November — owner feedback: Hosting density and information cleanup
+## 29 November — master Refresh and automatic Hosting reads
+
+**READY_FOR_ACCEPTANCE — scoped technical PASS; renewed owner visual review pending.**
+Verified A8 live source: `5adcbedf442e1918eada2d39debb424bf5488042`.
+
+- Dedicated Static and Node Traffic/Logs load on active tab entry and
+  refresh through the existing route-owned master Refresh; no polling.
+  Redundant standalone log, traffic and release refresh controls are removed.
+  Embedded legacy consumers retain their explicit controls. Node syntax
+  success feedback is local to the build card with reserved space, not
+  a page-level message. Existing mutation guards remain in effect.
+- A8 master-refresh candidate `9a9b1d8`: [QA](https://github.com/MichalMatu/local-agent/commit/522f25d2e94f07b785c96284d52dabdf0b380d5a)
+  5/5 checks, 27/27 UI files, budgets PASS;
+  [build](https://github.com/MichalMatu/local-agent/commit/b9a3a62e62a328befdabdd858a5e73ab248ff183)
+  and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/3d724e9d7b28adc546a1fe76c7f7633b67dd35d5) PASS.
+  Mac [Node 24/24](https://github.com/MichalMatu/local-agent/commit/656d7cfaece78027828a672445b37f737463b1fe)
+  and [Static 21/21](https://github.com/MichalMatu/local-agent/commit/4cc5797f4d14a2140f8a71c9aa053b001aa68014)
+  rendered; both Traffic tabs revealed 28px-high range buttons.
+- Shared Traffic range buttons now use the native default size at
+  `5adcbed`. A8 [QA](https://github.com/MichalMatu/local-agent/commit/b28a862d69b8ed31584201d5acfe405f70b27931)
+  4/4 gates, 24/24 UI files and budgets PASS;
+  [build](https://github.com/MichalMatu/local-agent/commit/06b5892087b7126140650442d3dd09936e49d068)
+  and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/6ab5a79da665a5237bbf88a5974626b3deb03fd5) PASS.
+  Live SHA/PID/HTTP verified; existing Node/Static inventories, publication,
+  owner policy/token and protected services unchanged.
+- Mac [Traffic 6/6](https://github.com/MichalMatu/local-agent/commit/9de343b24d0dbd555ce3750292c7bcf7f32caee1)
+  at final live SHA: zero small-control flags. [Remaining pages 30/30](https://github.com/MichalMatu/local-agent/commit/d39cc225493778399d4f57ba13bc26801e1078ed)
+  at final SHA rendered. Combined scope: 75/75 combinations, plus six
+  targeted rechecks across two qualified SHAs, not a fresh 75-view run
+  at the final SHA. Zero JS errors, failed requests, horizontal overflow,
+  tab overlap or unlabeled controls; catalog API status/shape PASS.
+  90 screenshots stayed private on Mac. 15 pre-existing raw checkbox
+  glyph flags remain across Node build/deployments, Add website and logs;
+  not measurements of the surrounding clickable labels.
+- Five document-fallback page transitions took 9.8–12.3s including
+  harness overhead; SPA page transitions 0.7–1.4s. Investigate before
+  claiming responsiveness. No full product regression, coordinator
+  inspection of screenshot pixels, manual owner acceptance or real
+  customer mutations. The live Lab is observational; explicit master
+  Refresh interaction and stale/error scenarios are qualified by fixtures,
+  not live button clicks.
+- Remaining global read-control inventory: 24 textual matches (including
+  non-button status text and legacy controls), not 24 confirmed duplicates.
+  Autostart has separate boot and combined boot/runit refresh controls;
+  Runit inventory also has its own refresh. Audit route ownership, busy
+  states, request races and active selection before consolidation. Preserve
+  explicit source imports, diagnostics, SQLite selection and private
+  scoped reads until their semantics are verified. Do not remove
+  lifecycle/write guards. No other module migration has been qualified.
+
+Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Await renewed owner visual acceptance before propagating this reference
+to another module. This is a documentation-only closeout; no panel restart.
+
+## 29 November — owner feedback: Hosting density and information cleanup (historical, superseded by master Refresh follow-up)
 
 **READY_FOR_ACCEPTANCE — scoped technical PASS; renewed owner visual review pending.**
 The owner rejected the preceding visual candidate because of uneven card gaps,
