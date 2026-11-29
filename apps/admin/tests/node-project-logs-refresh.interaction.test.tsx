@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { act, cleanup, render, renderHook, screen } from "@testing-library/react"
+import { NodeProjectLogFeedback } from "@/app/projects/node-project-log-feedback"
 import { useNodeProjectLogs } from "@/app/projects/use-node-project-logs"
 
 afterEach(() => cleanup())
@@ -95,4 +96,31 @@ it("ignores an older late response after a newer successful read", async () => {
   })
   expect(hook.result.current.logLines).toEqual([second])
   expect(hook.result.current.logsError).toBeNull()
+})
+
+it("renders only the current verified snapshot through the shared log surface", async () => {
+  const next = deferred<Record<string, unknown>>()
+  const read = vi.fn(async (): Promise<Record<string, unknown>> =>
+    ({ logs: { lines: [first] } }))
+  const hook = renderHook(() => useNodeProjectLogs(read))
+  const feedback = () => {
+    const state = hook.result.current
+    return <NodeProjectLogFeedback lines={state.logLines} loading={state.logsLoading}
+      error={state.logsError} checked={state.logsChecked} />
+  }
+  await act(async () => { await hook.result.current.loadLogs(id) })
+  const view = render(feedback())
+  expect(screen.getByLabelText("Node runit logs").textContent).toBe(first)
+  read.mockImplementationOnce(async () => next.promise)
+  let pending!: Promise<boolean>
+  act(() => { pending = hook.result.current.loadLogs(id) })
+  view.rerender(feedback())
+  expect(screen.queryByLabelText("Node runit logs")).toBeNull()
+  expect(screen.getByRole("status").textContent).toContain("Reading Node logs")
+  await act(async () => {
+    next.resolve({ logs: { lines: [second] } })
+    expect(await pending).toBe(true)
+  })
+  view.rerender(feedback())
+  expect(screen.getByLabelText("Node runit logs").textContent).toBe(second)
 })
