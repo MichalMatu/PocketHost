@@ -29,5 +29,16 @@ export function isRouteReady(expected, context = {}) {
   if ((doc.querySelector('#root')?.textContent?.trim().length ?? 0) <= 20) return false;
   if (expected.title && doc.querySelector('h1')?.textContent?.trim() !== expected.title)
     return false;
+  if (expected.tab) {
+    // A detail shell/title alone is not a verified selected project workspace.
+    if (pathname !== expected.path || win.location.search !== expected.search) return false;
+    const workspace = doc.querySelector('[data-project-workspace]');
+    const tab = workspace?.querySelector('[role="tab"][aria-selected="true"]');
+    if (tab?.textContent?.trim() !== expected.tab) return false;
+    const panelId = tab.getAttribute('aria-controls');
+    const panel = panelId ? doc.getElementById(panelId) : null;
+    if (!panel || !workspace.contains(panel) || panel.hidden || !panel.getClientRects().length)
+      return false;
+  }
   return true;
 }

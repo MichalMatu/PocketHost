@@ -50,3 +50,31 @@ test('Test Lab handles basename paths for routes without hardcoded headings', ()
   );
   assert.equal(isRouteReady(null, pageState('/projects')), false);
 });
+
+test('detail readiness requires exact path, fixed tab and visible workspace panel', () => {
+  const expected = {
+    path: '/sites/site-' + 'a'.repeat(32),
+    search: '?tab=files',
+    title: 'Website details',
+    tab: 'Files',
+  };
+  const context = pageState(expected.path, { title: expected.title });
+  const original = context.doc.querySelector;
+  context.win.location.search = expected.search;
+  const panel = { hidden: false, getClientRects: () => [{}] };
+  const tab = { textContent: 'Files', getAttribute: () => 'panel' };
+  const workspace = { querySelector: () => tab, contains: (value) => value === panel };
+  assert.equal(isRouteReady(expected, context), false);
+  context.doc.querySelector = (selector) =>
+    selector === '[data-project-workspace]' ? workspace : original(selector);
+  context.doc.getElementById = () => panel;
+  assert.equal(isRouteReady(expected, context), true);
+  tab.textContent = 'Overview';
+  assert.equal(isRouteReady(expected, context), false);
+  tab.textContent = 'Files';
+  panel.hidden = true;
+  assert.equal(isRouteReady(expected, context), false);
+  panel.hidden = false;
+  context.win.location.search = '?tab=logs';
+  assert.equal(isRouteReady(expected, context), false);
+});

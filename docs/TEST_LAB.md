@@ -29,7 +29,7 @@ node scripts/test-lab/capture.mjs \
   --api=host,network
 ```
 
-Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,hosting,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects`; no API requests by default. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
+Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,hosting,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects`; no API probes by default. The fixed detail aliases below explicitly require an owned-inventory GET. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
 
 Output: private PNG files, `report.json`, `index.html` contact gallery, and one bounded stdout JSON receipt. Reports record navigation HTTP, React rendered-state, page/console/same-origin-failed, canceled, and deliberately blocked request counts, viewport overflow, and requested GET status, latency, MIME, JSON validity and response-shape checks; they deliberately omit response bodies, secrets and raw error text.
 
@@ -52,3 +52,29 @@ Inventory exact existing settings endpoints and ownership semantics before makin
 Geometry reports include up to 24 text-free tiny-control descriptors (tag/slot/icon, size and location). They exclude raw user text, hrefs and input values. These findings are **diagnostics**, not automatic proof of a WCAG violation.
 
 **27 November — shared tab geometry:** tool source `cc7af6f` adds horizontal tablist/panel overlap detection even when document overflow is zero. The gallery and bounded receipt report affected captures; per-view samples contain only counts, booleans and pixel overflow, not IDs or text. A8 task `pockethost-a8-ux03-testlab-tab-geometry-qa-cc7af6f-20261127-v2`: format, syntax and 20/20 tests across seven Test Lab files PASS. No panel deployment. Browser qualification `pockethost-mac-ux03-shared-tab-detector-browser-cc7af6f-20261127-v2` terminal PASS on verified offline archives: Overview and Source at 390/768/1440px, six before views each flagged one tablist/panel overlap (99/55/11px respectively), six repaired views flagged none. Zero document overflow, JS errors, unlabeled controls or write attempts; one small control on Overview remains diagnostic. Initial v1 expectation incorrectly assumed desktop was unaffected; v2 corrected only the assertion. Images remain local, no real LAN or mutation acceptance.
+
+## Scoped project detail observation (tooling candidate)
+
+The capture runner adds fixed aliases: `siteoverview,sitefiles,sitetraffic,sitepublic,sitelogs`
+and `nodeoverview,nodesource,nodebuild,nodetraffic,nodelogs`. Each alias is
+resolved locally from the corresponding existing owned-inventory GET only
+when exactly one valid project is returned. Empty, multiple or malformed
+inventories produce an incomplete observation without navigating or taking
+a screenshot of an unrelated project. The runner constructs only the
+canonical project path and fixed tab query; arbitrary caller-supplied
+IDs, paths and queries remain prohibited. It verifies the exact path,
+query, workspace, selected tab and visible panel before capturing.
+No action buttons are clicked and all existing network protections apply.
+The legacy composition runner remains fixed to its original routes.
+
+The private report adds `navigationReadyMs`, the elapsed time from the
+start of navigation to the existing route-readiness observation, excluding
+the fixed screenshot settle delay and detail inventory selection. It is
+one navigation measurement reused across the three viewport captures,
+not a per-viewport performance benchmark or evidence of all transient
+loading frames. Missing readiness reports null. IDs and response bodies
+stay local and out of the bounded task receipt.
+
+This is a lab-only change: qualify the exact tool SHA with A8 source
+tests before separately approving the read-only browser observation.
+Do not restart the panel just to deploy capture tooling.

@@ -1,3 +1,5 @@
+import { detailRoutes } from './detail-routes.mjs';
+
 /** Fixed local Test Lab screenshot names shared by capture and optional preview. */
 /** Fixed Test Lab screen aliases: only real, explicitly enumerated read-only routes. */
 export const routePaths = Object.freeze({
@@ -32,7 +34,8 @@ export const routePaths = Object.freeze({
   network: '/settings/network',
   appearance: '/settings/appearance',
 });
-const isAllowedRoute = (route) => Object.hasOwn(routePaths, route);
+const isAllowedRoute = (route) =>
+  Object.hasOwn(routePaths, route) || Object.hasOwn(detailRoutes, route);
 
 const VIEWPORT = /^(?:mobile|tablet|desktop)$/;
 

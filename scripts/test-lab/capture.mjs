@@ -4,6 +4,7 @@ import { mkdir, writeFile, chmod } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { screenshotName, routePaths } from './artifact-names.mjs';
+import { detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
 import { scrollCaptureTargets } from './scroll-capture-targets.mjs';
 import { inspectPageGeometry } from './layout-geometry.mjs';
 import { captureWarnings, summarizeCaptureWarnings } from './capture-warnings.mjs';
@@ -12,7 +13,7 @@ import { captureMobileNavigation } from './mobile-navigation-capture.mjs';
 import { captureCommandSearch } from './command-search-capture.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const routes = routePaths;
+const routes = { ...routePaths, ...detailRoutes };
 const apis = {
   host: '/api/v1/host/snapshot',
   network: '/api/v1/network-access',
@@ -93,6 +94,23 @@ const escapeHtml = (text) =>
 
 async function geometry(page) {
   return page.evaluate(inspectPageGeometry);
+}
+
+async function readDetailCatalog(request, origin, kind) {
+  try {
+    const response = await request.get(origin + apis[kind], {
+      timeout: 8000,
+      maxRedirects: 0,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok() || !response.headers()['content-type']?.startsWith('application/json'))
+      return null;
+    const bytes = await response.body();
+    if (bytes.length > 128 * 1024) return null;
+    return JSON.parse(bytes.toString('utf8'));
+  } catch {
+    return null;
+  }
 }
 
 async function probe(request, origin, name) {
@@ -289,20 +307,50 @@ async function main() {
     });
 
     let first = true;
+    const catalogs = new Map();
     for (const route of config.pages) {
-      const destination = config.origin + routes[route];
-      const expectedRoute = { path: routes[route], title: routeTitles[route] ?? null };
+      const detail = Object.hasOwn(detailRoutes, route);
+      let expectedRoute = { path: routes[route], title: routeTitles[route] ?? null };
+      if (detail) {
+        const [kind] = detailRoutes[route];
+        if (!catalogs.has(kind))
+          catalogs.set(kind, await readDetailCatalog(ctx.request, config.origin, kind));
+        expectedRoute = resolveDetailRoute(route, catalogs.get(kind));
+        if (!expectedRoute) {
+          for (const vp of screens)
+            captures.push({
+              route,
+              viewport: vp.name,
+              status: null,
+              navigationMode: 'not-selected',
+              navigationReadyMs: null,
+              rendered: false,
+              file: null,
+              geometry: null,
+              jsErrors: 0,
+              consoleErrors: 0,
+              failedRequests: 0,
+              blockedRequests: 0,
+              canceledRequests: 0,
+              error: 'Single owned project not verified',
+            });
+          continue;
+        }
+      }
+      const destination = config.origin + expectedRoute.path + (expectedRoute.search ?? '');
       await page.setViewportSize({ width: 1440, height: 900 });
       let status = null,
         navigationError = null;
-      let navigationMode = first ? 'document' : 'spa';
+      let navigationMode = first || detail ? 'document' : 'spa';
+      let navigationReadyMs = null;
+      const navigationStarted = Date.now();
       let previousJs = jsErrors,
         previousConsole = consoleErrors;
       let previousFailed = failedRequests,
         previousBlocked = blockedRequests;
       let previousCanceled = canceledRequests;
       try {
-        if (first) {
+        if (first || detail) {
           const response = await page.goto(destination, {
             waitUntil: 'commit',
             timeout: 18000,
@@ -326,6 +374,7 @@ async function main() {
         }
         try {
           await page.waitForFunction(isRouteReady, expectedRoute, { timeout: 15000 });
+          navigationReadyMs = Date.now() - navigationStarted;
           await page.waitForTimeout(1200);
         } catch {
           navigationError = 'React route not confirmed';
@@ -339,6 +388,7 @@ async function main() {
           viewport: vp.name,
           status,
           navigationMode,
+          navigationReadyMs,
           geometry: null,
           jsErrors: 0,
           consoleErrors: 0,
@@ -353,6 +403,10 @@ async function main() {
           await page.setViewportSize({ width: vp.width, height: vp.height });
           await page.waitForTimeout(450);
           cap.rendered = await page.evaluate(isRouteReady, expectedRoute);
+          if (detail && !cap.rendered) {
+            cap.error = 'Selected workspace not confirmed';
+            throw Error('Workspace not ready');
+          }
           // Always start each viewport at the top, including after SPA navigation.
           await page.evaluate(() => globalThis.window.scrollTo({ top: 0, behavior: 'instant' }));
           if (cap.rendered) cap.geometry = await geometry(page);
@@ -481,7 +535,7 @@ async function main() {
           cap.stage = 'complete';
           if (!cap.rendered) cap.error = navigationError ?? 'React content not confirmed';
         } catch {
-          cap.error =
+          cap.error ??=
             cap.stage === 'viewport'
               ? 'Viewport or layout inspection unavailable'
               : 'Screenshot unavailable';
