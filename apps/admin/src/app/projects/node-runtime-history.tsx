@@ -22,7 +22,7 @@ export function NodeRuntimeHistory({ history, standalone = false }: Props) {
           </li>)}
       </ol>
   )
-  if (standalone) return <Collapsible open={open} onOpenChange={setOpen} render={<Card />} data-testid="node-history">
+  if (standalone) return <Collapsible open={open} onOpenChange={setOpen} render={<Card />} data-slot="card" data-testid="node-history">
     <CardHeader>
       <CardTitle><h2>Runtime history ({Math.min(history.length, 8)})</h2></CardTitle>
       <CardAction>
@@ -31,7 +31,7 @@ export function NodeRuntimeHistory({ history, standalone = false }: Props) {
         </CollapsibleTrigger>
       </CardAction>
     </CardHeader>
-    <CollapsibleContent render={<CardContent />}>{events}</CollapsibleContent>
+    <CollapsibleContent render={<CardContent />} data-slot="card-content">{events}</CollapsibleContent>
   </Collapsible>
   return (
     <details data-testid="node-history" className="rounded-lg border p-3 text-xs">
