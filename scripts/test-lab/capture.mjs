@@ -48,7 +48,8 @@ function options(argv) {
     throw Error('Detail SPA option must be true');
   if (args['loading-observation'] && args['loading-observation'] !== 'true')
     throw Error('Loading observation option must be true');
-  if (args.composition && args.composition !== 'true') throw Error('Composition option must be true');
+  if (args.composition && args.composition !== 'true')
+    throw Error('Composition option must be true');
   let base;
   try {
     base = new URL(args.base);
@@ -359,7 +360,8 @@ async function main() {
           await page.evaluate(() => globalThis.window.scrollTo({ top: 0, behavior: 'instant' }));
           if (cap.rendered) {
             cap.geometry = await geometry(page);
-            if (config.composition) cap.composition = await page.evaluate(inspectCompositionGeometry);
+            if (config.composition)
+              cap.composition = await page.evaluate(inspectCompositionGeometry);
           }
           const scrollTargets = scrollCaptureTargets(cap.geometry?.documentHeight, vp.height);
           cap.stage = 'screenshot';
