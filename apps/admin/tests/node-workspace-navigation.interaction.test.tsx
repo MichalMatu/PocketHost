@@ -39,6 +39,10 @@ function setup(path = "/projects", candidateRelease = release) {
       executionEnabled: true, plan: { release, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
+    if (endpoint === api + "/" + id + "/logs") return ok({ logs: { lines: ["owned node log"] } })
+    if (endpoint === api + "/" + id + "/traffic?range=24h") return ok({ projectId: id, state: "missing" })
+    if (endpoint === api + "/" + id + "/check-build" && options?.method === "POST")
+      return ok({ buildCheck: { release, status: "syntax-valid", executed: false } })
     if (endpoint === api + "/" + id + "/health") return ok({ health: { state: runtime().state, release, ready: running } })
     if (endpoint === api + "/" + id + "/start" && options?.method === "POST") {
       expect(JSON.parse(String(options.body))).toEqual({ approved: true })
@@ -108,6 +112,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.getByRole("tabpanel").classList.contains("md:space-y-6")).toBe(true)
   expect(screen.getByText("No previous verified release to roll back to.")).toBeTruthy()
   expect(screen.queryByRole("heading", { name: "Rollback approval" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Refresh releases" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Settings" }))
   expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
   expect(await screen.findByRole("button", { name: /Delete project/i })).toBeTruthy()
@@ -148,4 +153,26 @@ it("keeps the Node approval target comfortably clickable without invoking a muta
   await user.click(screen.getByText("Approve running this trusted application."))
   expect(approval.checked).toBe(false)
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
+})
+
+it("loads only active Node observation tabs and uses one master refresh", async () => {
+  const requests = setup("/projects/" + id)
+  const user = userEvent.setup()
+  await screen.findByRole("button", { name: "Start", exact: true })
+  const logReads = () => requests.mock.calls.filter(([url]) => String(url).endsWith("/logs")).length
+  const trafficReads = () => requests.mock.calls.filter(([url]) => String(url).includes("/traffic?")).length
+  expect(logReads()).toBe(0)
+  expect(trafficReads()).toBe(0)
+  await user.click(screen.getByRole("tab", { name: "Logs" }))
+  await screen.findByText("owned node log")
+  expect(screen.queryByRole("button", { name: "Refresh logs" })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(logReads()).toBe(2))
+  await user.click(screen.getByRole("tab", { name: "Traffic" }))
+  await screen.findByText(/No collector snapshot/)
+  expect(screen.queryByRole("button", { name: /Load traffic|Refresh traffic/ })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(trafficReads()).toBe(2))
+  expect(logReads()).toBe(2)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })

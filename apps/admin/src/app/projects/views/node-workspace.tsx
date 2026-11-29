@@ -33,7 +33,11 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
     action, runRuntimeAction, plan, buildReview, dependencyReview, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
   useEffect(() => {
     if (tab !== "logs") return
-    void loadLogs(selected.id).catch(() => {})
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return loadLogs(selected.id)
+    }).catch(() => {})
+    return () => { active = false }
   }, [tab, selected.id, loadLogs, refreshVersion])
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
     <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved}

@@ -148,7 +148,7 @@ it("Runtime logs reads only selected owned project, redacts secrets, and can swi
   expect(screen.getByRole("heading", { level: 1, name: "Project logs" }).classList.contains("sr-only")).toBe(true)
   expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
   expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Refresh logs" }).closest('[data-slot="card-action"]')).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Refresh logs" })).toBeNull()
   expect(screen.getByRole("button", { name: "Example static (Static)" }).getAttribute("aria-pressed")).toBe("true")
   expect(screen.getByRole("link", { name: "Open Sites manager" }).getAttribute("href"))
     .toBe("/sites/" + staticSite.id + "?tab=logs")

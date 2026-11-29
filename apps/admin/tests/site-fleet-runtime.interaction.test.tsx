@@ -345,7 +345,6 @@ describe("H2 browser site-manager lifecycle", () => {
     expect((screen.getByRole("button", { name: /Start/ }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByLabelText("Upload static ZIP") as HTMLInputElement).disabled).toBe(true)
     await user.click(await screen.findByRole("tab", { name: "Logs" }))
-    await user.click(screen.getByRole("button", { name: /Read logs/ }))
     await screen.findByText(/PocketHost owned H2 site listening/)
     expect(fetchMock.mock.calls.every(call => call[1]?.method !== "POST")).toBe(true)
   })
@@ -397,19 +396,24 @@ describe("H2 browser site-manager lifecycle", () => {
     const user = userEvent.setup()
     let rejectLogs!: (error: Error) => void
     const oldLogs = new Promise((_resolve, reject) => { rejectLogs = reject })
+    let logReads = 0
     const calls = vi.fn(async (input: RequestInfo | URL, _options?: RequestInit) => {
       void _options
       const url = String(input)
       if (url === "/api/v1/sites")
         return { ok: true, json: async () => ({ sites: [project("running", true)] }) }
-      if (url.endsWith("/logs")) return oldLogs
+      if (url.endsWith("/logs")) {
+        logReads++
+        if (logReads === 1) return oldLogs
+        return { ok: true, json: async () => ({ logs: ["fresh log snapshot"] }) }
+      }
       return { ok: false, status: 404 }
     })
     vi.stubGlobal("fetch", calls)
     renderSites()
     await screen.findByText("My own site")
     await user.click(await screen.findByRole("tab", { name: "Logs" }))
-    await user.click(screen.getByRole("button", { name: /Read logs/ }))
+    await waitFor(() => expect(logReads).toBe(1))
     await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
     await waitFor(() => expect(calls.mock.calls.filter(([url]) =>
       String(url) === "/api/v1/sites")).toHaveLength(2))
@@ -417,10 +421,10 @@ describe("H2 browser site-manager lifecycle", () => {
       rejectLogs(new Error("stale log request failed"))
       await oldLogs.catch(() => {})
     })
-    await waitFor(() => expect((screen.getByRole("button", { name: /Read logs/ }) as HTMLButtonElement).disabled).toBe(false))
+    await screen.findByText("fresh log snapshot")
     expect(screen.queryByText("stale log request failed")).toBeNull()
     expect(screen.queryByText("Owned logs refreshed.")).toBeNull()
-    expect(screen.queryByRole("heading", { name: "Owned runtime logs" })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Read logs|Refresh logs/ })).toBeNull()
     expect(calls.mock.calls.every(([, options]) => !options?.method)).toBe(true)
   })
 

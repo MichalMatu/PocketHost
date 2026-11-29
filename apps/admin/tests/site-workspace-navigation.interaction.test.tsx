@@ -41,7 +41,12 @@ function mount(path: string) {
 it("separates the catalog, creation and one owned site's controls", async () => {
   const user = userEvent.setup()
   const fetcher = vi.fn(async (url: RequestInfo | URL) => String(url) === "/api/v1/sites"
-    ? { ok: true, json: async () => ({ sites: [first, second] }) } : { ok: false, status: 404 })
+    ? { ok: true, json: async () => ({ sites: [first, second] }) }
+    : String(url) === "/api/v1/sites/" + first.id + "/logs"
+      ? { ok: true, json: async () => ({ logs: ["owned static log"] }) }
+      : String(url) === "/api/v1/sites/" + first.id + "/traffic?range=24h"
+        ? { ok: true, json: async () => ({ projectId: first.id, state: "missing" }) }
+        : { ok: false, status: 404 })
   vi.stubGlobal("fetch", fetcher)
   const router = mount("/sites")
   const firstLink = await screen.findByRole("link", { name: first.name }, { timeout: 5000 })
@@ -77,8 +82,17 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   expect(screen.queryByLabelText("Site name")).toBeNull()
   await act(async () => { await router.navigate("/sites/" + first.id + "?tab=logs") })
   expect((await screen.findByRole("tab", { name: "Logs" })).getAttribute("aria-selected")).toBe("true")
-  expect(screen.getByRole("button", { name: "Read logs" })).toBeTruthy()
-  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual(["/api/v1/sites"])
+  await screen.findByText("owned static log")
+  expect(screen.queryByRole("button", { name: /Read logs|Refresh logs/ })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith("/logs"))).toHaveLength(2))
+  await screen.findByText("owned static log")
+  await user.click(screen.getByRole("tab", { name: "Traffic" }))
+  await screen.findByText(/No collector snapshot/)
+  expect(screen.queryByRole("button", { name: /Load traffic|Refresh traffic/ })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/traffic?"))).toHaveLength(2))
+  expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith("/logs"))).toHaveLength(2)
   await user.click(screen.getByRole("button", { name: "Show all sites" }))
   await screen.findByRole("link", { name: second.name })
   await user.click(screen.getByRole("button", { name: "Add website" }))
