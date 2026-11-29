@@ -1,5 +1,5 @@
 import { WorkspaceCard } from "@/components/project-workspace"
-import { Textarea } from "@/components/ui/textarea"
+import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
@@ -111,13 +111,13 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
       </summary>
       <div className="mt-3 space-y-3">
     <label className="grid gap-1 text-sm">package.json
-      <Textarea aria-label="package.json" className="font-mono text-xs" rows={8}
+      <CodeTextarea aria-label="package.json" rows={8}
         value={manifest} onChange={event => { setManifest(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
     <label className="grid gap-1 text-sm">package-lock.json
-      <Textarea aria-label="package-lock.json" className="font-mono text-xs" rows={8}
+      <CodeTextarea aria-label="package-lock.json" rows={8}
         value={lockfile} onChange={event => { setLockfile(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
     <label className="grid gap-1 text-sm">server.mjs
-      <Textarea aria-label="server.mjs" className="font-mono text-xs" rows={8}
+      <CodeTextarea aria-label="server.mjs" rows={8}
         value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
       </div>
     </details>

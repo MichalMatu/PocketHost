@@ -3,6 +3,7 @@ import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { HostingLoading } from "@/components/hosting-loading"
+import { ProjectLogOutput } from "@/components/project-log-output"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -215,7 +216,7 @@ export default function RuntimeLogsPage() {
             {logState === "ready" && lines.length > 0 && filtered.length === 0 &&
               <p role="status" className="text-sm text-muted-foreground">No log lines match the filter.</p>}
             {logState === "ready" && filtered.length > 0 &&
-              <pre aria-label="Project log lines" className="max-h-96 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md bg-muted p-3 text-xs leading-relaxed">{filtered.join("\n")}</pre>}
+              <ProjectLogOutput label="Project log lines">{filtered.join("\n")}</ProjectLogOutput>}
           </CardContent>
         </Card>}
       </div>

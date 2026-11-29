@@ -1,3 +1,5 @@
+import { ProjectLogOutput } from "@/components/project-log-output"
+
 type Props = {
   lines: string[]
   loading: boolean
@@ -20,9 +22,7 @@ export function NodeProjectLogFeedback({ lines, loading, error, checked }: Props
       </p>
     )}
     {!loading && !error && lines.length > 0 && (
-      <pre aria-label="Node runit logs" className="max-h-52 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">
-        {lines.join("\n")}
-      </pre>
+      <ProjectLogOutput label="Node runit logs">{lines.join("\n")}</ProjectLogOutput>
     )}
   </>
 }

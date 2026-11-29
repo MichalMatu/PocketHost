@@ -13,7 +13,8 @@ import { useSiteHtmlEditor } from "./use-site-html-editor"
 import { useSiteReleaseImport } from "./use-site-release-import"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
+import { CodeTextarea } from "@/components/project-code-textarea"
+import { ProjectLogOutput } from "@/components/project-log-output"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
@@ -258,10 +259,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                 <p className="text-xs text-muted-foreground">
                   {editorRelease ? "Editing active release " + editorRelease.slice(0, 12) + "…" : "Editing new starter page"}
                 </p>
-                <Textarea id={site.id + "-html"} rows={11} maxLength={maxStarterHtml}
+                <CodeTextarea id={site.id + "-html"} rows={11} maxLength={maxStarterHtml}
                   value={html} onChange={event => setHtml(event.target.value)}
                   disabled={busy || outcomeUnknown || site.state === "unknown"}
-                  className="font-mono text-xs"
                 />
                 <p className="text-xs text-muted-foreground">
                   One static index.html, maximum 32 KiB. Publishing does not start a stopped site.
@@ -344,9 +344,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy} onClick={loadLogs}><RefreshCw /> Read logs</Button>}>
             {logs && <section className="space-y-2">
               <h3 className="text-sm font-semibold">Owned runtime logs</h3>
-              <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs">
+              <ProjectLogOutput label="Owned runtime logs">
                 {logs.length ? logs.join("\n") : "No owned logs"}
-              </pre>
+              </ProjectLogOutput>
             </section>}
             {!logs && <p className="text-muted-foreground">Logs not read yet.</p>}
             </WorkspaceCard>

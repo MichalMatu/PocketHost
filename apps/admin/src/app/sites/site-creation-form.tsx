@@ -3,7 +3,7 @@ import { FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { CodeTextarea } from "@/components/project-code-textarea"
 import type { useOwnedSiteCreation } from "./use-owned-site-creation"
 
 type Props = {
@@ -146,8 +146,7 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
                   Reset sample HTML
                 </Button>
               </div>
-              <Textarea id="initial-owned-site-html" rows={9}
-                className="font-mono text-xs"
+              <CodeTextarea id="initial-owned-site-html" rows={9}
                 spellCheck={false}
                 disabled={creating || loading}
                 value={initialHtml}

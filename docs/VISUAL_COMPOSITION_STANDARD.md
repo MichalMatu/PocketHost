@@ -244,3 +244,9 @@ Dedicated Traffic and Public access tabs use native workspace cards with
 read actions in CardAction rather than an additional disclosure. Embedded
 consumers retain their original disclosure behavior. Data remains read on
 explicit action; no new automatic polling, publication, or exposure.
+
+Node and Static project editors share the native Textarea code composition:
+monospace, fixed field sizing, responsive wrapping container and vertical
+resize. Preserve existing row counts, labels, validation and draft ownership.
+Project detail and cross-project logs share a bounded, wrapping preformatted
+output surface; text, filters, empty/error states and read scope are unchanged.

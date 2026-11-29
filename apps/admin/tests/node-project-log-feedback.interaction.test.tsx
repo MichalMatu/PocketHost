@@ -1,6 +1,8 @@
 import { afterEach, expect, it } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { NodeProjectLogFeedback } from "@/app/projects/node-project-log-feedback"
+import { ProjectLogOutput } from "@/components/project-log-output"
+import { CodeTextarea } from "@/components/project-code-textarea"
 
 afterEach(() => cleanup())
 
@@ -25,4 +27,22 @@ it("preserves source text and order and shows loading/error instead of old lines
   view.rerender(<NodeProjectLogFeedback {...props} loading={false} error="Read failed" />)
   expect(screen.getByRole("alert").textContent).toBe("Read failed")
   expect(screen.queryByLabelText("Node runit logs")).toBeNull()
+})
+
+it("keeps code and raw log text in shared bounded text surfaces", () => {
+  const text = "<script>literal</script>\n" + "x".repeat(300)
+  render(<>
+    <CodeTextarea aria-label="Source" rows={8} defaultValue={text} disabled />
+    <ProjectLogOutput label="Log output">{text}</ProjectLogOutput>
+  </>)
+  const editor = screen.getByLabelText("Source") as HTMLTextAreaElement
+  const output = screen.getByLabelText("Log output")
+  expect(editor.value).toBe(text)
+  expect(editor.disabled).toBe(true)
+  expect(editor.rows).toBe(8)
+  expect(editor.getAttribute("data-slot")).toBe("textarea")
+  expect(output.tagName).toBe("PRE")
+  expect(output.textContent).toBe(text)
+  expect(output.querySelector("script")).toBeNull()
+  expect(output.classList.contains("[overflow-wrap:anywhere]")).toBe(true)
 })
