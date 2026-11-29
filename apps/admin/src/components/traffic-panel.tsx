@@ -61,7 +61,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
   const content = <>
     {open && <>
       <div className="flex flex-wrap gap-2">
-        {(["24h", "7d"] as const).map(item => <Button key={item} size="sm"
+        {(["24h", "7d"] as const).map(item => <Button key={item}
           variant={range === item ? "default" : "outline"} aria-pressed={range === item}
           onClick={() => setRange(item)}>{item}</Button>)}
         {!standalone && <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>}

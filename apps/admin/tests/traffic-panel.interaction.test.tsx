@@ -64,6 +64,9 @@ it("automatically loads the dedicated traffic card and refreshes the selected ra
   const heading = screen.getByRole("heading", { name: "Traffic Analytics" })
   const card = heading.closest('[data-slot="card"]')
   expect(card).toBeTruthy()
+  for (const range of ["24h", "7d"]) {
+    expect(screen.getByRole("button", { name: range }).classList.contains("h-8")).toBe(true)
+  }
   await screen.findByText("128 B")
   expect(screen.queryByRole("button", { name: /Load traffic|Hide traffic|Refresh traffic/ })).toBeNull()
   await user.click(screen.getByRole("button", { name: "7d" }))
