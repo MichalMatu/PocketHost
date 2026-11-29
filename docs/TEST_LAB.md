@@ -78,3 +78,16 @@ stay local and out of the bounded task receipt.
 This is a lab-only change: qualify the exact tool SHA with A8 source
 tests before separately approving the read-only browser observation.
 Do not restart the panel just to deploy capture tooling.
+
+## Opt-in detail tab navigation observation
+
+Use `--detail-spa=true` with the existing fixed detail aliases to compare
+same-project tab navigation with document loads. Only a previously verified
+ready workspace can select a different fixed tab in the same project, using
+its exact accessible tab name. The first detail view and changes of project
+still use document navigation. A failed tab click or route verification is
+reported as incomplete, without silently retrying as a document navigation.
+All existing origin and HTTP write protections remain in effect. The report
+marks these measurements as `navigationMode=detail-spa`; they measure
+workspace readiness, not completion of every asynchronous data request or
+all loading frames. The default capture behavior is unchanged.

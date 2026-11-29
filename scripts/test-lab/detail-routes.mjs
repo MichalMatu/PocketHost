@@ -28,3 +28,19 @@ export function resolveDetailRoute(alias, catalog) {
     tab,
   };
 }
+
+/** Only navigate between distinct fixed tabs of the same resolved project. */
+export function canNavigateDetailTab(previous, next) {
+  if (!previous || !next || previous.path !== next.path || previous.search === next.search)
+    return false;
+  return [previous, next].every((route) =>
+    Object.values(detailRoutes).some(
+      ([kind, query, tab]) =>
+        (kind === 'sites' ? /^\/sites\/site-[a-f0-9]{32}$/ : /^\/projects\/node-[a-f0-9]{32}$/).test(
+          route.path,
+        ) &&
+        route.search === '?tab=' + query &&
+        route.tab === tab,
+    ),
+  );
+}

@@ -4,7 +4,7 @@ import { mkdir, writeFile, chmod } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { screenshotName, routePaths } from './artifact-names.mjs';
-import { detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
+import { canNavigateDetailTab, detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
 import { scrollCaptureTargets } from './scroll-capture-targets.mjs';
 import { inspectPageGeometry } from './layout-geometry.mjs';
 import { summarizeCaptureWarnings } from './capture-warnings.mjs';
@@ -30,7 +30,7 @@ const screens = [
 function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
-    const match = /^--(base|sha|routes|api|mobile-menu|command-search)=(.+)$/.exec(input);
+    const match = /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa)=(.+)$/.exec(input);
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
     args[match[1]] = match[2];
   }
@@ -39,6 +39,8 @@ function options(argv) {
     throw Error('Mobile menu option must be true');
   if (args['command-search'] && args['command-search'] !== 'true')
     throw Error('Command search option must be true');
+  if (args['detail-spa'] && args['detail-spa'] !== 'true')
+    throw Error('Detail SPA option must be true');
   let base;
   try {
     base = new URL(args.base);
@@ -84,6 +86,7 @@ function options(argv) {
     probes: args.api ? select(args.api, apis) : [],
     mobileMenu: args['mobile-menu'] === 'true',
     commandSearch: args['command-search'] === 'true',
+    detailSpa: args['detail-spa'] === 'true',
   };
 }
 
@@ -219,6 +222,7 @@ async function main() {
     });
 
     let first = true;
+    let previousDetail = null;
     const catalogs = new Map();
     for (const route of config.pages) {
       const detail = Object.hasOwn(detailRoutes, route);
@@ -229,6 +233,7 @@ async function main() {
           catalogs.set(kind, await readDetailCatalog(ctx.request, config.origin, kind));
         expectedRoute = resolveDetailRoute(route, catalogs.get(kind));
         if (!expectedRoute) {
+          previousDetail = null;
           for (const vp of screens)
             captures.push({
               route,
@@ -254,6 +259,8 @@ async function main() {
       let status = null,
         navigationError = null;
       let navigationMode = first || detail ? 'document' : 'spa';
+      const priorDetail = previousDetail;
+      previousDetail = null;
       let navigationReadyMs = null;
       const navigationStarted = Date.now();
       let previousJs = jsErrors,
@@ -262,7 +269,19 @@ async function main() {
         previousBlocked = blockedRequests;
       let previousCanceled = canceledRequests;
       try {
-        if (first || detail) {
+        if (
+          config.detailSpa &&
+          detail &&
+          canNavigateDetailTab(priorDetail, expectedRoute) &&
+          (await page.evaluate(isRouteReady, priorDetail))
+        ) {
+          navigationMode = 'detail-spa';
+          await page
+            .locator('[data-project-workspace]')
+            .getByRole('tab', { name: expectedRoute.tab, exact: true })
+            .click({ timeout: 5000 });
+          await page.waitForURL(destination, { timeout: 12000 });
+        } else if (first || detail) {
           const response = await page.goto(destination, {
             waitUntil: 'commit',
             timeout: 18000,
@@ -287,6 +306,7 @@ async function main() {
         try {
           await page.waitForFunction(isRouteReady, expectedRoute, { timeout: 15000 });
           navigationReadyMs = Date.now() - navigationStarted;
+          if (detail) previousDetail = expectedRoute;
           await page.waitForTimeout(1200);
         } catch {
           navigationError = 'React route not confirmed';
