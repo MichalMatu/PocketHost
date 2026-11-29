@@ -4,7 +4,12 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { navGroups } from "@/config/navigation"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, title, onRefresh, refreshDisabled, composition }: {
+    children: React.ReactNode; title?: string; onRefresh?: () => void; refreshDisabled?: boolean; composition?: string
+  }) => <>
+    {onRefresh && <header><button className="h-8" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    <main data-composition={composition}>{title && <h1 className="sr-only">{title}</h1>}{children}</main>
+  </>,
 }))
 import HostOverview from "@/app/host/page"
 
@@ -39,6 +44,10 @@ describe("Host Overview stable and minimal UI", () => {
     }))
     vi.stubGlobal("fetch", calls)
     render(<HostOverview />)
+    expect(screen.getByRole("heading", { level: 1, name: "Host inventory" }).classList.contains("sr-only")).toBe(true)
+    expect(screen.getByRole("main").getAttribute("data-composition")).toBe("standard")
+    expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
     const summaries = screen.getByTestId("host-summary")
     expect(summaries.children).toHaveLength(4)
     expect(summaries.getAttribute("aria-busy")).toBe("true")

@@ -136,8 +136,13 @@ export function useSystemData() {
     return () => controller.abort()
   }, [generation, historyRange])
 
+  const refresh = () => {
+    setLoading(true)
+    setGeneration(value => value + 1)
+  }
+
   return {
     host, bridge, internet, samples, historyState, historyRange,
-    setHistoryRange, recentEvents, loading, sampledAt, setGeneration,
+    setHistoryRange, recentEvents, loading, sampledAt, setGeneration, refresh,
   }
 }

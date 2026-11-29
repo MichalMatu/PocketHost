@@ -5,7 +5,12 @@ import { MemoryRouter } from "react-router-dom"
 import ObservabilityPage from "@/app/observability/page"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, title, onRefresh, refreshDisabled, composition }: {
+    children: React.ReactNode; title?: string; onRefresh?: () => void; refreshDisabled?: boolean; composition?: string
+  }) => <>
+    {onRefresh && <header><button className="h-8" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    <main data-composition={composition}>{title && <h1 className="sr-only">{title}</h1>}{children}</main>
+  </>,
 }))
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -63,7 +68,10 @@ describe("Monitoring screen: diagnostic-only scope", () => {
     render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
     expect(await screen.findByText("Process diagnostics")).toBeTruthy()
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/observability?scope=monitoring")
-    expect(screen.getByRole("heading", { level: 1, name: "Monitoring" })).toBeTruthy()
+    expect(screen.getByRole("heading", { level: 1, name: "Monitoring" }).classList.contains("sr-only")).toBe(true)
+    expect(screen.getByRole("main").getAttribute("data-composition")).toBe("standard")
+    expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
     expect(screen.getByRole("link", { name: "Project logs" }).getAttribute("href")).toBe("/runtime-logs")
     expect(screen.getByText("Telemetry sources")).toBeTruthy()
     expect(screen.getByText("Diagnostic events")).toBeTruthy()

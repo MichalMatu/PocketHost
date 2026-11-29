@@ -1,10 +1,10 @@
 import * as React from "react"
-import { Activity, ChevronDown, ChevronRight, Info, RefreshCw, ShieldCheck } from "lucide-react"
+import { Activity, ChevronDown, ChevronRight, Info } from "lucide-react"
 import { Link } from "react-router-dom"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
@@ -53,7 +53,7 @@ function ownershipLabel(ownership: Process["ownership"]) {
 function AccessInfoDialog() {
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" />}>
+      <DialogTrigger render={<Button variant="outline" className={pageActionClass} />}>
         <Info className="size-4" /> Source access
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
@@ -95,7 +95,7 @@ function DiagnosticSource({ name, scope, state, observedAt }: {
 
 function PendingPanels() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2" aria-busy="true">
+    <div className="grid gap-4 md:gap-6" aria-busy="true">
       {["Process diagnostics", "Telemetry sources"].map(title => (
         <Card key={title}>
           <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
@@ -125,19 +125,11 @@ export default function ObservabilityPage() {
   const [order, setOrder] = React.useState<ProcessOrder>("ram")
   const [expandedProcess, setExpandedProcess] = React.useState<string | null>(null)
 
-  const refresh = React.useCallback(async (signal?: AbortSignal) => {
+  const [generation, setGeneration] = React.useState(0)
+  const refresh = () => {
     setLoading(true)
-    try {
-      const data = await loadSnapshot(signal)
-      if (signal?.aborted) return
-      setSnapshot(data)
-      setError(null)
-    } catch {
-      if (!signal?.aborted) setError(unavailable)
-    } finally {
-      if (!signal?.aborted) setLoading(false)
-    }
-  }, [])
+    setGeneration(value => value + 1)
+  }
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -152,7 +144,7 @@ export default function ObservabilityPage() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [])
+  }, [generation])
 
   const processList = snapshot?.processes.processes ?? []
   const filteredProcesses = sortProcesses(processList.filter(process => (
@@ -164,153 +156,146 @@ export default function ObservabilityPage() {
   const processesOk = snapshot?.processes.state === "ok"
 
   return (
-    <BaseLayout>
-      <div className="flex flex-col gap-5 px-4 pb-8 lg:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight">Monitoring</h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <Badge variant="outline"><ShieldCheck className="size-3" />Termux · read-only</Badge>
-              {snapshot && <span className="tabular-nums">Checked {seenAt(snapshot.observedAt)}</span>}
-              {error && snapshot && <Badge variant="outline">Last known snapshot</Badge>}
-            </div>
-          </div>
-          <Button variant="outline" disabled={loading} onClick={() => void refresh()}>
-            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />Refresh
-          </Button>
+    <StandardPageLayout title="Monitoring" onRefresh={refresh} refreshDisabled={loading}>
+      {!snapshot && (loading ? <PendingPanels /> : <Card>
+        <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+          <p className="text-muted-foreground text-sm">No diagnostic snapshot available.</p>
+        </CardContent>
+      </Card>)}
+      {snapshot && (
+        <div className="grid min-w-0 gap-4 md:gap-6 xl:grid-cols-2">
+          <Card className="min-w-0 xl:col-span-2">
+            <CardHeader>
+              <CardTitle><h2 className="flex items-center gap-2"><Activity className="size-4" />Process diagnostics</h2></CardTitle>
+              <CardAction><AccessInfoDialog /></CardAction>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="Process inventory status">
+                <Badge variant="outline">Termux · read-only</Badge>
+                <span className="tabular-nums">Checked {seenAt(snapshot.observedAt)}</span>
+                {error && <Badge variant="outline">Last known snapshot</Badge>}
+                <span className="tabular-nums">{processesOk ? processList.length + " visible processes" : "Process list unavailable"}</span>
+                <Badge variant="outline">{statusLabel(snapshot.processes.state)}</Badge>
+                {snapshot.processes.truncated && <span>Inventory truncated at 96 entries</span>}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <Input aria-label="Filter processes" placeholder="Filter name, PID or identity…" value={query} onChange={event => setQuery(event.target.value)} className="w-full sm:max-w-64" />
+                <div role="group" aria-label="Process sort" className="flex flex-wrap gap-2">
+                  <Button variant={order === "cpu" ? "secondary" : "outline"} aria-pressed={order === "cpu"} onClick={() => setOrder("cpu")}>CPU ticks</Button>
+                  <Button variant={order === "ram" ? "secondary" : "outline"} aria-pressed={order === "ram"} onClick={() => setOrder("ram")}>Process RAM</Button>
+                  <Button variant={order === "pid" ? "secondary" : "outline"} aria-pressed={order === "pid"} onClick={() => setOrder("pid")}>PID</Button>
+                </div>
+              </div>
+              {processesOk && processList.length > 0 ? (
+                <div className="max-h-[320px] overflow-auto rounded-md border">
+                  <table className="w-full text-left text-xs md:min-w-[640px]" aria-label="Termux-visible process details">
+                    <thead className="sticky top-0 z-10 bg-background text-muted-foreground">
+                      <tr className="border-b">
+                        <th scope="col" className="p-3">Process</th>
+                        <th scope="col" className="hidden p-3 md:table-cell">PID</th>
+                        <th scope="col" className="px-2 py-3 text-right md:p-3">RAM</th>
+                        <th scope="col" className="hidden p-3 md:table-cell">Ownership</th>
+                        <th scope="col" className="px-2 py-3 text-right md:p-3">Details</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredProcesses.map(process => {
+                        const identity = process.pid + ":" + process.startTicks
+                        const expanded = expandedProcess === identity
+                        return <React.Fragment key={identity}>
+                          <tr className="border-b border-border/50">
+                            <td className="min-w-0 px-2 py-3 font-medium md:p-3">
+                              <span className="break-all">{process.name ?? "Unknown"}</span>
+                              <span className="mt-1 block text-muted-foreground md:hidden">PID {process.pid} · {ownershipLabel(process.ownership)}</span>
+                            </td>
+                            <td className="hidden p-3 tabular-nums md:table-cell">{process.pid}</td>
+                            <td className="px-2 py-3 text-right tabular-nums md:p-3">{process.rssMiB === null ? "Unavailable" : formatMemory(process.rssMiB)}</td>
+                            <td className="hidden p-3 md:table-cell">{ownershipLabel(process.ownership)}</td>
+                            <td className="px-2 py-3 text-right md:p-3">
+                              <Button variant="ghost" className={pageActionClass + " max-md:min-w-10"} aria-label={`Process details for PID ${process.pid}`}
+                                aria-expanded={expanded} onClick={() => setExpandedProcess(expanded ? null : identity)}>
+                                {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+                                <span className="hidden sm:inline">{expanded ? "Hide" : "Details"}</span>
+                              </Button>
+                            </td>
+                          </tr>
+                          {expanded && <tr className="border-b border-border/50 bg-muted/30">
+                            <td colSpan={5} className="p-3">
+                              <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                                <div><dt className="text-muted-foreground">Parent PID</dt><dd className="font-mono tabular-nums">{process.ppid}</dd></div>
+                                <div><dt className="text-muted-foreground">CPU ticks (lifetime total)</dt><dd className="font-mono tabular-nums">{process.cpuTicks.toLocaleString()}</dd></div>
+                                <div><dt className="text-muted-foreground">Start ticks</dt><dd className="font-mono tabular-nums">{process.startTicks}</dd></div>
+                                <div><dt className="text-muted-foreground">Name source</dt><dd>{process.name ? "/proc/PID/status" : "Unavailable"}</dd></div>
+                              </dl>
+                              <p className="mt-3 text-muted-foreground">Lifetime totals only · service affiliation is not inferred from process names.</p>
+                            </td>
+                          </tr>}
+                        </React.Fragment>
+                      })}
+                    </tbody>
+                  </table>
+                  {filteredProcesses.length === 0 && <p className="p-3 text-sm text-muted-foreground">No processes match this filter.</p>}
+                </div>
+              ) : <p className="text-muted-foreground text-sm">
+                {processesOk ? "No visible process entries in this sample." : "Termux process inventory is unavailable or restricted; no zero-process assumption."}
+              </p>}
+            </CardContent>
+          </Card>
+
+          <Card className={snapshot.diagnostics.state === "ok" && snapshot.diagnostics.events.length ? "min-w-0" : "min-w-0 xl:col-span-2"}>
+            <CardHeader>
+              <CardTitle>Telemetry sources</CardTitle>
+
+            </CardHeader>
+            <CardContent>
+              <DiagnosticSource name="Termux CPU counters" scope="System CPU may be blocked by Android /proc permissions"
+                state={snapshot.metrics.cpuPercent.state} observedAt={snapshot.metrics.cpuPercent.observedAt} />
+              <DiagnosticSource name="Termux battery" scope="sysfs / Termux:API permissions"
+                state={snapshot.metrics.batteryPercent.state} observedAt={snapshot.metrics.batteryPercent.observedAt} />
+              <DiagnosticSource name="Termux network counters" scope="/proc/net/dev; independent of Companion RX/TX"
+                state={snapshot.metrics.network.state} observedAt={snapshot.metrics.network.observedAt} />
+              <DiagnosticSource name="Process inventory" scope="Bounded and always partial Android /proc view"
+                state={snapshot.processes.state} observedAt={snapshot.processes.observedAt} />
+              <DiagnosticSource name="Package inventory probe" scope="Metadata status only; manage in Packages & Software"
+                state={snapshot.packages.state} observedAt={snapshot.packages.observedAt} />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-3 text-sm">
+                <span className="text-muted-foreground">
+                  {snapshot.diagnostics.state !== "ok"
+                    ? "Host diagnostic event stream is not connected yet."
+                    : snapshot.diagnostics.events.length === 0
+                      ? "No structured diagnostic events in this observation."
+                      : snapshot.diagnostics.events.length + " structured diagnostic events available."}
+                </span>
+                <Link to="/runtime-logs" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Project logs</Link>
+              </div>
+            </CardContent>
+          </Card>
+
+          {snapshot.diagnostics.state === "ok" && snapshot.diagnostics.events.length > 0 && <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>Diagnostic events</CardTitle>
+
+            </CardHeader>
+            <CardContent>
+              {snapshot.diagnostics.state !== "ok" ? (
+                <p className="text-muted-foreground text-sm">Diagnostic event source {statusLabel(snapshot.diagnostics.state).toLowerCase()}; no events are inferred.</p>
+              ) : snapshot.diagnostics.events.length ? (
+                <ul aria-label="Diagnostic events" className="space-y-3">
+                  {[...snapshot.diagnostics.events].reverse().map((event, index) => (
+                    <li key={event.timestamp + ":" + event.instanceId + ":" + index} className="border-b border-border/50 pb-2 last:border-b-0">
+                      <p className="text-sm">{event.code.replaceAll("-", " ")}</p>
+                      <p className="text-muted-foreground text-xs tabular-nums">{event.instanceId} · {seenAt(event.timestamp)}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="text-muted-foreground text-sm">No permitted diagnostic events in this snapshot.</p>}
+            </CardContent>
+          </Card>}
         </div>
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        {!snapshot && (loading ? <PendingPanels /> : <p className="text-muted-foreground text-sm">No diagnostic snapshot available.</p>)}
-        {snapshot && (
-          <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-            <Card className="min-w-0 xl:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Activity className="size-4" />Process diagnostics</CardTitle>
- 
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" aria-label="Process inventory status">
-                  <span className="tabular-nums">{processesOk ? processList.length + " visible processes" : "Process list unavailable"}</span>
-                  <Badge variant="outline">{statusLabel(snapshot.processes.state)}</Badge>
-                  {snapshot.processes.truncated && <span>Inventory truncated at 96 entries</span>}
-                  <AccessInfoDialog />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Input aria-label="Filter processes" placeholder="Filter name, PID or identity…" value={query} onChange={event => setQuery(event.target.value)} className="max-w-64" />
-                  <div role="group" aria-label="Process sort" className="flex flex-wrap gap-1">
-                    <Button variant={order === "cpu" ? "secondary" : "outline"} aria-pressed={order === "cpu"} onClick={() => setOrder("cpu")}>CPU ticks</Button>
-                    <Button variant={order === "ram" ? "secondary" : "outline"} aria-pressed={order === "ram"} onClick={() => setOrder("ram")}>Process RAM</Button>
-                    <Button variant={order === "pid" ? "secondary" : "outline"} aria-pressed={order === "pid"} onClick={() => setOrder("pid")}>PID</Button>
-                  </div>
-                </div>
-                {processesOk && processList.length > 0 ? (
-                  <div className="max-h-[320px] overflow-auto rounded-md border">
-                    <table className="w-full text-left text-xs md:min-w-[640px]" aria-label="Termux-visible process details">
-                      <thead className="sticky top-0 z-10 bg-background text-muted-foreground">
-                        <tr className="border-b">
-                          <th scope="col" className="p-3">Process</th>
-                          <th scope="col" className="hidden p-3 md:table-cell">PID</th>
-                          <th scope="col" className="px-2 py-3 text-right md:p-3">RAM</th>
-                          <th scope="col" className="hidden p-3 md:table-cell">Ownership</th>
-                          <th scope="col" className="px-2 py-3 text-right md:p-3">Details</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredProcesses.map(process => {
-                          const identity = process.pid + ":" + process.startTicks
-                          const expanded = expandedProcess === identity
-                          return <React.Fragment key={identity}>
-                            <tr className="border-b border-border/50">
-                              <td className="min-w-0 px-2 py-3 font-medium md:p-3">
-                                <span className="break-all">{process.name ?? "Unknown"}</span>
-                                <span className="mt-1 block text-muted-foreground md:hidden">PID {process.pid} · {ownershipLabel(process.ownership)}</span>
-                              </td>
-                              <td className="hidden p-3 tabular-nums md:table-cell">{process.pid}</td>
-                              <td className="px-2 py-3 text-right tabular-nums md:p-3">{process.rssMiB === null ? "Unavailable" : formatMemory(process.rssMiB)}</td>
-                              <td className="hidden p-3 md:table-cell">{ownershipLabel(process.ownership)}</td>
-                              <td className="px-2 py-3 text-right md:p-3">
-                                <Button variant="ghost" className="min-h-10 min-w-10" aria-label={`Process details for PID ${process.pid}`}
-                                  aria-expanded={expanded} onClick={() => setExpandedProcess(expanded ? null : identity)}>
-                                  {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                                  <span className="hidden sm:inline">{expanded ? "Hide" : "Details"}</span>
-                                </Button>
-                              </td>
-                            </tr>
-                            {expanded && <tr className="border-b border-border/50 bg-muted/30">
-                              <td colSpan={5} className="p-3">
-                                <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
-                                  <div><dt className="text-muted-foreground">Parent PID</dt><dd className="font-mono tabular-nums">{process.ppid}</dd></div>
-                                  <div><dt className="text-muted-foreground">CPU ticks (lifetime total)</dt><dd className="font-mono tabular-nums">{process.cpuTicks.toLocaleString()}</dd></div>
-                                  <div><dt className="text-muted-foreground">Start ticks</dt><dd className="font-mono tabular-nums">{process.startTicks}</dd></div>
-                                  <div><dt className="text-muted-foreground">Name source</dt><dd>{process.name ? "/proc/PID/status" : "Unavailable"}</dd></div>
-                                </dl>
-                                <p className="mt-3 text-muted-foreground">Lifetime totals only · service affiliation is not inferred from process names.</p>
-                              </td>
-                            </tr>}
-                          </React.Fragment>
-                        })}
-                      </tbody>
-                    </table>
-                    {filteredProcesses.length === 0 && <p className="p-3 text-sm text-muted-foreground">No processes match this filter.</p>}
-                  </div>
-                ) : <p className="text-muted-foreground text-sm">
-                  {processesOk ? "No visible process entries in this sample." : "Termux process inventory is unavailable or restricted; no zero-process assumption."}
-                </p>}
-              </CardContent>
-            </Card>
-
-            <Card className={snapshot.diagnostics.state === "ok" && snapshot.diagnostics.events.length ? "min-w-0" : "min-w-0 xl:col-span-2"}>
-              <CardHeader>
-                <CardTitle>Telemetry sources</CardTitle>
-
-              </CardHeader>
-              <CardContent>
-                <DiagnosticSource name="Termux CPU counters" scope="System CPU may be blocked by Android /proc permissions"
-                  state={snapshot.metrics.cpuPercent.state} observedAt={snapshot.metrics.cpuPercent.observedAt} />
-                <DiagnosticSource name="Termux battery" scope="sysfs / Termux:API permissions"
-                  state={snapshot.metrics.batteryPercent.state} observedAt={snapshot.metrics.batteryPercent.observedAt} />
-                <DiagnosticSource name="Termux network counters" scope="/proc/net/dev; independent of Companion RX/TX"
-                  state={snapshot.metrics.network.state} observedAt={snapshot.metrics.network.observedAt} />
-                <DiagnosticSource name="Process inventory" scope="Bounded and always partial Android /proc view"
-                  state={snapshot.processes.state} observedAt={snapshot.processes.observedAt} />
-                <DiagnosticSource name="Package inventory probe" scope="Metadata status only; manage in Packages & Software"
-                  state={snapshot.packages.state} observedAt={snapshot.packages.observedAt} />
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-3 text-sm">
-                  <span className="text-muted-foreground">
-                    {snapshot.diagnostics.state !== "ok"
-                      ? "Host diagnostic event stream is not connected yet."
-                      : snapshot.diagnostics.events.length === 0
-                        ? "No structured diagnostic events in this observation."
-                        : snapshot.diagnostics.events.length + " structured diagnostic events available."}
-                  </span>
-                  <Link to="/runtime-logs" className={buttonVariants({ variant: "link", className: "min-h-10 underline" })}>Project logs</Link>
-                </div>
-              </CardContent>
-            </Card>
-
-            {snapshot.diagnostics.state === "ok" && snapshot.diagnostics.events.length > 0 && <Card className="min-w-0">
-              <CardHeader>
-                <CardTitle>Diagnostic events</CardTitle>
-
-              </CardHeader>
-              <CardContent>
-                {snapshot.diagnostics.state !== "ok" ? (
-                  <p className="text-muted-foreground text-sm">Diagnostic event source {statusLabel(snapshot.diagnostics.state).toLowerCase()}; no events are inferred.</p>
-                ) : snapshot.diagnostics.events.length ? (
-                  <ul aria-label="Diagnostic events" className="space-y-3">
-                    {[...snapshot.diagnostics.events].reverse().map((event, index) => (
-                      <li key={event.timestamp + ":" + event.instanceId + ":" + index} className="border-b border-border/50 pb-2 last:border-b-0">
-                        <p className="text-sm">{event.code.replaceAll("-", " ")}</p>
-                        <p className="text-muted-foreground text-xs tabular-nums">{event.instanceId} · {seenAt(event.timestamp)}</p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : <p className="text-muted-foreground text-sm">No permitted diagnostic events in this snapshot.</p>}
-              </CardContent>
-            </Card>}
-          </div>
-        )}
-      </div>
-    </BaseLayout>
+      )}
+    </StandardPageLayout>
   )
 }

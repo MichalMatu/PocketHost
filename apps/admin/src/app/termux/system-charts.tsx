@@ -1,4 +1,5 @@
 import { Battery, Wifi } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
@@ -66,20 +67,28 @@ type ChartsProps = {
 }
 
 export function SystemCharts({ data, view }: ChartsProps) {
-  const { samples, historyState, historyRange, recentEvents, internet } = data
+  const { samples, historyState, historyRange, setHistoryRange, recentEvents, internet } = data
   const {
     chartSamples, trafficSamples, cpu, androidTrafficReady, rxMbps, txMbps,
     trafficFresh, lastTraffic, companionReady, bridgeHealth,
   } = view
 
   return (
-    <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+    <div className="grid min-w-0 gap-4 md:gap-6 xl:grid-cols-2">
       <Card className="min-w-0 xl:col-span-2">
         <CardHeader>
           <CardTitle>Live system resources</CardTitle>
           <CardDescription>{cpu !== null ? "Android CPU and system RAM · percent used" : "Termux system RAM · percent used"}</CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-muted-foreground text-xs">History · 24 h detailed, 7 d hourly</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="History window">
+              {([["1h", "1 hour"], ["24h", "24 hours"], ["7d", "7 days"]] as const).map(([range, label]) =>
+                <Button key={range} variant={historyRange === range ? "secondary" : "outline"}
+                  aria-pressed={historyRange === range} onClick={() => setHistoryRange(range)}>{label}</Button>)}
+            </div>
+          </div>
           <div className="relative h-[260px] min-w-0 w-full" data-testid="resources-chart-slot">
             <ChartContainer config={resourcesConfig} className="aspect-auto h-full min-w-0 w-full">
               <AreaChart data={chartSamples} margin={{ top: 12, right: 20, bottom: 10, left: 10 }}>
@@ -220,7 +229,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
           </p>
         </CardContent>
       </Card>}
-              <Card>
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Battery className="size-4" />Power & storage</CardTitle>
           <CardDescription>Battery and Termux storage · percent</CardDescription>

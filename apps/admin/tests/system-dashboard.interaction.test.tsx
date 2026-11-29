@@ -5,7 +5,12 @@ import { MemoryRouter } from "react-router-dom"
 import SystemPage from "@/app/termux/system-page"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, title, onRefresh, refreshDisabled, composition }: {
+    children: React.ReactNode; title?: string; onRefresh?: () => void; refreshDisabled?: boolean; composition?: string
+  }) => <>
+    {onRefresh && <header><button className="h-8" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    <main data-composition={composition}>{title && <h1 className="sr-only">{title}</h1>}{children}</main>
+  </>,
 }))
 vi.mock("@/components/ui/chart", () => ({
   ChartContainer: ({ children }: { children: React.ReactNode }) => <div data-testid="live-chart">{children}</div>,
@@ -87,7 +92,11 @@ describe("PocketHost real-data dashboard", () => {
         url.includes("dashboard/history") ? historyFixture() : hostFixture,
     })))
     render(<MemoryRouter><SystemPage /></MemoryRouter>)
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy()
+    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" }).classList.contains("sr-only")).toBe(true)
+    expect(screen.getByRole("main").getAttribute("data-composition")).toBe("standard")
+    expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
+    expect(screen.getByRole("group", { name: "History window" }).closest('[data-slot="card"]')).toBeTruthy()
     expect(screen.getByRole("button", { name: "1 hour" }).getAttribute("aria-pressed")).toBe("true")
     const metrics = screen.getByTestId("system-metrics")
     expect(within(metrics).getAllByLabelText("Loading")).toHaveLength(4)
