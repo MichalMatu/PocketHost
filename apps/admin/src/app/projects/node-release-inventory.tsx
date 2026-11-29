@@ -69,5 +69,5 @@ export function NodeReleaseInventory({
         </div>)}
       </div>}
     </section>
-  return standalone ? <WorkspaceCard title="Releases" action={refresh}>{content}</WorkspaceCard> : content
+  return standalone ? <WorkspaceCard title="Releases">{content}</WorkspaceCard> : content
 }

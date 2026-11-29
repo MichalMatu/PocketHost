@@ -1,7 +1,5 @@
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
-import { Button } from "@/components/ui/button"
-import { RefreshCw } from "lucide-react"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { NodeLifecycleActions } from "../node-lifecycle-actions"
 import { NodeRuntimeDetails } from "../node-runtime-details"
@@ -27,12 +25,16 @@ export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
 }
 
-export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback }: {
+export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0 }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
-  back?: ReactNode; feedback?: ReactNode
+  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, buildReview, dependencyReview, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
+  useEffect(() => {
+    if (tab !== "logs") return
+    void loadLogs(selected.id).catch(() => {})
+  }, [tab, selected.id, loadLogs, refreshVersion])
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
     <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved}
       onChange={event => setApproved(event.target.checked)} />
@@ -68,14 +70,12 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
         <NodeRuntimeHistory standalone history={runtime?.history ?? []} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="logs">{tab === "logs" && <>
-        <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy || logsLoading} onClick={() => action(async () => {
-          await loadLogs(selected.id)
-        })}><RefreshCw aria-hidden="true" />Refresh logs</Button>}>
+        <WorkspaceCard title="Runtime logs">
           <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />
-          {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Logs not read yet.</p>}
+          {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Loading logs…</p>}
         </WorkspaceCard>
       </>}</ProjectWorkspacePanel>
-      <ProjectWorkspacePanel value="traffic">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="traffic">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" refreshVersion={refreshVersion} />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="data">{tab === "data" && <NodeDataView controller={c} standalone />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}

@@ -44,7 +44,7 @@ export function useNodeProjectLogs(getJson: ReadJson) {
     } catch (error) {
       if (request !== generation.current) return false
       setLogLines([])
-      setLogsError("Node logs unavailable for this project. Try View logs again.")
+      setLogsError("Node logs unavailable for this project. Use Refresh to retry.")
       throw error
     } finally {
       if (request === generation.current) setLogsLoading(false)

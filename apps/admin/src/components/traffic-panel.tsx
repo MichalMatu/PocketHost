@@ -31,13 +31,14 @@ function HistoryChart({ summary, metric }: { summary: TrafficSummary; metric: "r
   </figure>
 }
 
-/** Fetch only on explicit open / refresh; never create a background polling loop. */
-export function TrafficPanel({ projectId, kind, standalone = false }: { projectId: string; kind: "static" | "node"; standalone?: boolean }) {
-  const [open, setOpen] = useState(false)
+/** Dedicated tabs load on entry and master refresh; embedded disclosures remain explicit. No polling. */
+export function TrafficPanel({ projectId, kind, standalone = false, refreshVersion = 0 }: { projectId: string; kind: "static" | "node"; standalone?: boolean; refreshVersion?: number }) {
+  const [disclosed, setOpen] = useState(false)
+  const open = standalone || disclosed
   const [range, setRange] = useState<TrafficRange>("24h")
   const [version, setVersion] = useState(0)
   const [loaded, setLoaded] = useState<{ key: string; result: TrafficResult | null } | null>(null)
-  const key = projectId + ":" + range + ":" + version
+  const key = projectId + ":" + range + ":" + version + ":" + refreshVersion
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
@@ -45,7 +46,7 @@ export function TrafficPanel({ projectId, kind, standalone = false }: { projectI
     void (async () => {
       try {
         const response = await fetch("/api/v1/" + api + "/" + encodeURIComponent(projectId) + "/traffic?range=" + range,
-          { signal: controller.signal, cache: "no-store" })
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), cache: "no-store" })
         if (!response.ok) throw new Error("Traffic request failed")
         const result = parseTrafficResult(await response.json(), projectId, range)
         if (!controller.signal.aborted) setLoaded({ key, result })
@@ -65,8 +66,8 @@ export function TrafficPanel({ projectId, kind, standalone = false }: { projectI
           onClick={() => setRange(item)}>{item}</Button>)}
         {!standalone && <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>}
       </div>
-      {!current && (standalone ? <HostingLoading label="Loading traffic…" panel /> : <p role="status">Loading traffic…</p>)}
-      {current && !data && <p role="alert">Traffic data unavailable. Try Refresh traffic.</p>}
+      {!current && (standalone ? <HostingLoading label="Loading traffic…" panel rows={2} /> : <p role="status">Loading traffic…</p>)}
+      {current && !data && <p role="alert">Traffic data unavailable. Use Refresh to retry.</p>}
       {data?.state === "unavailable" && <p role="alert">Traffic storage unavailable.</p>}
       {data?.state === "missing" && <p role="status">No collector snapshot yet. Existing applications begin collecting on their next normal start.</p>}
       {data?.state === "available" && <>
@@ -102,16 +103,15 @@ export function TrafficPanel({ projectId, kind, standalone = false }: { projectI
           </div>
         </div>
       </>}
-      <p className="text-xs text-muted-foreground">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored.</p>
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">About traffic measurements</summary>
+        <p className="mt-2">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored.</p>
+      </details>
     </>}
   </>
   if (standalone) return <WorkspaceCard title="Traffic Analytics"
     description="Completed HTTP responses for this project"
-    action={<Button variant="outline" onClick={() => {
-      setVersion(v => v + 1)
-      setOpen(true)
-    }}>{open ? "Refresh traffic" : "Load traffic"}</Button>}>
-    {!open && <p className="text-muted-foreground">Traffic has not been read yet.</p>}
+    >
     {content}
   </WorkspaceCard>
   return <section className="space-y-3 rounded-lg border p-4 text-sm" aria-label="Traffic Analytics">

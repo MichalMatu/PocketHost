@@ -50,9 +50,9 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
         variant="outline" onClick={() => action(async () => {
           await checkBuildSyntax(controller)
         })}>Check Node build syntax</Button>
-    {buildCheck && <p className="text-muted-foreground text-xs" role="status">
-      Candidate syntax: {buildCheck.status} · No project code executed.
-    </p>}
+    <p className="text-muted-foreground text-xs min-h-8 sm:min-h-4" role="status">
+      {buildCheck && <>Candidate syntax: {buildCheck.status} · No project code executed.</>}
+    </p>
   </div>
   if (standalone) return <>
     <WorkspaceCard title="Dependencies" description="Review and prepare dependencies before building.">{dependencies}</WorkspaceCard>

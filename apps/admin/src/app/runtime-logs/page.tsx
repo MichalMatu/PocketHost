@@ -176,10 +176,6 @@ export default function RuntimeLogsPage() {
         {selected && <Card>
           <CardHeader>
             <CardTitle><h2 className="break-all">{selected.name}</h2></CardTitle>
-            <CardAction>
-              <Button variant="outline" className={pageActionClass} disabled={catalogLoading || logState === "loading"}
-                onClick={() => void loadLogs(selected)}>Refresh logs</Button>
-            </CardAction>
             <CardDescription>
               {selected.kind === "static" ? "Static site activity" : "Node.js runit output"} ·
               Up to 50 lines · <Link className={buttonVariants({ variant: "link", className: "min-h-10 px-1 underline" })} to={projectLink}>

@@ -145,7 +145,7 @@ export async function executeBuild(controller: SelectedNodeController) {
 }
 
 export async function checkBuildSyntax(controller: SelectedNodeController) {
-  const { getJson, selected, setBuildCheck, setMessage } = controller
+  const { getJson, selected, setBuildCheck } = controller
   const result = await getJson(api + "/" + selected.id + "/check-build",
     "POST", { release: selected.candidateRelease })
   const report = result.buildCheck as Record<string, unknown> | undefined
@@ -155,5 +155,4 @@ export async function checkBuildSyntax(controller: SelectedNodeController) {
   setBuildCheck(report as {
     release: string; status: "syntax-valid" | "syntax-invalid"; executed: false
   })
-  setMessage("Node syntax check completed without executing project source.")
 }

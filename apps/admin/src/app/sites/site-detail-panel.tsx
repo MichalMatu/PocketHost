@@ -1,6 +1,7 @@
 import * as React from "react"
-import { Activity, FolderOpen, History, Play, RefreshCw, RotateCcw, Square, Upload, FileArchive } from "lucide-react"
+import { Activity, FolderOpen, History, Play, RotateCcw, Square, Upload, FileArchive } from "lucide-react"
 
+import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
 import { ProjectBack, ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
@@ -19,9 +20,9 @@ import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected } from "./site-client"
 
-export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback }: {
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback, refreshVersion = 0 }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
-  onBack?: () => void; feedback?: React.ReactNode
+  onBack?: () => void; feedback?: React.ReactNode; refreshVersion?: number
   onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
@@ -33,7 +34,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   const [error, setError] = React.useState<string | null>(null)
   const [message, setMessage] = React.useState<string | null>(null)
   const [health, setHealth] = React.useState<boolean | null>(null)
-  const [logs, setLogs] = React.useState<string[] | null>(null)
+  const [logSnapshot, setLogSnapshot] = React.useState<{ site: FleetSite; lines: string[] | null } | null>(null)
+  const currentLogs = logSnapshot?.site === site ? logSnapshot : null
   React.useEffect(() => {
     const revision = ++readEpoch.current
     // Immediately invalidate stale response identities; reset displayed
@@ -42,7 +44,6 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       if (revision !== readEpoch.current) return
       setOutcomeUnknown(false)
       setHealth(null)
-      setLogs(null)
     })
     return () => { readEpoch.current++ }
   }, [site])
@@ -180,17 +181,23 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       if (revision === readEpoch.current) setHealth(ready)
     }, "HTTP check completed.")
   }
-  const loadLogs = () => {
-    const revision = readEpoch.current
-    void execute(async () => {
-      const response = await fetch(endpoint + "/" + site.id + "/logs", {
-        credentials: "same-origin", cache: "no-store", signal: readSignal(),
-      })
-      if (!response.ok) throw new Error("Owned logs are not available.")
-      const lines = parseFleetLogs(await response.json())
-      if (revision === readEpoch.current) setLogs(lines)
-    }, "Owned logs refreshed.")
-  }
+  React.useEffect(() => {
+    if (tab !== "Logs") return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const response = await fetch(endpoint + "/" + site.id + "/logs", {
+          credentials: "same-origin", cache: "no-store", signal: readSignal(controller.signal),
+        })
+        if (!response.ok) throw new Error("Owned logs are not available.")
+        const lines = parseFleetLogs(await response.json())
+        if (!controller.signal.aborted) setLogSnapshot({ site, lines })
+      } catch {
+        if (!controller.signal.aborted) setLogSnapshot({ site, lines: null })
+      }
+    })()
+    return () => controller.abort()
+  }, [site, tab])
   return (
     <ProjectWorkspace label="Website sections" value={tab} defaultValue="Overview"
       onTab={value => onTab?.(value as SiteTab)}
@@ -332,22 +339,22 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             </WorkspaceCard>
             <WorkspaceCard title="Deployment history"><SiteDeploymentHistory site={site} /></WorkspaceCard>
           </ProjectWorkspacePanel>
-          <ProjectWorkspacePanel value="Traffic" keepMounted>
-            <TrafficPanel standalone key={site.id} projectId={site.id} kind="static" />
+          <ProjectWorkspacePanel value="Traffic">
+            {tab === "Traffic" && <TrafficPanel standalone key={site.id} projectId={site.id} kind="static" refreshVersion={refreshVersion} />}
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Public access" keepMounted>
             <PublicAccessPanel standalone siteId={site.id} siteName={site.name} running={site.state === "running"}
               disabled={busy || outcomeUnknown} />
           </ProjectWorkspacePanel>
-          <ProjectWorkspacePanel value="Logs" keepMounted>
-            <WorkspaceCard title="Runtime logs" action={<Button variant="outline" disabled={busy} onClick={loadLogs}><RefreshCw /> Read logs</Button>}>
-            {logs && <section className="space-y-2">
-              <h3 className="text-sm font-semibold">Owned runtime logs</h3>
-              <ProjectLogOutput label="Owned runtime logs">
-                {logs.length ? logs.join("\n") : "No owned logs"}
-              </ProjectLogOutput>
-            </section>}
-            {!logs && <p className="text-muted-foreground">Logs not read yet.</p>}
+          <ProjectWorkspacePanel value="Logs">
+            <WorkspaceCard title="Runtime logs">
+              {!currentLogs && <HostingLoading label="Reading owned logs…" panel />}
+              {currentLogs && currentLogs.lines === null && <p role="alert" className="text-destructive text-sm">
+                Owned logs unavailable. Use Refresh to retry.
+              </p>}
+              {currentLogs?.lines && <ProjectLogOutput label="Owned runtime logs">
+                {currentLogs.lines.length ? currentLogs.lines.join("\n") : "No owned logs"}
+              </ProjectLogOutput>}
             </WorkspaceCard>
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Settings" keepMounted>
