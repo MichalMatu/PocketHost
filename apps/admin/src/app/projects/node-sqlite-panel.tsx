@@ -107,7 +107,7 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
     <div className="flex flex-wrap gap-2 items-center justify-between">
       <div><h3 className="font-semibold">SQLite Studio</h3>
         <p className="text-xs text-muted-foreground">Read-only · this project&apos;s private db directory</p></div>
-      <Button size="sm" variant="outline" disabled={disabled} onClick={() => void load(catalogQuery)}>
+      <Button variant="outline" disabled={disabled} onClick={() => void load(catalogQuery)}>
         {catalog ? "Refresh databases" : "Browse databases"}
       </Button>
     </div>

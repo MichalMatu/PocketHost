@@ -4,9 +4,9 @@ import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { HostingLoading } from "@/components/hosting-loading"
 import { ProjectLogOutput } from "@/components/project-log-output"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
   readProjectLogCatalog, readProjectLogLines,
@@ -127,26 +127,17 @@ export default function RuntimeLogsPage() {
     : selected ? siteDetailPath(selected.id, "Logs") : "/sites"
 
   return (
-    <BaseLayout>
-      <div className="space-y-4 px-4 pb-8 lg:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="space-y-1">
-            <h1 className="text-xl font-semibold tracking-tight">Project logs</h1>
-            <p className="text-sm text-muted-foreground">Read-only, on-demand logs from owned projects.</p>
-          </div>
-          <Link className={buttonVariants({ variant: "ghost", className: "min-h-10" })} to="/observability">Monitoring</Link>
-        </div>
+    <StandardPageLayout title="Project logs" refreshDisabled={catalogLoading} onRefresh={() => {
+      void refreshCatalog().catch(() => {
+        setStaticStatus("error"); setNodeStatus("error")
+        setTargets([]); setSelectedKey(""); setCatalogLoading(false)
+      })
+    }}>
         <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle>Choose project</CardTitle>
-              <Button variant="ghost" className="min-h-10" disabled={catalogLoading} onClick={() => {
-                void refreshCatalog().catch(() => {
-                  setStaticStatus("error"); setNodeStatus("error")
-                  setTargets([]); setSelectedKey(""); setCatalogLoading(false)
-                })
-              }}>Refresh project list</Button>
-            </div>
+            <CardTitle><h2>Choose project</h2></CardTitle>
+            <CardDescription>Read-only logs from owned projects.</CardDescription>
+            <CardAction><Link className={buttonVariants({ variant: "outline", className: pageActionClass })} to="/observability">Monitoring</Link></CardAction>
           </CardHeader>
           <CardContent className="space-y-3">
             {catalogLoading && targets.length === 0 && <HostingLoading label="Loading owned projects…" />}
@@ -167,7 +158,7 @@ export default function RuntimeLogsPage() {
             {targets.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Choose owned project">
               {targets.map(target => <Button key={target.key}
                 variant={target.key === selectedKey ? "default" : "outline"}
-                className="min-h-10 max-w-full whitespace-normal break-all"
+                className={pageActionClass + " max-w-full whitespace-normal break-all"}
                 aria-pressed={target.key === selectedKey}
                 disabled={catalogLoading}
                 onClick={() => {
@@ -184,11 +175,11 @@ export default function RuntimeLogsPage() {
         {!selected && catalogLoading && <Card><CardContent><HostingLoading panel /></CardContent></Card>}
         {selected && <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="break-all">{selected.name}</CardTitle>
-              <Button variant="outline" className="min-h-10" disabled={catalogLoading || logState === "loading"}
+            <CardTitle><h2 className="break-all">{selected.name}</h2></CardTitle>
+            <CardAction>
+              <Button variant="outline" className={pageActionClass} disabled={catalogLoading || logState === "loading"}
                 onClick={() => void loadLogs(selected)}>Refresh logs</Button>
-            </div>
+            </CardAction>
             <CardDescription>
               {selected.kind === "static" ? "Static site activity" : "Node.js runit output"} ·
               Up to 50 lines · <Link className={buttonVariants({ variant: "link", className: "min-h-10 px-1 underline" })} to={projectLink}>
@@ -219,7 +210,6 @@ export default function RuntimeLogsPage() {
               <ProjectLogOutput label="Project log lines">{filtered.join("\n")}</ProjectLogOutput>}
           </CardContent>
         </Card>}
-      </div>
-    </BaseLayout>
+    </StandardPageLayout>
   )
 }

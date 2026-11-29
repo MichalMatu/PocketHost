@@ -7,6 +7,8 @@ type Snapshot = { id: string; time: string }
 type BackupStatus = { initialized: boolean; repositoryPresent: boolean; keyPresent: boolean }
 type Props = {
   standalone?: boolean
+  back?: React.ReactNode
+  feedback?: React.ReactNode
   catalogReady: boolean
   ownerAuthorized: boolean
   busy: boolean
@@ -31,7 +33,7 @@ export function NodeBackupPanel(props: Props) {
 }
 
 function NodeBackupSession({
-  catalogReady, ownerAuthorized, busy, getJson, action, onMessage, standalone,
+  catalogReady, ownerAuthorized, busy, getJson, action, onMessage, standalone, back, feedback,
 }: Props) {
   const [backupStatus, setBackupStatus] = React.useState<BackupStatus | null>(null)
   const [backupsEnabled, setBackupsEnabled] = React.useState(false)
@@ -166,7 +168,9 @@ function NodeBackupSession({
         </p>
       </>}
   </>
-  if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic · advanced">{content}</WorkspaceCard>
+  if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic · advanced" action={back}>
+    {feedback}{content}
+  </WorkspaceCard>
   return <details data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground">
     <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Scoped Node project backups
       <span className="ml-2 text-xs font-normal text-muted-foreground">Encrypted Restic · advanced</span>

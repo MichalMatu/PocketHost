@@ -91,3 +91,15 @@ it.each([
   await act(async () => { release(); await pending })
   await waitFor(() => expect(container.querySelector("[data-hosting-loading]")).toBeNull())
 })
+
+it("renders standalone Node backups as a single native card without nesting", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({
+    ok: true, status: 200, json: async () => ({ accessMode: "trusted-lan", projects: [] }),
+  })))
+  const { container } = render(<MemoryRouter initialEntries={["/projects/backups"]}><ProjectsPage /></MemoryRouter>)
+  await screen.findByRole("button", { name: "Inspect Node backups" })
+  await waitFor(() => expect((screen.getByRole("button", { name: "Inspect Node backups" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(container.querySelectorAll('[data-slot="card"]')).toHaveLength(1)
+  expect(container.querySelector('[data-slot="card"] [data-slot="card"]')).toBeNull()
+  expect(screen.getByRole("button", { name: "Applications" }).closest('[data-slot="card-action"]')).toBeTruthy()
+})

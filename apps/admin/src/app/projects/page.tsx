@@ -61,15 +61,18 @@ export default function ProjectsPage() {
   </>
   return <StandardPageLayout title={detail ? "Application details" : title}
     onRefresh={() => refreshNodeWorkspace(c, selected?.id)} refreshDisabled={c.busy}>
-    {detail && c.catalogState === "ready" && selected
+    {backups ? <>
+      <NodeAccessView controller={c} showTrusted={false} />
+      <NodeBackupsView controller={c} standalone back={back}
+        feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
+    </> : detail && c.catalogState === "ready" && selected
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           back={back} feedback={feedback}
           onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
           onRemoved={() => go("/projects")} />
       : <WorkspaceCard title={detail ? "Application details" : title} action={back}>
           {feedback}
-          {backups ? <NodeBackupsView controller={c} standalone />
-            : diagnostics ? <NodeHostDiagnosticsView controller={c} />
+          {diagnostics ? <NodeHostDiagnosticsView controller={c} />
             : c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
               ? <p role="alert">Application not found.</p>
               : c.catalogState === "loading" || c.catalogState === "ready" ? <HostingLoading label="Loading application…" panel /> : null}

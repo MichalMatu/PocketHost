@@ -22,7 +22,7 @@ export function NodeReleaseInventory({
     <section id="node-candidates" aria-label="Source candidates" className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Releases</h3>
-        <Button size="sm" variant="outline" disabled={busy || loading}
+        <Button variant="outline" disabled={busy || loading}
           onClick={() => onRefresh()}><RefreshCw aria-hidden="true" />Refresh releases</Button>
       </div>
       {loading && <p role="status" className="text-xs text-muted-foreground">
@@ -32,7 +32,7 @@ export function NodeReleaseInventory({
         <p role="alert" className="text-xs text-destructive">
           Could not read source releases for this project.
         </p>
-        <Button variant="outline" size="sm" disabled={busy}
+        <Button variant="outline" disabled={busy}
           onClick={() => onRefresh()}>Retry releases</Button>
       </div>}
       {!loading && !error && checked && releases.length === 0 &&
