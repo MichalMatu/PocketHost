@@ -13,8 +13,7 @@ export const detailRoutes = Object.freeze({
 });
 
 export function resolveDetailRoute(alias, catalog) {
-  if (!Object.hasOwn(detailRoutes, alias) || !catalog || typeof catalog !== 'object')
-    return null;
+  if (!Object.hasOwn(detailRoutes, alias) || !catalog || typeof catalog !== 'object') return null;
   const [kind, query, tab] = detailRoutes[alias];
   const entries = kind === 'sites' ? catalog.sites : catalog.projects;
   // No arbitrary selection or fallback if inventory is empty, ambiguous or malformed.

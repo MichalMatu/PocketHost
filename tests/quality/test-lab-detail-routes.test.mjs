@@ -17,7 +17,12 @@ test('fixed detail aliases resolve only one owned valid project and a fixed tab'
       tab,
     });
     assert.equal(isAllowedScreenshotName(screenshotName(alias, 'mobile')), true);
-    for (const entries of [[], [entry, entry], [{ id: entry.id + '/other' }], [{ id: 'foreign' }]]) {
+    for (const entries of [
+      [],
+      [entry, entry],
+      [{ id: entry.id + '/other' }],
+      [{ id: 'foreign' }],
+    ]) {
       assert.equal(resolveDetailRoute(alias, { [kind]: entries }), null);
     }
     assert.equal(resolveDetailRoute(alias, null), null);
