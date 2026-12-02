@@ -20,11 +20,12 @@ const make = (service: string) => ({
 afterEach(() => vi.unstubAllGlobals())
 describe("SSH and Mosquitto diagnostic cards", () => {
   it("shows independent read-only results with no lifecycle controls", async () => {
-    const fetcher = vi.fn(async (url: string, _init?: RequestInit) => ({
-      ok: true,
-      json: async () => make(
-        url.includes("ssh-diagnostics") ? "sshd" : "mosquitto"),
-    }))
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(init?.method).toBe("GET")
+      return { ok: true, json: async () => url.includes("mqtt-loopback-health")
+        ? { version: 1, checkedAt: "2026-11-13T18:00:00.000Z", state: "ready", reason: "mqtt-connack" }
+        : make(url.includes("ssh-diagnostics") ? "sshd" : "mosquitto") }
+    })
     vi.stubGlobal("fetch", fetcher)
     render(<ProtectedServicePanels />)
     await screen.findByText("port: 8022")

@@ -51,7 +51,11 @@ it.each([
   ["cloudflare", "/api/v1/sites/publication", "Refresh publication"],
   ["mqtt", "/api/v1/termux-admin?mode=mqtt-loopback-health", "Check MQTT"],
 ] as const)("reads %s status on entry and toolbar refresh", async (service, endpoint, retiredButton) => {
-  const request = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => ({ ok: false }))
+  const request = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    expect(String(url)).toMatch(/^\/api\/v1\//)
+    expect(init?.method ?? "GET").toBe("GET")
+    return { ok: false }
+  })
   vi.stubGlobal("fetch", request)
   render(<MemoryRouter><ServiceDetailPage service={service} /></MemoryRouter>)
   const reads = () => request.mock.calls.filter(([url]) => String(url) === endpoint)

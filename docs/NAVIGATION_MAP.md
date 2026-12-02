@@ -85,7 +85,7 @@ Autostart is integrated into the Runit service rows; `/services/autostart` is a 
 | Phone Settings      | `/phone-settings` | Display brightness/mode and screen timeout through authorized companion.                                                                            |
 | Packages & Software | `/packages`       | Software inventory and package manager: ecosystems, installed/available, search, metadata refresh, preview/apply operations.                        |
 | File Manager        | `/files`          | Termux home/shared filesystem, quick locations, browse, import, file actions and text editor.                                                       |
-| Terminal            | `/terminal`       | Owned interactive Termux terminal and saved SSH connections in mutually exclusive views.                            |
+| Terminal            | `/terminal`       | Owned interactive Termux terminal and saved SSH connections in mutually exclusive views.                                                            |
 | Backups & Recovery  | `/backups`        | Recovery coverage linked to owned sites/projects; workspace snapshots, encrypted workspace archive, full Termux Restic archive and staging restore. |
 
 The last four views share the TermuxCenterPage section shell; these are separate routes, not four duplicate implementations.
@@ -118,7 +118,7 @@ See [UX execution plan](UX_EXECUTION_PLAN.md) for implementation order. Visual r
 
 **Consolidated DEV preview deployed; final QA and visual acceptance pending.** The owner reports excessive descriptions,
 repeated views and overlap with Monitoring. One canonical owner for each operation;
-no new backend behavior, automatic probes, or extra global summary.
+no new backend behavior or extra global summary.
 
 | Current view      | Actual overlap                                                                                                             | Unique capability to retain / target                                                                                                                                                                                                 |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -147,13 +147,13 @@ Migration sequence, FAST DEV per coherent section:
 2. Implemented in source: embed worker-specific health/recovery in the selected worker context. Share
    inventory rather than creating duplicate live reads; explicit manual checks
    and recovery confirmation unchanged. Boot observation has moved to Platform in source.
-3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. Removed the redundant core-service check card; canonical Local Agent, SSH, Cloudflare and MQTT pages preserve their own observations. MQTT retains an independent manual protocol check, validated reason and timestamp. No changes to the accepted Hosting layout.
+3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. Removed the redundant core-service check card; canonical Local Agent, SSH, Cloudflare and MQTT pages preserve their own observations. MQTT reads its protocol status on entry and toolbar Refresh, retaining validated reason and timestamp. No changes to the accepted Hosting layout.
 4. Implemented in source: contextualize protected diagnostic pages, Terminal profiles and publication
    links. Remove redundant sidebar entries only once destination coverage and
    all inbound links/tests/lab aliases are accounted for.
 5. Implemented in source: clean redundant generic explanatory prose; retain actionable errors,
    permissions, unknown/stale states and explicit operation consequences.
-   Confirm no accidental auto-probes, writes, expanded privilege or lost
+   Confirm no unplanned probes, writes, expanded privilege or lost
    capability. Final full QA/build and owner acceptance remain open.
 
 Audit scope: source inspection and guarded DEV refresh receipts, not browser screenshots or functional QA. All consolidation previews PASS at `6ee2acb`; final source QA/build and visual acceptance remain open. No backend service operations changed.
