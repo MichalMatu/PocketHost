@@ -38,6 +38,8 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
       await beforeRuntime?.()
       return ok({ runtime: runtime(), executionEnabled: true })
     }
+    if (endpoint === api + "/toolchain") return ok({ toolchain: { nodeVersion: "v26.13.0", npmVersion: "11.6.2" } })
+    if (endpoint === api + "/registry") return ok({ registries: { modules: [{}], services: [], projects: [] } })
     if (endpoint === api + "/" + id + "/plan") return ok({
       executionEnabled: true, plan: { release, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
@@ -226,4 +228,21 @@ it("retains the compact runtime summary and locks lifecycle actions during maste
   await act(async () => { finish() })
   await waitFor(() => expect(start.disabled).toBe(false))
   expect(summary.textContent).toBe(original)
+})
+
+
+it("automatically reads catalog diagnostics and refreshes them without separate buttons", async () => {
+  const requests = setup()
+  const user = userEvent.setup()
+  await screen.findByText("Node: available · npm: 11.6.2")
+  expect(await screen.findByText("Registry: 1 modules · 0 services")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Diagnostics" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Check Node tools" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Inspect hosting registries" })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => {
+    expect(requests.mock.calls.filter(call => String(call[0]).endsWith("/toolchain"))).toHaveLength(2)
+    expect(requests.mock.calls.filter(call => String(call[0]).endsWith("/registry"))).toHaveLength(2)
+  })
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })

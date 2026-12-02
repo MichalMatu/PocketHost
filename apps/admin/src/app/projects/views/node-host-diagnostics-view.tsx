@@ -1,15 +1,35 @@
-import { Button } from "@/components/ui/button"
+import * as React from "react"
 import type { NodeProjectController } from "../state/use-node-project-controller"
 
-export function NodeHostDiagnosticsView({ controller }: { controller: NodeProjectController }) {
-  const { busy, catalogState, action, checkTools, inspectRegistries } = controller
-  return <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy || catalogState !== "ready"}
-          onClick={() => action(async () => {
-            await checkTools()
-          })}>Check Node tools</Button>
-        <Button variant="outline" disabled={busy || catalogState !== "ready"} onClick={() => action(async () => {
-          await inspectRegistries()
-        })}>Inspect hosting registries</Button>
+/** Catalog-only read-only information, refreshed with the workspace. */
+export function NodeHostDiagnosticsView({ controller, refreshVersion }: {
+  controller: NodeProjectController; refreshVersion: number
+}) {
+  const {
+    catalogState, checkTools, inspectRegistries, nodeTools, registries,
+    toolchainStatus, registryStatus, toolchainError, registryError,
+  } = controller
+  React.useEffect(() => {
+    if (catalogState !== "ready") return
+    let active = true
+    void Promise.resolve().then(() => {
+      if (active) return Promise.all([checkTools(), inspectRegistries()])
+    })
+    return () => { active = false }
+  }, [catalogState, checkTools, inspectRegistries, refreshVersion])
+
+  if (catalogState !== "ready") return null
+  return <div className="space-y-1 text-sm text-muted-foreground" aria-label="Node hosting status">
+    <p role="status">
+      {toolchainStatus === "error" ? toolchainError :
+        toolchainStatus !== "ready" || !nodeTools ? "Checking Node tools…" :
+        "Node: " + (nodeTools.nodeVersion ? "available" : "not detected") +
+        " · npm: " + (nodeTools.npmVersion ?? "not detected")}
+    </p>
+    <p role="status">
+      {registryStatus === "error" ? registryError :
+        registryStatus !== "ready" || !registries ? "Checking hosting registries…" :
+        "Registry: " + registries.modules + " modules · " + registries.services + " services"}
+    </p>
   </div>
 }

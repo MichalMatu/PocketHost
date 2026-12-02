@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { RuntimeState } from "./node-project-client"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { Plus, Archive, Wrench } from "lucide-react"
+import { Plus, Archive } from "lucide-react"
 import { HostingLoading } from "@/components/hosting-loading"
 import { ProjectBack, WorkspaceCard } from "@/components/project-workspace"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -32,9 +32,9 @@ export default function ProjectsPage() {
   const selected = c.selected?.id === requested ? c.selected : undefined
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
-  const title = adding ? "Add Node.js application" : backups ? "Node backups" : diagnostics ? "Node diagnostics" : "Node.js applications"
-  if (adding || (!backups && !diagnostics && !detail)) return (
-    <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c)} refreshDisabled={c.busy}>
+  const title = adding ? "Add Node.js application" : backups ? "Node backups" : "Node.js applications"
+  if (adding || (!backups && !detail)) return (
+    <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>
       <NodeAccessView controller={c} showTrusted={false} />
       {adding ? <NodeCreateView controller={c} standalone onCreated={id => go("/projects/" + id)}
         onBack={() => go("/projects")} feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
@@ -49,9 +49,9 @@ export default function ProjectsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <NodeFeedback controller={c} showDiagnostics={false} />
+            <NodeHostDiagnosticsView controller={c} refreshVersion={refreshVersion} />
             <NodeCatalogView controller={c} embedded onSelect={id => go("/projects/" + id)} />
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className={pageActionClass} disabled={c.busy} onClick={() => go("/projects/diagnostics")}><Wrench aria-hidden="true" />Diagnostics</Button>
               <Button variant="outline" className={pageActionClass} disabled={c.busy} onClick={() => go("/projects/backups")}><Archive aria-hidden="true" />Backups</Button>
             </div>
           </CardContent>
@@ -61,7 +61,7 @@ export default function ProjectsPage() {
   const back = <ProjectBack label="Applications" disabled={c.busy} onBack={() => go("/projects")} />
   const feedback = <>
     <NodeAccessView controller={c} showTrusted={false} />
-    <NodeFeedback controller={c} showDiagnostics={diagnostics} scope={detail && selected ? "project" : undefined} />
+    <NodeFeedback controller={c} showDiagnostics={false} scope={detail && selected ? "project" : undefined} />
   </>
   return <StandardPageLayout title={detail ? "Application details" : title}
     onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
@@ -79,8 +79,7 @@ export default function ProjectsPage() {
           onRemoved={() => go("/projects")} />
       : <WorkspaceCard title={detail ? "Application details" : title} action={back}>
           {feedback}
-          {diagnostics ? <NodeHostDiagnosticsView controller={c} />
-            : c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
+          {c.catalogState === "ready" && !c.projects.some(project => project.id === requested)
               ? <p role="alert">Application not found.</p>
               : c.catalogState === "loading" || c.catalogState === "ready" ? <HostingLoading label="Loading application…" panel /> : null}
         </WorkspaceCard>}

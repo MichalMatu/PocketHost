@@ -56,7 +56,7 @@ export function useNodeHostDiagnostics(getJson: ReadJson) {
       setToolchainStatus("error")
       setToolchainError(cause instanceof Error && cause.message === "Invalid Node toolchain report"
         ? "Invalid Node toolchain report"
-        : "Node toolchain read failed. Use Check Node tools to retry.")
+        : "Node toolchain read failed. Use Refresh to retry.")
       return false
     }
   }, [getJson])
@@ -89,7 +89,7 @@ export function useNodeHostDiagnostics(getJson: ReadJson) {
       setRegistryStatus("error")
       setRegistryError(cause instanceof Error && cause.message === "Invalid Hosting registry projection"
         ? "Invalid Hosting registry projection"
-        : "Hosting registries read failed. Use Inspect hosting registries to retry.")
+        : "Hosting registries read failed. Use Refresh to retry.")
       return false
     }
   }, [getJson])
