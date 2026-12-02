@@ -1,5 +1,5 @@
 import * as React from "react"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createMemoryRouter, RouterProvider } from "react-router-dom"
 import { afterEach, beforeAll, expect, it, vi } from "vitest"
@@ -100,7 +100,8 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   await waitFor(() => expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/traffic?"))).toHaveLength(2))
   expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith("/logs"))).toHaveLength(2)
   await user.click(screen.getByRole("tab", { name: "Public access" }))
-  await screen.findByText("Not published")
+  const publicationPanel = screen.getByRole("tabpanel", { name: "Public access" })
+  await within(publicationPanel).findByText("Not published")
   expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
   const publicationReads = () => fetcher.mock.calls.filter(([url]) => String(url) === "/api/v1/sites/publication")
   expect(publicationReads()).toHaveLength(1)
