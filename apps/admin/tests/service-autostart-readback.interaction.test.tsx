@@ -4,7 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, title, onRefresh, refreshDisabled }: {
+    children: React.ReactNode; title?: string; onRefresh?: () => void; refreshDisabled?: boolean
+  }) => <>
+    <header>{onRefresh && <button onClick={onRefresh} disabled={refreshDisabled}>Refresh</button>}</header>
+    <main>{title && <h1 className="sr-only">{title}</h1>}{children}</main>
+  </>,
 }))
 vi.mock("@/app/termux/admin-actions", () => ({
   RunitServiceActions: () => null,
@@ -30,10 +35,13 @@ describe("Service Autostart read-only boot observation", () => {
     render(<MemoryRouter><ServiceAutostartPage /></MemoryRouter>)
 
     await waitFor(() => expect(replies).toHaveLength(1))
-    const refreshButton = screen.getByRole("button", { name: "Refresh boot status" }) as HTMLButtonElement
+    const refreshButton = screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement
     expect(refreshButton.disabled).toBe(false)
-    expect(refreshButton.classList.contains("h-8")).toBe(true)
-    expect(screen.getByRole("button", { name: "Refresh boot and runit" }).classList.contains("h-8")).toBe(true)
+    expect(refreshButton.closest("header")).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: /Refresh/ })).toHaveLength(1)
+    expect(screen.getByRole("heading", { level: 1 }).className).toBe("sr-only")
+    expect(screen.getByRole("region", { name: "Termux Boot observation" }).getAttribute("data-slot")).toBe("card")
+    expect(screen.getByRole("region", { name: "Current A8 startup chain" }).getAttribute("data-slot")).toBe("card")
     fireEvent.click(refreshButton)
     await waitFor(() => expect(replies).toHaveLength(2))
     const bootCalls = fetcher.mock.calls.filter(call =>

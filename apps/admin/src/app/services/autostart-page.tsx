@@ -1,6 +1,6 @@
 import * as React from "react"
-import { BaseLayout } from "@/components/layouts/base-layout"
-import { Button } from "@/components/ui/button"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { RunitServiceActions } from "@/app/termux/admin-actions"
 import { localAgentOperationsSchema } from "@/lib/local-agent-operations-schema"
 import { protectedServiceSchema } from "@/lib/protected-service-schema"
@@ -62,14 +62,15 @@ function BootSessionReadback({ refreshToken }: { refreshToken: number }) {
     return () => controller.abort()
   }, [refreshToken])
 
-  return <section className="space-y-3 rounded-md border p-3" aria-label="Current A8 startup chain">
-    <h3 className="text-sm font-medium">Current A8 service chain</h3>
+  return <Card role="region" aria-label="Current A8 startup chain">
+    <CardHeader><CardTitle><h2>Current A8 service chain</h2></CardTitle></CardHeader>
+    <CardContent className="space-y-3">
     {!states && <p role="status" className="text-xs text-muted-foreground">
       Reading current service states…
     </p>}
-    {states && <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    {states && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {Object.entries(states).map(([name, state]) =>
-        <div className="space-y-1 rounded-md border p-3" key={name}>
+        <div className="space-y-1" key={name}>
           <p className="text-sm font-medium">{name}</p>
           <p role={state === "running" ? "status" : "alert"} className="text-xs">
             {state === "running" ? "Running now" :
@@ -83,7 +84,8 @@ function BootSessionReadback({ refreshToken }: { refreshToken: number }) {
       on Pi Zero and is not checked from A8.
       {observedAt && " Checked " + new Date(observedAt).toLocaleString() + "."}
     </p>
-  </section>
+    </CardContent>
+  </Card>
 }
 
 function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
@@ -140,12 +142,12 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
       activeRequest.current = null
     }
   }, [refresh, refreshToken])
-  return <section className="space-y-2 rounded-md border p-3" aria-label="Termux Boot observation">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-medium">Termux:Boot · startup chain</h3>
-      <Button variant="outline"
-        onClick={() => void refresh()}>Refresh boot status</Button>
-    </div>
+  return <Card role="region" aria-label="Termux Boot observation">
+    <CardHeader>
+      <CardTitle><h2>Termux:Boot · startup chain</h2></CardTitle>
+      <CardDescription>Manual observation · no startup scheduler</CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-2">
     {loading && <p role="status" className="text-xs">Reading local boot configuration…</p>}
     {error && <p role="alert" className="text-xs">
       Boot configuration unavailable. No startup capability is assumed.
@@ -166,26 +168,23 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
       <p>Runit autostart below records each enrolled service's desired state; it does not establish Android startup.</p>
       <p>Last observed: {new Date(boot.checkedAt).toLocaleString()} · read-only</p>
     </div>}
-  </section>
+      <p className="text-xs text-muted-foreground">
+        No Android restart, startup script execution or external-service changes are performed.
+      </p>
+    </CardContent>
+  </Card>
 }
 
 export default function ServiceAutostartPage() {
   const [refreshToken, setRefreshToken] = React.useState(0)
-  return <BaseLayout title="Service autostart" description="Runit policy and Android boot visibility">
-    <div className="space-y-4 px-4 pb-8 lg:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">Manual observation · no startup scheduler</p>
-        <Button variant="outline"
-          onClick={() => setRefreshToken(value => value + 1)}>Refresh boot and runit</Button>
-      </div>
+  const [refreshDisabled, setRefreshDisabled] = React.useState(false)
+  return (
+    <StandardPageLayout title="Service autostart" refreshDisabled={refreshDisabled}
+      onRefresh={() => setRefreshToken(value => value + 1)}>
       <TermuxBootObservation refreshToken={refreshToken} />
       <BootSessionReadback refreshToken={refreshToken} />
-      <RunitServiceActions mode="autostart" refreshToken={refreshToken} />
-      <p className="text-xs text-muted-foreground">
-        Runit enable/disable is limited to attested PocketHost-owned standalone services.
-        Termux:Boot permissions and actual reboot behavior cannot be confirmed from this page.
-        No Android restart, startup script execution or external-service changes are performed.
-      </p>
-    </div>
-  </BaseLayout>
+      <RunitServiceActions mode="autostart" refreshToken={refreshToken}
+        onRefreshDisabledChange={setRefreshDisabled} />
+    </StandardPageLayout>
+  )
 }

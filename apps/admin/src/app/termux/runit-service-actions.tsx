@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
 import { createRunitSourceActions } from "./runit-source-actions"
@@ -17,11 +18,19 @@ import {
 } from "./runit-service-inventory"
 
 export function RunitServiceActions({
-  refreshToken = 0, mode = "lifecycle",
-}: { refreshToken?: number; mode?: "lifecycle" | "autostart" }) {
+  refreshToken = 0, mode = "lifecycle", onRefreshDisabledChange,
+}: {
+  refreshToken?: number; mode?: "lifecycle" | "autostart"
+  onRefreshDisabledChange?: (disabled: boolean) => void
+}) {
   const [services, setServices] = React.useState<RunitEntry[] | null>(null)
   const [archived, setArchived] = React.useState<ArchivedEntry[]>([])
   const [busy, setBusy] = React.useState(false)
+  const [inventoryLoading, setInventoryLoading] = React.useState(true)
+  const readGeneration = React.useRef(0)
+  React.useEffect(() => {
+    onRefreshDisabledChange?.(busy || inventoryLoading)
+  }, [busy, inventoryLoading, onRefreshDisabledChange])
   const [error, setError] = React.useState<string | null>(null)
   const [done, setDone] = React.useState<string | null>(null)
   const [serviceLogs, setServiceLogs] = React.useState<{ name: string; lines: string[] } | null>(null)
@@ -38,6 +47,8 @@ export function RunitServiceActions({
   const [pythonSource, setPythonSource] = React.useState("")
   const [pythonReplacement, setPythonReplacement] = React.useState("")
   const refresh = React.useCallback(async () => {
+    const generation = ++readGeneration.current
+    setInventoryLoading(true)
     // A failed/invalid read must revoke stale browser controls immediately.
     setServices(null)
     setArchived([])
@@ -48,22 +59,27 @@ export function RunitServiceActions({
     setNodeSourceHistory(null)
     setDone(null)
     setError(null)
-    const data = await inspect<{ services: RunitEntry[]; archived?: ArchivedEntry[] }>("services")
-    validateRunitInventory(data)
-    setArchived(data.archived)
-    setServices(data.services)
-    setSourceReview(null)
-    setSourceHistory(null)
-    setNodeSourceReview(null)
-    setNodeSourceHistory(null)
-    setPythonReplacement("")
-    setError(null)
-    return { services: data.services, archived: data.archived }
+    try {
+      const data = await inspect<{ services: RunitEntry[]; archived?: ArchivedEntry[] }>("services")
+      if (readGeneration.current !== generation) throw new Error("Superseded runit inventory")
+      validateRunitInventory(data)
+      setArchived(data.archived)
+      setServices(data.services)
+      setSourceReview(null)
+      setSourceHistory(null)
+      setNodeSourceReview(null)
+      setNodeSourceHistory(null)
+      setPythonReplacement("")
+      setError(null)
+      return { services: data.services, archived: data.archived }
+    } finally {
+      if (readGeneration.current === generation) setInventoryLoading(false)
+    }
   }, [])
   React.useEffect(() => {
     let active = true
     void Promise.resolve().then(refresh).catch(() => { if (active) setError("Runit unavailable") })
-    return () => { active = false }
+    return () => { active = false; readGeneration.current++ }
   }, [refresh, refreshToken])
   const {
     reviewPythonSource, reviewNodeSource, loadPythonSourceHistory,
@@ -124,17 +140,21 @@ export function RunitServiceActions({
       perform={perform} readServiceLogs={readServiceLogs}
       reviewPythonSource={reviewPythonSource} reviewNodeSource={reviewNodeSource}
       archiveWorker={archiveWorker} />
-  return <div className="space-y-3 rounded-md border p-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-medium">{mode === "autostart" ? "Autostart registry" : "Runit services"}</h3>
-      <Button variant="outline" disabled={busy} onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>
-    </div>
-    <p className="text-muted-foreground text-xs">
+  return <Card>
+    <CardHeader>
+      <CardTitle><h2>{mode === "autostart" ? "Autostart registry" : "Runit services"}</h2></CardTitle>
+      {!onRefreshDisabledChange && <CardAction>
+        <Button variant="outline" disabled={busy || inventoryLoading}
+          onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>
+      </CardAction>}
+      <CardDescription>
       {mode === "autostart"
         ? "Runit state is read live and compared with its saved policy. Only attested standalone workers have controls. Enabling may start a fixed worker immediately; custom source execution and Android boot changes are blocked. No automatic reconciliation."
         : "Standalone workers are managed here. Other attested services remain visible but their lifecycle stays with the creating project or provisioner. Unregistered and protected services are read-only; process liveness is not readiness."}
-    </p>
-    {mode === "autostart" && services && <section className="space-y-2 rounded-md border p-3"
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-3">
+    {mode === "autostart" && services && <section className="space-y-2 border-t pt-3"
       aria-label="Runit desired state reconciliation">
       <h4 className="text-sm font-medium">Runit desired vs observed</h4>
       <div className="flex flex-wrap gap-2">
@@ -171,7 +191,7 @@ export function RunitServiceActions({
       {counts.conflicts > 0 && <Badge variant="outline">Archive conflicts: {counts.conflicts}</Badge>}
     </div>}
     {mode === "lifecycle" && services && counts?.managed === 0 && (
-      <div className="space-y-2 rounded-md border p-3">
+      <div className="space-y-2 border-t pt-3">
         <p className="text-sm font-medium">No standalone workers yet</p>
         <p className="text-muted-foreground text-xs">
           Create a stopped, PocketHost-owned Node.js or Python heartbeat worker
@@ -195,7 +215,7 @@ export function RunitServiceActions({
     )}
     {services?.filter(service => service.registered && !service.protected && !isPanelService(service)).map(serviceRow)}
     {services && services.some(service => service.protected || isPanelService(service)) &&
-      <section className="rounded-md border p-2" aria-label="Protected and PocketHost-owned services">
+      <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
         <h4 className="text-sm font-medium">Unverified or protected services · view only</h4>
         {services.some(service => service.identity === "changed") && (
           <p role="alert" className="text-xs">
@@ -214,7 +234,7 @@ export function RunitServiceActions({
         </p>
         {services.filter(service => service.protected || isPanelService(service)).map(serviceRow)}
       </section>}
-    {mode === "lifecycle" && archived.length > 0 && <section className="space-y-2 rounded-md border p-3"
+    {mode === "lifecycle" && archived.length > 0 && <section className="space-y-2 border-t pt-3"
       aria-label="Archived PocketHost workers">
       <p className="text-sm font-medium">Archived workers ({archived.length})</p>
       <p className="text-xs text-muted-foreground">
@@ -266,6 +286,7 @@ export function RunitServiceActions({
       setServiceLogs={setServiceLogs} logQuery={logQuery} setLogQuery={setLogQuery}
       logLevel={logLevel} setLogLevel={setLogLevel} />}
     <Feedback error={error} done={done} />
-  </div>
+    </CardContent>
+  </Card>
 }
 
