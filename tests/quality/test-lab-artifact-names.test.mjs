@@ -22,7 +22,6 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
     'logs',
     'runit',
     'autostart',
-    'workloads',
     'health',
     'cloudflare',
     'ssh',
@@ -103,7 +102,6 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'logs',
     'runit',
     'autostart',
-    'workloads',
     'health',
     'cloudflare',
     'ssh',
@@ -121,7 +119,6 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'appearance',
   ]);
   assert.equal(routePaths.monitoring, '/observability');
-  assert.equal(routePaths.workloads, '/services/hosting');
   assert.equal(routePaths.phone, '/phone-settings');
   assert.equal(routePaths.appearance, '/settings/appearance');
   assert.equal(new Set(Object.values(routePaths)).size, Object.keys(routePaths).length);

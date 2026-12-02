@@ -68,13 +68,12 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 | Menu entry        | Route                  | Display and actions                                                                                                                                          |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Runit services    | `/services/runit`      | Desired vs observed, owned workers, start/stop/restart, source review, log inspection, archive/restore, protected view-only services; link to Node projects. |
-| Hosting workloads | `/services/hosting`    | Owned Node and Static runtime inventories, readiness and links to the catalogs.                                                                              |
-| Health checks     | `/services/health`     | Core service checks, Hosting workloads and Runit/worker health, reviewed recovery, heartbeat policy and manual HTTP readiness.                               |
+| Health checks     | `/services/health`     | Core service checks and Runit/worker health, reviewed recovery, heartbeat policy and manual HTTP readiness.                               |
 | Cloudflare Tunnel | `/services/cloudflare` | Public session, connector/config/log diagnostics, setup readiness and package link.                                                                          |
 | SSH               | `/services/ssh`        | Dedicated A8 SSH/terminal controls, interactive connection profiles and protected other SSH diagnostics; link to Terminal.                                   |
 | Mosquitto MQTT    | `/services/mqtt`       | Protected broker observation and refresh.                                                                                                                    |
 
-Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Generic `/services/:serviceId` uses the same diagnostic registry. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired.
+Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Generic `/services/:serviceId` uses the same diagnostic registry. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/hosting`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments.
 
 ## Local Agent
 
@@ -153,10 +152,7 @@ Migration sequence, FAST DEV per coherent section:
 2. Next: embed worker-specific health/recovery in the selected worker context. Share
    inventory rather than creating duplicate live reads; explicit manual checks
    and recovery confirmation unchanged. Boot observation has moved to Platform in source.
-3. Audit exact project readiness and rollback consumers before retiring Hosting
-   workloads and the Hosting portion of Health. Move unique checks to the
-   existing Hosting detail views; no changes to accepted Hosting composition
-   beyond necessary contextual functionality.
+3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. No changes to the accepted Hosting layout.
 4. Contextualize protected diagnostic pages, Terminal profiles and publication
    links. Remove redundant sidebar entries only once destination coverage and
    all inbound links/tests/lab aliases are accounted for.

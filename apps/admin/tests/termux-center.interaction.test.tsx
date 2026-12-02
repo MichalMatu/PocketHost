@@ -14,7 +14,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
-import { HostingWorkloads } from "@/app/termux/hosting-workloads"
+import HostingPage from "@/app/hosting/page"
 
 const time = "2026-11-07T13:00:00.000Z"
 const siteId = "site-" + "a".repeat(32)
@@ -212,8 +212,7 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
-  it("keeps workload identifiers behind a collapsed runtime disclosure", async () => {
-    const user = userEvent.setup()
+  it("keeps the canonical Hosting inventory read-only and links to the exact owned site", async () => {
     const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.method ?? "GET").toBe("GET")
       return String(input) === "/api/v1/sites"
@@ -221,27 +220,26 @@ describe("H3 strict read-only contracts", () => {
         : { ok: false, status: 404 }
     })
     vi.stubGlobal("fetch", calls)
-    render(<MemoryRouter><HostingWorkloads /></MemoryRouter>)
-    await screen.findByText(site.name)
-    expect(screen.getByText("Saved releases: 1")).toBeTruthy()
-    const details = screen.getByText("Runtime details")
-    expect(details.closest("details")?.open).toBe(false)
-    expect(screen.getByText(siteId).closest("details")).toBe(details.closest("details"))
-    await user.click(details)
-    expect(details.closest("details")?.open).toBe(true)
-    expect(screen.getByRole("link", { name: "Manage site" }).getAttribute("href")).toBe("/sites")
+    render(<MemoryRouter><HostingPage /></MemoryRouter>)
+    const link = await screen.findByRole("link", { name: site.name })
+    expect(link.getAttribute("href")).toBe("/sites/" + siteId)
+    expect(screen.getByText("1 releases")).toBeTruthy()
+    expect(screen.queryByText(siteId)).toBeNull()
+    expect(calls.mock.calls.some(call => String(call[0]).endsWith("/health"))).toBe(false)
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
   it("keeps all service destinations directly accessible without a landing route", () => {
     const items = navGroups.find(group => group.label === "Services")?.items ?? []
     expect(items.map(item => item.url)).toEqual([
-      "/services/runit", "/services/hosting",
+      "/services/runit",
       "/services/health", "/services/cloudflare", "/services/ssh", "/services/mqtt",
     ])
     expect(routes.some(route => route.path === "/services")).toBe(false)
     expect(routes.some(route => route.path === "/services/autostart")).toBe(true)
     expect(items.some(item => item.url === "/services/autostart")).toBe(false)
+    expect(routes.some(route => route.path === "/services/hosting")).toBe(true)
+    expect(items.some(item => item.url === "/services/hosting")).toBe(false)
     expect(items.every(item => routes.some(route => route.path === item.url))).toBe(true)
   })
 })
