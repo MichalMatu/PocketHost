@@ -1,7 +1,7 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
-import { ProtectedServicePanels } from "@/app/termux/protected-services-panel"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { ProtectedServicePanel, ProtectedServicePanels } from "@/app/termux/protected-services-panel"
 import { protectedServiceSchema } from "@/lib/protected-service-schema"
 
 const make = (service: string) => ({
@@ -43,6 +43,22 @@ describe("SSH and Mosquitto diagnostic cards", () => {
     await screen.findByText(/Mosquitto \/ MQTT diagnostics unavailable/)
     expect(screen.getByText("port: 8022")).toBeTruthy()
     expect(screen.queryByText("token=secret")).toBeNull()
+  })
+  it("preserves the independent manual MQTT check when config diagnostics are unavailable", async () => {
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(init?.method ?? "GET").toBe("GET")
+      return url.includes("mqtt-loopback-health")
+        ? { ok: true, json: async () => ({ version: 1, checkedAt: "2026-11-13T18:00:00.000Z", state: "ready", reason: "mqtt-connack" }) }
+        : { ok: false }
+    })
+    vi.stubGlobal("fetch", fetcher)
+    render(<ProtectedServicePanel service="mosquitto" />)
+    await screen.findByText(/diagnostics unavailable/)
+    expect(fetcher.mock.calls).toHaveLength(1)
+    fireEvent.click(screen.getByRole("button", { name: "Check MQTT" }))
+    await screen.findByText("MQTT CONNACK received; broker ready at last check")
+    expect(fetcher.mock.calls).toHaveLength(2)
+    expect(screen.getByText(/mqtt-connack/)).toBeTruthy()
   })
   it("schema refuses raw config/log secrets and fictional health assertions", () => {
     expect(() => protectedServiceSchema.parse({ ...make("sshd"), credentials: "secret" })).toThrow()

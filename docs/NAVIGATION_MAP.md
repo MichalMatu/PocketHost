@@ -68,7 +68,7 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 | Menu entry        | Route                  | Display and actions                                                                                                                                          |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Runit services    | `/services/runit`      | Desired vs observed, owned workers, start/stop/restart, source review, log inspection, archive/restore, protected view-only services; link to Node projects. |
-| Health checks     | `/services/health`     | Core service checks and Runit/worker health, reviewed recovery, heartbeat policy and manual HTTP readiness.                               |
+| Health checks     | `/services/health`     | Runit/worker health, reviewed recovery, heartbeat policy and manual HTTP readiness.                               |
 | Cloudflare Tunnel | `/services/cloudflare` | Public session, connector/config/log diagnostics, setup readiness and package link.                                                                          |
 | SSH               | `/services/ssh`        | Dedicated A8 SSH/terminal controls, interactive connection profiles and protected other SSH diagnostics; link to Terminal.                                   |
 | Mosquitto MQTT    | `/services/mqtt`       | Protected broker observation and refresh.                                                                                                                    |
@@ -152,7 +152,7 @@ Migration sequence, FAST DEV per coherent section:
 2. Next: embed worker-specific health/recovery in the selected worker context. Share
    inventory rather than creating duplicate live reads; explicit manual checks
    and recovery confirmation unchanged. Boot observation has moved to Platform in source.
-3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. No changes to the accepted Hosting layout.
+3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. Removed the redundant core-service check card; canonical Local Agent, SSH, Cloudflare and MQTT pages preserve their own observations. MQTT retains an independent manual protocol check, validated reason and timestamp. No changes to the accepted Hosting layout.
 4. Contextualize protected diagnostic pages, Terminal profiles and publication
    links. Remove redundant sidebar entries only once destination coverage and
    all inbound links/tests/lab aliases are accounted for.
@@ -162,4 +162,4 @@ Migration sequence, FAST DEV per coherent section:
    capability. Final full QA/build and owner acceptance remain open.
 
 Audit scope: source inspection, not browser screenshots or functional QA.
-The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Later consolidation remains proposed.
+The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Worker health integration and contextual protected-service navigation remain proposed.

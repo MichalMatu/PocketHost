@@ -6,6 +6,23 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { protectedServiceSchema, type ProtectedServiceDiagnostic } from "@/lib/protected-service-schema"
 
 type Service = ProtectedServiceDiagnostic["service"]
+type MqttProbe = { state: "ready" | "not-ready" | "unverified"; reason: string; checkedAt: string | null }
+
+function parseMqttProbe(value: unknown): MqttProbe {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("invalid-response")
+  const data = value as Record<string, unknown>
+  const reasons = {
+    "mqtt-connack": "ready", "connect-refused": "not-ready",
+    "mqtt-rejected": "not-ready", "unexpected-response": "not-ready",
+    "transport-unavailable": "unverified",
+  } as const
+  if (data.version !== 1 || typeof data.checkedAt !== "string" ||
+      !Number.isFinite(Date.parse(data.checkedAt)) || typeof data.reason !== "string" ||
+      !Object.prototype.hasOwnProperty.call(reasons, data.reason) ||
+      data.state !== reasons[data.reason as keyof typeof reasons])
+    throw Error("invalid-response")
+  return { state: reasons[data.reason as keyof typeof reasons], reason: data.reason, checkedAt: data.checkedAt }
+}
 const PANELS = [
   { service: "sshd", title: "SSH / sshd", mode: "ssh-diagnostics" },
   { service: "mosquitto", title: "Mosquitto / MQTT", mode: "mqtt-diagnostics" },
@@ -17,7 +34,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
   const [data, setData] = React.useState<ProtectedServiceDiagnostic | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState(false)
-  const [mqttProbe, setMqttProbe] = React.useState<"ready" | "not-ready" | "unverified" | null>(null)
+  const [mqttProbe, setMqttProbe] = React.useState<MqttProbe | null>(null)
   const [mqttBusy, setMqttBusy] = React.useState(false)
   React.useEffect(() => {
     const controller = new AbortController()
@@ -52,12 +69,9 @@ function ServiceCard({ service, title, mode, refreshToken }: {
       })
       if (!response.ok) throw Error("unavailable")
       const value: unknown = await response.json()
-      if (!value || typeof value !== "object" || Array.isArray(value) ||
-        !["ready", "not-ready", "unverified"].includes(String((value as Record<string, unknown>).state)))
-        throw Error("invalid-response")
-      setMqttProbe((value as { state: "ready" | "not-ready" | "unverified" }).state)
+      setMqttProbe(parseMqttProbe(value))
     } catch {
-      setMqttProbe("unverified")
+      setMqttProbe({ state: "unverified", reason: "Diagnostic unavailable", checkedAt: null })
     } finally {
       setMqttBusy(false)
     }
@@ -72,26 +86,29 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     <CardContent className="space-y-3 text-sm">
       {loading && <p role="status">Reading {title} diagnostics…</p>}
       {error && <p role="alert">{title} diagnostics unavailable. No service changes were made.</p>}
-      {data && !loading && <>
-        {service === "mosquitto" && <section aria-label="MQTT protocol check"
+      {service === "mosquitto" && <section aria-label="MQTT protocol check"
           className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           <div className="space-y-1">
             <p className="text-sm font-medium">Local MQTT protocol · 127.0.0.1:1883</p>
             <p className="text-xs text-muted-foreground">
-              {mqttProbe === "ready" ? "MQTT CONNACK received; broker ready at last check" :
-                mqttProbe === "not-ready" ? "MQTT broker did not accept the connection" :
-                mqttProbe === "unverified" ? "Protocol check unavailable" :
-                "Not checked · runit alone does not establish MQTT readiness"}
+              {mqttProbe?.state === "ready" ? "MQTT CONNACK received; broker ready at last check" :
+                mqttProbe?.state === "not-ready" ? "MQTT broker did not accept the connection" :
+                mqttProbe?.state === "unverified" ? "Protocol check unavailable" :
+                "Not checked"}
             </p>
+            {mqttProbe && <p className="text-xs text-muted-foreground" role="status">
+              {mqttProbe.reason}{mqttProbe.checkedAt && " · " + new Date(mqttProbe.checkedAt).toLocaleTimeString()}
+            </p>}
           </div>
           <Button variant="outline" className={pageActionClass} disabled={mqttBusy} onClick={() => void checkMqtt()}>
             {mqttBusy ? "Checking…" : "Check MQTT"}
           </Button>
         </section>}
+      {data && !loading && <>
         <div className="grid gap-3 sm:grid-cols-3">
           <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state} · {data.runit.uptimeSeconds === null ? "uptime unavailable" : data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>
+          {service !== "mosquitto" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         {data.process && <p className="text-xs text-muted-foreground">PID/start-ticks {data.process.startTicks} checked twice against runit; not ownership evidence.</p>}
