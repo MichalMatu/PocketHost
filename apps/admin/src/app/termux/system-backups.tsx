@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 const API = "/api/v1/termux-admin"
@@ -103,9 +103,11 @@ export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: bo
     return () => { active = false }
   }, [detected, refreshToken, scope])
   return <Card>
-    <CardHeader><CardTitle><h2>Full Termux backups with Restic</h2></CardTitle></CardHeader>
+    <CardHeader>
+      <CardTitle><h2>Full Termux backups with Restic</h2></CardTitle>
+      <CardDescription>Local encrypted backups · key excluded · restores go to staging.</CardDescription>
+    </CardHeader>
     <CardContent className="space-y-3">
-    <p className="text-xs text-muted-foreground">Local encrypted backups · key excluded · restores go to staging.</p>
     <div className="flex flex-wrap items-center gap-2">
       <label htmlFor="h34-restic-scope" className="text-sm">Backup scope</label>
       <select id="h34-restic-scope" aria-label="Termux backup scope" value={scope}

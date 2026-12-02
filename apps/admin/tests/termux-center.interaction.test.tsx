@@ -218,6 +218,13 @@ describe("H3 strict read-only contracts", () => {
     }
     expect(screen.queryByText("View release history")).toBeNull()
     expect(screen.getByText("Project recovery coverage")).toBeTruthy()
+    for (const title of ["Workspace snapshots", "Encrypted Restic backups", "Full Termux backups with Restic"]) {
+      expect(screen.getByRole("heading", { name: title, level: 2 }).closest('[data-slot="card"]')).toBeTruthy()
+    }
+    expect(screen.queryByText("1. PocketHost workspace")).toBeNull()
+    expect(screen.queryByText("2. Encrypted workspace archive")).toBeNull()
+    expect(screen.queryByText("3. Termux system archive")).toBeNull()
+    expect(screen.getByText("Backup readiness").compareDocumentPosition(screen.getByText("Project recovery coverage")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await waitFor(() => expect(calls.mock.calls.some(call =>
       String(call[0]) === "/api/v1/sites")).toBe(true))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)

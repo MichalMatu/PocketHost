@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Feedback } from "./admin-actions-feedback"
@@ -193,8 +194,12 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
     } catch { setError("Snapshot result unconfirmed. Inspect snapshots before retrying.") }
     finally { setBusy(false) }
   }
-  return <div className="space-y-3 rounded-md border p-3">
-    <h3 className="text-sm font-medium">Workspace snapshots</h3>
+  return <Card>
+    <CardHeader>
+      <CardTitle><h2>Workspace snapshots</h2></CardTitle>
+      <CardDescription>Snapshots cover only the H3-owned workspace, not arbitrary Termux apps or databases.</CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-3">
     <Button disabled={busy} onClick={() => void run("create")}>Create snapshot</Button>
 
     {items?.map(item => <div key={item.name} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs">
@@ -210,6 +215,6 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
     </div>)}
     {items?.length === 0 && <p className="text-muted-foreground text-xs">No workspace snapshots yet.</p>}
     <Feedback error={error} done={done} />
-    <p className="text-muted-foreground text-xs">Snapshots cover only the H3-owned workspace, not arbitrary Termux apps or databases.</p>
-  </div>
+    </CardContent>
+  </Card>
 }

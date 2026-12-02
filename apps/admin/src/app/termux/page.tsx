@@ -124,7 +124,6 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
           </>}
 
           {section === "backups" && <>
-            <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Archive className="size-5" /> Backup readiness</CardTitle>
@@ -140,25 +139,14 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
                   Restores use an isolated location.
                 </GuardNotice>
                 <Link to="/sites" className={buttonVariants({ variant: "link", className: "underline" })}>Website versions</Link>
-                <div className="flex flex-wrap gap-2">{tooling.map(item =>
+                <div className="flex flex-wrap gap-2">{tooling.filter(item => item.id !== "restic").map(item =>
                   <Badge key={item.id} variant="outline">{item.id}: {item.state}</Badge>)}</div>
               </CardContent>
             </Card>
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold">1. PocketHost workspace</h2>
-              <p className="text-xs text-muted-foreground">Fast snapshots of PocketHost-owned files only.</p>
-              <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold">2. Encrypted workspace archive</h2>
-              <p className="text-xs text-muted-foreground">Restic protects the workspace locally; recovery needs the key.</p>
-              <ResticActions detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold">3. Termux system archive</h2>
-              <p className="text-xs text-muted-foreground">Choose HOME, PREFIX or both. Restores go to staging.</p>
-              <FullTermuxBackups detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
-            </div>
+            <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
+            <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
+            <ResticActions detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
+            <FullTermuxBackups detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
           </>}
           {section === "terminal" && <>
             <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}

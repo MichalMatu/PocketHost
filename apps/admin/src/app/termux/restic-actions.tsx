@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
 
@@ -58,9 +59,12 @@ export function ResticActions({ detected, refreshToken = 0 }: { detected: boolea
       setError("Restic operation failed or repository is unavailable; no success was assumed.")
     } finally { setBusy(false) }
   }
-  return <div className="space-y-3 rounded-md border p-3">
-    <h3 className="text-sm font-medium">Encrypted Restic backups</h3>
-    <p className="text-muted-foreground text-xs">Workspace only · encrypted locally. Store a separate recovery-key copy.</p>
+  return <Card>
+    <CardHeader>
+      <CardTitle><h2>Encrypted Restic backups</h2></CardTitle>
+      <CardDescription>Workspace only · encrypted locally. Store a separate recovery-key copy.</CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-3">
     {!detected && <p className="text-muted-foreground text-sm">Restic executable not detected. Install restic from Packages to use this integration.</p>}
     {detected && <>
       <div className="flex flex-wrap items-center gap-2">
@@ -94,5 +98,6 @@ export function ResticActions({ detected, refreshToken = 0 }: { detected: boolea
     {busy && <p role="status">Running the selected Restic command…</p>}
     <Feedback error={error} done={done} />
     <p className="text-muted-foreground text-xs">Restore uses isolated staging; not an off-device backup.</p>
-  </div>
+    </CardContent>
+  </Card>
 }
