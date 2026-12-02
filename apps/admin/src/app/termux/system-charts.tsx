@@ -4,6 +4,7 @@ import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { DashboardTooltip, type TooltipFields } from "./dashboard-tooltip"
+import { RecentSystemEvents } from "./recent-system-events"
 import { historyTime } from "./dashboard-history-time"
 import { formatTrafficMbps } from "@/lib/network-traffic"
 import type { useSystemData } from "./system-data"
@@ -265,29 +266,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
         </CardContent>
       </Card>
 
-      <Card className="xl:col-span-2">
-        <CardHeader>
-          <CardTitle>Recent system events</CardTitle>
-          <CardDescription>Verified changes and owned actions · retained up to 7 days</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recentEvents.length ? (
-            <ul className="space-y-2 text-sm" aria-label="Recent system events">
-              {[...recentEvents].reverse().slice(0, 7).map(event => (
-                <li key={event.observedAt + event.code + event.service}
-                  className="flex items-center justify-between gap-4 border-b border-border/50 pb-2 last:border-b-0 last:pb-0">
-                  <span>{event.code.replaceAll("-", " ")}{event.service ? " · " + event.service : ""}</span>
-                  <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{clock(event.observedAt)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted-foreground text-sm">
-              {historyState === "ok" ? "No recorded state changes in this window." : "Event history unavailable."}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <RecentSystemEvents events={recentEvents} historyState={historyState} />
     </div>
   )
 }

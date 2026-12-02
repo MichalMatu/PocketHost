@@ -153,6 +153,38 @@ describe("PocketHost real-data dashboard", () => {
     expect(screen.getByTestId("power-chart-slot").className).toContain("h-[190px]")
   })
 
+  it("shows meaningful recent events before applying the seven-item limit", async () => {
+    const now = Date.now()
+    const older = new Date(now - 2 * 86400000)
+    const actual = [
+      { observedAt: older.toISOString(), code: "battery-low", service: null },
+      ...Array.from({ length: 5 }, (_, i) => ({
+        observedAt: new Date(now - (10 - i) * 60000).toISOString(),
+        code: "owned-backup-created", service: null,
+      })),
+      { observedAt: new Date(now - 4 * 60000).toISOString(), code: "service-restored", service: "ssh" },
+    ]
+    const noise = Array.from({ length: 8 }, (_, i) => ({
+      observedAt: new Date(now - (8 - i) * 1000).toISOString(),
+      code: "collector-started", service: null,
+    }))
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => url.includes("shizuku") ? bridgeFixture() :
+        url.includes("internet-connectivity") ? internetFixture() :
+        url.includes("dashboard/history") ? { ...historyFixture(), events: [...actual, ...noise] } : hostFixture,
+    })))
+    render(<MemoryRouter><SystemPage /></MemoryRouter>)
+    const list = await screen.findByRole("list", { name: "Recent system events" })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7)
+    expect(within(list).getByText("Service available again · SSH")).toBeTruthy()
+    expect(within(list).getByText("Low battery")).toBeTruthy()
+    expect(within(list).queryByText(/collector started/i)).toBeNull()
+    expect(within(list).getByText(older.toLocaleString(undefined, {
+      month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
+    })).getAttribute("datetime")).toBe(older.toISOString())
+  })
+
   it("keeps unknown / inaccessible Android CPU explicitly unavailable", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
       ok: true,
