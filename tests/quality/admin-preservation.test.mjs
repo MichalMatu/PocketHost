@@ -123,9 +123,7 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   assert.equal(labels.filter((name) => name === 'Services').length, 1);
   const services =
     navigation.split('label: "Services",')[1]?.split('label: "System & Tools",')[0] ?? '';
-  for (const dest of [
-    '/services/runit',
-  ]) {
+  for (const dest of ['/services/runit']) {
     assert.equal(services.split('url: "' + dest + '"').length - 1, 1, dest);
     assert.ok(routes.includes('path: "' + dest + '"'), 'missing route: ' + dest);
   }
