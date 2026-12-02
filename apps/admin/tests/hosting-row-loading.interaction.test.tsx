@@ -1,6 +1,6 @@
 import * as React from "react"
 import { act, render, screen, waitFor, cleanup } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -13,6 +13,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import ProjectsPage from "@/app/projects/page"
+import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
 import HostingPage from "@/app/hosting/page"
 import DeploymentsPage from "@/app/deployments/page"
@@ -92,14 +93,30 @@ it.each([
   await waitFor(() => expect(container.querySelector("[data-hosting-loading]")).toBeNull())
 })
 
-it("renders standalone Node backups as a single native card without nesting", async () => {
-  vi.stubGlobal("fetch", vi.fn(async () => ({
-    ok: true, status: 200, json: async () => ({ accessMode: "trusted-lan", projects: [] }),
-  })))
-  const { container } = render(<MemoryRouter initialEntries={["/projects/backups"]}><ProjectsPage /></MemoryRouter>)
-  await screen.findByRole("button", { name: "Inspect Node backups" })
-  await waitFor(() => expect((screen.getByRole("button", { name: "Inspect Node backups" }) as HTMLButtonElement).disabled).toBe(false))
-  expect(container.querySelectorAll('[data-slot="card"]')).toHaveLength(1)
+it("redirects legacy Node backups to one native backup card in Backups & Recovery", async () => {
+  const calls = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+    expect(options?.method ?? "GET").toBe("GET")
+    const url = String(input)
+    const value = url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
+      url === "/api/v1/node-projects/backup" ? {
+        backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: false,
+      } : url === "/api/v1/node-projects/backup/snapshots" ? { snapshots: [] } : null
+    return { ok: value !== null, status: value === null ? 404 : 200, json: async () => value }
+  })
+  vi.stubGlobal("fetch", calls)
+  const { container } = render(<MemoryRouter initialEntries={["/projects/backups"]}><Routes>
+    <Route path="/projects/backups" element={<ProjectsPage />} />
+    <Route path="/backups" element={<BackupsPage />} />
+  </Routes></MemoryRouter>)
+  const heading = await screen.findByRole("heading", { name: "Scoped Node project backups" })
+  const card = heading.closest('[data-slot="card"]')
+  expect(card).toBeTruthy()
+  expect(card?.querySelector('[data-slot="card"]')).toBeNull()
   expect(container.querySelector('[data-slot="card"] [data-slot="card"]')).toBeNull()
-  expect(screen.getByRole("button", { name: "Applications" }).closest('[data-slot="card-action"]')).toBeTruthy()
+  await screen.findByText("0 verified snapshot entries")
+  expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
+  expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
+  expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
 })
