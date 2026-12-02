@@ -1,9 +1,9 @@
 import * as React from "react"
-import { Link, useParams } from "react-router-dom"
+import { useParams } from "react-router-dom"
 import { RefreshCw, ShieldCheck } from "lucide-react"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
@@ -31,9 +31,6 @@ export default function ServiceDetailPage({ service: selectedService }: {
           </span> : <Badge variant="outline" className="gap-1">
             <ShieldCheck className="size-3" />Protected · read-only
           </Badge>}
-          <Link to="/services" className={buttonVariants({ variant: "link", size: "lg", className: "min-h-11 text-muted-foreground" })}>
-            All services
-          </Link>
         </div>
         {item && <Button variant="outline" onClick={() => setRefreshToken(value => value + 1)}>
           <RefreshCw className="size-4" />Refresh

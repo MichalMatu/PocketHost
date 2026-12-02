@@ -44,7 +44,6 @@ export const routes: RouteObject[] = [
   { path: "/system", element: <Navigate to="/dashboard" replace /> },
   { path: "/packages", lazy: page(() => import("@/app/termux/packages-page")) },
   { path: "/files", lazy: page(() => import("@/app/termux/files-page")) },
-  { path: "/services", lazy: page(() => import("@/app/services/services-overview-page")) },
   { path: "/services/runit", lazy: page(() => import("@/app/services/runit-page")) },
   { path: "/services/autostart", lazy: page(() => import("@/app/services/autostart-page")) },
   { path: "/services/hosting", lazy: page(() => import("@/app/services/hosting-workloads-page")) },

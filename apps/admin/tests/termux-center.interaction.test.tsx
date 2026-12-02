@@ -11,7 +11,6 @@ vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
-import ServicesOverviewPage from "@/app/services/services-overview-page"
 import { HostingWorkloads } from "@/app/termux/hosting-workloads"
 
 const time = "2026-11-07T13:00:00.000Z"
@@ -103,7 +102,7 @@ describe("H3 strict read-only contracts", () => {
   })
   it("keeps actual Termux routes and removes upstream examples", () => {
     const mainItems = navGroups.flatMap(group => group.items)
-    for (const path of ["/packages", "/files", "/services", "/local-agent", "/backups", "/terminal", "/agents"]) {
+    for (const path of ["/packages", "/files", "/services/runit", "/services/autostart", "/local-agent", "/backups", "/terminal", "/agents"]) {
       expect(mainItems.some(item => item.url === path)).toBe(true)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
@@ -231,24 +230,13 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
-  it("navigates from the generic Services overview without loading foreign inventories", () => {
-    const calls = vi.fn()
-    vi.stubGlobal("fetch", calls)
-    render(<MemoryRouter><ServicesOverviewPage /></MemoryRouter>)
-    expect(screen.getByRole("heading", { name: "Services", level: 1 })).toBeTruthy()
-    expect(screen.getByRole("navigation", { name: "Service management areas" })).toBeTruthy()
-    for (const [label, url] of [
-      ["Runit services", "/services/runit"],
-      ["Autostart", "/services/autostart"],
-      ["Hosting workloads", "/services/hosting"],
-      ["Health checks", "/services/health"],
-      ["Cloudflare Tunnel", "/services/cloudflare"],
-      ["SSH", "/services/ssh"],
-      ["Mosquitto MQTT", "/services/mqtt"],
-    ]) {
-      expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(url)
-    }
-    expect(screen.queryByRole("link", { name: "Local Agent" })).toBeNull()
-    expect(calls).not.toHaveBeenCalled()
+  it("keeps all service destinations directly accessible without a landing route", () => {
+    const items = navGroups.find(group => group.label === "Services")?.items ?? []
+    expect(items.map(item => item.url)).toEqual([
+      "/services/runit", "/services/autostart", "/services/hosting",
+      "/services/health", "/services/cloudflare", "/services/ssh", "/services/mqtt",
+    ])
+    expect(routes.some(route => route.path === "/services")).toBe(false)
+    expect(items.every(item => routes.some(route => route.path === item.url))).toBe(true)
   })
 })

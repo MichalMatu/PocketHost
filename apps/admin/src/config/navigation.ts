@@ -27,7 +27,6 @@ export const navGroups = [
   {
     label: "Services",
     items: [
-      { title: "Overview", url: "/services", icon: ServerCog },
       { title: "Runit services", url: "/services/runit", icon: ListTree },
       { title: "Autostart", url: "/services/autostart", icon: Power },
       { title: "Hosting workloads", url: "/services/hosting", icon: Boxes },

@@ -15,14 +15,14 @@ it("keeps product search and sidebar synchronized with every active management r
   // instead of a brittle fixed count when legitimate product pages are added.
   expect(active.length).toBeGreaterThanOrEqual(18)
   expect(active.filter(item => item.url === "/local-agent")).toHaveLength(1)
-  expect(active.filter(item => item.url === "/services")).toHaveLength(1)
+  expect(paths).not.toContain("/services")
   expect(navGroups.some(group => /examples|framework/i.test(group.label))).toBe(false)
   for (const path of paths) {
     expect(path.startsWith("/")).toBe(true)
     expect(allRoutes.some(route => route.path === path), path).toBe(true)
   }
   for (const retired of [
-    "/examples/dashboard", "/dashboard-2", "/landing", "/mail", "/tasks", "/chat",
+    "/services", "/examples/dashboard", "/dashboard-2", "/landing", "/mail", "/tasks", "/chat",
     "/calendar", "/users", "/faqs", "/pricing", "/auth/sign-in", "/auth/sign-up",
     "/settings/user", "/settings/account", "/settings/billing",
     "/settings/notifications", "/settings/connections", "/errors/unauthorized",
