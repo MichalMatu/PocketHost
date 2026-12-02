@@ -33,6 +33,36 @@ describe("Runit route composition", () => {
     expect(request.mock.calls).toHaveLength(1)
     expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
   })
+  it("shares the inventory and locks lifecycle and toolbar during manual health reads", async () => {
+    const worker = { name: "test-worker", registered: true, protected: false,
+      control: "standalone", identity: "verified", identityReason: "run-sha-attested",
+      template: "heartbeat-worker-v1", state: "stopped", enabled: false }
+    const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
+    const requests = vi.fn(async (url: string, options?: RequestInit) => {
+      expect(options?.method ?? "GET").toBe("GET")
+      if (url.endsWith("mode=services")) return { ok: true, json: async () => ({ services: [worker], archived: [] }) }
+      expect(url).toBe("/api/v1/termux-admin?mode=service-health&name=test-worker")
+      return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => replies.push(resolve))
+    })
+    vi.stubGlobal("fetch", requests)
+    render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
+    fireEvent.click(await screen.findByText("Manage test-worker"))
+    expect(requests.mock.calls).toHaveLength(1)
+    fireEvent.click(screen.getByRole("button", { name: "Inspect health" }))
+    await waitFor(() => expect(replies).toHaveLength(1))
+    const refresh = screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement
+    const start = screen.getByRole("button", { name: "Start" }) as HTMLButtonElement
+    expect(refresh.disabled).toBe(true)
+    expect(start.disabled).toBe(true)
+    fireEvent.click(refresh)
+    fireEvent.click(start)
+    expect(requests.mock.calls).toHaveLength(2)
+    await act(async () => replies[0]({ ok: false, json: async () => ({}) }))
+    await screen.findByText(/Health observation refused or unavailable/)
+    await waitFor(() => expect(refresh.disabled).toBe(false))
+    expect(start.disabled).toBe(false)
+    expect(requests.mock.calls.filter(call => call[0].endsWith("mode=services"))).toHaveLength(1)
+  })
   it("uses one toolbar refresh, blocks overlapping reads and keeps GET-only inventory", async () => {
     const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
     const requests = vi.fn((url: string, options?: RequestInit) => {

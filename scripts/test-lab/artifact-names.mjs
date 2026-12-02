@@ -16,8 +16,6 @@ export const routePaths = Object.freeze({
   deployments: '/deployments',
   logs: '/runtime-logs',
   runit: '/services/runit',
-  autostart: '/services/autostart',
-  health: '/services/health',
   cloudflare: '/services/cloudflare',
   ssh: '/services/ssh',
   mqtt: '/services/mqtt',
