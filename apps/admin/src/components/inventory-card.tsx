@@ -34,21 +34,25 @@ export function InventoryList({ children }: { children: ReactNode }) {
   return <ul className="divide-y">{children}</ul>
 }
 
-export function InventoryRow({ name, to, state, logsTo, children }: {
+export function InventoryRow({ name, to, state, logsTo, children, details }: {
   name: string
   to: string
   state: string
   logsTo?: string
   children: ReactNode
+  details?: ReactNode
 }) {
   return (
-    <li className="flex items-center gap-2">
+    <li>
+      <div className="flex items-center gap-2">
       <div className="min-w-0 flex-1">
         <HostingProjectRow name={name} to={to} status={state}
           statusVariant={state === "unknown" ? "destructive" : state === "running" ? "secondary" : "outline"}
           metadata={children} />
       </div>
       {logsTo && <Link to={logsTo} className={buttonVariants({ variant: "ghost", className: pageActionClass })}>Logs</Link>}
+      </div>
+      {details && <div className="px-3 pb-3">{details}</div>}
     </li>
   )
 }

@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, useNavigate } from "react-router-dom"
 import { readProjectLogLines } from "@/lib/hosting-observability-client"
+import { siteDetailPath } from "@/app/sites/site-route"
+import { nodeDetailPath } from "@/app/projects/node-route"
 
 vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children, title, onRefresh, refreshDisabled }: { children: React.ReactNode; title?: string; onRefresh?: () => void; refreshDisabled?: boolean }) => <>
@@ -84,26 +86,26 @@ it("Deployments shows only owned static and Node project histories", async () =>
   await screen.findByText("Example Node")
   expect(screen.getByRole("heading", { level: 2, name: "Static sites" })).toBeTruthy()
   expect(screen.getByRole("heading", { level: 2, name: "Node.js applications" })).toBeTruthy()
-  expect(screen.getByRole("heading", { level: 3, name: "Example static" })).toBeTruthy()
+  expect(screen.getByRole("link", { name: "Example static" }).getAttribute("href")).toBe(siteDetailPath(staticSite.id, "Versions"))
   expect(screen.getByRole("heading", { level: 1 }).classList.contains("sr-only")).toBe(true)
   expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
   expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
   expect(screen.getByRole("link", { name: "Manage static sites" }).getAttribute("href")).toBe("/sites")
   expect(screen.getByRole("link", { name: "Manage Node projects" }).getAttribute("href")).toBe("/projects")
   expect(screen.getAllByText("Active release")).toHaveLength(2)
-  for (const active of screen.getAllByText(/^Active: r-/)) {
-    expect(active.closest("details")?.open).toBe(false)
-  }
-  const links = [screen.getByRole("link", { name: "Open site settings" }), screen.getByRole("link", { name: "Open project" }), ...screen.getAllByRole("link", { name: "Logs", exact: true })]
-  expect(links.every(link => link.classList.contains("h-8") && link.hasAttribute("href"))).toBe(true)
-  const historyControls = screen.getAllByText("Deployment history (1)")
-  expect(historyControls).toHaveLength(2)
-  expect(historyControls.every(control => !control.closest("details")?.open)).toBe(true)
-  historyControls.forEach(control => fireEvent.click(control))
-  expect(screen.getByRole("list", { name: "Deployment history for Example static" }).textContent)
-    .toMatch(/publish\s*·\s*new\s*→\s*r-/)
-  expect(screen.getByRole("list", { name: "Deployment history for Example Node" }).textContent)
-    .toMatch(/start\s*·\s*r-/)
+  const staticLink = screen.getByRole("link", { name: "Example static" })
+  const nodeLink = screen.getByRole("link", { name: "Example Node" })
+  expect(staticLink.hasAttribute("href")).toBe(true)
+  expect(nodeLink.getAttribute("href")).toBe(nodeDetailPath(id, "deployments"))
+  expect(screen.getAllByRole("link", { name: "Logs", exact: true })).toHaveLength(2)
+  expect(screen.queryByRole("link", { name: "Open project" })).toBeNull()
+  expect(screen.queryByText("Inventory checked.")).toBeNull()
+  const staticHistory = screen.getByRole("list", { name: "Deployment history for Example static" })
+  const nodeHistory = screen.getByRole("list", { name: "Deployment history for Example Node" })
+  expect(staticHistory.closest("details")).toBeNull()
+  expect(nodeHistory.closest("details")).toBeNull()
+  expect(staticHistory.textContent).toMatch(/publish\s*new\s*→\s*r-/)
+  expect(nodeHistory.textContent).toMatch(/start\s*r-/)
   expect(screen.queryByText("PocketHost Demo")).toBeNull()
   expect(requests.mock.calls.some(([input]) => String(input) === "/api/v1/owned-site/project")).toBe(false)
   expect(requests.mock.calls.every((call) => call[1]?.method === undefined)).toBe(true)

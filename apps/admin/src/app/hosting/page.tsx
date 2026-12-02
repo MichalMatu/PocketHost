@@ -1,6 +1,5 @@
 import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
-import * as React from "react"
 import { Link } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -8,33 +7,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { InventoryCard, InventoryList, InventoryRow } from "@/components/inventory-card"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { readNodeRuntimeCatalog, type NodeRuntimeEntry } from "@/lib/node-hosting-client"
-import { parseFleetSites, type FleetSite } from "@/lib/site-fleet-schema"
-
-type InventoryStatus = "loading" | "enabled" | "disabled" | "unavailable"
-type Inventory<T> = { status: InventoryStatus; items: T[]; previousStatus?: Exclude<InventoryStatus, "loading"> }
-
-function displayStatus<T>(inventory: Inventory<T>): InventoryStatus {
-  return inventory.status === "loading" ? inventory.previousStatus ?? "loading" : inventory.status
-}
-
-const loadingSites: Inventory<FleetSite> = { status: "loading", items: [] }
-const loadingNodes: Inventory<NodeRuntimeEntry> = { status: "loading", items: [] }
-
-async function readStaticHosting(signal: AbortSignal): Promise<Inventory<FleetSite>> {
-  const response = await fetch("/api/v1/sites", {
-    credentials: "same-origin", cache: "no-store", signal,
-  })
-  if (response.status === 404) return { status: "disabled", items: [] }
-  if (!response.ok) throw new Error("Static hosting inventory unavailable")
-  return { status: "enabled", items: parseFleetSites(await response.json()) }
-}
-
-async function readNodeHosting(signal: AbortSignal): Promise<Inventory<NodeRuntimeEntry>> {
-  // Shared read-only contract also used by Deployments; runtime is needed for real state.
-  const catalog = await readNodeRuntimeCatalog(signal)
-  return { status: catalog.enabled ? "enabled" : "disabled", items: catalog.projects }
-}
+import { useHostingInventory, displayStatus, type Inventory } from "@/lib/use-hosting-inventory"
 
 function statusText<T extends { state: string }>(inventory: Inventory<T>): string {
   if (inventory.status === "loading") return inventory.previousStatus ? "Refreshing · previous inventory" : "Checking live inventory…"
@@ -50,35 +23,10 @@ function releaseLabel(release: string | null): string {
 }
 
 export default function HostingPage() {
-  const [staticInventory, setStaticInventory] = React.useState<Inventory<FleetSite>>(loadingSites)
-  const [nodeInventory, setNodeInventory] = React.useState<Inventory<NodeRuntimeEntry>>(loadingNodes)
-  const [generation, setGeneration] = React.useState(0)
-  React.useEffect(() => {
-    const controller = new AbortController()
-    const requestSignal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
-    // Invalidate prior inventory when Refresh starts, without an effect-time sync setState.
-    void Promise.resolve().then(() => {
-      if (controller.signal.aborted) return
-      setStaticInventory(previous => ({ status: "loading", items: previous.items,
-        previousStatus: previous.status === "loading" ? previous.previousStatus : previous.status }))
-      setNodeInventory(previous => ({ status: "loading", items: previous.items,
-        previousStatus: previous.status === "loading" ? previous.previousStatus : previous.status }))
-    })
-    void readStaticHosting(requestSignal)
-      .then(value => { if (!controller.signal.aborted) setStaticInventory(value) })
-      .catch(() => {
-        if (!controller.signal.aborted) setStaticInventory({ status: "unavailable", items: [] })
-      })
-    void readNodeHosting(requestSignal)
-      .then(value => { if (!controller.signal.aborted) setNodeInventory(value) })
-      .catch(() => {
-        if (!controller.signal.aborted) setNodeInventory({ status: "unavailable", items: [] })
-      })
-    return () => controller.abort()
-  }, [generation])
+  const { staticInventory, nodeInventory, refresh } = useHostingInventory()
 
   return (
-    <StandardPageLayout title="Hosting" onRefresh={() => setGeneration(value => value + 1)}>
+    <StandardPageLayout title="Hosting" onRefresh={refresh}>
       <div className="grid gap-4 lg:grid-cols-2">
         <InventoryCard headingId="static-hosting-heading" title="Static Hosting"
           statusLabel="Static hosting status" status={statusText(staticInventory)}
