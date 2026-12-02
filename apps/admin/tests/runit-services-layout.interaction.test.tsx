@@ -33,7 +33,8 @@ describe("Runit route composition", () => {
     expect(request.mock.calls).toHaveLength(1)
     expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
     const navigation = screen.getByRole("navigation", { name: "Service sections" })
-    expect(navigation.parentElement?.firstElementChild).toBe(navigation)
+    expect(navigation.previousElementSibling).toBe(screen.getByRole("heading", { level: 1 }))
+    expect(navigation.nextElementSibling?.getAttribute("data-slot")).toBe("card")
     expect(screen.getByRole("link", { name: "Runit" }).getAttribute("aria-current")).toBe("page")
     for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"], ["Android boot", "/settings/platform"]]) {
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path)

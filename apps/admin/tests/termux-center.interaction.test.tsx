@@ -190,6 +190,17 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
+  it("uses the same workspace navigation for Terminal without starting a session", async () => {
+    const calls = mount("terminal")
+    const navigation = screen.getByRole("navigation", { name: "Terminal mode" })
+    expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
+    expect(screen.getByRole("link", { name: "SSH connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
+    expect(screen.getByRole("link", { name: "SSH server" }).getAttribute("href")).toBe("/services/ssh")
+    expect(navigation.classList.contains("bg-muted")).toBe(true)
+    await waitFor(() => expect(calls.mock.calls.some(call => String(call[0]) === "/api/v1/termux-tools")).toBe(true))
+    expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
+  })
+
   it("uses a standard control for copying the Agents API example", async () => {
     const calls = mount("agents")
     expect((await screen.findByRole("button", { name: "Copy example" })).classList.contains("h-8")).toBe(true)

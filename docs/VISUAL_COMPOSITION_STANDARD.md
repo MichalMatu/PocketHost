@@ -526,8 +526,12 @@ remain separately tracked.
 
 ## Project workspace composition (2026-11-29)
 
-Both project types share ProjectWorkspace: native Tabs first, then native
-Card header with project name, back action, status, lifecycle and feedback.
+Both project types share ProjectWorkspace: native project summary Card first
+with name, back action, status, lifecycle and feedback, then native Tabs.
+Owner requested this order on 2 December. Services and Terminal use the same
+wrapping workspace navigation style, with real links and active-page semantics
+for distinct routes rather than ARIA tabs. Services navigation appears before
+the inventory and diagnostic cards; Android boot remains owned by Platform.
 Use StandardPageLayout and its single route-owned toolbar Refresh. Static
 Deployments retains the existing Versions value and both deep-link aliases.
 Use named cards for files, imports, releases, logs and settings; do not add

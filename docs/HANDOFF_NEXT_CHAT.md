@@ -8,19 +8,17 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `6ee2acb604a9b40c9ec05bd30a36160d9aa18b00` (FAST DEV consolidated Services/Terminal refresh PASS; functional QA pending).
+- Last device-attested DEV runtime: `46ced822046393412742fa1faeb6824ba10ac789` (consolidated UI QA 12/12, 58/58 selected UI files, build and guarded deployment PASS; Mac visual review open).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
-## Current slice — Services and sidebar
+## Current slice — workspace order and navigation
 
-Owner directed removal of Services Overview, including the old route (no redirect), and correction of sidebar scroll reset. Continue standardizing the remaining Services pages using Hosting as reference, without new CSS, changes to API semantics or real service operations.
+Owner screenshots (2 December) identify service navigation at the bottom of Runit and the selected project summary below its tabs. Move the project identity/status/actions card above tabs for both Static and Node. Place the same visually consistent navigation at the top of Runit, Cloudflare, SSH and MQTT; use real links with active-page semantics, not faux ARIA tabs. Terminal shares the navigation style. Android boot remains a link to Platform. No API, permission, polling or lifecycle changes. Source candidate `4056595` plus regression/documentation corrections; not yet deployed. Previous exact-source evidence is retained:
 
-- Source commits: `c2261c1` Runit/Autostart native layout and route-owned Refresh; `faebc665` removes Services landing component, route, menu entry, links and lab alias; `b0a06d8` retains sidebar scroll in per-router memory and corrects Runit lint findings. Candidate `45ee95f` adds documentation alignment.
-- [A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-preflight-20261202-v2.json): PASS, owned live source, clean DEV/QA, reachable HTTP, protected services attested, rollback available.
-- Mac before capture: Runit and Autostart 6/6 views rendered; removed landing 0/3 views (18 failed requests). Host API 200. No manual pixel review. Screenshots remain private.
-- [Latest exact-source QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-sidebar-qa-45ee95f-20261202-v1.json): HOLD; format, syntax, structure, root/admin lint and Markdown PASS, docs handoff byte budget failed. Types, Node and 50 selected UI files not executed. Handoff condensed; cumulative exact-source QA/build still required. FAST DEV previews deployed under subsequent owner instruction.
-- Owner update (2 December): FAST DEV by section; guarded live refresh for parallel review, full QA/build deferred. Services consolidation follows [responsibility map](NAVIGATION_MAP.md#services-responsibility-consolidation--current-owner-feedback). Runit/autostart/health, Platform boot, Hosting and core health dedup previews PASS. All Services/Terminal previews PASS. [Cumulative QA admission](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-consolidated-panel-qa-6ee2acb-20261202-v1.json) HOLD before execution: Appearance test covered header only, not changed route. Added direct route regression; repeat with new exact SHA and unchanged coverage requirement. Owner review, QA/build and Mac acceptance open.
+- [QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-consolidated-panel-qa-46ced82-20261202-v1.json): 12/12 checks, 58/58 selected UI files, budgets PASS.
+- [Build](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-consolidated-panel-build-46ced82-20261202-v1.json) and [deployment](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-consolidated-panel-deploy-46ced82-20261202-v1.json): PASS, existing projects, services, publication and policy unchanged. LAN browser readback not yet established in final Mac capture.
+- Next: targeted A8 QA, separate build, guarded preview, owner visual review. Do not mark the new source visually accepted or transfer screenshots.
 
 ## Prior accepted reference and live release
 
