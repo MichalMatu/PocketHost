@@ -31,10 +31,10 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     }))
     vi.stubGlobal('fetch', fetcher)
     render(<MemoryRouter><PlatformPage /></MemoryRouter>)
-    expect(await screen.findByText('3 script(s) · 2 owner-executable · reboot unverified'))
+    expect(await screen.findByText(/Owner-executable bit set: 2\/3 local script\(s\)/))
       .toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
-    for (const name of ['Configure LAN', 'Inspect SSH', 'Inspect autostart']) {
+    for (const name of ['Configure LAN', 'Inspect SSH', 'Manage Runit']) {
       expect(screen.getByRole('link', { name }).classList.contains('h-8')).toBe(true)
     }
     expect(fetcher.mock.calls.every(call => call[1]?.method !== 'POST')).toBe(true)
@@ -46,7 +46,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
       json: async () => ({ ...boot, ownerExecutableCount: 4 }),
     })))
     render(<MemoryRouter><PlatformPage /></MemoryRouter>)
-    await screen.findByText('Termux:Boot')
-    expect(screen.queryByText(/3 script\(s\) · 4 owner-executable/)).toBeNull()
+    await screen.findByText('Boot configuration unavailable. No startup capability is assumed.')
+    expect(screen.queryByText(/Owner-executable bit set: 4\/3/)).toBeNull()
   })
 })

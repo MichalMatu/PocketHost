@@ -297,7 +297,7 @@ export function RunitServiceActions({
       setServiceLogs={setServiceLogs} logQuery={logQuery} setLogQuery={setLogQuery}
       logLevel={logLevel} setLogLevel={setLogLevel} />}
     {mode === "combined" && <div className="flex flex-wrap gap-3 border-t pt-3">
-      <Link to="/services/autostart" className="text-sm underline underline-offset-2">Android boot diagnostics</Link>
+      <Link to="/settings/platform" className="text-sm underline underline-offset-2">Android boot diagnostics</Link>
       <Link to="/services/health" className="text-sm underline underline-offset-2">Manual health checks</Link>
     </div>}
     <Feedback error={error} done={done} />

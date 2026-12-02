@@ -105,7 +105,7 @@ describe("H3 strict read-only contracts", () => {
   })
   it("keeps actual Termux routes and removes upstream examples", () => {
     const mainItems = navGroups.flatMap(group => group.items)
-    for (const path of ["/packages", "/files", "/services/runit", "/services/autostart", "/local-agent", "/backups", "/terminal", "/agents"]) {
+    for (const path of ["/packages", "/files", "/services/runit", "/local-agent", "/backups", "/terminal", "/agents"]) {
       expect(mainItems.some(item => item.url === path)).toBe(true)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
@@ -236,10 +236,12 @@ describe("H3 strict read-only contracts", () => {
   it("keeps all service destinations directly accessible without a landing route", () => {
     const items = navGroups.find(group => group.label === "Services")?.items ?? []
     expect(items.map(item => item.url)).toEqual([
-      "/services/runit", "/services/autostart", "/services/hosting",
+      "/services/runit", "/services/hosting",
       "/services/health", "/services/cloudflare", "/services/ssh", "/services/mqtt",
     ])
     expect(routes.some(route => route.path === "/services")).toBe(false)
+    expect(routes.some(route => route.path === "/services/autostart")).toBe(true)
+    expect(items.some(item => item.url === "/services/autostart")).toBe(false)
     expect(items.every(item => routes.some(route => route.path === item.url))).toBe(true)
   })
 })

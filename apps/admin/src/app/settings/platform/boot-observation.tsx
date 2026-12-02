@@ -1,5 +1,4 @@
 import * as React from "react"
-import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 type BootObservation = {
@@ -11,7 +10,7 @@ type BootObservation = {
   checkedAt: string
 }
 
-function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
+export function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
   const [boot, setBoot] = React.useState<BootObservation | null>(null)
   const [error, setError] = React.useState(false)
   const [loading, setLoading] = React.useState(false)
@@ -67,8 +66,8 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
   }, [refresh, refreshToken])
   return <Card role="region" aria-label="Termux Boot observation">
     <CardHeader>
-      <CardTitle><h2>Termux:Boot · startup chain</h2></CardTitle>
-      <CardDescription>Manual observation · no startup scheduler</CardDescription>
+      <CardTitle><h2>Termux:Boot</h2></CardTitle>
+      <CardDescription>Android startup · read-only</CardDescription>
     </CardHeader>
     <CardContent className="space-y-2">
     {loading && <p role="status" className="text-xs">Reading local boot configuration…</p>}
@@ -77,7 +76,7 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
     </p>}
     {boot && <div className="space-y-1 text-xs text-muted-foreground" role="status">
       <p>{boot.state === "scripts-present"
-        ? boot.scriptCount + " local boot script(s) detected. Their commands and ownership are not verified."
+        ? boot.scriptCount + " local boot script(s) detected. Commands and ownership unverified."
         : boot.state === "no-scripts"
           ? "No local Termux:Boot scripts detected."
           : "Boot configuration cannot be safely inspected."}</p>
@@ -87,24 +86,14 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
           " Some scripts lack the owner's execute permission."}
         {" Mode bits do not prove that Android will execute these scripts on boot."}
       </p>}
-      <p>Android Termux:Boot installation/permission: unverified. Startup after a phone reboot: unverified.</p>
-      <p>Runit autostart is managed in Runit services; it does not establish Android startup.</p>
+      <p>Android boot permission and reboot behavior: unverified.</p>
+      <p>Runit autostart does not prove Android startup.</p>
       <p>Last observed: {new Date(boot.checkedAt).toLocaleString()} · read-only</p>
     </div>}
       <p className="text-xs text-muted-foreground">
-        No Android restart, startup script execution or external-service changes are performed.
+        No scripts are executed.
       </p>
     </CardContent>
   </Card>
 }
 
-export default function ServiceAutostartPage() {
-  const [refreshToken, setRefreshToken] = React.useState(0)
-  return (
-    <StandardPageLayout title="Android boot diagnostics"
-      onRefresh={() => setRefreshToken(value => value + 1)}>
-      <TermuxBootObservation refreshToken={refreshToken} />
-
-    </StandardPageLayout>
-  )
-}

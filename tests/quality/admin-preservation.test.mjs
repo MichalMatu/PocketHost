@@ -125,7 +125,6 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
     navigation.split('label: "Services",')[1]?.split('label: "System & Tools",')[0] ?? '';
   for (const dest of [
     '/services/runit',
-    '/services/autostart',
     '/services/hosting',
     '/services/health',
   ]) {

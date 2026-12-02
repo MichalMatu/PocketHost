@@ -45,7 +45,7 @@ export const routes: RouteObject[] = [
   { path: "/packages", lazy: page(() => import("@/app/termux/packages-page")) },
   { path: "/files", lazy: page(() => import("@/app/termux/files-page")) },
   { path: "/services/runit", lazy: page(() => import("@/app/services/runit-page")) },
-  { path: "/services/autostart", lazy: page(() => import("@/app/services/autostart-page")) },
+  { path: "/services/autostart", element: <Navigate to="/settings/platform" replace /> },
   { path: "/services/hosting", lazy: page(() => import("@/app/services/hosting-workloads-page")) },
   { path: "/services/health", lazy: page(() => import("@/app/services/health-checks-page")) },
   { path: "/services/cloudflare", lazy: servicePage("cloudflare") },

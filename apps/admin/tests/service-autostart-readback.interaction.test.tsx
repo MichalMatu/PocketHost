@@ -12,7 +12,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </>,
 }))
 
-import ServiceAutostartPage from "@/app/services/autostart-page"
+import PlatformPage from "@/app/settings/platform/page"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -21,17 +21,18 @@ describe("Service Autostart read-only boot observation", () => {
     const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
     const fetcher = vi.fn((url: string, options?: RequestInit) => {
       expect(options?.method ?? "GET").toBe("GET")
+      if (url === "/api/v1/termux-admin?mode=git-workspace") return Promise.resolve({ ok: false, json: async () => ({}) })
       expect(url).toBe("/api/v1/termux-admin?mode=service-boot")
       return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => {
         replies.push(resolve)
       })
     })
     vi.stubGlobal("fetch", fetcher)
-    render(<MemoryRouter><ServiceAutostartPage /></MemoryRouter>)
+    render(<MemoryRouter><PlatformPage /></MemoryRouter>)
 
     await waitFor(() => expect(replies).toHaveLength(1))
     const refreshButton = screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement
-    expect(refreshButton.disabled).toBe(false)
+    await waitFor(() => expect(refreshButton.disabled).toBe(false))
     expect(refreshButton.closest("header")).toBeTruthy()
     expect(screen.getAllByRole("button", { name: /Refresh/ })).toHaveLength(1)
     expect(screen.getByRole("heading", { level: 1 }).className).toBe("sr-only")
