@@ -247,8 +247,7 @@ async function inspectCase(browser, config, name) {
       await quiet(state, before);
       await page.getByText('Android bridge unavailable', { exact: true }).waitFor();
     }
-    if (scenario.traffic)
-      await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
+    if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
     const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;
     if (invalidBaseline) throw Error('Baseline unavailable');
     const source = scenario.failure ? '503-fixture' : 'recorded-get';
