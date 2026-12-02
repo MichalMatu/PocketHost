@@ -237,7 +237,6 @@ export default function ObservabilityPage() {
                                 <div><dt className="text-muted-foreground">Observed name</dt><dd>{process.name ?? "Unavailable"}</dd></div>
                                 <div><dt className="text-muted-foreground">Ownership</dt><dd>{ownershipLabel(process.ownership)}</dd></div>
                               </dl>
-                              <p className="mt-3 text-muted-foreground">Raw ticks are lifetime totals · service affiliation is not inferred from process names.</p>
                             </td>
                           </tr>}
                         </React.Fragment>

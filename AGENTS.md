@@ -34,6 +34,14 @@ Read this file, [START_HERE](docs/START_HERE.md), the [MVP tracker](docs/MVP_EXE
 
 **Standing UX consent (2026-11-26):** the owner approved autonomous UI/CSS cleanup, routine source tests, read-only Mac Test Lab captures and guarded A8 DEV deployment without repeated approvals. `--reviewed-index-css` allows only the explicitly reviewed modified global stylesheet to enter source QA; format, admin types and UI regressions are mandatory. Require exact live baseline screenshots, A8 source QA/build, guarded deployment, and matching after screenshots before visual acceptance. Never treat source QA PASS as visual acceptance. Unmapped changes, deleted stylesheets, protected services and unrelated operations retain existing gates.
 
+## UX minimalism — mandatory (2026-12-03)
+
+- One function, one canonical navigation location. Do not duplicate sidebar entries or project tabs in overview cards just to fill space. Preserve direct contextual links only when they serve a distinct workflow.
+- Start with necessary data and actions. Omit filler cards, explanatory prose, duplicate labels/badges and unrelated diagnostics. Empty space is acceptable. Keep meaningful errors, unavailable states and action guards.
+- Use native shared components and existing card-header actions. Load status belongs inside its stable card; no transient standalone text that shifts other content. Audit loading, ready, empty and error states.
+- Before adding any UI, identify its user purpose and existing canonical location. Each UX review must check duplicate navigation, descriptions, badges, unnecessary reads and layout movement. Remove redundancy rather than inventing a replacement.
+- FAST DEV UI iteration: one coherent slice per guarded deployment; only dependency-mapped changed-fragment QA and separate build at the final checkpoint. No per-slice test loops; retain all operational guards and distinguish unqualified DEV from final acceptance.
+
 ## Safety
 
 - Discovered processes, services, applications and user files are **external until verified owned**; never stop, adopt, edit or recover protected/foreign services. Local Agent and SSH/tunnels are independent protected surfaces.

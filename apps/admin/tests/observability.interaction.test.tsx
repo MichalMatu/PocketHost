@@ -69,6 +69,7 @@ describe("Monitoring process presentation", () => {
     expect(within(table).getAllByRole("row")[1].textContent).toContain("python")
     fireEvent.click(screen.getByRole("button", { name: "Process details for PID 12" }))
     expect(screen.getByText("CPU ticks (lifetime total)")).toBeTruthy()
+    expect(screen.queryByText("Raw ticks are lifetime totals · service affiliation is not inferred from process names.")).toBeNull()
     expect(screen.getByText("Ownership unknown")).toBeTruthy()
     fireEvent.change(screen.getByRole("textbox", { name: "Filter processes" }), { target: { value: "PocketHost" } })
     expect(within(table).queryByText("python")).toBeNull()
