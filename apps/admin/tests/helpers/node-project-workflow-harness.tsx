@@ -48,6 +48,11 @@ export default function NodeProjectWorkflowHarness() {
         <NodeReleasesView controller={current} />
       </section>}
       <NodeCreateView controller={c} />
+      {/* Exercise independent controller reads without reintroducing production navigation. */}
+      <button disabled={c.busy || c.catalogState !== "ready"}
+        onClick={() => c.action(async () => { await c.checkTools() })}>Check Node tools</button>
+      <button disabled={c.busy || c.catalogState !== "ready"}
+        onClick={() => c.action(async () => { await c.inspectRegistries() })}>Inspect hosting registries</button>
       <NodeDataView controller={c} />
       <NodeBackupsView controller={c} />
     </div>

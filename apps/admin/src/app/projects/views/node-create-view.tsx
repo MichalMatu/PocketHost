@@ -4,7 +4,6 @@ import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { NodeHostDiagnosticsView } from "./node-host-diagnostics-view"
 import { createNodeProject } from "../actions/node-catalog-actions"
 import type { NodeProjectController } from "../state/use-node-project-controller"
 
@@ -28,7 +27,6 @@ export function NodeCreateView({ controller, standalone = false, onCreated, onBa
               await createNodeProject(controller, onCreated)
             })
           }}>Create project</Button>
-        {!standalone && <NodeHostDiagnosticsView controller={controller} />}
         </div>
         {createPhase === "pending" && <p role="status" className="text-sm text-muted-foreground">
           Creating project… Do not submit again while the host processes this request.
