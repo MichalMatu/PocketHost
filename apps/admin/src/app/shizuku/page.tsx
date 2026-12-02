@@ -1,9 +1,9 @@
 import * as React from "react"
-import { AppWindow, RefreshCw, ShieldCheck } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { AppWindow, ShieldCheck } from "lucide-react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { RemoteShellPanel } from "./remote-shell-panel"
 import { AndroidActionButton } from "./android-action-button"
 import { ShizukuDiagnosticsPanel } from "./diagnostics-panel"
@@ -169,43 +169,37 @@ export default function ShizukuPage() {
     setProcessPage(0)
   }
 
+  function refreshAndroid() {
+    // Preserve last inventory while refreshing; actions disabled until status verifies.
+    setAppsError(false)
+    setSystemError(false)
+    detailRequest.current += 1
+    setSelectedPackage(null)
+    setAppDetail(null)
+    setDetailLoading(false)
+    setSelectedProcessPid(null)
+    setSelectedService(null)
+    setStatus(null)
+    setAppsLoading(false)
+    setSystemLoading(false)
+    setLoading(true)
+    setRefreshKey(k => k + 1)
+  }
+
+  const bridgeSample = <div className="flex flex-wrap items-center gap-2">
+    <Badge variant="outline"><ShieldCheck className="size-3" /> {bridgeState}</Badge>
+    <LastSample observedAt={status?.observedAt} />
+  </div>
+
   return (
-    <BaseLayout title="Android & Shizuku" description="Android-wide diagnostics and on-device privileged controls">
-      <div className="space-y-5 px-4 pb-8 lg:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant="outline"><ShieldCheck className="size-3" /> {bridgeState}</Badge>
-            <LastSample observedAt={status?.observedAt} />
-          </div>
-          <Button variant="outline" disabled={loading}
-            onClick={() => {
-              // Preserve last inventory while refreshing; actions disabled until status verifies.
-              setAppsError(false)
-              setSystemError(false)
-              // Invalidate selected mutation targets before the next status check.
-              detailRequest.current += 1
-              setSelectedPackage(null)
-              setAppDetail(null)
-              setDetailLoading(false)
-              setSelectedProcessPid(null)
-              setSelectedService(null)
-              setStatus(null)
-              setAppsLoading(false)
-              setSystemLoading(false)
-              setLoading(true)
-              setRefreshKey(k => k + 1)
-            }}>
-            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} /> Refresh
-          </Button>
-        </div>
-
-        {!connected && !loading && <ShizukuBridgeWarning status={status} reason={disconnectedReason} />}
+    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
         <ShizukuNavigation section={section} onChange={setSection} />
-
+        {!connected && !loading && <ShizukuBridgeWarning status={status} reason={disconnectedReason} />}
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4">
         {section === "applications" && (
           <Card>
-            <CardContent className="space-y-4 pt-4">
+            <CardHeader><CardTitle><h2>Apps & permissions</h2></CardTitle>{bridgeSample}</CardHeader>
+            <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <SearchField label="Search Android packages" placeholder="Find application or package…"
                   value={appSearch} onChange={value => { setAppSearch(value); setAppPage(0) }} />
@@ -353,7 +347,8 @@ export default function ShizukuPage() {
         )}
         {section === "processes" && (
           <Card>
-            <CardContent className="space-y-3 pt-4">
+            <CardHeader><CardTitle><h2>Android processes</h2></CardTitle>{bridgeSample}</CardHeader>
+            <CardContent className="space-y-3">
               <SearchField label="Search Android processes" placeholder="Search PID, user or process…"
                 value={processSearch} onChange={value => { setProcessSearch(value); setProcessPage(0) }} />
               {system && !systemVerified && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
@@ -424,7 +419,7 @@ export default function ShizukuPage() {
         )}
         {section === "services" && (
           <div className="space-y-3">
-            <Card><CardContent className="space-y-3 pt-4">
+            <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle>{bridgeSample}</CardHeader><CardContent className="space-y-3">
               <SearchField label="Search Android services" placeholder="Search service component…"
                 value={serviceSearch} onChange={value => { setServiceSearch(value); setServicePage(0) }} />
               {system && !systemVerified && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
@@ -483,12 +478,11 @@ export default function ShizukuPage() {
             </CardContent></Card>
           </div>
         )}
+        {(section === "shell" || section === "diagnostics") && <Card><CardHeader><CardTitle>Android bridge</CardTitle>{bridgeSample}</CardHeader></Card>}
         {section === "shell" && <RemoteShellPanel authorized={connected} />}
         {section === "diagnostics" && <ShizukuDiagnosticsPanel />}
 
         </div>
-
-      </div>
-    </BaseLayout>
+    </StandardPageLayout>
   )
 }

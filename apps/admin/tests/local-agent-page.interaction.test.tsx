@@ -8,7 +8,10 @@ import { formatAgentDuration } from "@/lib/local-agent-time"
 import { localAgentLogSchema } from "@/lib/local-agent-logs-schema"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh, refreshDisabled }: { children: React.ReactNode; onRefresh?: () => void; refreshDisabled?: boolean }) => <main>
+    {onRefresh && <header><button aria-label="Refresh" className="min-h-10 min-w-10" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    {children}
+  </main>,
 }))
 const controlPlane = {
   version: 1, mode: "read-only", observedAt: "2026-11-20T12:00:00.000Z",
@@ -76,7 +79,8 @@ describe("Local Agent read-only overview", () => {
     expect(screen.getByText("383")).toBeTruthy()
     expect(screen.getByText(/Uptime 6 d 19 h 50 min 15 s/)).toBeTruthy()
     expect(screen.getByText("agent-control")).toBeTruthy()
-    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), screen.getByRole("button", { name: "Refresh" }), ...screen.getAllByRole("tab"), screen.getByRole("link", { name: "MichalMatu/local-agent" })]) {
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
+    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), ...screen.getAllByRole("tab"), screen.getByRole("link", { name: "MichalMatu/local-agent" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByRole("link", { name: "MichalMatu/local-agent" }).getAttribute("href")).toBe("https://github.com/MichalMatu/local-agent")

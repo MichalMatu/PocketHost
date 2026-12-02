@@ -1,10 +1,10 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { GitBranch, RefreshCw, TerminalSquare } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { GitBranch, TerminalSquare } from "lucide-react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ControlPlanePanel } from "@/app/termux/control-plane-panel"
 import { LocalAgentOperationsPanel } from "@/app/local-agent/operations-panel"
 import { controlPlaneSchema, type ControlPlaneDiagnostic } from "@/lib/control-plane-schema"
@@ -26,12 +26,16 @@ const warnings: Record<string, string> = {
   "execution-regression": "Execution time increased compared with earlier samples.",
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
-  return <div className="min-w-0 space-y-1 rounded-lg border bg-card p-4">
+function Metric({ label, value, detail, embedded = false }: { label: string; value: string; detail?: string; embedded?: boolean }) {
+  if (embedded) return <div className="min-w-0 space-y-1">
     <p className="text-xs text-muted-foreground">{label}</p>
-    <p className="break-words text-base font-semibold">{value}</p>
+    <p className="break-words text-base font-medium">{value}</p>
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>
+  return <Card className="min-w-0">
+    <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="break-words">{value}</CardTitle></CardHeader>
+    {detail && <CardContent><p className="text-xs text-muted-foreground">{detail}</p></CardContent>}
+  </Card>
 }
 
 export default function LocalAgentPage() {
@@ -237,34 +241,19 @@ export default function LocalAgentPage() {
   const logState = rawError ? "Read failed" : rawLoading ? "Reading" :
     !live ? "Paused" : "Raw log"
 
-  return <BaseLayout title="Local Agent" description="Samsung A8 · private Termux diagnostics">
-    <div className="space-y-4 px-4 pb-8 lg:px-6">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">Read-only monitoring</Badge>
-          <Badge variant="outline">{agentStatus}</Badge>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline">{live ? "Log updates · 5s" : "Log updates paused"}</Badge>
-          <Button variant="outline" onClick={() => setLive(value => !value)}>
-            {live ? "Pause log updates" : "Resume log updates"}
-          </Button>
-          <Button variant="outline" onClick={() => {
-              rawManualRead.current = true
-              rawCursor.current = null
-              rawDecoder.current = new TextDecoder()
-              // Retain the previously confirmed source lines until the new
-              // snapshot succeeds; a failed refresh must not erase evidence.
-              setPlaneLoading(true)
-              setPlaneError(false)
-              setRefreshToken(value => value + 1)
-            }}>
-            <RefreshCw className="size-4" /> Refresh
-          </Button>
-        </div>
-      </div>
+  function refreshAgent() {
+    rawManualRead.current = true
+    rawCursor.current = null
+    rawDecoder.current = new TextDecoder()
+    // Keep confirmed lines if the next snapshot fails.
+    setPlaneLoading(true)
+    setPlaneError(false)
+    setRefreshToken(value => value + 1)
+  }
+
+  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent}>
       <nav role="tablist" aria-label="Local Agent sections"
-        className="flex flex-wrap gap-2 border-b pb-3">
+        className="flex flex-wrap gap-2">
         {views.map(item => <Button type="button" role="tab" key={item.value}
           aria-selected={view === item.value}
           variant={view === item.value ? "default" : "outline"}
@@ -273,11 +262,18 @@ export default function LocalAgentPage() {
         </Button>)}
       </nav>
 
-      {view === "overview" && <section role="tabpanel" aria-label="Overview" className="space-y-4">
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>Agent monitoring</CardTitle>
+          <CardDescription><span>Read-only monitoring</span> · <span>{agentStatus}</span> · <span>{live ? "Log updates · 5s" : "Log updates paused"}</span></CardDescription>
+          <CardAction><Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button></CardAction>
+        </CardHeader>
+      </Card>
+      {view === "overview" && <section role="tabpanel" aria-label="Overview" className="space-y-4 md:space-y-6">
         {planeError && <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
           Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
         </p>}
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Agent service" value={agentStatus}
             detail={agent?.runit.uptimeSeconds != null
               ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : "Uptime not available"} />
@@ -322,8 +318,8 @@ export default function LocalAgentPage() {
         </p>
       </section>}
 
-      {view === "tasks" && <section role="tabpanel" aria-label="Tasks & activity" className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-3">
+      {view === "tasks" && <section role="tabpanel" aria-label="Tasks & activity" className="space-y-4 md:space-y-6">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Metric label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
           <Metric label="Local result files" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
           <Metric label="Claims without local result"
@@ -339,10 +335,10 @@ export default function LocalAgentPage() {
             {!latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
               Timing history is not available from the installed Agent. No performance conclusion is possible.
             </p> : <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Metric label="Median execution" value={formatAgentExecutionDuration(latency.medianSeconds)} />
-                <Metric label="95th percentile" value={formatAgentExecutionDuration(latency.p95Seconds)} />
-                <Metric label="Latest execution" value={formatAgentExecutionDuration(latency.latestSeconds)} />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Metric embedded label="Median execution" value={formatAgentExecutionDuration(latency.medianSeconds)} />
+                <Metric embedded label="95th percentile" value={formatAgentExecutionDuration(latency.p95Seconds)} />
+                <Metric embedded label="Latest execution" value={formatAgentExecutionDuration(latency.latestSeconds)} />
               </div>
               <p className="text-xs text-muted-foreground">
                 {latency.sampleCount} of 40 possible samples · last recorded {formatAgentTime(latency.observedAt)}
@@ -417,7 +413,7 @@ export default function LocalAgentPage() {
         </Card>
       </section>}
 
-      {view === "control" && <section role="tabpanel" aria-label="Control" className="space-y-4">
+      {view === "control" && <section role="tabpanel" aria-label="Control" className="space-y-4 md:space-y-6">
         <LocalAgentOperationsPanel scope="agent" refreshToken={refreshToken} />
         <p className="text-sm text-muted-foreground">
           Dedicated SSH controls, interactive terminal and saved profiles are in{" "}
@@ -425,7 +421,7 @@ export default function LocalAgentPage() {
         </p>
       </section>}
 
-      {view === "diagnostics" && <section role="tabpanel" aria-label="Diagnostics" className="space-y-4">
+      {view === "diagnostics" && <section role="tabpanel" aria-label="Diagnostics" className="space-y-4 md:space-y-6">
         <Card>
           <CardHeader><CardTitle>Advanced diagnostics & control boundaries</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
@@ -443,6 +439,5 @@ export default function LocalAgentPage() {
         </Card>
         {advanced && <ControlPlanePanel data={plane} loading={planeLoading} error={planeError} />}
       </section>}
-    </div>
-  </BaseLayout>
+  </StandardPageLayout>
 }

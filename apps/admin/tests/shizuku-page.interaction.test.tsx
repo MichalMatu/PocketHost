@@ -5,7 +5,10 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh, refreshDisabled }: { children: React.ReactNode; onRefresh?: () => void; refreshDisabled?: boolean }) => <main>
+    {onRefresh && <header><button aria-label="Refresh" className="min-h-10 min-w-10" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    {children}
+  </main>,
 }))
 import ShizukuPage from "@/app/shizuku/page"
 
@@ -97,7 +100,8 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       url.endsWith("/apps") ? apps : system)
     const user = userEvent.setup()
     await screen.findByText("Example 0")
-    for (const control of [screen.getByRole("button", { name: "Refresh" }), screen.getByRole("tab", { name: /Apps & permissions/i }), screen.getByRole("button", { name: "All" }), screen.getByRole("button", { name: "Next applications" })]) {
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
+    for (const control of [screen.getByRole("tab", { name: /Apps & permissions/i }), screen.getByRole("button", { name: "All" }), screen.getByRole("button", { name: "Next applications" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByText("1–80 of 175")).toBeTruthy()

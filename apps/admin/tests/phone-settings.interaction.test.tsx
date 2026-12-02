@@ -4,7 +4,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh, refreshDisabled }: { children: React.ReactNode; onRefresh?: () => void; refreshDisabled?: boolean }) => <main>
+    {onRefresh && <header><button aria-label="Refresh" className="min-h-10 min-w-10" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    {children}
+  </main>,
 }))
 import PhoneSettingsPage from "@/app/phone-settings/page"
 
@@ -48,7 +51,7 @@ describe("dedicated Phone Settings", () => {
   it("shows saved display values, clear scope and deliberate brightness actions", async () => {
     const calls = mount()
     await screen.findByText("10 min")
-    expect(screen.getByRole("button", { name: "Refresh" }).classList.contains("h-8")).toBe(true)
+    expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Check mode" }).classList.contains("h-8")).toBe(true)
     const slider = screen.getByRole("slider", { name: "Set screen brightness" })
     expect(slider.getAttribute("value")).toBe("154")
