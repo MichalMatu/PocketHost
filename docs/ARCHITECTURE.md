@@ -70,11 +70,10 @@ configuration or external-service enrollment are complete.
 
 ## Services navigation and UI ownership
 
-`/services` is a links-only overview. Separate routes and components must own
+The Services menu links directly to individual pages; no separate landing page or redirect is retained. Separate routes and components must own
 Runit lifecycle/registration, service autostart, Node/static Hosting inventory,
 on-demand readiness/health, independent Local Agent, SSH and optional system
-services. A page only fetches its own data; the overview does not fan out
-across all service APIs. In-panel settings belong next to their owning area,
+services. A page only fetches its own data; no route fans out across all service APIs merely to provide navigation. In-panel settings belong next to their owning area,
 not in a monolithic Services form. External service discovery alone remains
 read-only and never confers authority. Runit boot enablement is distinct
 from Android Termux:Boot qualification, and readiness is distinct from PID

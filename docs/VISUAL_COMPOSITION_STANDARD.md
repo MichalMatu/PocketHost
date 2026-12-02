@@ -49,7 +49,7 @@ repeated questions. Hosting remains accepted for its existing scope.
   visual approval; pixels remain local, no live control interactions or full
   backend regression were run.
 
-Next slice: Services overview, Runit and Autostart. Capture exact-live before
+Next slice: Services pages, starting with Runit and Autostart. The owner directed removal of the redundant Services landing page and its route (no redirect) on 2 December. Capture exact-live before
 views; use existing cards-first shell, native cards and one route-owned
 refresh where safe. Preserve distinct explicit probes, log reads, ownership
 guards and service actions. Do not auto-trigger mutations, clear required
@@ -396,7 +396,7 @@ before migrating each route. No real mutations for visual QA.
 - **Static:** /sites/new (empty, ZIP/folder, starter); /sites/:id and legacy query (Overview, Files, Versions, Traffic, Public access, Logs, Settings; disclosures, lifecycle, not found and errors).
 - **Node:** /projects; /projects/:id and legacy query (all eight tabs, runtime/source/release/logs/traffic/data/SQLite/backup, review/staging states); /projects/backups; /projects/diagnostics.
 - **Hosting operations:** /deployments (both inventories and release histories); /runtime-logs (selection, search, empty/error/loading).
-- **Services:** /services; /services/runit (observed/desired, owned/protected, disclosures); /services/autostart; /services/hosting; /services/health; /services/cloudflare; /services/ssh; /services/mqtt; generic /services/:serviceId (known/unknown).
+- **Services:** /services/runit (observed/desired, owned/protected, disclosures); /services/autostart; /services/hosting; /services/health; /services/cloudflare; /services/ssh; /services/mqtt; generic /services/:serviceId (known/unknown).
 - **Agent:** /local-agent (Overview, Tasks & activity, Live console, Control, Diagnostics).
 - **Tools:** /shizuku (apps/packages/permissions/processes/services/shell); /phone-settings; /packages (installed/available/filter/review); /files (browse/import/editor); /terminal (inactive/connected); /backups (archive/restore review).
 - **Automation/settings:** /agents; /settings/platform; /settings/network; /settings/appearance (modes, customizer, sidebar).

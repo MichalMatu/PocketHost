@@ -40,7 +40,7 @@ repeated questions. Hosting remains accepted for its existing scope.
   visual approval; pixels remain local, no live control interactions or full
   backend regression were run.
 
-Next slice: Services overview, Runit and Autostart. Capture exact-live before
+Next slice: Services pages, starting with Runit and Autostart. The owner directed removal of the redundant Services landing page and its route (no redirect) on 2 December. Capture exact-live before
 views; use existing cards-first shell, native cards and one route-owned
 refresh where safe. Preserve distinct explicit probes, log reads, ownership
 guards and service actions. Do not auto-trigger mutations, clear required
