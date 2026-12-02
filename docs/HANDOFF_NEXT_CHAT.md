@@ -8,7 +8,7 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `5aed383aa95280e17856536612d4ec0e6a22655e`.
+- Last device-attested DEV runtime: `50c41a376e025bac208c65b8eb43af6af0966ade` (FAST DEV refresh PASS; functional QA pending).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
@@ -20,7 +20,7 @@ Owner directed removal of Services Overview, including the old route (no redirec
 - [A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-preflight-20261202-v2.json): PASS, owned live source, clean DEV/QA, reachable HTTP, protected services attested, rollback available.
 - Mac before capture: Runit and Autostart 6/6 views rendered; removed landing 0/3 views (18 failed requests). Host API 200. No manual pixel review. Screenshots remain private.
 - [Latest exact-source QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-sidebar-qa-45ee95f-20261202-v1.json): HOLD; format, syntax, structure, root/admin lint and Markdown PASS, docs handoff byte budget failed. Types, Node and 50 selected UI files not executed. This handoff is condensed to resolve the documentation failure; new exact-source QA is required. No build or deployment yet.
-- Owner update (2 December): FAST DEV iterations by section; guarded panel refresh after each batch so the owner can audit live. Full tests/build deferred to final checkpoint. Source through `71fae72` includes Services, System & Tools, Phone Settings, Android & Shizuku and Local Agent. Current live still last attested at 5aed383; fast deploy pending. Settings next. Preserve explicit probes, ownership and rollback gates. Final exact-source QA/build, Mac captures and owner acceptance remain open.
+- Owner update (2 December): FAST DEV iterations by section; guarded panel refresh after each batch so the owner can audit live. Full tests/build deferred to final checkpoint. Source through `71fae72` includes Services, System & Tools, Phone Settings, Android & Shizuku and Local Agent. FAST DEV refresh to `50c41a3` PASS (A8 owner, live SHA, protected services and hosted inventories verified; no full QA/build). Settings shell migration next for live review. Preserve explicit probes, ownership and rollback gates. Final exact-source QA/build, Mac captures and owner acceptance remain open.
 
 ## Prior accepted reference and live release
 

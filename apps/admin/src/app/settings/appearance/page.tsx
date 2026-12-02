@@ -1,6 +1,7 @@
 "use client"
 
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useTheme } from "@/hooks/use-theme"
 
@@ -14,18 +15,16 @@ export default function AppearanceSettings() {
   const { theme, setTheme } = useTheme()
 
   return (
-    <BaseLayout title="Appearance" description="Choose the panel color theme">
-      <div className="px-4 pb-8 lg:px-6">
-        <section aria-labelledby="appearance-theme" className="space-y-4 rounded-md border p-4">
-          <div className="space-y-1">
-            <h2 id="appearance-theme" className="text-sm font-semibold">Color theme</h2>
-            <p className="text-xs text-muted-foreground">
-              Changes apply immediately and are saved in this browser.
-            </p>
-          </div>
+    <StandardPageLayout title="Appearance">
+      <Card role="region" aria-labelledby="appearance-theme">
+        <CardHeader>
+          <CardTitle><h2 id="appearance-theme">Color theme</h2></CardTitle>
+          <CardDescription>Changes apply immediately and are saved in this browser.</CardDescription>
+        </CardHeader>
+        <CardContent>
           <div role="group" aria-label="Color theme" className="flex flex-wrap gap-2">
             {themes.map(option => (
-              <Button key={option.value} type="button"
+              <Button key={option.value} type="button" className={pageActionClass}
                 variant={theme === option.value ? "default" : "outline"}
                 aria-pressed={theme === option.value}
                 onClick={() => setTheme(option.value)}>
@@ -33,8 +32,8 @@ export default function AppearanceSettings() {
               </Button>
             ))}
           </div>
-        </section>
-      </div>
-    </BaseLayout>
+        </CardContent>
+      </Card>
+    </StandardPageLayout>
   )
 }

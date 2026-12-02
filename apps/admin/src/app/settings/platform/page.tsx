@@ -1,8 +1,8 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { RefreshCw, ShieldCheck } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
 
 type GitStatus = {
   version: 1
@@ -122,20 +122,17 @@ export default function PlatformPage() {
     },
   ]
 
-  return <BaseLayout title="Platform" description="LAN, SSH, Android boot and Git/GitHub">
-    <div className="space-y-4 px-4 pb-8 lg:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="size-4" /> Observation only; no service actions
-        </p>
-        <Button variant="outline" disabled={loading}
-          onClick={() => setRefreshId(id => id + 1)}>
-          <RefreshCw className="size-4" /> Refresh
-        </Button>
-      </div>
-      <section aria-label="Platform status" className="divide-y rounded-md border">
+  return <StandardPageLayout title="Platform" refreshDisabled={loading}
+    onRefresh={() => setRefreshId(id => id + 1)}>
+    <Card>
+      <CardHeader>
+        <CardTitle><h2>Platform status</h2></CardTitle>
+        <CardDescription>Observation only; no service actions</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+      <section aria-label="Platform status" className="divide-y">
         {rows.map(item => <div key={item.title}
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
           <div className="min-w-0">
             <p className="text-sm font-medium">{item.title}</p>
             <p className="text-xs text-muted-foreground">{item.detail}</p>
@@ -151,6 +148,7 @@ export default function PlatformPage() {
         Git credentials and remote connectivity are not checked. Startup after reboot is
         unverified. SSH is protected and cannot be changed here.
       </p>
-    </div>
-  </BaseLayout>
+      </CardContent>
+    </Card>
+  </StandardPageLayout>
 }

@@ -4,7 +4,10 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 // This page is tested in isolation; App provides the layout contexts in production.
 vi.mock('@/components/layouts/base-layout', () => ({
-  BaseLayout: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh, refreshDisabled }: { children: ReactNode; onRefresh?: () => void; refreshDisabled?: boolean }) => <main>
+    {onRefresh && <header><button aria-label="Refresh" disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    {children}
+  </main>,
 }))
 
 import PlatformPage from '@/app/settings/platform/page'
@@ -30,7 +33,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     render(<MemoryRouter><PlatformPage /></MemoryRouter>)
     expect(await screen.findByText('3 script(s) · 2 owner-executable · reboot unverified'))
       .toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Refresh' }).classList.contains('h-8')).toBe(true)
+    expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
     for (const name of ['Configure LAN', 'Inspect SSH', 'Inspect autostart']) {
       expect(screen.getByRole('link', { name }).classList.contains('h-8')).toBe(true)
     }

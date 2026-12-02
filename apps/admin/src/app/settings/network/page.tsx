@@ -1,6 +1,7 @@
 import * as React from "react"
-import { Network, RefreshCw, ShieldCheck } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { ShieldCheck } from "lucide-react"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
+import { Field, FieldLabel } from "@/components/ui/field"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -91,21 +92,15 @@ export default function NetworkAccessPage() {
     }
   }
   return (
-    <BaseLayout title="Network Access" description="Local administration or trusted home Wi-Fi">
-      <div className="flex flex-col gap-5 px-4 pb-8 lg:px-6">
-        <div className="flex min-h-10 items-center justify-end">
-          <Button variant="outline" disabled={busy} onClick={() => void refresh()}>
-            <RefreshCw className="size-4" /> Refresh
-          </Button>
-        </div>
+    <StandardPageLayout title="Network Access" refreshDisabled={busy} onRefresh={() => void refresh()}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Network className="size-5" /> Admin network access</CardTitle>
+            <CardTitle><h2>Admin network access</h2></CardTitle>
             <CardDescription>
               Admin always stays on 127.0.0.1:8787. Home LAN uses one exact private phone address and dedicated ports 18878/18879.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4">
             <div className="flex flex-wrap items-center gap-3">
               <Badge variant="outline"><ShieldCheck className="size-3" /> {!status
                 ? "LAN mode unverified"
@@ -126,19 +121,19 @@ export default function NetworkAccessPage() {
                     {" This is a session observation, not Android boot verification."}
                   </p>
                 )}
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="network-bind" className="text-sm font-medium">Phone Wi-Fi address</label>
-                  <select id="network-bind" className="border-input bg-background h-10 max-w-sm rounded-md border px-3 text-sm"
+                <Field>
+                  <FieldLabel htmlFor="network-bind">Phone Wi-Fi address</FieldLabel>
+                  <select id="network-bind" className="h-8 max-w-sm rounded-lg border border-input bg-background px-2.5 text-sm"
                     value={bind} disabled={busy || status.enabled} onChange={(event) => setBind(event.target.value)}>
                     {status.interfaces.length === 0 && <option value="">No eligible private interface</option>}
                     {status.interfaces.map((item) => (
                       <option key={item.name + item.address} value={item.address}>{item.name} · {item.address}</option>
                     ))}
                   </select>
-                </div>
+                </Field>
                 <div className="flex flex-wrap gap-2">
-                  <Button disabled={busy || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
-                  <Button variant="outline" disabled={busy || !status.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
+                  <Button className={pageActionClass} disabled={busy || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
+                  <Button variant="outline" className={pageActionClass} disabled={busy || !status.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
                 </div>
                 {status.adminUrl && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -163,7 +158,6 @@ export default function NetworkAccessPage() {
             </p>
           </CardContent>
         </Card>
-      </div>
-    </BaseLayout>
+    </StandardPageLayout>
   )
 }
