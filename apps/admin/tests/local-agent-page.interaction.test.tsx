@@ -80,7 +80,12 @@ describe("Local Agent read-only overview", () => {
     expect(screen.getByText(/Uptime 6 d 19 h 50 min 15 s/)).toBeTruthy()
     expect(screen.getByText("agent-control")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
-    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), ...screen.getAllByRole("tab"), screen.getByRole("link", { name: "MichalMatu/local-agent" })]) {
+    const navigation = screen.getByRole("tablist", { name: "Local Agent sections" })
+    expect(navigation.classList.contains("bg-muted")).toBe(true)
+    expect(navigation.classList.contains("flex-wrap")).toBe(true)
+    expect(screen.getAllByRole("tab").every(tab => tab.classList.contains("h-10"))).toBe(true)
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(screen.getByRole("tab", { name: "Overview" }).id)
+    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), screen.getByRole("link", { name: "MichalMatu/local-agent" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByRole("link", { name: "MichalMatu/local-agent" }).getAttribute("href")).toBe("https://github.com/MichalMatu/local-agent")
@@ -459,10 +464,15 @@ describe("Local Agent read-only overview", () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "Refresh" }))
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
-    await user.click(screen.getByRole("tab", { name: "Diagnostics" }))
+    const overview = screen.getByRole("tab", { name: "Overview" })
+    overview.focus()
+    await user.keyboard("{End}")
+    expect(screen.getByRole("tab", { name: "Diagnostics" }).getAttribute("aria-selected")).toBe("true")
     expect(screen.queryByText("Local Agent & PocketHost")).toBeNull()
-    await user.click(screen.getByRole("button", { name: "Show technical details" }))
-    expect(screen.getByText("Local Agent & PocketHost")).toBeTruthy()
+    const reveal = screen.getByRole("button", { name: "Show technical details" })
+    const card = reveal.closest('[data-slot="card"]')
+    await user.click(reveal)
+    expect(card?.contains(screen.getByText("Local Agent & PocketHost"))).toBe(true)
     expect(fetcher).toHaveBeenCalledTimes(4)
   })
 

@@ -10,7 +10,6 @@ export function NodeProjectSummary({ controller, compact = false }: { controller
       <span>Port: {runtime?.port ?? "Not assigned"}</span>
       {runtime?.activeRelease && <span title={runtime.activeRelease}>Release: {shortRelease(runtime.activeRelease)}</span>}
       {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update ready</span>}
-      {health && <Badge variant="outline" role="status">HTTP: {health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge>}
   </div>
   return <>
     <div><h1 className="text-xl font-semibold">{selected.name}</h1>

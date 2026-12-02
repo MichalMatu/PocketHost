@@ -1,4 +1,5 @@
 import { WorkspaceCard } from "@/components/project-workspace"
+import { NodeFeedback } from "./node-feedback"
 import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -156,7 +157,7 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
         })}>Restore previous candidate</Button>
     </div>
   </>
-  if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}</WorkspaceCard>
+  if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
   return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
     <summary className="cursor-pointer px-4 py-3 font-semibold">
       Source files <span className="ml-2 text-xs font-normal text-muted-foreground">{origin}</span>

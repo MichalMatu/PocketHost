@@ -526,12 +526,16 @@ remain separately tracked.
 
 ## Project workspace composition (2026-11-29)
 
-Both project types share ProjectWorkspace: native project summary Card first
-with name, back action, status, lifecycle and feedback, then native Tabs.
-Owner requested this order on 2 December. Services and Terminal use the same
-wrapping workspace navigation style, with real links and active-page semantics
-for distinct routes rather than ARIA tabs. Services navigation appears before
-the inventory and diagnostic cards; Android boot belongs exclusively to Platform.
+Both project types share ProjectWorkspace: native Tabs first, followed by
+the project summary card (name, back action, status, lifecycle and project-level
+feedback), then the active section. This supersedes the earlier card-first
+order after owner review on 2 December. Services and Terminal use wrapping
+route links; Local Agent and Android & Shizuku use controlled local tabs with
+the same visual treatment and keyboard navigation. Navigation precedes cards.
+Android boot belongs exclusively to Platform.
+Keep card gaps at 16px on mobile, 24px at tablet/desktop. Place operation
+results, errors and progress beneath their initiating controls in the same card.
+Retain project-wide status in the summary; never duplicate operation feedback.
 Use one separator between list rows and section boundaries. Short configuration
 and event results stay visible; collapse collections only above four entries.
 Do not duplicate menu links; preserve exact owning-project links.

@@ -21,7 +21,11 @@ All seven requested changes deployed at `19246e7`: single Runit separators; publ
 - [Mac after](https://github.com/MichalMatu/local-agent/blob/7988e322712d905c816ab42c23ceae8075118308/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-services-ux-after-19246e7-20261202-v1.json): OBSERVED, 24/24 views (Runit, Cloudflare, SSH, MQTT, Terminal, Static/Node overview, Static public access) at three viewports; 26 local screenshots. Zero JS/request errors, overflow, overlap, small/unlabeled controls. LAN HTTP 200 and host/sites/projects API shape OK. Static/Node summary precedes tabs in all six views. No screenshot transfer or manual pixel review.
 - Previous workspace order release `5394637` had QA/build/deploy PASS and 21/21 Mac views; evidence retained in [prior handoff](https://github.com/MichalMatu/PocketHost/blob/35900413db3e7bd9e3d4458565d60815db34aaa6/docs/HANDOFF_NEXT_CHAT.md).
 
-Next: owner visual review; broader duplicate-link cleanup outside scoped pages and full UX-07 regression remain open. Do not replay passed QA, rebuild or restart merely for docs.
+Owner review reopened composition: tabs first in Static and Node; action results
+in originating cards; same tab style in Local Agent and Shizuku; peer card gaps
+consistent, concise diagnostics. Initial source batch covers these four areas;
+QA/build/deploy and owner review pending. Broader per-card feedback/duplicate-link
+audit and full UX-07 regression remain open.
 
 ## Prior accepted reference and live release
 

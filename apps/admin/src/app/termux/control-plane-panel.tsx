@@ -16,20 +16,18 @@ const status = (data: Runit) => data.state + (data.uptimeSeconds === null
   ? " · uptime unavailable" : " · " + formatAgentDuration(data.uptimeSeconds))
 
 export function ControlPlanePanel({
-  data, loading, error,
+  data, loading, error, embedded = false,
 }: {
   data: ControlPlaneDiagnostic | null
   loading: boolean
   error: boolean
+  embedded?: boolean
 }) {
-  return <Card>
-    <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Local Agent & PocketHost</CardTitle>
-        <Badge variant="outline">Protected · read-only</Badge>
-      </div>
-    </CardHeader>
-    <CardContent className="space-y-3 text-sm">
+  const header = <div className="flex flex-wrap items-center justify-between gap-2">
+    <h3 className="text-base font-medium">Local Agent & PocketHost</h3>
+    <Badge variant="outline">Protected · read-only</Badge>
+  </div>
+  const content = <>
       {loading && <p role="status">Reading control-plane diagnostics…</p>}
       {error && <p role="alert">
         Control-plane diagnostics unavailable.{" "}
@@ -101,6 +99,10 @@ export function ControlPlanePanel({
           No lifecycle controls are granted. Observed {new Date(data.observedAt).toLocaleString()}.
         </p>
       </>}
-    </CardContent>
+  </>
+  if (embedded) return <section className="space-y-3 border-t pt-3">{header}{content}</section>
+  return <Card>
+    <CardHeader><CardTitle>{header}</CardTitle></CardHeader>
+    <CardContent className="space-y-3 text-sm">{content}</CardContent>
   </Card>
 }

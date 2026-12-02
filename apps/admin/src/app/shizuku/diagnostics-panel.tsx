@@ -68,7 +68,7 @@ export function ShizukuDiagnosticsPanel() {
     <CardHeader>
       <CardTitle>Shizuku connection diagnostics</CardTitle>
       <CardDescription>
-        Read-only checks when opening this tab or on request. No Android settings are changed.
+        Read-only connection and API checks.
       </CardDescription>
       <CardAction>
         <Button variant="outline" disabled={loading}
@@ -80,8 +80,7 @@ export function ShizukuDiagnosticsPanel() {
     <CardContent className="space-y-6">
       <section aria-labelledby="shizuku-connection-heading" className="space-y-3">
         {!status && !loading && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-          Shizuku installation status is unknown. A failed bridge API request does not prove an app is missing.
-          Verify Shizuku and Companion directly on the phone.
+          Installation unverified. Check Shizuku and Companion on the phone.
         </p>}
         <h3 id="shizuku-connection-heading" className="text-sm font-semibold">Connection status</h3>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -101,7 +100,7 @@ export function ShizukuDiagnosticsPanel() {
         </p>
       </section>
 
-      <section aria-labelledby="shizuku-api-heading" className="space-y-3 border-t pt-5">
+      <section aria-labelledby="shizuku-api-heading" className="space-y-3 border-t pt-4">
         <div className="space-y-1">
           <h3 id="shizuku-api-heading" className="text-sm font-semibold">API checks</h3>
           <p className="text-xs text-muted-foreground">
@@ -123,7 +122,7 @@ export function ShizukuDiagnosticsPanel() {
         </div>
       </section>
 
-      <section className="space-y-3 border-t pt-5" aria-labelledby="shizuku-capabilities-heading">
+      <section className="space-y-3 border-t pt-4" aria-labelledby="shizuku-capabilities-heading">
         <div className="space-y-1">
           <h3 id="shizuku-capabilities-heading" className="text-sm font-semibold">
             Native capabilities ({status?.capabilities?.length ?? 0})

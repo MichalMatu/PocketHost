@@ -59,7 +59,7 @@ export default function ProjectsPage() {
   const back = <ProjectBack label="Applications" disabled={c.busy} onBack={() => go("/projects")} />
   const feedback = <>
     <NodeAccessView controller={c} showTrusted={false} />
-    <NodeFeedback controller={c} showDiagnostics={diagnostics} />
+    <NodeFeedback controller={c} showDiagnostics={diagnostics} scope={detail && selected ? "project" : undefined} />
   </>
   return <StandardPageLayout title={detail ? "Application details" : title}
     onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>

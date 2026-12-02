@@ -1,17 +1,18 @@
-import { AppWindow, Cpu, Settings2, Terminal, Activity, Search, ExternalLink } from "lucide-react"
+import { Search, ExternalLink } from "lucide-react"
+import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import type { ShizukuStatus } from "@/lib/shizuku-schema"
 import type { Section } from "./shizuku-page-data"
 
 const sections = [
-  { id: "applications", label: "Apps & permissions", icon: AppWindow },
-  { id: "processes", label: "Android processes", icon: Cpu },
-  { id: "services", label: "Android services", icon: Settings2 },
-  { id: "shell", label: "Android shell", icon: Terminal },
-  { id: "diagnostics", label: "Diagnostics", icon: Activity },
+  { value: "applications", label: "Apps & permissions" },
+  { value: "processes", label: "Android processes" },
+  { value: "services", label: "Android services" },
+  { value: "shell", label: "Android shell" },
+  { value: "diagnostics", label: "Diagnostics" },
 ] as const
 
 /** Shared visual treatment for every Shizuku search field. */
@@ -40,28 +41,8 @@ export function ShizukuNavigation({ section, onChange }: {
   section: Section
   onChange: (next: Section) => void
 }) {
-  return <div className="flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="Android modules">
-          {sections.map((item, index) => {
-            const Icon = item.icon
-            return <Button key={item.id} id={"android-tab-" + item.id} role="tab"
-              aria-controls="android-module-panel" aria-selected={section === item.id}
-              tabIndex={section === item.id ? 0 : -1}
-              className="shrink-0 whitespace-nowrap"
-              variant={section === item.id ? "default" : "outline"}
-              onKeyDown={event => {
-                if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return
-                event.preventDefault()
-                const next = event.key === "Home" ? 0 :
-                  event.key === "End" ? sections.length - 1 :
-                    (index + (event.key === "ArrowRight" ? 1 : -1) + sections.length) % sections.length
-                onChange(sections[next].id)
-                document.getElementById("android-tab-" + sections[next].id)?.focus()
-              }}
-              onClick={() => onChange(item.id)}>
-              <Icon className="size-4" />{item.label}
-            </Button>
-          })}
-        </div>
+  return <WorkspaceSectionNavigation label="Android modules" items={sections} active={section}
+    onChange={onChange} idPrefix="android-tab-" panelId="android-module-panel" />
 }
 
 export function ShizukuBridgeWarning({ status, reason }: {
@@ -72,7 +53,7 @@ export function ShizukuBridgeWarning({ status, reason }: {
             <CardHeader><CardTitle>{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>{reason}</p>
-              <p>Install or start Shizuku and PocketHost Companion as needed, authorize access, then use Refresh. The browser cannot verify whether either app is installed.</p>
+              <p>Check Shizuku and PocketHost Companion on the phone, authorize access, then use Refresh.</p>
               <span>
               <a className={buttonVariants({ variant: "link", className: "underline" })}
                 href="https://shizuku.rikka.app/guide/setup/" target="_blank" rel="noreferrer">

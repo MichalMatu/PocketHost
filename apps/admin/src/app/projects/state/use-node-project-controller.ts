@@ -64,6 +64,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   const actionInFlight = React.useRef(false)
   const [error, setError] = React.useState<string | null>(null)
   const [message, setMessage] = React.useState<string | null>(null)
+  const [feedbackScope, setFeedbackScope] = React.useState("project")
   const {
     nodeTools, registries, toolchainStatus, registryStatus, toolchainError, registryError,
     checkTools, inspectRegistries, resetDiagnostics,
@@ -188,9 +189,10 @@ export function useNodeProjectController(routeProject?: string | null) {
     return () => { active = false }
   }, [catalogState, projects, selectedId, invalidateRead, beginInspection, resetLogs])
 
-  const action = (fn: () => Promise<void>) => {
+  const action = (fn: () => Promise<void>, scope = "project") => {
     if (actionInFlight.current) return
     actionInFlight.current = true
+    setFeedbackScope(scope)
     setBusy(true); setError(null); setMessage(null)
     void fn().catch(cause => setError(cause instanceof Error ? cause.message : "Operation rejected"))
       .finally(() => {
@@ -208,6 +210,7 @@ export function useNodeProjectController(routeProject?: string | null) {
         !projects.some(project => project.id === requestedProject) ||
         appliedDeepLink.current === requestedProject) return
     appliedDeepLink.current = requestedProject
+    setFeedbackScope("project"); setMessage(null); setError(null)
     invalidateRead()
     beginInspection()
     resetLogs()
@@ -310,7 +313,7 @@ export function useNodeProjectController(routeProject?: string | null) {
     setPreview, health, setHealth, dependencyReview, setDependencyReview, dependencyInstallEnabled,
     setDependencyInstallEnabled, dependencyApproved, setDependencyApproved, buildReview, setBuildReview, buildEnabled,
     setBuildEnabled, buildApproved, setBuildApproved, rollbackPreflight, setRollbackPreflight, buildCheck,
-    setBuildCheck, busy, actionInFlight, error, setError, message,
+    setBuildCheck, busy, actionInFlight, error, setError, message, feedbackScope, setFeedbackScope,
     setMessage, nodeTools, registries, toolchainStatus, registryStatus, toolchainError,
     registryError, checkTools, inspectRegistries, invalidateRead, readScoped, logLines,
     logsLoading, logsError, logsChecked, resetLogs, loadLogs, resetRuntimeReviews,

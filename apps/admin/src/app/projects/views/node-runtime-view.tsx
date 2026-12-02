@@ -1,5 +1,6 @@
 import { RefreshCw, Eye, Activity } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { parseNodeHealth } from "../node-project-client"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
@@ -7,7 +8,7 @@ import { TrafficPanel } from "@/components/traffic-panel"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export function NodeRuntimeView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
-  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, executionEnabled, preview, logLines, logsLoading, logsError, logsChecked } = controller
+  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, executionEnabled, preview, health, logLines, logsLoading, logsError, logsChecked } = controller
   return <>
     {!ownerAuthorized && <p role="status" className="text-xs text-muted-foreground">
       Read-only · <a href="#node-owner-access" className="underline underline-offset-4">Unlock owner access</a>
@@ -15,7 +16,7 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
     {!standalone && <NodeRuntimeDetails runtime={runtime} plan={plan}
       buildReview={buildReview} dependencyReview={dependencyReview} />}
     {!standalone && <TrafficPanel key={selected.id} projectId={selected.id} kind="node" />}
-    {plan && (plan.missingTools.length > 0 || plan.conflicts.length > 0 ||
+    {!standalone && plan && (plan.missingTools.length > 0 || plan.conflicts.length > 0 ||
         (plan.dependencyIssues?.length ?? 0) > 0) &&
       <p role="alert" className="text-sm text-destructive">{[
         ...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? []),
@@ -79,6 +80,14 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
         if (current) setMessage("Bounded runit logs loaded.")
       })}>View logs</Button>}
     </div>
+    {standalone && plan && (plan.missingTools.length > 0 || plan.conflicts.length > 0 ||
+        (plan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
+      {[...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? [])].join(", ")}
+    </p>}
+    {standalone && plan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan">
+      Plan: {plan.reason} · Dependencies: {plan.dependencyCount ?? "unknown"} · Node: {plan.nodeVersion ?? "unknown"} · npm: {plan.npmVersion ?? "unknown"}
+    </p>}
+    {standalone && health && <div><Badge variant="outline" role="status">HTTP: {health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
     {!executionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
       Execution unavailable; review runtime permissions.
     </p>}

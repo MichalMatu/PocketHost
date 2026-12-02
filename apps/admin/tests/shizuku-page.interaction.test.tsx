@@ -101,7 +101,11 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     const user = userEvent.setup()
     await screen.findByText("Example 0")
     expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
-    for (const control of [screen.getByRole("tab", { name: /Apps & permissions/i }), screen.getByRole("button", { name: "All" }), screen.getByRole("button", { name: "Next applications" })]) {
+    const navigation = screen.getByRole("tablist", { name: "Android modules" })
+    expect(navigation.classList.contains("bg-muted")).toBe(true)
+    expect(navigation.classList.contains("flex-wrap")).toBe(true)
+    expect(screen.getAllByRole("tab").every(tab => tab.classList.contains("h-10"))).toBe(true)
+    for (const control of [screen.getByRole("button", { name: "All" }), screen.getByRole("button", { name: "Next applications" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByText("1–80 of 175")).toBeTruthy()
@@ -319,6 +323,8 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/status"))).toHaveLength(1)
     fireEvent.click(screen.getByRole("tab", { name: "Diagnostics" }))
     expect(await screen.findByText("Shizuku connection diagnostics")).toBeTruthy()
+    expect(screen.queryByText("Android bridge", { exact: true })).toBeNull()
+    expect(screen.getByRole("tabpanel").classList.contains("md:space-y-6")).toBe(true)
     await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/status"))).toHaveLength(2))
     expect(screen.queryByText("Advanced Shizuku diagnostics")).toBeNull()
     expect(screen.getByText("Native capabilities (0)")).toBeTruthy()

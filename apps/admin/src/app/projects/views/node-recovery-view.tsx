@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { WorkspaceCard } from "@/components/project-workspace"
+import { NodeFeedback } from "./node-feedback"
 import { Button } from "@/components/ui/button"
 import { api, type RollbackPreflight } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
@@ -52,6 +53,7 @@ export function NodeRecoveryView({ controller, standalone = false, approval }: {
   </>
   if (standalone) return <WorkspaceCard title="Rollback">
     {runtime?.previousGoodRelease ? <>{approval}{content}</> : <p className="text-muted-foreground">No previous verified release to roll back to.</p>}
+    <NodeFeedback controller={controller} showDiagnostics={false} scope="rollback" />
   </WorkspaceCard>
   return <details data-testid="node-recovery" className="rounded-lg border p-3">
     <summary className="cursor-pointer text-sm font-medium">Maintenance &amp; rollback</summary>

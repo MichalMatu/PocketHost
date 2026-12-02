@@ -18,11 +18,11 @@ export function ProjectWorkspace({ tabs, label, value, defaultValue, onTab, disa
 }) {
   return <Tabs value={value} defaultValue={defaultValue} onValueChange={value => onTab(String(value))}
     className="gap-4 md:gap-6" data-project-workspace="">
-    {summary}
     <TabsList aria-label={label} className={workspaceListClass}>
       {tabs.map(([key, title]) => <TabsTrigger key={key} value={key} disabled={disabled}
         className={workspaceTriggerClass}>{title}</TabsTrigger>)}
     </TabsList>
+    {summary}
     {children}
   </Tabs>
 }

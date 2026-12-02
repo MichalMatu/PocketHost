@@ -14,6 +14,7 @@ import { NodeRemoveView } from "./node-remove-view"
 import { NodeRuntimeView } from "./node-runtime-view"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
+import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 const tabs = [
@@ -30,7 +31,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   back?: ReactNode; feedback?: ReactNode; refreshVersion?: number
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
-    action, runRuntimeAction, plan, buildReview, dependencyReview, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
+    action, runRuntimeAction, plan, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
   useEffect(() => {
     if (tab !== "logs") return
     let active = true
@@ -59,18 +60,18 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
         {tab === "overview" && <>
           <WorkspaceCard title="Runtime operations">
             {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && approval}
-            <NodeRuntimeView controller={c} standalone />
+            <NodeRuntimeView controller={scopedNodeController(c, "runtime")} standalone />
+            <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
           </WorkspaceCard>
         </>}
       </ProjectWorkspacePanel>
-      <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={c} standalone />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="build">{tab === "build" && <>
         <NodeBuildView controller={c} standalone />
-        <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={buildReview} dependencyReview={dependencyReview} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="deployments">{tab === "deployments" && <>
         <NodeReleasesView controller={c} standalone />
-        <NodeRecoveryView controller={c} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />
+        <NodeRecoveryView controller={scopedNodeController(c, "rollback")} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />
         <NodeRuntimeHistory standalone history={runtime?.history ?? []} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="logs">{tab === "logs" && <>

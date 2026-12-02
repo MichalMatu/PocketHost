@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { GitBranch, TerminalSquare } from "lucide-react"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
@@ -252,15 +252,9 @@ export default function LocalAgentPage() {
   }
 
   return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent}>
-      <nav role="tablist" aria-label="Local Agent sections"
-        className="flex flex-wrap gap-2">
-        {views.map(item => <Button type="button" role="tab" key={item.value}
-          aria-selected={view === item.value}
-          variant={view === item.value ? "default" : "outline"}
-          onClick={() => setView(item.value)}>
-          {item.label}
-        </Button>)}
-      </nav>
+      <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
+        onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
+
 
       <Card size="sm">
         <CardHeader>
@@ -269,7 +263,7 @@ export default function LocalAgentPage() {
           <CardAction><Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button></CardAction>
         </CardHeader>
       </Card>
-      {view === "overview" && <section role="tabpanel" aria-label="Overview" className="space-y-4 md:space-y-6">
+      {view === "overview" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-overview" className="space-y-4 md:space-y-6">
         {planeError && <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
           Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
         </p>}
@@ -318,7 +312,7 @@ export default function LocalAgentPage() {
         </p>
       </section>}
 
-      {view === "tasks" && <section role="tabpanel" aria-label="Tasks & activity" className="space-y-4 md:space-y-6">
+      {view === "tasks" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-tasks" className="space-y-4 md:space-y-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <Metric label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
           <Metric label="Local result files" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
@@ -365,7 +359,7 @@ export default function LocalAgentPage() {
         </Card>
       </section>}
 
-      {view === "console" && <section role="tabpanel" aria-label="Live console" className="space-y-3">
+      {view === "console" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-console" className="space-y-4 md:space-y-6">
         <Card>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -413,31 +407,23 @@ export default function LocalAgentPage() {
         </Card>
       </section>}
 
-      {view === "control" && <section role="tabpanel" aria-label="Control" className="space-y-4 md:space-y-6">
+      {view === "control" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-control" className="space-y-4 md:space-y-6">
         <LocalAgentOperationsPanel scope="agent" refreshToken={refreshToken} />
-        <p className="text-sm text-muted-foreground">
-          Dedicated SSH controls, interactive terminal and saved profiles are in{" "}
-          <Link to="/services/ssh" className="underline underline-offset-2">Services / SSH</Link>.
-        </p>
       </section>}
 
-      {view === "diagnostics" && <section role="tabpanel" aria-label="Diagnostics" className="space-y-4 md:space-y-6">
+      {view === "diagnostics" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-diagnostics" className="space-y-4 md:space-y-6">
         <Card>
           <CardHeader><CardTitle>Advanced diagnostics & control boundaries</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p>Technical evidence lives here. Use Control to manage Local Agent intake;
-              dedicated SSH and terminal management are in{" "}
-              <Link to="/services/ssh" className="underline underline-offset-2">Services / SSH</Link>.
-              Ownership and revision evidence below comes from a separate diagnostic endpoint;
-              unavailable evidence is not proof of a stopped service.</p>
+            <p className="text-xs text-muted-foreground">Read-only ownership and revision evidence. Missing evidence does not mean a service is stopped.</p>
             <p>Local snapshot: {formatAgentTime(plane?.observedAt)}
               {planeError ? " · unable to refresh" : ""}</p>
             <Button variant="outline" onClick={() => setAdvanced(open => !open)}>
               {advanced ? "Hide technical details" : "Show technical details"}
             </Button>
+            {advanced && <ControlPlanePanel embedded data={plane} loading={planeLoading} error={planeError} />}
           </CardContent>
         </Card>
-        {advanced && <ControlPlanePanel data={plane} loading={planeLoading} error={planeError} />}
       </section>}
   </StandardPageLayout>
 }

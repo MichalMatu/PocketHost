@@ -195,7 +195,7 @@ export default function ShizukuPage() {
     <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
         <ShizukuNavigation section={section} onChange={setSection} />
         {!connected && !loading && <ShizukuBridgeWarning status={status} reason={disconnectedReason} />}
-        <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4">
+        <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (
           <Card>
             <CardHeader><CardTitle><h2>Apps & permissions</h2></CardTitle>{bridgeSample}</CardHeader>
@@ -478,7 +478,7 @@ export default function ShizukuPage() {
             </CardContent></Card>
           </div>
         )}
-        {(section === "shell" || section === "diagnostics") && <Card><CardHeader><CardTitle>Android bridge</CardTitle>{bridgeSample}</CardHeader></Card>}
+        {section === "shell" && <Card><CardHeader><CardTitle>Android bridge</CardTitle>{bridgeSample}</CardHeader></Card>}
         {section === "shell" && <RemoteShellPanel authorized={connected} />}
         {section === "diagnostics" && <ShizukuDiagnosticsPanel />}
 
