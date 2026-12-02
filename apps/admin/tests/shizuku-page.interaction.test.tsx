@@ -333,6 +333,26 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     expect(screen.getByRole("textbox", { name: "Search Android services" })).toBeTruthy()
   })
 
+  it("shows shell availability without a redundant bridge status card", async () => {
+    const calls = mount(async url => url.endsWith("/status") ? status :
+      url.endsWith("/apps") ? apps : system)
+    await screen.findByText("Example 0")
+    fireEvent.click(screen.getByRole("tab", { name: "Android shell" }))
+    expect(screen.getByText("Advanced Shizuku shell")).toBeTruthy()
+    expect(screen.getByText("Direct shell available")).toBeTruthy()
+    expect(screen.queryByText("Android bridge", { exact: true })).toBeNull()
+    expect(calls.mock.calls.every(call => call[1]?.method === "GET")).toBe(true)
+  })
+
+  it("keeps shell commands disabled when the bridge is unavailable", async () => {
+    mount(async () => { throw new Error("Bridge unavailable") })
+    await screen.findByText("Android bridge unavailable")
+    fireEvent.click(screen.getByRole("tab", { name: "Android shell" }))
+    expect(screen.getByText(/Android Shell is unavailable until/)).toBeTruthy()
+    expect(screen.queryByText("Android bridge", { exact: true })).toBeNull()
+    expect((screen.getByRole("textbox", { name: "Android shell command" }) as HTMLTextAreaElement).disabled).toBe(true)
+  })
+
   it("keeps the application inventory mounted through a manual refresh", async () => {
     let resolveStatus: ((value: typeof status) => void) | undefined
     let attempts = 0

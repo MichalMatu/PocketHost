@@ -477,7 +477,6 @@ export default function ShizukuPage() {
             </CardContent></Card>
           </div>
         )}
-        {section === "shell" && <Card><CardHeader><CardTitle>Android bridge</CardTitle>{bridgeSample}</CardHeader></Card>}
         {section === "shell" && <RemoteShellPanel authorized={connected} />}
         {section === "diagnostics" && <ShizukuDiagnosticsPanel refreshVersion={refreshKey} />}
 

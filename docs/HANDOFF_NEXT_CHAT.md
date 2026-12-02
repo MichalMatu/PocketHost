@@ -8,7 +8,7 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `b17a9954ba78bc3d6ef3f9f8c955400dbe2ec006` ([FAST DEV deployment PASS](https://github.com/MichalMatu/local-agent/commit/d5eb38a3cb93084a062d1f9e1b8841fc500b90b1); Mac Backups after capture 3/3 rendered without browser/layout flags; full QA/build deferred). Last qualified refresh stability source: `ab012f45960ebd9894273c0ebbb67282eed2d3a0`.
+- Last device-attested DEV runtime: `72d02c60c2cf8491c05f7e9cad4cae5099b62a64` ([FAST DEV deployment PASS](https://github.com/MichalMatu/local-agent/commit/f26a40b8e516ba03760b182fd427051050b47b50); full QA/build deferred). Last qualified refresh stability source: `ab012f45960ebd9894273c0ebbb67282eed2d3a0`.
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
@@ -16,8 +16,8 @@ purpose: Current PocketHost UX resume and deploy boundary
 
 Owner approved six areas, one coherent section per guarded refresh; no new CSS or feature expansion. Full QA/build at final checkpoint. Preserve read-only evidence and existing mutation guards.
 
-1. Backups: remove Backup readiness and Website versions link; keep Restic detection and local recovery guidance within the relevant backup cards. Source candidate in this commit; deployment pending.
-2. Android & Shizuku: remove redundant standalone Android bridge card on Shell; keep authorization and actionable warnings.
+1. Backups: remove Backup readiness and Website versions link; keep Restic detection and local recovery guidance within the relevant backup cards. Deployed at `72d02c6`; owner visual review pending.
+2. Android & Shizuku: removed redundant standalone Android bridge card on Shell; authorization and actionable warnings retained. Candidate in this commit; deployment pending.
 3. Dashboard: hide collector-started from recent events before taking seven, readable labels and dates, preserve stored history and real events; assess transition semantics separately.
 4. Monitoring: remove redundant Telemetry sources; source access retains limitations. Enlarge readable process inventory, investigate real CPU and uptime from verified sources and share process presentation with Shizuku where feasible; never label lifetime ticks as CPU percent or infer ownership. Package probe intentionally not run here.
 5. Node Hosting: fold useful host diagnostics into catalog/Packages, auto-read safe GETs; move scoped Node project backup operations to Backups & Recovery (not identical to recovery coverage), preserve feature flag/owner/confirmation and staging guards. Remove redundant navigation only after migration.
