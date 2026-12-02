@@ -1,8 +1,10 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { z } from "zod"
 
 const api = "/api/v1/termux-admin"
@@ -23,7 +25,8 @@ const responseSchema = z.object({
 })
 type ResponseData = z.infer<typeof responseSchema>
 
-export function SSHConnectionsPanel() {
+export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: number }) {
+  const fieldId = React.useId()
   const [data, setData] = React.useState<ResponseData | null>(null)
   const [selected, setSelected] = React.useState("")
   const [name, setName] = React.useState("")
@@ -67,7 +70,7 @@ export function SSHConnectionsPanel() {
       if (document.visibilityState === "visible" && !busy) void update()
     }, 5000)
     return () => { active = false; window.clearInterval(timer) }
-  }, [busy])
+  }, [busy, refreshToken])
 
   const choose = (id: string) => {
     setSelected(id)
@@ -112,47 +115,48 @@ export function SSHConnectionsPanel() {
   const activeName = data?.connections.find(x => x.id === data.activeSession)?.name
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Interactive SSH connections</CardTitle>
-        <Badge variant="outline">{data?.terminal.running ? "Terminal active" : "Disconnected"}</Badge>
-      </div>
+      <CardTitle><h2>Interactive SSH connections</h2></CardTitle>
+      <CardAction><Badge variant="outline">{data?.terminal.running ? "Terminal active" : data && !error ? "Disconnected" : "Unverified"}</Badge></CardAction>
+      <CardDescription>Saved host, user and port; authenticate using existing Termux SSH keys or the interactive terminal.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4 text-sm">
-      <p className="text-xs text-muted-foreground">
-        Saved host, user and port; authenticate using existing Termux SSH keys or the interactive terminal.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1">Saved profile
-          <select className="flex h-9 w-full rounded-md border bg-background px-3 text-sm"
+      <FieldGroup className="grid gap-4 sm:grid-cols-2">
+        <Field>
+          <FieldLabel htmlFor={fieldId + "-profile"}>Saved profile</FieldLabel>
+          <select id={fieldId + "-profile"} className="flex h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm"
             value={selected} onChange={e => choose(e.target.value)}>
             <option value="">New connection</option>
             {data?.connections.map(item =>
               <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
-        </label>
-        <label className="space-y-1">Connection name
-          <Input value={name} maxLength={48} onChange={e => setName(e.target.value)} placeholder="MacBook LAN" />
-        </label>
-        <label className="space-y-1">Host / IP
-          <Input value={host} maxLength={253} onChange={e => setHost(e.target.value)} placeholder="192.168.0.14" />
-        </label>
-        <label className="space-y-1">SSH user
-          <Input value={username} maxLength={32} onChange={e => setUsername(e.target.value)} placeholder="michal" />
-        </label>
-        <label className="space-y-1">Port
-          <Input value={port} inputMode="numeric" onChange={e => setPort(e.target.value)} placeholder="22" />
-        </label>
-      </div>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={fieldId + "-name"}>Connection name</FieldLabel>
+          <Input id={fieldId + "-name"} value={name} maxLength={48} onChange={e => setName(e.target.value)} placeholder="MacBook LAN" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={fieldId + "-host"}>Host / IP</FieldLabel>
+          <Input id={fieldId + "-host"} value={host} maxLength={253} onChange={e => setHost(e.target.value)} placeholder="192.168.0.14" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={fieldId + "-user"}>SSH user</FieldLabel>
+          <Input id={fieldId + "-user"} value={username} maxLength={32} onChange={e => setUsername(e.target.value)} placeholder="SSH username" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={fieldId + "-port"}>Port</FieldLabel>
+          <Input id={fieldId + "-port"} value={port} inputMode="numeric" onChange={e => setPort(e.target.value)} placeholder="22" />
+        </Field>
+      </FieldGroup>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy || !data || !!error || !name.trim() || !host.trim() || !username.trim()}
+        <Button className={pageActionClass} disabled={busy || !data || !!error || !name.trim() || !host.trim() || !username.trim()}
           onClick={() => void run("save")}>{selected ? "Save changes" : "Add connection"}</Button>
         {selected && <>
-          <Button variant="outline" disabled={busy || !!error || !!data?.terminal.running}
+          <Button variant="outline" className={pageActionClass} disabled={busy || !!error || !!data?.terminal.running}
             onClick={() => void run("connect")}>Connect</Button>
-          <Button variant="outline" disabled={busy || !!error}
+          <Button variant="outline" className={pageActionClass} disabled={busy || !!error}
             onClick={() => void run("delete")}>Delete</Button>
         </>}
-        {data?.terminal.running && <Button variant="outline" disabled={busy || !!error}
+        {data?.terminal.running && <Button variant="outline" className={pageActionClass} disabled={busy || !!error}
           onClick={() => void run("disconnect")}>Disconnect terminal</Button>}
       </div>
       {data?.terminal.running && <div className="space-y-2">

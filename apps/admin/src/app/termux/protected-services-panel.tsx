@@ -1,7 +1,8 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { pageActionClass } from "@/components/layouts/standard-page-layout"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { protectedServiceSchema, type ProtectedServiceDiagnostic } from "@/lib/protected-service-schema"
 
 type Service = ProtectedServiceDiagnostic["service"]
@@ -64,10 +65,8 @@ function ServiceCard({ service, title, mode, refreshToken }: {
 
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle><h2>{title}</h2></CardTitle>
-        <Badge variant="outline">Protected · read-only</Badge>
-      </div>
+      <CardTitle><h2>{title}</h2></CardTitle>
+      <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
       {service === "sshd" && <CardDescription>Separate system sshd service, not the dedicated A8 SSH listener. Its stopped state does not establish dedicated SSH availability.</CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
@@ -75,7 +74,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
       {error && <p role="alert">{title} diagnostics unavailable. No service changes were made.</p>}
       {data && !loading && <>
         {service === "mosquitto" && <section aria-label="MQTT protocol check"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3">
+          className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           <div className="space-y-1">
             <p className="text-sm font-medium">Local MQTT protocol · 127.0.0.1:1883</p>
             <p className="text-xs text-muted-foreground">
@@ -85,7 +84,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
                 "Not checked · runit alone does not establish MQTT readiness"}
             </p>
           </div>
-          <Button variant="outline" className="min-h-11" disabled={mqttBusy} onClick={() => void checkMqtt()}>
+          <Button variant="outline" className={pageActionClass} disabled={mqttBusy} onClick={() => void checkMqtt()}>
             {mqttBusy ? "Checking…" : "Check MQTT"}
           </Button>
         </section>}
@@ -96,7 +95,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         {data.process && <p className="text-xs text-muted-foreground">PID/start-ticks {data.process.startTicks} checked twice against runit; not ownership evidence.</p>}
-        <div className="rounded-md border p-3 space-y-1">
+        <div className="space-y-1 border-t pt-3">
           <h3 className="font-medium">Configuration summary · {data.config.state}</h3>
           <p className="text-xs text-muted-foreground">Fixed package configuration path only; another service-specific configuration may be in use. Missing this file does not mean the broker is stopped.</p>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
@@ -104,7 +103,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
           {data.config.truncated && <p className="text-xs text-muted-foreground">Configuration summary truncated.</p>}
           {data.config.settings.length === 0 && <p className="text-xs text-muted-foreground">No allowlisted settings available.</p>}
         </div>
-        <div className="rounded-md border p-3 space-y-1">
+        <div className="space-y-1 border-t pt-3">
           <h3 className="font-medium">Sanitized service log events · {data.logs.state}</h3>
           <p className="text-xs text-muted-foreground">Only event categories and timestamps are shown; no raw log lines, IP addresses or credentials.</p>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}

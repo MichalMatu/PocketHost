@@ -27,12 +27,12 @@ export default function ServiceDetailPage({ service: selectedService }: {
         </p></CardContent>
       </Card>}
       {service === "cloudflare" && <>
-        <PublicAccessPanel />
+        <PublicAccessPanel standalone />
         <CloudflareTunnelPanel refreshToken={refreshToken} />
       </>}
       {service === "ssh" && <>
         <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />
-        <SSHConnectionsPanel />
+        <SSHConnectionsPanel refreshToken={refreshToken} />
         <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
       </>}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}

@@ -2,7 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cloudflareTunnelSchema, type CloudflareTunnelDiagnostic } from "@/lib/cloudflare-tunnel-schema"
 
 export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: number }) {
@@ -34,16 +34,14 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
   const localReady = binary === "available" && hasConfig && hasService
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Cloudflare Tunnel / cloudflared</CardTitle>
-        <Badge variant="outline">Protected · read-only</Badge>
-      </div>
+      <CardTitle><h2>Cloudflare Tunnel / cloudflared</h2></CardTitle>
+      <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       {loading && <p role="status">Reading Cloudflare Tunnel diagnostics…</p>}
       {error && <p role="alert">Cloudflare Tunnel diagnostics unavailable. No services were changed.</p>}
       {data && !loading && <>
-        <section aria-label="Existing external Cloudflare connector" className="space-y-2 rounded-md border p-3">
+        <section aria-label="Existing external Cloudflare connector" className="space-y-2 border-t pt-3">
           <h3 className="font-medium">Shared tunnel · connector on another host</h3>
           <p className="text-xs text-muted-foreground">
             A tunnel running on another device in the LAN can route a separate public hostname
@@ -60,7 +58,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
             The diagnostics below describe only the optional local A8 connector.
           </p>
         </section>
-        <section aria-label="Cloudflare setup readiness" className="space-y-3 rounded-md border p-3">
+        <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">
             {localReady ? "Local A8 connector detected · edge unverified" : "Local A8 connector not configured (optional)"}
           </h3>
@@ -106,7 +104,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         <p className="text-xs text-muted-foreground">Runit and historical log registrations are not proof of active Cloudflare edge connections or PocketHost ownership.</p>
-        <div className="space-y-2 rounded-md border p-3">
+        <div className="space-y-2 border-t pt-3">
           <h3 className="font-medium">Tunnel configuration · {data.config.state}</h3>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
           {data.config.state === "ok" && <p className="text-xs text-muted-foreground">
@@ -119,7 +117,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
           </div>)}
           {data.config.truncated && <p className="text-xs text-muted-foreground">Only the first 12 validated hostnames are shown.</p>}
         </div>
-        <div className="space-y-2 rounded-md border p-3">
+        <div className="space-y-2 border-t pt-3">
           <h3 className="font-medium">Recent classified log events · {data.logs.state}</h3>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}
           {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No classified events available.</p>}
