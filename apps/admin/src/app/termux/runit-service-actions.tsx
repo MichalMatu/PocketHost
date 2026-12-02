@@ -17,6 +17,16 @@ import {
   type WorkerTemplate, type PythonSourceReview, type PythonSourceHistory, type ArchivedEntry, type NodeSourceReview, type NodeSourceHistory, type RunitEntry,
 } from "./runit-service-inventory"
 
+/** Per-mount request epoch. Only event/effect callbacks advance it. */
+function createRunitReadEpoch() {
+  let generation = 0
+  return {
+    begin: () => ++generation,
+    isCurrent: (candidate: number) => generation === candidate,
+    invalidate: () => { generation++ },
+  }
+}
+
 export function RunitServiceActions({
   refreshToken = 0, mode = "lifecycle", onRefreshDisabledChange,
 }: {
@@ -27,7 +37,7 @@ export function RunitServiceActions({
   const [archived, setArchived] = React.useState<ArchivedEntry[]>([])
   const [busy, setBusy] = React.useState(false)
   const [inventoryLoading, setInventoryLoading] = React.useState(true)
-  const readGeneration = React.useRef(0)
+  const [readEpoch] = React.useState(createRunitReadEpoch)
   React.useEffect(() => {
     onRefreshDisabledChange?.(busy || inventoryLoading)
   }, [busy, inventoryLoading, onRefreshDisabledChange])
@@ -47,7 +57,7 @@ export function RunitServiceActions({
   const [pythonSource, setPythonSource] = React.useState("")
   const [pythonReplacement, setPythonReplacement] = React.useState("")
   const refresh = React.useCallback(async () => {
-    const generation = ++readGeneration.current
+    const generation = readEpoch.begin()
     setInventoryLoading(true)
     // A failed/invalid read must revoke stale browser controls immediately.
     setServices(null)
@@ -61,7 +71,7 @@ export function RunitServiceActions({
     setError(null)
     try {
       const data = await inspect<{ services: RunitEntry[]; archived?: ArchivedEntry[] }>("services")
-      if (readGeneration.current !== generation) throw new Error("Superseded runit inventory")
+      if (!readEpoch.isCurrent(generation)) throw new Error("Superseded runit inventory")
       validateRunitInventory(data)
       setArchived(data.archived)
       setServices(data.services)
@@ -73,14 +83,15 @@ export function RunitServiceActions({
       setError(null)
       return { services: data.services, archived: data.archived }
     } finally {
-      if (readGeneration.current === generation) setInventoryLoading(false)
+      if (readEpoch.isCurrent(generation)) setInventoryLoading(false)
     }
-  }, [])
+  }, [readEpoch])
   React.useEffect(() => {
     let active = true
-    void Promise.resolve().then(refresh).catch(() => { if (active) setError("Runit unavailable") })
-    return () => { active = false; readGeneration.current++ }
-  }, [refresh, refreshToken])
+    void Promise.resolve().then(() => { if (active) return refresh() })
+      .catch(() => { if (active) setError("Runit unavailable") })
+    return () => { active = false; readEpoch.invalidate() }
+  }, [refresh, refreshToken, readEpoch])
   const {
     reviewPythonSource, reviewNodeSource, loadPythonSourceHistory,
     restorePythonRevision, replacePythonSource, loadNodeSourceHistory,

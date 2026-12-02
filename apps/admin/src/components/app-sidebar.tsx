@@ -3,13 +3,24 @@ import { Link } from "react-router-dom"
 import { Logo } from "@/components/logo"
 import { NavMain } from "@/components/nav-main"
 import { navGroups } from "@/config/navigation"
+import { SidebarScrollContext } from "@/contexts/sidebar-scroll"
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from "@/components/ui/sidebar"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { isMobile, setOpenMobile } = useSidebar()
+  const { isMobile, setOpenMobile, openMobile, state } = useSidebar()
+  const scrollStore = React.useContext(SidebarScrollContext)
+  const mode = isMobile ? "compact" : "desktop"
+  const restoreScroll = React.useCallback((node: HTMLDivElement | null) => {
+    if (node && scrollStore) node.scrollTop = scrollStore.read(mode)
+  }, [scrollStore, mode])
+  const rememberScroll = (node: HTMLDivElement) => {
+    if (node.scrollHeight > node.clientHeight && (isMobile ? openMobile : state === "expanded")) {
+      scrollStore?.save(mode, node.scrollTop)
+    }
+  }
 
   return (
     <Sidebar {...props}>
@@ -28,7 +39,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent ref={restoreScroll}
+        onScroll={event => rememberScroll(event.currentTarget)}
+        onClickCapture={event => rememberScroll(event.currentTarget)}>
         {navGroups.map(group => <NavMain key={group.label} label={group.label} items={group.items} />)}
       </SidebarContent>
     </Sidebar>

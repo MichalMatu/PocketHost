@@ -20,8 +20,11 @@ afterEach(() => vi.unstubAllGlobals())
 describe("Runit route composition", () => {
   it("uses one toolbar refresh, blocks overlapping reads and keeps GET-only inventory", async () => {
     const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
-    const requests = vi.fn((_url: string, _options?: RequestInit) =>
-      new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => replies.push(resolve)))
+    const requests = vi.fn((url: string, options?: RequestInit) => {
+      expect(url).toBe("/api/v1/termux-admin?mode=services")
+      expect(options?.method).toBe("GET")
+      return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => replies.push(resolve))
+    })
     vi.stubGlobal("fetch", requests)
     render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
     const refresh = screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement

@@ -1,4 +1,6 @@
+import { useState } from "react"
 import { Link, Outlet, useNavigation, useRouteError } from "react-router-dom"
+import { createSidebarScrollStore, SidebarScrollContext } from "@/contexts/sidebar-scroll"
 
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 
@@ -17,11 +19,12 @@ function RouteProgress() {
 
 export function RootLayout() {
   const navigation = useNavigation()
+  const [scrollStore] = useState(createSidebarScrollStore)
   return (
-    <>
+    <SidebarScrollContext.Provider value={scrollStore}>
       {navigation.state === "loading" && <RouteProgress />}
       <Outlet />
-    </>
+    </SidebarScrollContext.Provider>
   )
 }
 
