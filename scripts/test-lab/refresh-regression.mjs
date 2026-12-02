@@ -196,7 +196,11 @@ async function inspectCase(browser, config, name) {
         if (scenario.failure) {
           recorded = { status: 503, contentType: 'application/json', body: '{}' };
         } else if (fixture) {
-          recorded = { status: 200, contentType: 'application/json', body: JSON.stringify(fixture) };
+          recorded = {
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify(fixture),
+          };
         } else {
           const response = await route.fetch({ timeout: 18000, maxRedirects: 0 });
           const body = await response.body();
