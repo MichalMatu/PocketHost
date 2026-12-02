@@ -32,7 +32,10 @@ describe("Runit route composition", () => {
     expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
     expect(request.mock.calls).toHaveLength(1)
     expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
-    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"]]) {
+    const navigation = screen.getByRole("navigation", { name: "Service sections" })
+    expect(navigation.parentElement?.firstElementChild).toBe(navigation)
+    expect(screen.getByRole("link", { name: "Runit" }).getAttribute("aria-current")).toBe("page")
+    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"], ["Android boot", "/settings/platform"]]) {
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path)
     }
   })

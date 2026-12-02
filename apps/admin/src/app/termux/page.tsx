@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Archive, Boxes } from "lucide-react"
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -160,14 +161,10 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
             </div>
           </>}
           {section === "terminal" && <>
-            <Card size="sm"><CardContent>
-              <nav aria-label="Terminal mode" className="flex flex-wrap gap-2">
-                <Link to="/terminal" aria-current={!sshView ? "page" : undefined} className={buttonVariants({ variant: sshView ? "outline" : "secondary" })}>Local shell</Link>
-                <Link to="/terminal?view=ssh" aria-current={sshView ? "page" : undefined} className={buttonVariants({ variant: sshView ? "secondary" : "outline" })}>SSH connections</Link>
-                <Link to="/services/ssh" className={buttonVariants({ variant: "ghost" })}>SSH server</Link>
-              </nav>
-              <p className="mt-2 text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
-            </CardContent></Card>
+            <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}
+              items={[{ label: "Local shell", to: "/terminal" }, { label: "SSH connections", to: "/terminal?view=ssh" },
+                { label: "SSH server", to: "/services/ssh" }]} />
+            <p className="text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
             {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
               detectionError={errors.tools} refreshToken={sectionRefreshToken} />}

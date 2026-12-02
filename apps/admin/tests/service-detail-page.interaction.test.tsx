@@ -33,7 +33,10 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
     String(call[0]).includes("/api/v1/termux-admin?mode=" + mode))).toBe(true))
   expect(screen.getAllByText("Protected · read-only").length).toBeGreaterThan(0)
   expect(screen.queryByRole("link", { name: "All services" })).toBeNull()
-  expect(screen.getByRole("link", { name: "Back to Runit" }).getAttribute("href")).toBe("/services/runit")
+  const navigation = screen.getByRole("navigation", { name: "Service sections" })
+  expect(navigation.parentElement?.firstElementChild).toBe(navigation)
+  expect(screen.getByRole("link", { name: "Runit" }).getAttribute("href")).toBe("/services/runit")
+  expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/services/" + service)
   if (service === "ssh") {
     expect(screen.getByRole("link", { name: "Manage saved connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
     expect(fetchMock.mock.calls.some(call => String(call[0]).includes("mode=ssh-connections"))).toBe(false)

@@ -7,6 +7,7 @@ import { PublicAccessPanel } from "@/components/public-access-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
 import { LocalAgentOperationsPanel } from "@/app/local-agent/operations-panel"
+import { ServiceNavigation } from "./service-navigation"
 import { diagnosticServices, type DiagnosticServiceId } from "@/config/service-workspaces"
 
 export default function ServiceDetailPage({ service: selectedService }: {
@@ -20,6 +21,7 @@ export default function ServiceDetailPage({ service: selectedService }: {
 
   return <StandardPageLayout title={item?.title ?? "Unknown service"}
     onRefresh={item ? () => setRefreshToken(value => value + 1) : undefined}>
+      {item && <ServiceNavigation active={item.url} />}
       {!item && <Card>
         <CardHeader><CardTitle><h2>Unknown service</h2></CardTitle></CardHeader>
         <CardContent><p role="alert" className="text-sm text-muted-foreground">
@@ -39,6 +41,5 @@ export default function ServiceDetailPage({ service: selectedService }: {
         <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
       </>}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}
-      {item && <nav aria-label="Service navigation"><Link to="/services/runit" className={buttonVariants({ variant: "outline" })}>Back to Runit</Link></nav>}
   </StandardPageLayout>
 }

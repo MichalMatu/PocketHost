@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Feedback } from "./admin-actions-feedback"
-import { diagnosticServices } from "@/config/service-workspaces"
 import { action, inspect } from "./admin-actions-api"
 import { createRunitSourceActions } from "./runit-source-actions"
 import { createRunitLifecycleActions } from "./runit-lifecycle-actions"
@@ -322,13 +321,6 @@ export function RunitServiceActions({
       serviceLogs={serviceLogs} busy={busy} readServiceLogs={readServiceLogs}
       setServiceLogs={setServiceLogs} logQuery={logQuery} setLogQuery={setLogQuery}
       logLevel={logLevel} setLogLevel={setLogLevel} />}
-    {mode === "combined" && <div className="space-y-2 border-t pt-3">
-      <h3 className="text-sm font-medium">Service details</h3>
-      <nav aria-label="Service details" className="flex flex-wrap gap-2">
-        {diagnosticServices.map(item => <Button key={item.id} variant="outline" render={<Link to={item.url} />}>{item.title}</Button>)}
-        <Button variant="outline" render={<Link to="/settings/platform" />}>Android boot</Button>
-      </nav>
-    </div>}
     {mode === "combined" && health.renderFeedback()}
     <Feedback error={error} done={done} />
     </CardContent>

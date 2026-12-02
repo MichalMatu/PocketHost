@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { workspaceListClass, workspaceTriggerClass } from "@/components/workspace-navigation"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
 
 export function ProjectWorkspace({ tabs, label, value, defaultValue, onTab, disabled, summary, children }: {
@@ -17,11 +18,11 @@ export function ProjectWorkspace({ tabs, label, value, defaultValue, onTab, disa
 }) {
   return <Tabs value={value} defaultValue={defaultValue} onValueChange={value => onTab(String(value))}
     className="gap-4 md:gap-6" data-project-workspace="">
-    <TabsList aria-label={label} className="w-full flex-wrap justify-start gap-1 group-data-horizontal/tabs:h-auto">
-      {tabs.map(([key, title]) => <TabsTrigger key={key} value={key} disabled={disabled}
-        className="h-10 flex-none px-3">{title}</TabsTrigger>)}
-    </TabsList>
     {summary}
+    <TabsList aria-label={label} className={workspaceListClass}>
+      {tabs.map(([key, title]) => <TabsTrigger key={key} value={key} disabled={disabled}
+        className={workspaceTriggerClass}>{title}</TabsTrigger>)}
+    </TabsList>
     {children}
   </Tabs>
 }
