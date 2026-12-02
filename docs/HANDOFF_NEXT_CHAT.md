@@ -8,7 +8,7 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `a4a6e41f3e63670f13f759a076bde38411b905b9` (QA 12/12, 33/33 UI files, build/deploy PASS; Mac refresh E2E 21/30 PASS; owner visual review open).
+- Last device-attested DEV runtime: `ab012f45960ebd9894273c0ebbb67282eed2d3a0` (QA 7/7, 24/24 selected UI files, build/deploy PASS; Mac refresh E2E 30/30 PASS across two complementary runs at this exact SHA; owner visual review open).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
@@ -26,7 +26,13 @@ New Playwright read-only regression replays bounded GET snapshots with delay
 and local 503/traffic fixtures, samples geometry every animation frame at
 three viewports, and rejects removed anchors, >2 px changes or >0.02 shift
 score including recent input. See [Test Lab](TEST_LAB.md). No new packages.
-A8 QA/build/deploy PASS. [Exact-live E2E receipt](https://github.com/MichalMatu/local-agent/commit/db695bd42ce097eeff02d6d38d4a37ab132a51ef): 21/30 PASS, LAN 200; zero writes and JS errors. Static Traffic/Public Access moved 16 px, Node Traffic 72/12/12 px. Follow-up candidate moves the static inventory announcement inside a stable summary row and retains a display-only Node runtime sample during same-revision reads with execution blocked. New interaction regressions; QA/build/deploy and repeated browser qualification pending. Full UX-07 and owner review remain OPEN.
+The initial exact-live E2E at `a4a6e41` [passed 21/30](https://github.com/MichalMatu/local-agent/commit/db695bd42ce097eeff02d6d38d4a37ab132a51ef). Static Traffic/Public Access moved 16 px; Node Traffic 72/12/12 px. The follow-up moves the Static inventory announcement inside a stable summary row and retains a display-only Node runtime sample during same-revision reads with execution blocked.
+
+- Exact-source A8 [QA](https://github.com/MichalMatu/local-agent/commit/8cb1a8051e07bb85c43a598618fd379e5c1f04a9): 7/7 checks, 24/24 selected UI files in five batches, code budgets PASS.
+- [Build](https://github.com/MichalMatu/local-agent/commit/cb197a5124857a88c0cc578926f81fbf9f8d11be) and [guarded deployment](https://github.com/MichalMatu/local-agent/commit/a84f0d81ae05d56fcc77c38eef03e161172ca38b): PASS; exact live SHA, owner, PID/ticks, HTTP and unchanged protected services, project inventories and publication verified.
+- Exact-live Mac [focused E2E 9/9](https://github.com/MichalMatu/local-agent/commit/2b6877f058b187e90151b3fb9e78cf41feebbbc5) and [complementary 21/21](https://github.com/MichalMatu/local-agent/commit/717b4916ba95e8907088616e58050f20eec47e73): all 30 cases PASS across mobile/tablet/desktop, LAN HTTP 200, zero measured anchor displacement, missing anchors, browser errors or writes. Phone Settings has a maximum layout-shift score of 0.0009, below the 0.02 threshold. These bounded delayed-GET/fixture replays do not certify every live data change or visual appearance.
+
+**Refresh stability slice: technically qualified.** Full UX-07 and owner visual review remain OPEN. Next source/composition slice: audit Tools/Platform, starting with Backups and Local Agent against the accepted Hosting layout. Candidate source findings: Backups has numbered headings outside cards; Local Agent mixes compact monitoring and metric card presentation. Inspect the actual child components and obtain a scoped read-only baseline before deciding changes. Preserve backup distinctions, protected operations, raw logs, and polling behavior. No new runtime changes or tests for this documentation-only closeout.
 
 Previous workspace feedback release `eee7bcd` passed QA 7/7, 36/36 UI files,
 build/deploy, Mac 24/24 views and LAN 200. Exact receipts and known geometry
