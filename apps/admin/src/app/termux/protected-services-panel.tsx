@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { protectedServiceSchema, type ProtectedServiceDiagnostic } from "@/lib/protected-service-schema"
 
 type Service = ProtectedServiceDiagnostic["service"]
@@ -65,9 +65,10 @@ function ServiceCard({ service, title, mode, refreshToken }: {
   return <Card>
     <CardHeader>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle><h2>{title}</h2></CardTitle>
         <Badge variant="outline">Protected · read-only</Badge>
       </div>
+      {service === "sshd" && <CardDescription>Separate system sshd service, not the dedicated A8 SSH listener. Its stopped state does not establish dedicated SSH availability.</CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       {loading && <p role="status">Reading {title} diagnostics…</p>}

@@ -2,6 +2,7 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   getJson, serviceName, needsAttention,
   type VerifiedService, type RecoveryReview, type RunitHealth,
@@ -70,21 +71,24 @@ export function RunitHealthPanel() {
     setReadback, setRecovery, setHttpResult,
   })
 
-  return <section className="space-y-3 rounded-md border p-3" aria-label="Runit health observations">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-medium">Runit process observations</h3>
-      <Button variant="outline" disabled={busy !== null}
-        onClick={() => void refresh().catch(() => setError("Service inventory unavailable"))}>
-        Refresh services
-      </Button>
-    </div>
-    <p className="text-xs text-muted-foreground">
+  return <Card role="region" aria-label="Runit health observations">
+    <CardHeader>
+      <CardTitle><h2>Runit process observations</h2></CardTitle>
+      <CardAction>
+        <Button variant="outline" disabled={busy !== null}
+          onClick={() => void refresh().catch(() => setError("Service inventory unavailable"))}>
+          Refresh services
+        </Button>
+      </CardAction>
+      <CardDescription>
       Health observations are manual and read-only; fixed-template recovery and heartbeat policy changes require an explicit action.
       Process state and recent log output are not application readiness.
       Recovery requires a separate manual review. It is limited to PocketHost's fixed
       Node.js/Python workers and never runs in the background.
-    </p>
-    <section className="space-y-2 rounded-md border p-3" aria-label="Standalone worker health overview">
+      </CardDescription>
+    </CardHeader>
+    <CardContent className="space-y-3">
+    <section className="space-y-2" aria-label="Standalone worker health overview">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-medium">Standalone workers · health snapshot</h4>
         <Button variant="outline" disabled={busy !== null || services === null}
@@ -139,7 +143,7 @@ export function RunitHealthPanel() {
     {error && <p role="alert" className="text-xs">{error}</p>}
     {notice && <p role="status" className="text-xs">{notice}</p>}
     {services === null && !error && <p className="text-xs text-muted-foreground">Loading verified services…</p>}
-    {services?.length === 0 && <div className="flex flex-wrap items-center gap-3 rounded-md border p-3">
+    {services?.length === 0 && <div className="flex flex-wrap items-center gap-3 border-t pt-3">
       <p className="text-xs text-muted-foreground">
         No verified standalone workers. Create a stopped PocketHost-owned worker
         in Runit services, then return here for manual Health and Recovery.
@@ -161,7 +165,7 @@ export function RunitHealthPanel() {
           onClick={() => void reviewRecovery(service)}>Review recovery</Button>}
       </div>
     </div>)}
-    {recovery && <div className="space-y-2 rounded-md border p-3" aria-label="Reviewed recovery eligibility">
+    {recovery && <div className="space-y-2 border-t pt-3" aria-label="Reviewed recovery eligibility">
       <p className="text-sm font-medium">Recovery review: {recovery.name}</p>
       <div className="flex flex-wrap gap-2">
         <Badge variant="outline">Runit: {recovery.observed}</Badge>
@@ -179,7 +183,7 @@ export function RunitHealthPanel() {
         disabled={busy !== null}
         onClick={() => void recoverOnce()}>Request one recovery start</Button>}
     </div>}
-    {readback && <div className="space-y-2 rounded-md border p-3" role="status">
+    {readback && <div className="space-y-2 border-t pt-3" role="status">
       <p className="text-sm font-medium">{readback.name}</p>
       <div className="flex flex-wrap gap-2">
         <Badge variant="outline">Runit: {readback.observed}</Badge>
@@ -216,7 +220,7 @@ export function RunitHealthPanel() {
         </div>}
       {services?.some(service => service.name === readback.name &&
           service.registered && !service.protected && service.template !== undefined) ?
-        <div className="space-y-2 rounded-md border p-3" aria-label="Manual HTTP readiness">
+        <div className="space-y-2 border-t pt-3" aria-label="Manual HTTP readiness">
         <p className="text-sm font-medium">Manual HTTP readiness · owned worker only</p>
         <p className="text-xs text-muted-foreground">
           The probe sends one GET to 127.0.0.1 only if the listener can be proven
@@ -273,5 +277,6 @@ export function RunitHealthPanel() {
         A running supervisor is not proof of a healthy application.
       </p>
     </div>}
-  </section>
+    </CardContent>
+  </Card>
 }

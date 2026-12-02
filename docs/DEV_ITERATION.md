@@ -20,4 +20,6 @@ The private `MichalMatu/local-agent:agent-control` transport is described in [Lo
 
 For the reviewed global `apps/admin/src/index.css` modification, pass `--reviewed-index-css` to the exact-SHA QA runner. The flag requires format, admin-types and UI checks, preserves all unrelated manual-review gates and reports `visualAcceptance: PENDING_BEFORE_AFTER`. Capture a matching read-only baseline before guarded deployment; run a separate A8 build and compare matching after screenshots before closing the UX change. The flag does not authorize stylesheet deletions or certify geometry.
 
+**Fast source iteration (owner direction, 2 December):** during the Services UX cleanup, accumulate small source commits without full tests or compilation until the final checkpoint. Do not equate source changes with a live release. Keep all existing deployment guards, protected-service checks and rollback requirements; use separate final exact-SHA QA/build before acceptance. No unsafe HMR or deployment bypass.
+
 **Docs-only work:** commit to Git only; no A8 tests, builds, refresh or deployment. Passing G2 on one source SHA does not automatically certify newly changed runtime code or a new live installation.
