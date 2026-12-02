@@ -86,6 +86,7 @@ describe("Runit route composition", () => {
     await act(async () => replies[0]({ ok: true, json: async () => ({ services: [], archived: [] }) }))
     await waitFor(() => expect(refresh.disabled).toBe(false))
     fireEvent.click(refresh)
+    expect(refresh.disabled).toBe(true)
     await waitFor(() => expect(replies).toHaveLength(2))
     expect(refresh.disabled).toBe(true)
     fireEvent.click(refresh)

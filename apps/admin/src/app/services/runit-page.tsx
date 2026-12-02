@@ -7,7 +7,11 @@ export default function RunitServicesPage() {
   const [refreshDisabled, setRefreshDisabled] = React.useState(true)
   return (
     <StandardPageLayout title="Runit services" refreshDisabled={refreshDisabled}
-      onRefresh={() => setRefreshToken(value => value + 1)}>
+      onRefresh={() => {
+        if (refreshDisabled) return
+        setRefreshDisabled(true)
+        setRefreshToken(value => value + 1)
+      }}>
       <RunitServiceActions mode="combined" refreshToken={refreshToken}
         onRefreshDisabledChange={setRefreshDisabled} />
     </StandardPageLayout>

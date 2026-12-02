@@ -43,14 +43,14 @@ export function RunitServiceActions({
     item.registered && !item.protected && !isPanelService(item) &&
     item.control === "standalone" && item.identity === "verified" &&
     item.identityReason === "run-sha-attested" && item.template !== undefined) ?? null
-  const health = useRunitHealth(mode === "combined" ? verified : null, lifecycleBusy)
-  const busy = lifecycleBusy || health.busy !== null
-  const resetHealth = health.reset
   const [inventoryLoading, setInventoryLoading] = React.useState(true)
+  const health = useRunitHealth(mode === "combined" ? verified : null, lifecycleBusy || inventoryLoading)
+  const busy = lifecycleBusy || inventoryLoading || health.busy !== null
+  const resetHealth = health.reset
   const [readEpoch] = React.useState(createRunitReadEpoch)
-  React.useEffect(() => {
-    onRefreshDisabledChange?.(busy || inventoryLoading)
-  }, [busy, inventoryLoading, onRefreshDisabledChange])
+  React.useLayoutEffect(() => {
+    onRefreshDisabledChange?.(busy)
+  }, [busy, onRefreshDisabledChange])
   const [error, setError] = React.useState<string | null>(null)
   const [done, setDone] = React.useState<string | null>(null)
   const [serviceLogs, setServiceLogs] = React.useState<{ name: string; lines: string[] } | null>(null)
