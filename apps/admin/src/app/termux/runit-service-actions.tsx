@@ -190,7 +190,7 @@ export function RunitServiceActions({
       busy={busy} services={services} archived={archived} creatorOpen={creatorOpen}
       setCreatorOpen={setCreatorOpen} workerName={workerName} setWorkerName={setWorkerName}
       workerTemplate={workerTemplate} setWorkerTemplate={setWorkerTemplate}
-      pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} />}
+      pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} compact={mode === "combined"} />}
     {!services && !error && <p role="status" className="text-sm text-muted-foreground">Loading runit services…</p>}
     {services?.length === 0 && <p className="text-muted-foreground text-xs">No discoverable runit services.</p>}
     {mode !== "combined" && counts && <div className="flex flex-wrap gap-2" aria-label="PocketHost service coordination summary">
@@ -229,7 +229,7 @@ export function RunitServiceActions({
     {services?.filter(service => service.registered && !service.protected && !isPanelService(service)).map(serviceRow)}
     {services && services.some(service => service.protected || isPanelService(service)) &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
-        <h3 className="text-sm font-medium">Protected and discovered services</h3>
+        <h3 className="text-sm font-medium">{mode === "combined" ? "Protected and discovered services" : "Unverified or protected services · view only"}</h3>
         {services.some(service => service.identity === "changed") && (
           <p role="alert" className="text-xs">
             A registered unit no longer matches its recorded run script or target.

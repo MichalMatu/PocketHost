@@ -19,7 +19,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe("Runit route composition", () => {
   it("keeps lifecycle and autostart in one service inventory", async () => {
-    const request = vi.fn(async (_url: string, _options?: RequestInit) => ({ ok: true, json: async () => ({ services: [{ name: "test-worker", registered: true, protected: false, control: "standalone", identity: "verified", identityReason: "run-sha-attested", template: "heartbeat-worker-v1", state: "stopped", enabled: false }], archived: [] }) }))
+    const request = vi.fn(async (url: string, options?: RequestInit) => {
+      expect(url).toBe("/api/v1/termux-admin?mode=services")
+      expect(options?.method).toBe("GET")
+      return { ok: true, json: async () => ({ services: [{ name: "test-worker", registered: true, protected: false, control: "standalone", identity: "verified", identityReason: "run-sha-attested", template: "heartbeat-worker-v1", state: "stopped", enabled: false }], archived: [] }) }
+    })
     vi.stubGlobal("fetch", request)
     render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
     const manage = await screen.findByText("Manage test-worker")

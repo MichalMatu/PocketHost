@@ -68,14 +68,13 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 | Menu entry        | Route                  | Display and actions                                                                                                                                          |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Runit services    | `/services/runit`      | Desired vs observed, owned workers, start/stop/restart, source review, log inspection, archive/restore, protected view-only services; link to Node projects. |
-| Autostart         | `/services/autostart`  | Boot observation, A8 service chain and Runit autostart registry/policy.                                                                                      |
 | Hosting workloads | `/services/hosting`    | Owned Node and Static runtime inventories, readiness and links to the catalogs.                                                                              |
 | Health checks     | `/services/health`     | Core service checks, Hosting workloads and Runit/worker health, reviewed recovery, heartbeat policy and manual HTTP readiness.                               |
 | Cloudflare Tunnel | `/services/cloudflare` | Public session, connector/config/log diagnostics, setup readiness and package link.                                                                          |
 | SSH               | `/services/ssh`        | Dedicated A8 SSH/terminal controls, interactive connection profiles and protected other SSH diagnostics; link to Terminal.                                   |
 | Mosquitto MQTT    | `/services/mqtt`       | Protected broker observation and refresh.                                                                                                                    |
 
-Generic `/services/:serviceId` uses the same diagnostic registry. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired.
+Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Generic `/services/:serviceId` uses the same diagnostic registry. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired.
 
 ## Local Agent
 
@@ -101,7 +100,7 @@ The last four views share the TermuxCenterPage section shell; these are separate
 | Menu entry     | Route                  | Display and actions                                                                                   |
 | -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
 | Agents & API   | `/agents`              | Local Agent / AI control API information and copyable example.                                        |
-| Platform       | `/settings/platform`   | LAN, SSH, Termux:Boot, Git checkout/origin; links to Network access, SSH and Autostart.               |
+| Platform       | `/settings/platform`   | Git checkout/origin and detailed Termux:Boot observation; contextual links to Network, SSH and Runit. |
 | Network access | `/settings/network`    | Gateway observation, interfaces/bind selection, enable/disable Home LAN and observed admin/demo URLs. |
 | Appearance     | `/settings/appearance` | Color theme selection. Header also exposes theme customization.                                       |
 
@@ -124,7 +123,7 @@ See [UX execution plan](UX_EXECUTION_PLAN.md) for implementation order. Visual r
 
 ## Services responsibility consolidation — current owner feedback
 
-**Proposal / source audit, not deployed.** The owner reports excessive descriptions,
+**Consolidation in progress, first source slice not yet deployed.** The owner reports excessive descriptions,
 repeated views and overlap with Monitoring. One canonical owner for each operation;
 no new backend behavior, automatic probes, or extra global summary.
 
@@ -148,12 +147,12 @@ is controllable. Keep protected and delegated service identity visible,
 distinguish desired policy, observed liveness, heartbeat and manual readiness.
 
 Migration sequence, FAST DEV per coherent section:
-1. Consolidate Runit lifecycle and autostart in one inventory. Compact status
+1. Implemented in source: consolidate Runit lifecycle and autostart in one inventory. Compact status
    and contextual details; preserve all action guards, ownership warnings and
    the source/archived workflows.
-2. Embed worker-specific health/recovery in the selected worker context. Share
+2. Next: embed worker-specific health/recovery in the selected worker context. Share
    inventory rather than creating duplicate live reads; explicit manual checks
-   and recovery confirmation unchanged. Move boot observation to Platform.
+   and recovery confirmation unchanged. Boot observation has moved to Platform in source.
 3. Audit exact project readiness and rollback consumers before retiring Hosting
    workloads and the Hosting portion of Health. Move unique checks to the
    existing Hosting detail views; no changes to accepted Hosting composition
@@ -167,4 +166,4 @@ Migration sequence, FAST DEV per coherent section:
    capability. Final full QA/build and owner acceptance remain open.
 
 Audit scope: source inspection, not browser screenshots or functional QA.
-No new route deletion or runtime change is performed by this proposal.
+The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Later consolidation remains proposed.

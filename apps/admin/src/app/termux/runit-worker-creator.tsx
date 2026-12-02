@@ -17,17 +17,18 @@ type CreatorProps = {
   pythonSource: string
   setPythonSource: (value: string) => void
   createWorker: () => Promise<void>
+  compact?: boolean
 }
 
 export function RunitWorkerCreator({
   busy, services, archived, creatorOpen, setCreatorOpen, workerName, setWorkerName,
-  workerTemplate, setWorkerTemplate, pythonSource, setPythonSource, createWorker,
+  workerTemplate, setWorkerTemplate, pythonSource, setPythonSource, createWorker, compact = false,
 }: CreatorProps) {
   return <>
   <div className="flex flex-wrap items-center justify-between gap-2">
-    <p className="text-muted-foreground text-xs">
+    {!compact && <p className="text-muted-foreground text-xs">
       Standalone workers need no Project. Only PocketHost-created, attested services can be managed.
-    </p>
+    </p>}
     <Button variant="outline"
       disabled={busy || (!creatorOpen && !services)}
       onClick={() => setCreatorOpen(open => !open)}>
@@ -37,11 +38,7 @@ export function RunitWorkerCreator({
   {creatorOpen && <div className="space-y-3 rounded-md border p-3" aria-label="Add standalone service">
     <p className="text-sm font-medium">Create standalone service</p>
     <p className="text-muted-foreground text-xs">
-      Create a fixed Node.js/Python heartbeat worker, or stage your own
-      immutable Python/Node.js source. Source is never executed or enabled by
-      this LAN page; only a separately authorized local owner workflow
-      can review activation. Maximum four definitions and 32 KB per source.
-      No process adoption or arbitrary service path is allowed.
+      {compact ? "Create a stopped worker or stage custom code. Up to 4 services; 32 KB per source. Custom code requires local approval to run." : "Create a fixed Node.js/Python heartbeat worker, or stage your own immutable Python/Node.js source. Source is never executed or enabled by this LAN page; only a separately authorized local owner workflow can review activation. Maximum four definitions and 32 KB per source. No process adoption or arbitrary service path is allowed."}
     </p>
     <div className="flex flex-wrap gap-2" aria-label="Worker runtime">
       <Button disabled={busy}

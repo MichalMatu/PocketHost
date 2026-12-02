@@ -18,6 +18,11 @@ export function RunitServiceRow({
   service, mode, busy, perform, readServiceLogs,
   reviewPythonSource, reviewNodeSource, archiveWorker,
 }: ServiceRowProps) {
+  const customSource = service.template === "python-source-v1" || service.template === "node-source-v1"
+  const policyMismatch = (service.enabled === true && service.state === "stopped") ||
+    (service.enabled === false && service.state === "running")
+  const policyUnknown = service.enabled == null || service.state === "unknown"
+  const showPolicyWarning = policyUnknown || policyMismatch || (customSource && (service.enabled || service.state === "running"))
   const lifecycleActions = service.registered ? <>
           <Button disabled={busy || service.state !== "stopped" ||
               (service.template === "python-source-v1" || service.template === "node-source-v1")}
@@ -79,9 +84,9 @@ export function RunitServiceRow({
            service.identityReason === "legacy-without-sha" ? "Old enrollment lacks a verified script digest. Commands blocked." :
            service.identityReason === "archive-live-conflict" ? "Archived and live enrollment conflict. Commands blocked." :
            service.identityReason === "no-enrollment" ? "Discovered only; no verified enrollment. Commands blocked." :
-           "Protected system service. Commands blocked."}
+           mode === "combined" ? "Read-only." : "Protected system service. Commands blocked."}
         </p>}
-      {(mode === "autostart" || (mode === "combined" && (service.enabled == null || service.state === "unknown" || (service.enabled && service.state === "stopped") || (service.enabled === false && service.state === "running") || ((service.template === "python-source-v1" || service.template === "node-source-v1") && (service.enabled || service.state === "running"))))) && service.control === "standalone" && <p
+      {(mode === "autostart" || (mode === "combined" && showPolicyWarning)) && service.control === "standalone" && <p
         className="text-xs text-muted-foreground"
         role={service.enabled == null ||
           (service.enabled && service.state === "stopped") ||
@@ -95,18 +100,18 @@ export function RunitServiceRow({
             : service.enabled && service.state === "running"
               ? "Runit policy: start enabled; supervisor reports running. Application readiness not verified."
               : service.enabled && service.state === "stopped"
-                ? "Policy/state mismatch: runit enabled, worker stopped. Inspect health; no automatic recovery."
+                ? "Policy/state mismatch: runit enabled, worker stopped. Inspect Health; no automatic recovery."
                 : !service.enabled && service.state === "running"
                   ? "Policy/state mismatch: runit disabled, worker still running. Inspect before changing policy."
                   : "Runit policy: manual stop recorded; worker stopped. Android boot behavior not verified."}
       </p>}
-      {service.state === "unknown" && mode !== "autostart" &&
+      {service.state === "unknown" && (mode === "lifecycle" || (mode === "combined" && service.control !== "standalone")) &&
         <p className="text-xs text-muted-foreground">
           Runtime state unknown. Start, Stop and Restart require a confirmed state.
         </p>}
       {service.control === "delegated" && <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">
-          Managed by owning project.
+          {mode === "combined" ? "Managed by owning project." : "Managed by its creator. Generic runit actions are blocked to protect release identity."}
         </span>
         <Link to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
           className={buttonVariants({ variant: "link" })}>
