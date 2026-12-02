@@ -1,4 +1,13 @@
-import { describe, expect, it } from "vitest"
+import * as React from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
+import ObservabilityPage from "@/app/observability/page"
+
+vi.mock("@/components/layouts/base-layout", () => ({
+  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+}))
+afterEach(() => vi.unstubAllGlobals())
 import { parseObservabilitySnapshot } from "@/lib/observability-schema"
 
 const time = "2026-11-07T03:00:00.000Z"
@@ -39,5 +48,29 @@ describe("O1 observational-only API contract", () => {
     bad.processes.partial = false
     expect(() => parseObservabilitySnapshot(bad)).toThrow()
     expect(() => parseObservabilitySnapshot({ ...fixture(), history: Array(37).fill(fixture().history[0]) })).toThrow()
+  })
+})
+
+
+describe("Monitoring process presentation", () => {
+  it("shows a single process inventory, sortable values and expandable raw details", async () => {
+    const data = fixture()
+    const observed = { ...data, processes: { ...data.processes, state: "ok", processes: [
+      { pid: 12, ppid: 1, startTicks: "20", cpuTicks: 30, rssMiB: 20, name: "python", ownership: "unverified" },
+      { pid: 20, ppid: 1, startTicks: "40", cpuTicks: 50, rssMiB: 227, name: "MainThread", ownership: "self" },
+    ] } }
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => observed })))
+    render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
+    const table = await screen.findByRole("table", { name: "Termux-visible process details" })
+    expect(within(table).getAllByRole("row")[1].textContent).toContain("PocketHost panel")
+    expect(screen.queryByText("Telemetry sources")).toBeNull()
+    expect(screen.queryByRole("button", { name: "CPU ticks" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Sort by PID" }))
+    expect(within(table).getAllByRole("row")[1].textContent).toContain("python")
+    fireEvent.click(screen.getByRole("button", { name: "Process details for PID 12" }))
+    expect(screen.getByText("CPU ticks (lifetime total)")).toBeTruthy()
+    expect(screen.getByText("Ownership unknown")).toBeTruthy()
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter processes" }), { target: { value: "PocketHost" } })
+    expect(within(table).queryByText("python")).toBeNull()
   })
 })
