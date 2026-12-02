@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -7,6 +8,8 @@ type ServiceRowProps = {
   service: RunitEntry
   mode: "lifecycle" | "autostart" | "combined"
   busy: boolean
+  healthStatus?: ReactNode
+  healthControls?: ReactNode
   perform: (name: "start" | "stop" | "restart" | "enable" | "disable", service: RunitEntry) => Promise<void>
   readServiceLogs: (name: string) => Promise<void>
   reviewPythonSource: (name: string) => Promise<void>
@@ -16,7 +19,7 @@ type ServiceRowProps = {
 
 export function RunitServiceRow({
   service, mode, busy, perform, readServiceLogs,
-  reviewPythonSource, reviewNodeSource, archiveWorker,
+  reviewPythonSource, reviewNodeSource, archiveWorker, healthStatus, healthControls,
 }: ServiceRowProps) {
   const customSource = service.template === "python-source-v1" || service.template === "node-source-v1"
   const policyMismatch = (service.enabled === true && service.state === "stopped") ||
@@ -73,6 +76,7 @@ export function RunitServiceRow({
             service.template === "python-source-v1" ? "Python source · execution blocked" :
             service.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js heartbeat"}</Badge>}
           {service.project && <Badge variant="outline">Node project: {service.project.name}</Badge>}
+          {healthStatus}
         </div>
       </div>
       {service.control === "read-only" && service.identityReason &&
@@ -127,6 +131,7 @@ export function RunitServiceRow({
               <span className="text-sm font-medium">Autostart</span>
               {autostartActions}
             </div>
+            {healthControls && <div className="space-y-3 border-t pt-3">{healthControls}</div>}
           </div>
         </details> : <div className="flex flex-wrap gap-1">
           {mode === "lifecycle" ? lifecycleActions : autostartActions}

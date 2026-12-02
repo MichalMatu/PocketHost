@@ -11,6 +11,8 @@ import { RunitServiceRow } from "./runit-service-row"
 import { RunitWorkerCreator } from "./runit-worker-creator"
 import { RunitSourceReview } from "./runit-source-review"
 import { RunitLogsPanel } from "./runit-logs-panel"
+import { useRunitHealth } from "./runit-health"
+import type { VerifiedService } from "./runit-health-contract"
 
 import {
   isPanelService, validateRunitInventory,
@@ -35,7 +37,14 @@ export function RunitServiceActions({
 }) {
   const [services, setServices] = React.useState<RunitEntry[] | null>(null)
   const [archived, setArchived] = React.useState<ArchivedEntry[]>([])
-  const [busy, setBusy] = React.useState(false)
+  const [lifecycleBusy, setBusy] = React.useState(false)
+  const verified = services?.filter((item): item is RunitEntry & VerifiedService =>
+    item.registered && !item.protected && !isPanelService(item) &&
+    item.control === "standalone" && item.identity === "verified" &&
+    item.identityReason === "run-sha-attested" && item.template !== undefined) ?? null
+  const health = useRunitHealth(mode === "combined" ? verified : null, lifecycleBusy)
+  const busy = lifecycleBusy || health.busy !== null
+  const resetHealth = health.reset
   const [inventoryLoading, setInventoryLoading] = React.useState(true)
   const [readEpoch] = React.useState(createRunitReadEpoch)
   React.useEffect(() => {
@@ -56,7 +65,8 @@ export function RunitServiceActions({
   const [workerTemplate, setWorkerTemplate] = React.useState<WorkerTemplate>("heartbeat-worker-v1")
   const [pythonSource, setPythonSource] = React.useState("")
   const [pythonReplacement, setPythonReplacement] = React.useState("")
-  const refresh = React.useCallback(async () => {
+  const refresh = React.useCallback(async (preserveHealthFeedback = false) => {
+    resetHealth(preserveHealthFeedback)
     const generation = readEpoch.begin()
     setInventoryLoading(true)
     // A failed/invalid read must revoke stale browser controls immediately.
@@ -85,7 +95,7 @@ export function RunitServiceActions({
     } finally {
       if (readEpoch.isCurrent(generation)) setInventoryLoading(false)
     }
-  }, [readEpoch])
+  }, [readEpoch, resetHealth])
   React.useEffect(() => {
     let active = true
     void Promise.resolve().then(() => { if (active) return refresh() })
@@ -150,7 +160,15 @@ export function RunitServiceActions({
     <RunitServiceRow key={service.name} service={service} mode={mode} busy={busy}
       perform={perform} readServiceLogs={readServiceLogs}
       reviewPythonSource={reviewPythonSource} reviewNodeSource={reviewNodeSource}
-      archiveWorker={archiveWorker} />
+      archiveWorker={archiveWorker}
+      healthStatus={mode === "combined" ? health.renderRowStatus(service.name) : undefined}
+      healthControls={mode === "combined" && verified?.some(item => item.name === service.name) ? <>
+        <p className="text-sm font-medium">Diagnostics</p>
+        {health.renderActions(service as RunitEntry & VerifiedService)}
+        {health.renderDetails(service.name, async () => {
+          try { await refresh(true) } catch { setError("Recovery inventory unavailable. Refresh before another command.") }
+        })}
+      </> : undefined} />
   return <Card>
     <CardHeader>
       <CardTitle><h2>{mode === "autostart" ? "Autostart registry" : "Runit services"}</h2></CardTitle>
@@ -186,6 +204,10 @@ export function RunitServiceActions({
         before issuing commands; no corrective action was started.
       </p>}
     </section>}
+    {mode === "combined" && verified && verified.length > 0 && <div className="space-y-2">
+      {health.renderOverviewAction()}
+      {health.renderOverviewSummary()}
+    </div>}
     {mode !== "autostart" && <RunitWorkerCreator
       busy={busy} services={services} archived={archived} creatorOpen={creatorOpen}
       setCreatorOpen={setCreatorOpen} workerName={workerName} setWorkerName={setWorkerName}
@@ -298,8 +320,8 @@ export function RunitServiceActions({
       logLevel={logLevel} setLogLevel={setLogLevel} />}
     {mode === "combined" && <div className="flex flex-wrap gap-3 border-t pt-3">
       <Link to="/settings/platform" className="text-sm underline underline-offset-2">Android boot diagnostics</Link>
-      <Link to="/services/health" className="text-sm underline underline-offset-2">Manual health checks</Link>
     </div>}
+    {mode === "combined" && health.renderFeedback()}
     <Feedback error={error} done={done} />
     </CardContent>
   </Card>

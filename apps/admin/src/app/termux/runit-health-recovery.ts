@@ -104,7 +104,7 @@ export function createRunitHealthRecovery({
     }
   }
 
-  const recoverOnce = async () => {
+  const recoverOnce = async (afterRecovery?: () => Promise<void>) => {
     if (!recovery || busy || recovery.action !== "start" ||
         recovery.observed !== "stopped" ||
         !services?.some(item => item.name === recovery.name && item.registered &&
@@ -179,7 +179,7 @@ export function createRunitHealthRecovery({
       setReadback(null)
       setError("Recovery refused or readback unconfirmed. Attempt budget may have been consumed. Inspect before retrying.")
     } finally {
-      setBusy(null)
+      try { await afterRecovery?.() } finally { setBusy(null) }
     }
   }
   return { setHeartbeat, reviewRecovery, recoverOnce }
