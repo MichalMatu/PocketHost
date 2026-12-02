@@ -181,10 +181,22 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
       {needsAttention(row.health) ? "Needs inspection" : "Observed · readiness unverified"}
     </Badge>
   }
+  const renderSnapshot = (name: string) => {
+    const row = overview?.rows.find(item => item.name === name)
+    if (!row || row.status !== "observed" || readback?.name === name) return null
+    const sample = row.health
+    return <p className="text-xs text-muted-foreground" role="status">
+      Last snapshot: {sample.observed} · Heartbeat: {sample.heartbeat.mode === "disabled" ? "off" : sample.heartbeat.status}
+      {" · Process: "}{sample.process.status === "observed"
+        ? "PID " + sample.process.pid + " · " + sample.process.uptimeSeconds + "s"
+        : sample.process.status}
+      {" · readiness unverified"}
+    </p>
+  }
   const renderFeedback = () => <>
     {error && <p role="alert" className="text-xs">{error}</p>}
     {notice && <p role="status" className="text-xs">{notice}</p>}
   </>
   return { busy: healthBusy, reset, renderOverviewAction, renderOverviewSummary, renderRowStatus,
-    renderActions, renderDetails, renderFeedback }
+    renderActions, renderDetails, renderSnapshot, renderFeedback }
 }

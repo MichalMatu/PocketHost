@@ -165,6 +165,7 @@ export function RunitServiceActions({
       healthStatus={mode === "combined" ? health.renderRowStatus(service.name) : undefined}
       healthControls={mode === "combined" && attested ? <>
         <p className="text-sm font-medium">Diagnostics</p>
+        {health.renderSnapshot(service.name)}
         {health.renderActions(attested)}
         {health.renderDetails(service.name, async () => {
           try { await refresh(true) } catch { setError("Recovery inventory unavailable. Refresh before another command.") }
