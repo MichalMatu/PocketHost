@@ -8,24 +8,20 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `19246e718c884f3c35841973eaba56bdf5dc1e0e` (Services UX QA 6/6, 25/25 UI files, build and guarded deployment PASS; Mac 24/24 views rendered; owner visual review open).
+- Last device-attested DEV runtime: `eee7bcd2cb713714086480c8bc1f555e85376a3c` (QA 7/7, 36/36 UI files, build/deploy PASS; Mac 24/24 rendered; owner visual review open).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
-## Current slice — Services UX owner feedback
+## Current slice — Workspace feedback
 
-All seven requested changes deployed at `19246e7`: single Runit separators; publication and MQTT read on entry and toolbar Refresh; concise visible short diagnostics; longer collections (over four entries) collapsible; remove duplicated menu links in Services, Terminal and Static publication; Android boot exclusively in Platform. Exact owning-project links and explicit mutations preserved. No backend lifecycle/API changes.
+Deployed at `eee7bcd`: tabs before summary in Static and Node; Node runtime, source, build/dependencies and rollback feedback in originating cards; shared wrapping tabs with keyboard navigation in Agent and Shizuku; peer gaps 16/24px. Project-wide feedback preserved. Agent diagnostics embedded, redundant SSH navigation removed; Shizuku duplicate bridge card removed. No backend changes.
 
-- [QA](https://github.com/MichalMatu/local-agent/blob/a92b2bdb9f64edc1f3656e13b7d48699358dc197/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-qa-19246e7-20261202-v3.json): 6/6 checks, 25/25 UI files in 5 batches, budgets PASS.
-- [Build](https://github.com/MichalMatu/local-agent/blob/fb325c3fff5a969c8ec586f09b17d8ed3eb4a646/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-build-19246e7-20261202-v1.json), [deployment](https://github.com/MichalMatu/local-agent/blob/7e659ef8566c67d2a9deca04e0a4a89a47c17a72/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-deploy-19246e7-20261202-v1.json): PASS; owned panel restart verified, protected services, projects, publication and policy/token unchanged.
-- [Mac after](https://github.com/MichalMatu/local-agent/blob/7988e322712d905c816ab42c23ceae8075118308/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-services-ux-after-19246e7-20261202-v1.json): OBSERVED, 24/24 views (Runit, Cloudflare, SSH, MQTT, Terminal, Static/Node overview, Static public access) at three viewports; 26 local screenshots. Zero JS/request errors, overflow, overlap, small/unlabeled controls. LAN HTTP 200 and host/sites/projects API shape OK. Static/Node summary precedes tabs in all six views. No screenshot transfer or manual pixel review.
-- Previous workspace order release `5394637` had QA/build/deploy PASS and 21/21 Mac views; evidence retained in [prior handoff](https://github.com/MichalMatu/PocketHost/blob/35900413db3e7bd9e3d4458565d60815db34aaa6/docs/HANDOFF_NEXT_CHAT.md).
+- [QA](https://github.com/MichalMatu/local-agent/blob/6440ae1bc791f61e708c497ab95236ff7e96595a/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-qa-eee7bcd-20261202-v2.json): PASS 7/7, 36/36 UI files in 8 batches; Node tests, budgets PASS. v1 rejected before execution (idle timeout), corrected in v2.
+- [Build](https://github.com/MichalMatu/local-agent/blob/bf1bada3db401a45920122d3779b2b153d95a4fd/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-build-eee7bcd-20261202-v1.json), [deployment](https://github.com/MichalMatu/local-agent/blob/a7f39018c27e2fe0215d9c173daed2185b5feae7/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-deploy-eee7bcd-20261202-v1.json): PASS, restart and live SHA verified. Projects, sites, publication, policy/token and protected services unchanged.
+- [Mac after](https://github.com/MichalMatu/local-agent/blob/370be0d5e2c35e76307cf97a26652d7d6d904af9/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-workspace-feedback-after-eee7bcd-20261202-v1.json): OBSERVED 24/24 (Static overview/files, Node overview/source/build/deployments, Agent and Shizuku default views; three viewports), 28 local screenshots. Tabs first 24/24; gap 16/24/24px. No JS/request errors, overflow, tab overlap or unlabeled controls; LAN 200, host/sites/projects API shape OK. Nine small-control observations (2 Build, 1 Deployments per viewport); source has 16px approval checkboxes with clickable 44px labels, exact flagged elements not attested. No pixel review.
+- Previous Services release `19246e7`: 6/6 QA, 25/25 UI files, build/deploy PASS, 24/24 Mac views. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/6c152e108cb5ac76a6f4ee50336cc997d385266a/docs/HANDOFF_NEXT_CHAT.md).
 
-Owner review reopened composition: tabs first in Static and Node; action results
-in originating cards; same tab style in Local Agent and Shizuku; peer card gaps
-consistent, concise diagnostics. Initial source batch covers these four areas;
-QA/build/deploy and owner review pending. Broader per-card feedback/duplicate-link
-audit and full UX-07 regression remain open.
+Next: owner review, broader feedback/link/spacing audit, non-default Agent/Shizuku captures and full UX-07 regression remain open. No screenshot transfer. No replay of passed QA or deployment for docs.
 
 ## Prior accepted reference and live release
 
