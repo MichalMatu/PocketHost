@@ -28,8 +28,6 @@ export const navGroups = [
     label: "Services",
     items: [
       { title: "Runit services", url: "/services/runit", icon: ListTree },
-      ...serviceWorkspaces.filter(({ kind }) => kind === "diagnostic")
-        .map(({ title, url, icon }) => ({ title, url, icon })),
     ],
   },
   {

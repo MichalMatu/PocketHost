@@ -93,6 +93,12 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
   const refresh = <Button variant="outline" disabled={busy} onClick={() => void read()}>
     Refresh publication
   </Button>
+  if (!siteId && standalone) return <WorkspaceCard title="Public access" action={refresh}>
+    {busy && <p role="status">Checking publication…</p>}
+    {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
+    {!busy && !error && <p role="status">{!publication ? "Not checked" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state}</p>}
+    <Link to={publication?.siteId ? siteDetailPath(publication.siteId, "Public access") : "/sites"} className={buttonVariants({ variant: "outline" })}>{publication?.siteId ? "Open website publication" : "Manage static websites"}</Link>
+  </WorkspaceCard>
   const content = <>
       <p className="text-xs text-muted-foreground">
         Temporary HTTPS address, no account required. Intended for demos, not production.

@@ -138,3 +138,19 @@ it("renders dedicated publication controls without a disclosure or implicit requ
   expect(fetcher.mock.calls).toHaveLength(1)
   expect(fetcher.mock.calls[0][1].method).toBe("GET")
 })
+
+it("keeps the global publication view read-only and links to the owning website", async () => {
+  const id = "site-" + "a".repeat(32)
+  const requests = vi.fn(async (_input: RequestInfo | URL, options?: RequestInit) => {
+    expect(options?.method).toBe("GET")
+    return { ok: true, json: async () => ({ publication: { siteId: id, state: "url-assigned", url: "https://demo.trycloudflare.com", reason: null } }) }
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter><PublicAccessPanel standalone /></MemoryRouter>)
+  expect(requests).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "Refresh publication" }))
+  const link = await screen.findByRole("link", { name: "Open website publication" })
+  expect(link.getAttribute("href")).toBe("/sites/" + id + "?tab=public-access")
+  expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
+  expect(requests).toHaveBeenCalledTimes(1)
+})

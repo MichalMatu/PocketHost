@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Archive, Boxes } from "lucide-react"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +9,7 @@ import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/ob
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
+import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
 import { ProjectRecoveryReadiness } from "@/app/termux/project-recovery-readiness"
 import { AgentApiPanel } from "@/app/termux/agent-panel"
@@ -40,6 +41,8 @@ const sectionTitles: Record<TermuxSection, string> = {
 }
 
 export default function TermuxCenterPage({ section = "packages" }: { section?: TermuxSection }) {
+  const [search] = useSearchParams()
+  const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
   const [tools, setTools] = React.useState<H3Tools | null>(null)
   const [reading, setReading] = React.useState(false)
@@ -53,7 +56,7 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
       section === "packages"
         ? getData("/api/v1/observability", parseObservabilitySnapshot, signal)
         : Promise.resolve(null),
-      ["backups", "terminal"].includes(section)
+      (section === "backups" || (section === "terminal" && !sshView))
         ? getData("/api/v1/termux-tools", parseH3Tools, signal)
         : Promise.resolve(null),
     ])
@@ -67,7 +70,7 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
       tools: optional.status === "rejected",
     })
     setReading(false)
-  }, [section])
+  }, [section, sshView])
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -157,9 +160,17 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
             </div>
           </>}
           {section === "terminal" && <>
-            <TermuxTerminalPanel
+            <Card size="sm"><CardContent>
+              <nav aria-label="Terminal mode" className="flex flex-wrap gap-2">
+                <Link to="/terminal" aria-current={!sshView ? "page" : undefined} className={buttonVariants({ variant: sshView ? "outline" : "secondary" })}>Local shell</Link>
+                <Link to="/terminal?view=ssh" aria-current={sshView ? "page" : undefined} className={buttonVariants({ variant: sshView ? "secondary" : "outline" })}>SSH connections</Link>
+                <Link to="/services/ssh" className={buttonVariants({ variant: "ghost" })}>SSH server</Link>
+              </nav>
+              <p className="mt-2 text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
+            </CardContent></Card>
+            {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
-              detectionError={errors.tools} refreshToken={sectionRefreshToken} />
+              detectionError={errors.tools} refreshToken={sectionRefreshToken} />}
           </>}
           {section === "agents" && <>
             <AgentApiPanel refreshToken={sectionRefreshToken} />

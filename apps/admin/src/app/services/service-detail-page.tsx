@@ -1,12 +1,12 @@
 import * as React from "react"
-import { useParams } from "react-router-dom"
+import { Link, useParams } from "react-router-dom"
+import { buttonVariants } from "@/components/ui/button"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
 import { LocalAgentOperationsPanel } from "@/app/local-agent/operations-panel"
-import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { diagnosticServices, type DiagnosticServiceId } from "@/config/service-workspaces"
 
 export default function ServiceDetailPage({ service: selectedService }: {
@@ -26,13 +26,17 @@ export default function ServiceDetailPage({ service: selectedService }: {
           Unknown service. No diagnostics were requested.
         </p></CardContent>
       </Card>}
+      {item && <nav aria-label="Service navigation"><Link to="/services/runit" className={buttonVariants({ variant: "outline" })}>Back to Runit</Link></nav>}
       {service === "cloudflare" && <>
-        <PublicAccessPanel standalone />
         <CloudflareTunnelPanel refreshToken={refreshToken} />
+        <PublicAccessPanel standalone />
       </>}
       {service === "ssh" && <>
         <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />
-        <SSHConnectionsPanel refreshToken={refreshToken} />
+        <Card>
+          <CardHeader><CardTitle><h2>SSH connections</h2></CardTitle></CardHeader>
+          <CardContent><Link to="/terminal?view=ssh" className={buttonVariants({ variant: "outline" })}>Manage saved connections</Link></CardContent>
+        </Card>
         <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
       </>}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}

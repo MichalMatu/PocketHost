@@ -233,7 +233,6 @@ describe("H3 strict read-only contracts", () => {
     const items = navGroups.find(group => group.label === "Services")?.items ?? []
     expect(items.map(item => item.url)).toEqual([
       "/services/runit",
-      "/services/cloudflare", "/services/ssh", "/services/mqtt",
     ])
     expect(routes.some(route => route.path === "/services")).toBe(false)
     expect(routes.some(route => route.path === "/services/autostart")).toBe(true)
@@ -242,6 +241,10 @@ describe("H3 strict read-only contracts", () => {
     expect(items.some(item => item.url === "/services/hosting")).toBe(false)
     expect(routes.some(route => route.path === "/services/health")).toBe(true)
     expect(items.some(item => item.url === "/services/health")).toBe(false)
+    for (const path of ["/services/cloudflare", "/services/ssh", "/services/mqtt"]) {
+      expect(routes.some(route => route.path === path)).toBe(true)
+      expect(items.some(item => item.url === path)).toBe(false)
+    }
     expect(items.every(item => routes.some(route => route.path === item.url))).toBe(true)
   })
 })

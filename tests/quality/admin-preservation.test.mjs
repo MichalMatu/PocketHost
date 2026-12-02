@@ -134,7 +134,7 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/hosting-workloads-page.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/termux/hosting-workloads.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/health-checks-page.tsx')));
-  assert.match(services, /serviceWorkspaces\.filter/);
+  assert.doesNotMatch(services, /kind === "diagnostic"/);
   const catalog = readFileSync(
     path.join(root, 'apps/admin/src/config/service-workspaces.ts'),
     'utf8',
