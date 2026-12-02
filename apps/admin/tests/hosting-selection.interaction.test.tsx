@@ -63,8 +63,9 @@ describe("Hosting selection", () => {
       .toBe("/sites")
     expect(screen.getByRole("link", { name: "Manage Node.js projects" }).getAttribute("href"))
       .toBe("/projects")
-    expect(screen.getByRole("link", { name: "Deployment history" }).getAttribute("href")).toBe("/deployments")
-    expect(screen.getByRole("link", { name: "Add project" }).getAttribute("href")).toBe("/hosting/new")
+    expect(screen.queryByRole("navigation", { name: "Hosting operations" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Deployment history" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Add project" })).toBeNull()
     const refresh = screen.getByRole("button", { name: "Refresh" })
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(refresh.closest("header")).toBeTruthy()
@@ -73,8 +74,6 @@ describe("Hosting selection", () => {
     expect(screen.getByRole("heading", { level: 1 }).classList.contains("sr-only")).toBe(true)
     expect(screen.getByRole("link", { name: "Manage static websites" }).className).toContain("max-md:min-h-10")
     expect(screen.getByRole("link", { name: "Manage Node.js projects" }).className).toContain("max-md:min-h-10")
-    expect(screen.getByRole("link", { name: "Deployment history" }).className).toContain("max-md:min-h-10")
-    expect(screen.getByRole("link", { name: "Add project" }).className).toContain("max-md:min-h-10")
     expect(requests.mock.calls.every(call => call[1]?.method !== "POST")).toBe(true)
   })
 
@@ -126,12 +125,7 @@ describe("Hosting selection", () => {
       .toBe("/sites/" + encodeURIComponent(site.id))
     expect(screen.getByRole("link", { name: "My Node" }).getAttribute("href"))
       .toBe("/projects/" + encodeURIComponent(nodeId))
-    expect(screen.getAllByRole("link", { name: "Logs" }).map(link => link.getAttribute("href")))
-      .toEqual([
-        "/sites/" + encodeURIComponent(site.id) + "?tab=logs",
-        "/sites/site-" + "d".repeat(32) + "?tab=logs",
-        "/projects/" + encodeURIComponent(nodeId) + "?tab=logs",
-      ])
+    expect(screen.queryByRole("link", { name: "Logs" })).toBeNull()
     expect(requests.mock.calls.every(call => call[1]?.method !== "POST")).toBe(true)
   })
 

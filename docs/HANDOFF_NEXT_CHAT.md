@@ -15,9 +15,9 @@ purpose: Current PocketHost UX iteration and guarded deployment boundary
 
 One coherent UI section per guarded deploy. No per-slice test runs; final targeted dependency-mapped QA and separate build for changed fragments. Preserve business logic, native components, existing authorization, protected services, and hosted projects. No new custom CSS. Owner requests no filler or duplicate navigation, text or badges; mandatory rules added to root AGENTS.md.
 
-1. Monitoring: remove redundant raw ticks footer only; retain labeled CPU ticks, identity and measured values. **Source changed in this commit; deployment pending.**
-2. Hosting: remove both Logs shortcuts from overview cards; logs remain in project tabs.
-3. Hosting: remove entire Hosting operations card; duplicate Add project and Deployment history links.
+1. Monitoring: remove redundant raw ticks footer only; retain labeled CPU ticks, identity and measured values. **[Guarded deployment PASS](https://github.com/MichalMatu/local-agent/commit/f60f120ae31744512150b6d8f18587b0fdf83281); live `0576cff3c91e13cc3067db3ea84c70724495ee3b`, HTTP and protected inventories verified. QA/build deferred.**
+2. Hosting: removed both Logs shortcuts from overview cards; logs remain in project tabs. **Source changed; deployment pending.**
+3. Hosting: removed entire Hosting operations card; duplicate Add project and Deployment history links. Same coherent Hosting overview slice; canonical routes retained. **Source changed; deployment pending.**
 4. Node applications: remove npm/Node/Registry summary and catalog-only diagnostic reads causing layout shift; keep necessary diagnostics in canonical sections. Match Static websites.
 5. Deployments: retire global page/menu and redundant log shortcuts; preserve per-project Deployments and Logs tabs for both kinds. Audit all callers, search, route contracts and old deep links before removal.
 6. Runit: Add service in top-right native header; remove filler, consolidate state/ownership/autostart labels, use verified human project name and preserve technical identity/read-only constraints and actions.

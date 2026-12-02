@@ -1,12 +1,9 @@
 import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
-import { Link } from "react-router-dom"
 
-import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { HostingLoading } from "@/components/hosting-loading"
 import { InventoryCard, InventoryList, InventoryRow } from "@/components/inventory-card"
-import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useHostingInventory, displayStatus, type Inventory } from "@/lib/use-hosting-inventory"
 
 function statusText<T extends { state: string }>(inventory: Inventory<T>): string {
@@ -37,8 +34,7 @@ export default function HostingPage() {
               ? <p className="text-muted-foreground">No static websites yet.</p>
               : <InventoryList>
                 {staticInventory.items.map(site => (
-                  <InventoryRow key={site.id} name={site.name} to={siteDetailPath(site.id)} state={site.state}
-                    logsTo={siteDetailPath(site.id, "Logs")}>
+                  <InventoryRow key={site.id} name={site.name} to={siteDetailPath(site.id)} state={site.state}>
                     <span title={site.activeRelease ?? undefined}>{releaseLabel(site.activeRelease)}</span>
                     <span>{site.releases} releases</span>
                     {site.state === "running" && (
@@ -59,8 +55,7 @@ export default function HostingPage() {
               : <InventoryList>
                 {nodeInventory.items.map(project => (
                   <InventoryRow key={project.id} name={project.name}
-                    to={nodeDetailPath(project.id)} state={project.state}
-                    logsTo={nodeDetailPath(project.id, "logs")}>
+                    to={nodeDetailPath(project.id)} state={project.state}>
                     <span title={project.activeRelease ?? undefined}>{releaseLabel(project.activeRelease)}</span>
                     {project.port !== null && <span>Port: {project.port}</span>}
                     {project.state !== project.desired && <span>Desired: {project.desired}</span>}
@@ -70,18 +65,6 @@ export default function HostingPage() {
           )}
         </InventoryCard>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle><h2>Hosting operations</h2></CardTitle>
-          <CardDescription>Review release history across projects.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <nav aria-label="Hosting operations" className="flex flex-wrap gap-2">
-            <Link to="/deployments" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Deployment history</Link>
-            <Link to="/hosting/new" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Add project</Link>
-          </nav>
-        </CardContent>
-      </Card>
     </StandardPageLayout>
   )
 }
