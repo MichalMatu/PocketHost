@@ -209,10 +209,9 @@ describe("H3 strict read-only contracts", () => {
 
   it("keeps system backups distinct from immutable Hosting release history", async () => {
     const calls = mount("backups")
-    await screen.findByText("Backup readiness")
-    const versions = screen.getByRole("link", { name: /website versions/i })
-    expect(versions.getAttribute("href")).toBe("/sites")
-    expect(versions.classList.contains("h-8")).toBe(true)
+    await screen.findByText("Project recovery coverage")
+    expect(screen.queryByText("Backup readiness")).toBeNull()
+    expect(screen.queryByRole("link", { name: /website versions/i })).toBeNull()
     for (const label of ["Refresh project coverage", "Create snapshot", "Create full backup"]) {
       expect(screen.getByRole("button", { name: label }).classList.contains("h-8")).toBe(true)
     }
@@ -224,7 +223,6 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.queryByText("1. PocketHost workspace")).toBeNull()
     expect(screen.queryByText("2. Encrypted workspace archive")).toBeNull()
     expect(screen.queryByText("3. Termux system archive")).toBeNull()
-    expect(screen.getByText("Backup readiness").compareDocumentPosition(screen.getByText("Project recovery coverage")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await waitFor(() => expect(calls.mock.calls.some(call =>
       String(call[0]) === "/api/v1/sites")).toBe(true))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)

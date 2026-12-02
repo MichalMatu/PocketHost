@@ -8,7 +8,7 @@ import { action, inspect } from "./admin-actions-api"
 type ResticStatus = { initialized: boolean; repositoryPresent: boolean; keyPresent: boolean }
 type ResticSnapshot = { id: string; time: string; paths: string[] }
 
-export function ResticActions({ detected, refreshToken = 0 }: { detected: boolean; refreshToken?: number }) {
+export function ResticActions({ detected, detectionPending = false, detectionError = false, refreshToken = 0 }: { detected: boolean; detectionPending?: boolean; detectionError?: boolean; refreshToken?: number }) {
   const [status, setStatus] = React.useState<ResticStatus | null>(null)
   const [snapshots, setSnapshots] = React.useState<ResticSnapshot[] | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -65,10 +65,10 @@ export function ResticActions({ detected, refreshToken = 0 }: { detected: boolea
       <CardDescription>Workspace only · encrypted locally. Store a separate recovery-key copy.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
-    {!detected && <p className="text-muted-foreground text-sm">Restic executable not detected. Install restic from Packages to use this integration.</p>}
+    {!detected && <p role="status" className="text-muted-foreground text-sm">{detectionPending ? "Checking Restic…" : detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic executable not detected. Install restic from Packages."}</p>}
     {detected && <>
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">{status?.initialized ? "Repository initialized" : "Repository not initialized"}</Badge>
+        <Badge variant="outline">{!status ? "Repository unverified" : status.initialized ? "Repository initialized" : "Repository not initialized"}</Badge>
 
       </div>
       <div className="flex flex-wrap gap-2">

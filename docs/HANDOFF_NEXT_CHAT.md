@@ -8,11 +8,22 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `ab012f45960ebd9894273c0ebbb67282eed2d3a0` (QA 7/7, 24/24 selected UI files, build/deploy PASS; Mac refresh E2E 30/30 PASS across two complementary runs at this exact SHA; owner visual review open).
+- Last device-attested DEV runtime: `b17a9954ba78bc3d6ef3f9f8c955400dbe2ec006` ([FAST DEV deployment PASS](https://github.com/MichalMatu/local-agent/commit/d5eb38a3cb93084a062d1f9e1b8841fc500b90b1); Mac Backups after capture 3/3 rendered without browser/layout flags; full QA/build deferred). Last qualified refresh stability source: `ab012f45960ebd9894273c0ebbb67282eed2d3a0`.
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
-## Current slice — Stable refresh and regression tooling
+## Current slice — owner-directed FAST DEV simplification (2 December)
+
+Owner approved six areas, one coherent section per guarded refresh; no new CSS or feature expansion. Full QA/build at final checkpoint. Preserve read-only evidence and existing mutation guards.
+
+1. Backups: remove Backup readiness and Website versions link; keep Restic detection and local recovery guidance within the relevant backup cards. Source candidate in this commit; deployment pending.
+2. Android & Shizuku: remove redundant standalone Android bridge card on Shell; keep authorization and actionable warnings.
+3. Dashboard: hide collector-started from recent events before taking seven, readable labels and dates, preserve stored history and real events; assess transition semantics separately.
+4. Monitoring: remove redundant Telemetry sources; source access retains limitations. Enlarge readable process inventory, investigate real CPU and uptime from verified sources and share process presentation with Shizuku where feasible; never label lifetime ticks as CPU percent or infer ownership. Package probe intentionally not run here.
+5. Node Hosting: fold useful host diagnostics into catalog/Packages, auto-read safe GETs; move scoped Node project backup operations to Backups & Recovery (not identical to recovery coverage), preserve feature flag/owner/confirmation and staging guards. Remove redundant navigation only after migration.
+6. Deployments: align with Hosting shared inventory presentation/read path; remove duplicate links and routine success text; show concise recent history directly. Preserve exact per-project destinations, failure feedback and refresh stability.
+
+## Prior slice — Stable refresh and regression tooling
 
 Owner approved system-wide refresh stabilization and E2E regression after
 observing jumps in Shizuku. Candidate covers Shizuku warning/diagnostics,

@@ -1,9 +1,7 @@
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { Archive, Boxes } from "lucide-react"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
@@ -25,10 +23,6 @@ async function getData<T>(endpoint: string, parse: (value: unknown) => T, signal
   })
   if (!response.ok) throw new Error("read-unavailable")
   return parse(await response.json() as unknown)
-}
-
-function GuardNotice({ children }: { children: React.ReactNode }) {
-  return <p className="text-muted-foreground text-xs">{children}</p>
 }
 
 export type TermuxSection = "packages" | "files" | "backups" | "terminal" | "agents"
@@ -82,14 +76,9 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
   }, [refresh])
 
   const restic = tools?.tools.find(item => item.id === "restic")
-  const tooling = tools?.tools ?? []
-  const overviewTracked = ["packages", "backups", "terminal"].includes(section)
-  const overviewFailed = (section === "packages" && errors.snapshot) ||
-    (["backups", "terminal"].includes(section) && errors.tools)
-  const overviewSource = section === "packages" ? "Observability" : "Tool inventory"
 
-  const sourceStatus = overviewTracked && <p role="status" className="text-xs text-muted-foreground">
-    {overviewSource}: {reading ? "Loading…" : overviewFailed ? "Unavailable · retry" :
+  const sourceStatus = <p role="status" className="text-xs text-muted-foreground">
+    Observability: {reading ? "Loading…" : errors.snapshot ? "Unavailable · retry" :
       lastOverviewRead === null ? "Not checked" : "Ready"}
     {lastOverviewRead !== null && !reading &&
       <span> · last successful read {new Date(lastOverviewRead).toLocaleTimeString()}</span>}
@@ -124,29 +113,10 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
           </>}
 
           {section === "backups" && <>
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Archive className="size-5" /> Backup readiness</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {sourceStatus}
-                <Badge variant="outline"><Boxes className="size-3" /> Restic: {restic?.state ?? "unverified"}</Badge>
-                {errors.tools && <p role="alert">Optional tool detection unavailable.</p>}
-                <GuardNotice>
-                  These are local recovery mechanisms, not off-device disaster recovery.
-                  Keep an independent copy and its recovery key outside this phone.
-                  Termux backups, PocketHost workspace snapshots, and website versions are separate.
-                  Restores use an isolated location.
-                </GuardNotice>
-                <Link to="/sites" className={buttonVariants({ variant: "link", className: "underline" })}>Website versions</Link>
-                <div className="flex flex-wrap gap-2">{tooling.filter(item => item.id !== "restic").map(item =>
-                  <Badge key={item.id} variant="outline">{item.id}: {item.state}</Badge>)}</div>
-              </CardContent>
-            </Card>
             <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
             <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
-            <ResticActions detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
-            <FullTermuxBackups detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
+            <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
+            <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
           </>}
           {section === "terminal" && <>
             <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}

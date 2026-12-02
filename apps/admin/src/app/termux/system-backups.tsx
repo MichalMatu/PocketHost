@@ -18,7 +18,7 @@ async function post<T>(input: object): Promise<T> {
   if (!response.ok) throw new Error("Restic command failed or was refused")
   return response.json() as Promise<T>
 }
-export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: boolean; refreshToken?: number }) {
+export function FullTermuxBackups({ detected, detectionPending = false, detectionError = false, refreshToken = 0 }: { detected: boolean; detectionPending?: boolean; detectionError?: boolean; refreshToken?: number }) {
   const [scope, setScope] = React.useState<Scope>("home")
   const [status, setStatus] = React.useState<ResticState | null>(null)
   const [records, setRecords] = React.useState<Snapshot[] | null>(null)
@@ -105,7 +105,7 @@ export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: bo
   return <Card>
     <CardHeader>
       <CardTitle><h2>Full Termux backups with Restic</h2></CardTitle>
-      <CardDescription>Local encrypted backups · key excluded · restores go to staging.</CardDescription>
+      <CardDescription>Local encrypted backups · key excluded · restores go to staging. Keep a separate copy and recovery key outside this phone.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
     <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +125,7 @@ export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: bo
         onClick={() => void run("check")}>Verify repository</Button>
 
     </div>
-    {!detected && <p className="text-sm">Restic not detected. Install it using Packages.</p>}
+    {!detected && <p role="status" className="text-sm">{detectionPending ? "Checking Restic…" : detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic not detected. Install it using Packages."}</p>}
     <div className="max-h-64 space-y-2 overflow-auto">
       {records?.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b p-2">
         <div className="text-xs">
