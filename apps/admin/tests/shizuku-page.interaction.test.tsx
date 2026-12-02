@@ -358,15 +358,15 @@ describe("Android Shizuku UI response and bounded inventories", () => {
 })
 
 it("keeps the unavailable bridge card and selected tab mounted while retrying", async () => {
-  let gate: Promise<void> | undefined
+  const delay = { gate: undefined as Promise<void> | undefined }
   let releaseRead!: () => void
   mount(async () => {
-    await gate
+    await delay.gate
     throw new Error("Bridge unavailable")
   })
   const warning = (await screen.findByText("Android bridge unavailable")).closest('[data-slot="card"]')
   const panel = screen.getByRole("tabpanel")
-  gate = new Promise(resolve => { releaseRead = resolve })
+  delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
   expect(warning?.getAttribute("aria-busy")).toBe("true")

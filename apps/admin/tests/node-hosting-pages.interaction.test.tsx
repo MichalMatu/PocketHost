@@ -309,14 +309,14 @@ it.each([
   ["Hosting", HostingPage],
   ["Deployments", DeploymentsPage],
 ] as const)("%s retains the same inventory rows while Refresh is pending", async (_name, Page) => {
-  let gate: Promise<void> | undefined
+  const delay = { gate: undefined as Promise<void> | undefined }
   let releaseRead!: () => void
-  const requests = setup(true, () => gate ?? Promise.resolve())
+  const requests = setup(true, () => delay.gate ?? Promise.resolve())
   render(<MemoryRouter><Page /></MemoryRouter>)
   const staticRow = await screen.findByText("Example static")
   const nodeRow = await screen.findByText("Example Node")
   const before = requests.mock.calls.length
-  gate = new Promise(resolve => { releaseRead = resolve })
+  delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThan(before))
   expect(screen.getByText("Example static")).toBe(staticRow)
@@ -327,14 +327,14 @@ it.each([
 })
 
 it("keeps the previous owned log output through a same-project refresh", async () => {
-  let gate: Promise<void> | undefined
+  const delay = { gate: undefined as Promise<void> | undefined }
   let releaseRead!: () => void
-  const requests = setup(true, () => gate ?? Promise.resolve())
+  const requests = setup(true, () => delay.gate ?? Promise.resolve())
   render(<MemoryRouter><RuntimeLogsPage /></MemoryRouter>)
   await screen.findByText(/static published/)
   const output = screen.getByLabelText("Project log lines")
   const before = requests.mock.calls.length
-  gate = new Promise(resolve => { releaseRead = resolve })
+  delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThan(before))
   expect(screen.getByLabelText("Project log lines")).toBe(output)

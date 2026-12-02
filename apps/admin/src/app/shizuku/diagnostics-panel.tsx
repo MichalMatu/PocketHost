@@ -61,7 +61,7 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
     }
     void investigate()
     return () => controller.abort()
-  }, [refresh, refreshVersion]
+  }, [refresh, refreshVersion])
   const connection = !status
     ? probes["Connection & CPU"] ? "Bridge API unavailable" : "Not checked"
     : !status.connected ? "Companion disconnected"

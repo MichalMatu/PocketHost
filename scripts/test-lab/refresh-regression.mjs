@@ -83,9 +83,8 @@ export function refreshOptions(argv) {
 
 /** A local deterministic chart fixture; never sent to the device or used for writes. */
 export function trafficFixture(url) {
-  const match = /^\/api\/v1\/(sites|node-projects)\/((?:site|node)-[a-f0-9]{32})\/traffic$/.exec(
-    url.pathname,
-  );
+  const pattern = /^\/api\/v1\/(sites|node-projects)\/((?:site|node)-[a-f0-9]{32})\/traffic$/;
+  const match = pattern.exec(url.pathname);
   const range = url.searchParams.get('range');
   if (
     !match ||
@@ -119,8 +118,8 @@ export function trafficFixture(url) {
 async function quiet(state, before, timeout = 35000) {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
-    if (state.requests > before && state.active === 0 && Date.now() - state.activity >= 850)
-      return;
+    const settled = state.active === 0 && Date.now() - state.activity >= 850;
+    if (state.requests > before && settled) return;
     await sleep(100);
   }
   throw Error('Read did not settle');
@@ -246,8 +245,10 @@ async function inspectCase(browser, config, name) {
     }
     if (scenario.traffic)
       await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
-    if (state.unknown || state.writes || state.errors || !snapshots.size)
-      throw Error('Baseline unavailable');
+    const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;
+    if (invalidBaseline) throw Error('Baseline unavailable');
+    const source = scenario.failure ? '503-fixture' : 'recorded-get';
+    const fixtureSource = scenario.traffic ? 'chart-fixture' : source;
     for (const viewport of screens) {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await sleep(350);
@@ -272,7 +273,7 @@ async function inspectCase(browser, config, name) {
       rows.push({
         case: name,
         viewport: viewport.name,
-        source: scenario.failure ? '503-fixture' : scenario.traffic ? 'chart-fixture' : 'recorded-get',
+        source: fixtureSource,
         status:
           settled && errors === 0 && qualifiesRefresh(geometry, replayed, unknown, writes)
             ? 'PASS'

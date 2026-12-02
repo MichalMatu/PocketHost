@@ -142,11 +142,11 @@ describe("dedicated Phone Settings", () => {
 })
 
 it("preserves draft controls while a delayed phone read locks writes", async () => {
-  let gate: Promise<void> | undefined
+  const delay = { gate: undefined as Promise<void> | undefined }
   let releaseRead!: () => void
   const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
     expect(init?.method).toBe("GET")
-    await gate
+    await delay.gate
     return { ok: true, json: async () => url.endsWith("/status") ? status : system }
   })
   vi.stubGlobal("fetch", fetcher)
@@ -156,7 +156,7 @@ it("preserves draft controls while a delayed phone read locks writes", async () 
   fireEvent.change(screen.getByRole("combobox", { name: "Set screen timeout" }), { target: { value: "30000" } })
   const brightness = screen.getByRole("button", { name: "Save brightness" }) as HTMLButtonElement
   const timeout = screen.getByRole("button", { name: "Save timeout" }) as HTMLButtonElement
-  gate = new Promise(resolve => { releaseRead = resolve })
+  delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   expect(screen.getByRole("button", { name: "Save brightness" })).toBe(brightness)
   expect(screen.getByRole("button", { name: "Save timeout" })).toBe(timeout)

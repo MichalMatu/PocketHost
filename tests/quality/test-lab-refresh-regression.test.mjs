@@ -75,7 +75,8 @@ test('refresh geometry detects transient displacement and removed elements', () 
 
 test('browser regression accepts only pinned, explicitly allowlisted private HTTP cases', () => {
   const sha = 'a'.repeat(40);
-  const args = ['--base=http://192.168.0.16:18878', '--sha=' + sha, '--cases=shizuku-error,network'];
+  const baseArg = '--base=http://192.168.0.16:18878';
+  const args = [baseArg, '--sha=' + sha, '--cases=shizuku-error,network'];
   assert.deepEqual(refreshOptions(args), {
     origin: 'http://192.168.0.16:18878',
     sha,
@@ -90,22 +91,13 @@ test('browser regression accepts only pinned, explicitly allowlisted private HTT
 
 test('traffic fixture is scoped to an exact owned-project-shaped route and range', () => {
   const id = 'node-' + 'b'.repeat(32);
-  const fixture = trafficFixture(
-    new URL('http://localhost/api/v1/node-projects/' + id + '/traffic?range=24h'),
-  );
+  const endpoint = 'http://localhost/api/v1/node-projects/';
+  const fixture = trafficFixture(new URL(endpoint + id + '/traffic?range=24h'));
   assert.equal(fixture.projectId, id);
   assert.equal(fixture.summary.requests, 3);
   assert.equal(fixture.current, false);
-  assert.equal(
-    trafficFixture(new URL('http://localhost/api/v1/node-projects/foreign/traffic?range=24h')),
-    null,
-  );
-  assert.equal(
-    trafficFixture(new URL('http://localhost/api/v1/node-projects/' + id + '/traffic?range=30d')),
-    null,
-  );
-  assert.equal(
-    trafficFixture(new URL('http://localhost/api/v1/sites/' + id + '/traffic?range=24h')),
-    null,
-  );
+  assert.equal(trafficFixture(new URL(endpoint + 'foreign/traffic?range=24h')), null);
+  assert.equal(trafficFixture(new URL(endpoint + id + '/traffic?range=30d')), null);
+  const wrongKind = new URL('http://localhost/api/v1/sites/' + id + '/traffic?range=24h');
+  assert.equal(trafficFixture(wrongKind), null);
 });
