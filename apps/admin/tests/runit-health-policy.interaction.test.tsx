@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RunitHealthPanel } from '@/app/termux/runit-health';
+import { RunitServiceActions } from '@/app/termux/runit-service-actions';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -39,13 +40,14 @@ describe('S4 heartbeat policy receipt', () => {
               services: [{
                 name: 'sample-worker', registered: true, protected: false,
                 control: 'standalone', identity: 'verified',
-                identityReason: 'run-sha-attested', template: 'heartbeat-worker-v1',
-              }],
+                identityReason: 'run-sha-attested', template: 'heartbeat-worker-v1', state: 'stopped', enabled: false,
+              }], archived: [],
             },
     }));
     vi.stubGlobal('fetch', requests);
-    render(<RunitHealthPanel />);
-    await user.click(await screen.findByRole('button', { name: 'Inspect health' }));
+    render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>);
+    await user.click(await screen.findByText('Manage sample-worker'));
+    await user.click(screen.getByRole('button', { name: 'Inspect health' }));
     await screen.findByRole('button', { name: '5 min' });
     await user.click(screen.getByRole('button', { name: '5 min' }));
     expect((await screen.findByRole('alert')).textContent).toContain(

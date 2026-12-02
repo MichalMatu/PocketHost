@@ -156,19 +156,21 @@ export function RunitServiceActions({
     conflicts: services.filter(item => item.identity === "archive-conflict").length +
       archived.filter(item => item.identity === "conflict").length,
   } : null
-  const serviceRow = (service: RunitEntry) =>
-    <RunitServiceRow key={service.name} service={service} mode={mode} busy={busy}
+  const serviceRow = (service: RunitEntry) => {
+    const attested = verified?.find(item => item.name === service.name)
+    return <RunitServiceRow key={service.name} service={service} mode={mode} busy={busy}
       perform={perform} readServiceLogs={readServiceLogs}
       reviewPythonSource={reviewPythonSource} reviewNodeSource={reviewNodeSource}
       archiveWorker={archiveWorker}
       healthStatus={mode === "combined" ? health.renderRowStatus(service.name) : undefined}
-      healthControls={mode === "combined" && verified?.some(item => item.name === service.name) ? <>
+      healthControls={mode === "combined" && attested ? <>
         <p className="text-sm font-medium">Diagnostics</p>
-        {health.renderActions(service as RunitEntry & VerifiedService)}
+        {health.renderActions(attested)}
         {health.renderDetails(service.name, async () => {
           try { await refresh(true) } catch { setError("Recovery inventory unavailable. Refresh before another command.") }
         })}
       </> : undefined} />
+  }
   return <Card>
     <CardHeader>
       <CardTitle><h2>{mode === "autostart" ? "Autostart registry" : "Runit services"}</h2></CardTitle>

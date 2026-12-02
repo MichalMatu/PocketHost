@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
-import { RunitHealthPanel } from '@/app/termux/runit-health'
+import { RunitServiceActions } from '@/app/termux/runit-service-actions'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -13,14 +13,14 @@ const verified = {
   control: 'standalone',
   identity: 'verified',
   identityReason: 'run-sha-attested',
-  template: 'heartbeat-worker-v1',
+  template: 'heartbeat-worker-v1', state: 'stopped', enabled: false,
 }
 
 describe('S4 overview inventory attestation', () => {
   it('refuses an observed worker absent from the separately verified inventory', async () => {
     const user = userEvent.setup()
-    const requests = vi.fn(async (url: string) => ({
-      ok: true,
+    const requests = vi.fn(async (url: string, options?: RequestInit) => ({
+      ok: options?.method !== 'POST',
       json: async () => url.includes('service-health-overview')
         ? {
             checkedAt: new Date().toISOString(),
@@ -43,10 +43,10 @@ describe('S4 overview inventory attestation', () => {
               },
             }],
           }
-        : { services: [verified] },
+        : { services: [verified], archived: [] },
     }))
     vi.stubGlobal('fetch', requests)
-    render(<MemoryRouter><RunitHealthPanel /></MemoryRouter>)
+    render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>)
     await screen.findByText('owned-worker')
     await user.click(screen.getByRole('button', { name: 'Inspect all workers' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
@@ -71,9 +71,9 @@ describe('S4 overview inventory attestation', () => {
               { name: 'owned-worker', template: 'heartbeat-worker-v1', status: 'unavailable' },
             ],
           }
-        : { services: [verified] },
+        : { services: [verified], archived: [] },
     })))
-    render(<MemoryRouter><RunitHealthPanel /></MemoryRouter>)
+    render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>)
     await screen.findByText('owned-worker')
     await user.click(screen.getByRole('button', { name: 'Inspect all workers' }))
     expect((await screen.findByRole('alert')).textContent).toContain(

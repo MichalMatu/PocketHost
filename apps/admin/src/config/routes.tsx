@@ -47,7 +47,7 @@ export const routes: RouteObject[] = [
   { path: "/services/runit", lazy: page(() => import("@/app/services/runit-page")) },
   { path: "/services/autostart", element: <Navigate to="/settings/platform" replace /> },
   { path: "/services/hosting", element: <Navigate to="/hosting" replace /> },
-  { path: "/services/health", lazy: page(() => import("@/app/services/health-checks-page")) },
+  { path: "/services/health", element: <Navigate to="/services/runit" replace /> },
   { path: "/services/cloudflare", lazy: servicePage("cloudflare") },
   { path: "/services/ssh", lazy: servicePage("ssh") },
   { path: "/services/mqtt", lazy: servicePage("mqtt") },

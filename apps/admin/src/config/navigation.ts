@@ -1,5 +1,5 @@
 import {
-  Activity, Archive, Bot, FolderOpen, Globe2, HeartPulse, GitBranch,
+  Activity, Archive, Bot, FolderOpen, Globe2, GitBranch,
   History, LayoutDashboard, ListTree, Network, Package, Plus,
   ServerCog, Settings, Smartphone, Terminal,
 } from "lucide-react"
@@ -28,7 +28,6 @@ export const navGroups = [
     label: "Services",
     items: [
       { title: "Runit services", url: "/services/runit", icon: ListTree },
-      { title: "Health checks", url: "/services/health", icon: HeartPulse },
       ...serviceWorkspaces.filter(({ kind }) => kind === "diagnostic")
         .map(({ title, url, icon }) => ({ title, url, icon })),
     ],

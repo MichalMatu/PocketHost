@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RunitHealthPanel } from '@/app/termux/runit-health';
+import { RunitServiceActions } from '@/app/termux/runit-service-actions';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -44,13 +45,14 @@ describe('S4 one-shot recovery command receipt', () => {
             : { services: [{
                 name: 'fixed-worker', registered: true, protected: false,
                 control: 'standalone', identity: 'verified',
-                identityReason: 'run-sha-attested', template: 'heartbeat-worker-v1',
-              }] },
+                identityReason: 'run-sha-attested', template: 'heartbeat-worker-v1', state: 'stopped', enabled: false,
+              }], archived: [] },
     }));
     vi.stubGlobal('fetch', requests);
     vi.stubGlobal('confirm', vi.fn(() => true));
-    render(<RunitHealthPanel />);
-    await user.click(await screen.findByRole('button', { name: 'Review recovery' }));
+    render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>);
+    await user.click(await screen.findByText('Manage fixed-worker'));
+    await user.click(screen.getByRole('button', { name: 'Review recovery' }));
     await user.click(await screen.findByRole('button', { name: 'Request one recovery start' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Recovery refused or readback unconfirmed',
