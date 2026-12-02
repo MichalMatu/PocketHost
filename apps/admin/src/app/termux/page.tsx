@@ -11,6 +11,10 @@ import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
 import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
 import { ProjectRecoveryReadiness } from "@/app/termux/project-recovery-readiness"
+import type { NodeProjectController } from "@/app/projects/state/use-node-project-controller"
+import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
+import { NodeAccessView } from "@/app/projects/views/node-access-view"
+import { NodeFeedback } from "@/app/projects/views/node-feedback"
 import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { PackageManager, WorkspaceBackupActions, ResticActions } from "@/app/termux/admin-actions"
 
@@ -35,7 +39,9 @@ const sectionTitles: Record<TermuxSection, string> = {
   agents: "Agents & API",
 }
 
-export default function TermuxCenterPage({ section = "packages" }: { section?: TermuxSection }) {
+export default function TermuxCenterPage({ section = "packages", nodeBackupsController }: {
+  section?: TermuxSection; nodeBackupsController?: NodeProjectController
+}) {
   const [search] = useSearchParams()
   const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
@@ -84,8 +90,15 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
       <span> · last successful read {new Date(lastOverviewRead).toLocaleTimeString()}</span>}
   </p>
   return (
-    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading}
-      onRefresh={() => { setSectionRefreshToken(value => value + 1); void refresh() }}>
+    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy}
+      onRefresh={() => {
+        if (nodeBackupsController) {
+          nodeBackupsController.action(async () => {
+            try { await nodeBackupsController.refresh() }
+            finally { setSectionRefreshToken(value => value + 1); await refresh() }
+          })
+        } else { setSectionRefreshToken(value => value + 1); void refresh() }
+      }}>
           {section === "packages" && <>
             <Card>
               <CardHeader>
@@ -114,6 +127,11 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
 
           {section === "backups" && <>
             <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
+            {nodeBackupsController && <>
+              <NodeAccessView controller={nodeBackupsController} showTrusted={false} />
+              <NodeBackupsView controller={nodeBackupsController} standalone autoInspect refreshVersion={sectionRefreshToken}
+                feedback={<NodeFeedback controller={nodeBackupsController} showDiagnostics={false} />} />
+            </>}
             <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
             <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
             <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />

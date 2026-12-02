@@ -1,7 +1,7 @@
 import { useState } from "react"
 import type { RuntimeState } from "./node-project-client"
-import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
-import { Plus, Archive } from "lucide-react"
+import { matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { Plus } from "lucide-react"
 import { HostingLoading } from "@/components/hosting-loading"
 import { ProjectBack, WorkspaceCard } from "@/components/project-workspace"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -12,7 +12,6 @@ import { NodeAccessView } from "./views/node-access-view"
 import { NodeFeedback } from "./views/node-feedback"
 import { NodeCatalogView } from "./views/node-catalog-view"
 import { NodeCreateView } from "./views/node-create-view"
-import { NodeBackupsView } from "./views/node-backups-view"
 import { NodeHostDiagnosticsView } from "./views/node-host-diagnostics-view"
 import { refreshNodeWorkspace } from "./views/node-refresh"
 import { NodeWorkspace, nodeWorkspaceTab } from "./views/node-workspace"
@@ -32,8 +31,9 @@ export default function ProjectsPage() {
   const selected = c.selected?.id === requested ? c.selected : undefined
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
-  const title = adding ? "Add Node.js application" : backups ? "Node backups" : "Node.js applications"
-  if (adding || (!backups && !detail)) return (
+  if (backups) return <Navigate to="/backups" replace />
+  const title = adding ? "Add Node.js application" : "Node.js applications"
+  if (adding || !detail) return (
     <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>
       <NodeAccessView controller={c} showTrusted={false} />
       {adding ? <NodeCreateView controller={c} standalone onCreated={id => go("/projects/" + id)}
@@ -51,9 +51,6 @@ export default function ProjectsPage() {
             <NodeFeedback controller={c} showDiagnostics={false} />
             <NodeHostDiagnosticsView controller={c} refreshVersion={refreshVersion} />
             <NodeCatalogView controller={c} embedded onSelect={id => go("/projects/" + id)} />
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className={pageActionClass} disabled={c.busy} onClick={() => go("/projects/backups")}><Archive aria-hidden="true" />Backups</Button>
-            </div>
           </CardContent>
         </Card>}
     </StandardPageLayout>
@@ -67,11 +64,7 @@ export default function ProjectsPage() {
     onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
       setRefreshSample(selected && runtime ? { id: selected.id, runtime } : null)
     })} refreshDisabled={c.busy}>
-    {backups ? <>
-      <NodeAccessView controller={c} showTrusted={false} />
-      <NodeBackupsView controller={c} standalone back={back}
-        feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
-    </> : detail && c.catalogState === "ready" && selected
+    {detail && c.catalogState === "ready" && selected
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           back={back} feedback={feedback} refreshVersion={refreshVersion}
           refreshSample={c.busy && refreshSample?.id === selected.id ? refreshSample.runtime : null}

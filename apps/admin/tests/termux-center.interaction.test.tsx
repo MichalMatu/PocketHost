@@ -14,6 +14,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
+import BackupsPage from "@/app/termux/backups-page"
 import HostingPage from "@/app/hosting/page"
 
 const time = "2026-11-07T13:00:00.000Z"
@@ -226,6 +227,35 @@ describe("H3 strict read-only contracts", () => {
     await waitFor(() => expect(calls.mock.calls.some(call =>
       String(call[0]) === "/api/v1/sites")).toBe(true))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
+  })
+
+  it("automatically reads Node backup inventory on the canonical Backups page without mutations", async () => {
+    const snapshotId = "a".repeat(64)
+    const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.method ?? "GET").toBe("GET")
+      const url = String(input)
+      const value = url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
+        url === "/api/v1/node-projects/backup" ? {
+          backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true,
+        } : url === "/api/v1/node-projects/backup/snapshots" ? {
+          snapshots: [{ id: snapshotId, time }],
+        } : url === "/api/v1/termux-tools" ? tools :
+          url === "/api/v1/sites" ? { sites: [] } : null
+      return { ok: value !== null, status: value === null ? 404 : 200, json: async () => value }
+    })
+    vi.stubGlobal("fetch", calls)
+    render(<MemoryRouter><BackupsPage /></MemoryRouter>)
+    await screen.findByText("1 verified snapshot entries")
+    expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
+    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
+    const user = userEvent.setup()
+    await user.click(screen.getByLabelText("Approve Node Restic operation"))
+    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+    await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/backup/snapshots"))).toHaveLength(2))
+    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
+    expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
   })
 
   it("keeps the canonical Hosting inventory read-only and links to the exact owned site", async () => {

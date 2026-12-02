@@ -1,5 +1,7 @@
 import TermuxCenterPage from "@/app/termux/page"
+import { useNodeProjectController } from "@/app/projects/state/use-node-project-controller"
 
 export default function BackupsPage() {
-  return <TermuxCenterPage section="backups" />
+  const controller = useNodeProjectController(null)
+  return <TermuxCenterPage section="backups" nodeBackupsController={controller} />
 }
