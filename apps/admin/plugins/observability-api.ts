@@ -1,10 +1,21 @@
 import type { Plugin } from "vite"
 import { readHostMetrics, readProcessInventory, readPackageInventory } from "../../../src/modules/host/observability-probes.ts"
+import { readSampledProcessInventory } from "../../../src/modules/host/process-metrics.ts"
 import { ObservabilityHistory, parseObservabilityScope } from "../../../src/modules/observability/overview.ts"
 import { readHostSnapshot } from "../../../src/modules/host/host-snapshot.ts"
 
 /** O1: on-demand, loopback-only read-only observations; no background sampler. */
-export function observabilityApi(probes = { readHostSnapshot, readHostMetrics, readProcessInventory, readPackageInventory }): Plugin {
+type ObservationProbes = {
+  readHostSnapshot: typeof readHostSnapshot
+  readHostMetrics: typeof readHostMetrics
+  readProcessInventory: typeof readProcessInventory
+  readPackageInventory: typeof readPackageInventory
+  readSampledProcessInventory?: typeof readSampledProcessInventory
+}
+
+export function observabilityApi(probes: ObservationProbes = {
+  readHostSnapshot, readHostMetrics, readProcessInventory, readPackageInventory, readSampledProcessInventory,
+}): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
   const history = new ObservabilityHistory()
@@ -41,11 +52,13 @@ export function observabilityApi(probes = { readHostSnapshot, readHostMetrics, r
           return
         }
         try {
-          const [host, metrics] = await Promise.all([
+          const [host, metrics, processes] = await Promise.all([
             Promise.resolve(probes.readHostSnapshot()),
             probes.readHostMetrics(),
+            scope === "monitoring" && probes.readSampledProcessInventory
+              ? probes.readSampledProcessInventory()
+              : Promise.resolve(probes.readProcessInventory()),
           ])
-          const processes = probes.readProcessInventory()
           const observedAt = new Date().toISOString()
           // Monitoring has no package list. Avoid five synchronous local CLI probes
           // on this route; full inventory remains available to Packages and Services.

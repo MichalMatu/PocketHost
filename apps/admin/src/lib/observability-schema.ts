@@ -20,6 +20,8 @@ const process = z.object({
   ppid: count,
   startTicks: z.string().regex(/^\d+$/).max(40),
   cpuTicks: count,
+  cpuPercent: z.number().finite().min(0).max(10000).nullable().optional(),
+  uptimeSeconds: count.nullable().optional(),
   rssMiB: z.number().nonnegative().finite().nullable(),
   ownership: z.enum(["self", "unverified"]),
 }).strict()

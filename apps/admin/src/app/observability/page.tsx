@@ -8,11 +8,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from "@/components/ui/input"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { formatMemory } from "@/lib/format-memory"
+import { formatUptime } from "@/lib/format-uptime"
 
 const endpoint = "/api/v1/observability?scope=monitoring"
 const unavailable = "Termux diagnostic snapshot unavailable. Existing services have not been changed."
 type Process = ObservabilitySnapshot["processes"]["processes"][number]
-type ProcessOrder = "name" | "ram" | "pid"
+type ProcessOrder = "name" | "ram" | "pid" | "cpu" | "uptime"
 type SourceState = "ok" | "stale" | "unavailable" | "permission-denied"
 
 async function loadSnapshot(signal?: AbortSignal): Promise<ObservabilitySnapshot> {
@@ -66,7 +67,7 @@ function AccessInfoDialog({ snapshot }: { snapshot: ObservabilitySnapshot }) {
         </DialogHeader>
         <div className="space-y-3 text-sm">
           <p>The Termux process list is a partial view of Android /proc. A process name does not establish its service, and unknown ownership is not proof of an external or managed process. PID and start ticks identify observations, not control permission.</p>
-          <p>Live process CPU and elapsed process time are not measured by this source yet. Raw lifetime CPU ticks and start ticks remain in process details. The panel never guesses a process-to-service mapping.</p>
+          <p>CPU is measured over a short interval on each Refresh; 100% means one logical CPU, so multithreaded processes may exceed 100%. Uptime is elapsed time since kernel start ticks. Both require a verified clock; unavailable readings are not zero. Raw lifetime ticks remain in process details.</p>
           <p>Android-wide CPU and network measurements on the Dashboard use a separate, authorized Companion source. Termux may not have permission to read the corresponding kernel files.</p>
           <p>Battery and network measurements belong to Dashboard; package inventory belongs to Packages & Software and is not requested by Monitoring.</p>
           <div className="space-y-2 border-t pt-3">
@@ -92,12 +93,15 @@ function PendingPanel() {
 
 function sortProcesses(processes: Process[], order: ProcessOrder, descending: boolean) {
   return [...processes].sort((a, b) => {
-    if (order === "ram") {
-      if (a.rssMiB === null || b.rssMiB === null)
-        return a.rssMiB === b.rssMiB ? a.pid - b.pid : a.rssMiB === null ? 1 : -1
+    const metric = (process: Process) => order === "ram" ? process.rssMiB :
+      order === "cpu" ? process.cpuPercent ?? null : order === "uptime" ? process.uptimeSeconds ?? null : null
+    if (order === "ram" || order === "cpu" || order === "uptime") {
+      const first = metric(a), second = metric(b)
+      if (first === null || second === null)
+        return first === second ? a.pid - b.pid : first === null ? 1 : -1
+      return (descending ? second - first : first - second) || a.pid - b.pid
     }
-    const value = order === "name" ? processLabel(a).localeCompare(processLabel(b)) :
-      order === "ram" ? (a.rssMiB ?? 0) - (b.rssMiB ?? 0) : a.pid - b.pid
+    const value = order === "name" ? processLabel(a).localeCompare(processLabel(b)) : a.pid - b.pid
     return (descending ? -value : value) || a.pid - b.pid
   })
 }
@@ -133,7 +137,7 @@ export default function ObservabilityPage() {
   }, [generation])
 
   function sortBy(column: ProcessOrder) {
-    setDescending(current => column === order ? !current : column === "ram")
+    setDescending(current => column === order ? !current : column === "ram" || column === "cpu" || column === "uptime")
     setOrder(column)
   }
 
@@ -184,13 +188,15 @@ export default function ObservabilityPage() {
                         {([
                           { key: "name", label: "Process", className: "" },
                           { key: "pid", label: "PID", className: "hidden md:table-cell" },
+                          { key: "cpu", label: "CPU", className: "text-right" },
                           { key: "ram", label: "RAM", className: "text-right" },
+                          { key: "uptime", label: "Uptime", className: "hidden sm:table-cell text-right" },
                         ] as const).map(column => (
                           <th key={column.key} scope="col" className={column.className}
                             aria-sort={order === column.key ? descending ? "descending" : "ascending" : "none"}>
                             <button type="button" aria-label={"Sort by " + column.label} onClick={() => sortBy(column.key)}
                               className={"flex w-full items-center gap-1 p-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] " +
-                                (column.key === "ram" ? "justify-end text-right" : "justify-start text-left")}>
+                                (["ram", "cpu", "uptime"].includes(column.key) ? "justify-end text-right" : "justify-start text-left")}>
                               <span>{column.label}</span>
                               {order === column.key && <span aria-hidden="true">{descending ? "↓" : "↑"}</span>}
                             </button>
@@ -210,7 +216,9 @@ export default function ObservabilityPage() {
                               <span className="mt-1 block text-muted-foreground md:hidden">PID {process.pid}</span>
                             </td>
                             <td className="hidden p-3 tabular-nums md:table-cell">{process.pid}</td>
+                            <td className="px-2 py-3 text-right tabular-nums md:p-3" title="Sampled CPU; 100% = one logical CPU">{process.cpuPercent == null ? "—" : process.cpuPercent.toFixed(1) + "%"}</td>
                             <td className="px-2 py-3 text-right tabular-nums md:p-3">{process.rssMiB === null ? "Unavailable" : formatMemory(process.rssMiB)}</td>
+                            <td className="hidden p-3 text-right tabular-nums sm:table-cell">{process.uptimeSeconds == null ? "—" : formatUptime(process.uptimeSeconds)}</td>
                             <td className="px-2 py-3 text-right md:p-3">
                               <Button variant="ghost" className={pageActionClass + " max-md:min-w-10"} aria-label={`Process details for PID ${process.pid}`}
                                 aria-expanded={expanded} onClick={() => setExpandedProcess(expanded ? null : identity)}>
@@ -220,15 +228,16 @@ export default function ObservabilityPage() {
                             </td>
                           </tr>
                           {expanded && <tr className="border-b border-border/50 bg-muted/30">
-                            <td colSpan={4} className="p-3">
+                            <td colSpan={6} className="p-3">
                               <dl className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+                                <div><dt className="text-muted-foreground">Uptime</dt><dd>{formatUptime(process.uptimeSeconds)}</dd></div>
                                 <div><dt className="text-muted-foreground">Parent PID</dt><dd className="font-mono tabular-nums">{process.ppid}</dd></div>
                                 <div><dt className="text-muted-foreground">CPU ticks (lifetime total)</dt><dd className="font-mono tabular-nums">{process.cpuTicks.toLocaleString()}</dd></div>
                                 <div><dt className="text-muted-foreground">Start ticks</dt><dd className="font-mono tabular-nums">{process.startTicks}</dd></div>
                                 <div><dt className="text-muted-foreground">Observed name</dt><dd>{process.name ?? "Unavailable"}</dd></div>
                                 <div><dt className="text-muted-foreground">Ownership</dt><dd>{ownershipLabel(process.ownership)}</dd></div>
                               </dl>
-                              <p className="mt-3 text-muted-foreground">Lifetime totals only · service affiliation is not inferred from process names.</p>
+                              <p className="mt-3 text-muted-foreground">Raw ticks are lifetime totals · service affiliation is not inferred from process names.</p>
                             </td>
                           </tr>}
                         </React.Fragment>

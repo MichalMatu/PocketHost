@@ -12,6 +12,10 @@ export interface ProcessObservation {
   ppid: number;
   startTicks: string;
   cpuTicks: number;
+  /** On-demand delta: 100% is one logical CPU; null when not measured. */
+  cpuPercent?: number | null;
+  /** Elapsed time since verified kernel start ticks, including suspended time. */
+  uptimeSeconds?: number | null;
   rssMiB: number | null;
   ownership: 'self' | 'unverified';
 }

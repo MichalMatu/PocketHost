@@ -8,7 +8,7 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD and independently verify A8 live source.
-- Last device-attested DEV runtime: `432612eeb4c00c0642f748e748dc699a54a922c3` ([FAST DEV deployment PASS](https://github.com/MichalMatu/local-agent/commit/51454e4fa940d524e4856c57061753a4abcd8f38)). A source QA correction is pending; live runtime remains unchanged.
+- Last device-attested DEV runtime: `c8526f4809dbf4f26e5851a619ee666beaa9cdcd`; qualified UX cleanup. Monitoring metrics candidate pending QA/deploy.
 - Last qualified refresh stability source: `ab012f45960ebd9894273c0ebbb67282eed2d3a0`. Use the accepted Hosting layout and [visual standard](VISUAL_COMPOSITION_STANDARD.md); whole-product visual acceptance remains OPEN.
 
 ## Current sprint — FAST DEV UX cleanup
@@ -22,12 +22,12 @@ Owner approved six areas, each deployed with guarded panel refresh. Protected se
 5. Node Hosting (`9fc7dc1`, `7ac8d2d`): automatic diagnostics in catalog, Node version in Packages and npm version here. Canonical Backups & Recovery contains Node backup operations; legacy URL redirects. Automatic GET status and authorized snapshot listing; refresh invalidates approval and selection. Feature flag, owner, one-shot approval and staging verification retained. No actual backup or restore executed.
 6. Deployments (`432612e`): shared Hosting inventory hook and cards/rows, project link to exact release workspace, three newest entries visible, full history in project detail. No duplicate rollback link; independent errors and previous rows during refresh retained.
 
-## Remaining work
+## Current qualification and remaining work
 
-- [QA attempt](https://github.com/MichalMatu/local-agent/commit/dc1299a2b6866d3697b8b470e6647d2a99f677b4) at `432612e`: format, admin lint and Markdown PASS; docs failed on handoff 6144-byte limit. Types, Node and 34 mapped UI files skipped. Handoff compacted at `914f8f1`. [Second QA](https://github.com/MichalMatu/local-agent/commit/485a35b547d1648ef3082b6965b31c1c9e391c10): docs/format/lint/Markdown PASS; admin types failed on obsolete NodeCreateView diagnostics reference. Removed it; test harness retains explicit controller read checks, production catalog remains automatic. [Third QA](https://github.com/MichalMatu/local-agent/commit/d541bced491cf9bc406f918d2e40e36c3c870f43): 6/7 PASS including types and Node; UI first batch 36/37, legacy backups screen assertion failed. Updated redirect/card and Monitoring tests to verify the approved UI, with read-only and unavailable-state assertions retained. Repeat exact-source QA from `ab012f4` with live SHA pinned separately. Then build, guarded deployment and read-only Mac visual verification.
-- Monitoring: [A8 capability probe](https://github.com/MichalMatu/local-agent/commit/fbf604dd891cc0bb208c2dfdc9b3041ffed58dba) confirmed Android arm64, sysconf tick rate 100, Node boot clock matched CLOCK_BOOTTIME, same-process counters readable, elapsed time derivable. Termux ps supports etimes/pcpu; getconf unavailable and /proc/uptime restricted. Real CPU/time metrics need verified runtime tick source and backend changes, distinct QA/build and guarded non-HMR deployment. Never label lifetime ps pcpu as live CPU. Assess shared presentation with Shizuku.
+- UX cleanup exact live `c8526f4`: [QA 7/7, 34/34 mapped UI files, budgets PASS](https://github.com/MichalMatu/local-agent/commit/df7df36ffe723cd3e699e443f721e861936b31fe), [build](https://github.com/MichalMatu/local-agent/commit/88e80e5b4892da70f9bcfe4abd48e93729eb7946), [guarded deploy](https://github.com/MichalMatu/local-agent/commit/3a0552e7e8fe5908dc0aa8050a2d754d4eb5360e) PASS. [Mac composition](https://github.com/MichalMatu/local-agent/commit/9d68eaf9692b63943dd64969bdd2edc54efbf7a4): 21/21 views rendered, 29 local screenshots, no JS/request errors or overflow/tab overlap, one 16px checkbox flagged across three viewports. No screenshot transfer or owner visual acceptance. Prior QA corrections preserved in [historical handoff](https://github.com/MichalMatu/PocketHost/blob/c8526f4809dbf4f26e5851a619ee666beaa9cdcd/docs/HANDOFF_NEXT_CHAT.md).
+- Monitoring follow-up: [A8 read-only clock probe](https://github.com/MichalMatu/local-agent/commit/fbf604dd891cc0bb208c2dfdc9b3041ffed58dba) confirmed Android arm64, sysconf tick rate 100 and Node uptime matched CLOCK_BOOTTIME. New optional bounded fixed-clock probe and PID/start-tick-verified sampled CPU/uptime candidate in this commit. No hardcoded tick rate, no new dependency, no lifetime ps CPU mislabeled. Separate exact-SHA QA/build and guarded full panel restart needed; no HMR for backend. Verify live monitoring API, nullable values and read-only geometry after deployment.
 - Dashboard transition follow-up: unknown-to-available is not proof of restart; adjacent battery/storage samples can miss gradual recovery. Test targeted fixtures before changing collector semantics.
-- UX-07 regression and owner visual acceptance remain open.
+- UX-07 and owner visual acceptance remain open.
 
 ## Prior evidence
 

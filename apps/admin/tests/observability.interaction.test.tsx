@@ -74,3 +74,23 @@ describe("Monitoring process presentation", () => {
     expect(within(table).queryByText("python")).toBeNull()
   })
 })
+
+it("sorts sampled CPU and uptime without inventing missing measurements", async () => {
+  const data = fixture()
+  const observed = { ...data, processes: { ...data.processes, state: "ok", processes: [
+    { pid: 12, ppid: 1, startTicks: "20", cpuTicks: 30, rssMiB: 20, name: "python", ownership: "unverified", cpuPercent: 150, uptimeSeconds: 100 },
+    { pid: 20, ppid: 1, startTicks: "40", cpuTicks: 50, rssMiB: 227, name: "MainThread", ownership: "self", cpuPercent: 0, uptimeSeconds: 500 },
+    { pid: 21, ppid: 1, startTicks: "41", cpuTicks: 10, rssMiB: 1, name: "unknown", ownership: "unverified", cpuPercent: null, uptimeSeconds: null },
+  ] } }
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => observed })))
+  render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
+  const table = await screen.findByRole("table", { name: "Termux-visible process details" })
+  fireEvent.click(screen.getByRole("button", { name: "Sort by CPU" }))
+  expect(within(table).getAllByRole("row")[1].textContent).toContain("150.0%")
+  fireEvent.click(screen.getByRole("button", { name: "Sort by CPU" }))
+  expect(within(table).getAllByRole("row")[1].textContent).toContain("0.0%")
+  expect(within(table).getAllByRole("row")[3].textContent).toContain("unknown")
+  fireEvent.click(screen.getByRole("button", { name: "Sort by Uptime" }))
+  expect(within(table).getAllByRole("row")[1].textContent).toContain("PocketHost panel")
+  expect(within(table).getAllByRole("row")[3].textContent).toContain("—")
+})

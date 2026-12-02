@@ -15,6 +15,11 @@ import {
   readPackageInventory,
 } from '../../src/modules/host/observability-probes.ts';
 import {
+  readSampledProcessInventory,
+  parseProcessClock,
+  processCpuPercent,
+} from '../../src/modules/host/process-metrics.ts';
+import {
   ObservabilityHistory,
   parseObservabilityScope,
   sameProcessIdentity,
@@ -239,4 +244,46 @@ test('Monitoring scope accepts only the exact read-only projection path', () => 
   ]) {
     assert.equal(parseObservabilityScope(path), null);
   }
+});
+
+test('process metrics require verified tick rate and boot clock, not a hardcoded conversion', () => {
+  assert.deepEqual(parseProcessClock('100 500.4', 500), { ticksPerSecond: 100 });
+  for (const raw of ['100 450', '0 500', 'NaN 500', '100 500 extra', '1e2 500']) {
+    assert.equal(parseProcessClock(raw, 500), null);
+  }
+  assert.equal(parseProcessClock('100 500', NaN), null);
+  assert.equal(processCpuPercent(10, 10, 200, 100), 0);
+  assert.equal(processCpuPercent(10, 40, 200, 100), 150);
+  assert.equal(processCpuPercent(10, 9, 200, 100), null);
+  assert.equal(processCpuPercent(10, 40, 0, 100), null);
+});
+
+test('sampled process metrics preserve PID identity, zero CPU and unavailable clocks', async () => {
+  let phase = 0;
+  let mono = 0;
+  const options = {
+    enumerate: () => ['41', '42', '43'],
+    read: (file) => {
+      const pid = Number(file.split('/')[2]);
+      if (file.endsWith('/status')) return 'Name: node\nVmRSS: 2048 kB';
+      if (pid === 43 && phase === 0) throw { code: 'ENOENT' };
+      return stat(pid, 1, pid === 42 && phase === 1 ? '421' : '420');
+    },
+    selfPid: 41,
+    monotonic: () => mono,
+    uptime: () => 500 + mono / 1000,
+    clock: async () => ({ ticksPerSecond: 100 }),
+    pause: async () => {
+      mono += 250;
+      phase++;
+    },
+  };
+  const result = await readSampledProcessInventory(options);
+  assert.equal(result.state, 'ok');
+  assert.equal(result.processes.find((p) => p.pid === 41).cpuPercent, 0);
+  assert.equal(result.processes.find((p) => p.pid === 41).uptimeSeconds, 496);
+  assert.equal(result.processes.find((p) => p.pid === 42).cpuPercent, null);
+  assert.equal(result.processes.find((p) => p.pid === 43).cpuPercent, null);
+  const missing = await readSampledProcessInventory({ ...options, clock: async () => null });
+  assert.ok(missing.processes.every((p) => p.cpuPercent === null && p.uptimeSeconds === null));
 });
