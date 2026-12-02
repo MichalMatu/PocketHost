@@ -8,17 +8,20 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `539463733a569a2eb7638b10519c673a0b589c34` (workspace QA 7/7, 53/53 selected UI files, build and guarded deployment PASS; Mac 21/21 views rendered; owner visual review open).
+- Last device-attested DEV runtime: `19246e718c884f3c35841973eaba56bdf5dc1e0e` (Services UX QA 6/6, 25/25 UI files, build and guarded deployment PASS; Mac 24/24 views rendered; owner visual review open).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
-## Current slice — workspace order and navigation
+## Current slice — Services UX owner feedback
 
-Runtime `5394637` is deployed and technically verified. Project cards precede tabs; Services and Terminal use shared navigation. No lifecycle/API changes.
+All seven requested changes deployed at `19246e7`: single Runit separators; publication and MQTT read on entry and toolbar Refresh; concise visible short diagnostics; longer collections (over four entries) collapsible; remove duplicated menu links in Services, Terminal and Static publication; Android boot exclusively in Platform. Exact owning-project links and explicit mutations preserved. No backend lifecycle/API changes.
 
-- [QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-order-qa-5394637-20261202-v1.json), [build](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-order-build-5394637-20261202-v1.json), [deployment](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-order-deploy-5394637-20261202-v1.json): PASS; protected services, projects, publication and policy unchanged.
-- [Mac after](https://github.com/MichalMatu/local-agent/blob/e2da9b18b548a27bc9dfe99f257ffc02dee33bd5/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-workspace-order-after-5394637-20261202-v1.json): 21/21 views, 24 local screenshots, no reported JS/request/layout errors. Owner review remains open.
-- Owner feedback: single separators; publication and MQTT read on entry and toolbar Refresh; short diagnostics visible; concise descriptions; no duplicate menu links or Android boot in Services. Scoped candidate covers Services, Terminal and Static publication; QA/build/deploy pending. Preserve contextual project links and explicit mutations. Next: exact-SHA A8 QA, build, guarded deployment and owner review. Broader navigation cleanup and UX-07 regression remain open.
+- [QA](https://github.com/MichalMatu/local-agent/blob/a92b2bdb9f64edc1f3656e13b7d48699358dc197/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-qa-19246e7-20261202-v3.json): 6/6 checks, 25/25 UI files in 5 batches, budgets PASS.
+- [Build](https://github.com/MichalMatu/local-agent/blob/fb325c3fff5a969c8ec586f09b17d8ed3eb4a646/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-build-19246e7-20261202-v1.json), [deployment](https://github.com/MichalMatu/local-agent/blob/7e659ef8566c67d2a9deca04e0a4a89a47c17a72/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-services-ux-deploy-19246e7-20261202-v1.json): PASS; owned panel restart verified, protected services, projects, publication and policy/token unchanged.
+- [Mac after](https://github.com/MichalMatu/local-agent/blob/7988e322712d905c816ab42c23ceae8075118308/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-services-ux-after-19246e7-20261202-v1.json): OBSERVED, 24/24 views (Runit, Cloudflare, SSH, MQTT, Terminal, Static/Node overview, Static public access) at three viewports; 26 local screenshots. Zero JS/request errors, overflow, overlap, small/unlabeled controls. LAN HTTP 200 and host/sites/projects API shape OK. Static/Node summary precedes tabs in all six views. No screenshot transfer or manual pixel review.
+- Previous workspace order release `5394637` had QA/build/deploy PASS and 21/21 Mac views; evidence retained in [prior handoff](https://github.com/MichalMatu/PocketHost/blob/35900413db3e7bd9e3d4458565d60815db34aaa6/docs/HANDOFF_NEXT_CHAT.md).
+
+Next: owner visual review; broader duplicate-link cleanup outside scoped pages and full UX-07 regression remain open. Do not replay passed QA, rebuild or restart merely for docs.
 
 ## Prior accepted reference and live release
 
