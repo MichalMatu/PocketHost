@@ -1,10 +1,10 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Archive, Boxes, RefreshCw, ShieldCheck } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { Archive, Boxes } from "lucide-react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { buttonVariants } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
@@ -84,61 +84,49 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
     (["backups", "terminal"].includes(section) && errors.tools)
   const overviewSource = section === "packages" ? "Observability" : "Tool inventory"
 
+  const sourceStatus = overviewTracked && <p role="status" className="text-xs text-muted-foreground">
+    {overviewSource}: {reading ? "Loading…" : overviewFailed ? "Unavailable · retry" :
+      lastOverviewRead === null ? "Not checked" : "Ready"}
+    {lastOverviewRead !== null && !reading &&
+      <span> · last successful read {new Date(lastOverviewRead).toLocaleTimeString()}</span>}
+  </p>
   return (
-    <BaseLayout title={sectionTitles[section]} >
-      <div className="flex flex-col gap-5 px-4 pb-8 lg:px-6">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="gap-1"><ShieldCheck className="size-3" />Termux</Badge>
-            <Link to="/settings/network" className={buttonVariants({ variant: "outline" })}>
-              LAN only · no login
-            </Link>
-            </div>
-          {overviewTracked && <p role="status" className="text-xs text-muted-foreground">
-            {overviewSource}: {reading ? "Loading…" : overviewFailed ? "Unavailable · retry" :
-              lastOverviewRead === null ? "Not checked" : "Ready"}
-            {lastOverviewRead !== null && !reading &&
-              <span> · last successful read {new Date(lastOverviewRead).toLocaleTimeString()}</span>}
-          </p>}
-          </div>
-          <Button variant="outline" className="shrink-0" onClick={() => { setSectionRefreshToken(value => value + 1); void refresh() }} disabled={reading}>
-            <RefreshCw className={reading ? "size-4 animate-spin" : "size-4"} /> Refresh
-          </Button>
-        </div>
-        <div className="space-y-5">
-  
-          {section === "packages" && <section className="space-y-4">
+    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading}
+      onRefresh={() => { setSectionRefreshToken(value => value + 1); void refresh() }}>
+          {section === "packages" && <>
             <Card>
               <CardHeader>
-                <CardTitle>Software inventory and catalog</CardTitle>
+                <CardTitle><h2>Software inventory and catalog</h2></CardTitle>
+                <CardAction><Link to="/settings/network" className={buttonVariants({ variant: "outline" })}>LAN only · no login</Link></CardAction>
                 <CardDescription>
                   {snapshot ? "Node.js " + snapshot.host.runtime.nodeVersion + " · " + snapshot.host.runtime.architecture +
                     (errors.snapshot ? " · last known sample" : "") : reading ? "Checking Node.js runtime…" : "Node.js runtime unavailable"}
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-3">
+                {sourceStatus}
                 <PackageManager summary={snapshot?.packages} summaryError={errors.snapshot}
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />
               </CardContent>
             </Card>
-          </section>}
+          </>}
 
-          {section === "files" && <section className="space-y-4">
+          {section === "files" && <>
             <Card>
               <CardContent className="space-y-4 pt-4">
                 <TermuxFileExplorer refreshToken={sectionRefreshToken} />
               </CardContent>
             </Card>
-          </section>}
+          </>}
 
-          {section === "backups" && <section className="space-y-4">
+          {section === "backups" && <>
             <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Archive className="size-5" /> Backup readiness</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                {sourceStatus}
                 <Badge variant="outline"><Boxes className="size-3" /> Restic: {restic?.state ?? "unverified"}</Badge>
                 {errors.tools && <p role="alert">Optional tool detection unavailable.</p>}
                 <GuardNotice>
@@ -167,17 +155,15 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
               <p className="text-xs text-muted-foreground">Choose HOME, PREFIX or both. Restores go to staging.</p>
               <FullTermuxBackups detected={restic?.state === "detected"} refreshToken={sectionRefreshToken} />
             </div>
-          </section>}
-          {section === "terminal" && <section className="space-y-4">
+          </>}
+          {section === "terminal" && <>
             <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
               detectionError={errors.tools} refreshToken={sectionRefreshToken} />
-          </section>}
-          {section === "agents" && <section className="space-y-4">
+          </>}
+          {section === "agents" && <>
             <AgentApiPanel refreshToken={sectionRefreshToken} />
-          </section>}
-        </div>
-      </div>
-    </BaseLayout>
+          </>}
+    </StandardPageLayout>
   )
 }

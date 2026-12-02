@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 const API = "/api/v1/termux-admin"
@@ -101,8 +102,9 @@ export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: bo
     }).catch(() => { if (active) { setStatus(null); setRecords(null); setError("Restic inventory unavailable. Refresh before using backup controls.") } })
     return () => { active = false }
   }, [detected, refreshToken, scope])
-  return <section className="space-y-3 rounded-md border p-3">
-    <h3 className="text-sm font-medium">Full Termux backups with Restic</h3>
+  return <Card>
+    <CardHeader><CardTitle><h2>Full Termux backups with Restic</h2></CardTitle></CardHeader>
+    <CardContent className="space-y-3">
     <p className="text-xs text-muted-foreground">Local encrypted backups · key excluded · restores go to staging.</p>
     <div className="flex flex-wrap items-center gap-2">
       <label htmlFor="h34-restic-scope" className="text-sm">Backup scope</label>
@@ -138,5 +140,6 @@ export function FullTermuxBackups({ detected, refreshToken = 0 }: { detected: bo
     {busy && <p role="status">Restic command running…</p>}
     {message && <p role="status" className="text-sm">{message}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-  </section>
+    </CardContent>
+  </Card>
 }

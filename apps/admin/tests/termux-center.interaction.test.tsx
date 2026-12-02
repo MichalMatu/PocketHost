@@ -8,7 +8,10 @@ import { navGroups } from "@/config/navigation"
 import { routes } from "@/config/routes"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh, refreshDisabled }: { children: React.ReactNode; onRefresh?: () => void; refreshDisabled?: boolean }) => <main>
+    {onRefresh && <header><button disabled={refreshDisabled} onClick={onRefresh}>Refresh</button></header>}
+    {children}
+  </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
 import { HostingWorkloads } from "@/app/termux/hosting-workloads"

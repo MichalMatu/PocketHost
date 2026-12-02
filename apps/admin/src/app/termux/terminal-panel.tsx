@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -79,13 +80,14 @@ export function TermuxTerminalPanel({
   }
 
   const running = status?.running === true && status.url === "/terminal/"
-  return <section className="space-y-4 rounded-md border p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-medium">Interactive Termux terminal</h3>
-      <Badge variant="outline">{error ? "Status unverified" :
+  return <Card>
+    <CardHeader>
+      <CardTitle><h2>Interactive Termux terminal</h2></CardTitle>
+      <CardAction><Badge variant="outline">{error ? "Status unverified" :
         detected === false && !running && !observedRunning ? "ttyd not installed" :
-        status ? running ? "Terminal running" : "Stopped" : "Checking status"}</Badge>
-    </div>
+        status ? running ? "Terminal running" : "Stopped" : "Checking status"}</Badge></CardAction>
+    </CardHeader>
+    <CardContent className="space-y-4">
     {!running && detected !== false && <p className="text-xs text-muted-foreground">
       Private LAN only. Shell commands have your Termux user's permissions. One browser client at a time.
     </p>}
@@ -121,5 +123,6 @@ export function TermuxTerminalPanel({
       Terminal stopped. Start a session to open the shell here.
     </p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-  </section>
+    </CardContent>
+  </Card>
 }

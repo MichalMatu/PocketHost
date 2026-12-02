@@ -1,8 +1,7 @@
 import * as React from "react"
-import { ChevronDown, RefreshCw } from "lucide-react"
-import { BaseLayout } from "@/components/layouts/base-layout"
+import { ChevronDown } from "lucide-react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AndroidActionButton } from "@/app/shizuku/android-action-button"
 import { BrightnessModeControl } from "./brightness-mode-control"
@@ -114,9 +113,10 @@ export default function PhoneSettingsPage() {
   }
 
   return (
-    <BaseLayout title="Phone Settings" description="Android display controls through the authorized Shizuku Companion">
-      <div className="space-y-5 px-4 pb-8 lg:px-6">
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
+    <StandardPageLayout title="Phone Settings" onRefresh={refreshValues} refreshDisabled={loading}>
+        <Card>
+          <CardHeader>
+            <CardTitle><h2>Display & screen</h2></CardTitle>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Badge variant="outline">{connectionLabel}</Badge>
             <Badge variant="outline">{sample
@@ -126,15 +126,6 @@ export default function PhoneSettingsPage() {
               Airplane mode: {system.settings.airplaneMode ? "On" : "Off"}
             </Badge>}
           </div>
-          <Button type="button" variant="outline" className="shrink-0"
-            disabled={loading} onClick={refreshValues}>
-            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} /> Refresh
-          </Button>
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Display & screen</CardTitle>
             <CardDescription role={error ? "alert" : "status"}
               className={error && status?.connected && status.authorized ? "min-h-5 text-destructive" : "min-h-5"}>
               {error || (loading ? "Checking the Android connection and display settings…" :
@@ -143,7 +134,7 @@ export default function PhoneSettingsPage() {
           </CardHeader>
           <CardContent>
             <div className="grid items-stretch gap-4 lg:grid-cols-2">
-              <section className="flex min-w-0 flex-col gap-4 rounded-lg border p-4">
+              <section className="flex min-w-0 flex-col gap-4">
                 <div className="space-y-1">
                   <h3 className="font-medium">Brightness</h3>
                   <p className="text-xs text-muted-foreground">Adjust the stored display brightness level.</p>
@@ -172,7 +163,7 @@ export default function PhoneSettingsPage() {
                 </p>
               </section>
 
-              <section className="flex min-w-0 flex-col gap-4 rounded-lg border p-4">
+              <section className="flex min-w-0 flex-col gap-4">
                 <div className="space-y-1">
                   <h3 className="font-medium">Screen timeout</h3>
                   <p className="text-xs text-muted-foreground">Choose how long the display stays on while idle.</p>
@@ -205,7 +196,6 @@ export default function PhoneSettingsPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    </BaseLayout>
+    </StandardPageLayout>
   )
 }

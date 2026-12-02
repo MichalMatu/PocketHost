@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 type Capabilities = {
   version: number; loginRequired: boolean; transport: string;
@@ -33,8 +34,9 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
     }).catch(() => { if (mounted) { setCapabilities(null); setError("Agent API contract unavailable. Refresh to retry.") } })
     return () => { mounted = false }
   }, [refreshToken])
-  return <section className="space-y-4 rounded-md border p-4">
-    <h3 className="font-medium">Local Agent & AI control API</h3>
+  return <Card>
+    <CardHeader><CardTitle><h2>Local Agent & AI control API</h2></CardTitle></CardHeader>
+    <CardContent className="space-y-4">
     <p className="text-xs text-muted-foreground">Typed administrative API · Termux loopback only.</p>
     {capabilities && <div className="space-y-2">
       <p className="text-sm">API version: {capabilities.version} · Transport: {capabilities.transport}</p>
@@ -47,5 +49,6 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
     )}>{copied ? "Copied" : "Copy example"}</Button>
 
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-  </section>
+    </CardContent>
+  </Card>
 }
