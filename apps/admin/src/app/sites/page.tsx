@@ -51,7 +51,6 @@ export default function SitesPage() {
   )
 
   const feedback = <>
-    {loading && <p role="status" className="sr-only">Reading owned site inventory…</p>}
     {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
     {notice && !error && <p role="status" className="text-sm">{notice}</p>}
     {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}
@@ -62,7 +61,7 @@ export default function SitesPage() {
       {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} />
         : !creation.creating && selected
           ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
-              onBack={() => void navigate("/sites")} feedback={feedback} refreshVersion={refreshVersion}
+              onBack={() => void navigate("/sites")} feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading}
               onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
               onChange={removedId => reload(undefined, removedId)}
               onRemoved={name => {

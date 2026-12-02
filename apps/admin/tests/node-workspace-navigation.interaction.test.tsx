@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -23,7 +23,7 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(path = "/projects", candidateRelease = release) {
+function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>) {
   let running = false
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
@@ -34,7 +34,10 @@ function setup(path = "/projects", candidateRelease = release) {
     const endpoint = String(url)
     const ok = (value: unknown) => ({ ok: true, json: async () => value })
     if (endpoint === api) return ok({ accessMode: "trusted-lan", projects: [{ ...project, candidateRelease }] })
-    if (endpoint === api + "/" + id + "/runtime") return ok({ runtime: runtime(), executionEnabled: true })
+    if (endpoint === api + "/" + id + "/runtime") {
+      await beforeRuntime?.()
+      return ok({ runtime: runtime(), executionEnabled: true })
+    }
     if (endpoint === api + "/" + id + "/plan") return ok({
       executionEnabled: true, plan: { release, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
@@ -199,4 +202,28 @@ it("loads only active Node observation tabs and uses one master refresh", async 
   await waitFor(() => expect(trafficReads()).toBe(2))
   expect(logReads()).toBe(2)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+
+it("retains the compact runtime summary and locks lifecycle actions during master refresh", async () => {
+  const delay = { gate: undefined as Promise<void> | undefined }
+  let finish!: () => void
+  const requests = setup("/projects/" + id + "?tab=traffic", release, async () => { await delay.gate })
+  const user = userEvent.setup()
+  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
+  const summary = screen.getByLabelText("Node runtime summary")
+  const original = summary.textContent
+  const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
+  delay.gate = new Promise(resolve => { finish = resolve })
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
+  expect(screen.getByLabelText("Node runtime summary")).toBe(summary)
+  expect(summary.textContent).toBe(original)
+  expect(screen.getByRole("button", { name: "Start", exact: true })).toBe(start)
+  expect(start.disabled).toBe(true)
+  await user.click(start)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+  await act(async () => { finish() })
+  await waitFor(() => expect(start.disabled).toBe(false))
+  expect(summary.textContent).toBe(original)
 })

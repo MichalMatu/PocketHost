@@ -15,6 +15,7 @@ import { NodeRuntimeView } from "./node-runtime-view"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
+import type { RuntimeState } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 const tabs = [
@@ -26,9 +27,9 @@ export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
 }
 
-export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0 }: {
+export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0, refreshSample = null }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
-  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number
+  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number; refreshSample?: RuntimeState | null
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
@@ -40,6 +41,8 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
     }).catch(() => {})
     return () => { active = false }
   }, [tab, selected.id, loadLogs, refreshVersion])
+  // The pending sample is used solely for summary geometry, not for execution gates.
+  const summaryRuntime = runtime ?? (busy ? refreshSample : null)
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
     <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved}
       onChange={event => setApproved(event.target.checked)} />
@@ -48,9 +51,9 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={selected.name} action={back}>
-      <div className="flex flex-wrap items-center justify-between gap-3" data-node-summary-row="">
-        <NodeProjectSummary controller={c} compact />
-        <NodeLifecycleActions compact runtime={runtime} approved={approved} onApprove={setApproved}
+      <div className="flex flex-wrap items-center justify-between gap-3" data-node-summary-row="" aria-busy={Boolean(busy && refreshSample)}>
+        <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact />
+        <NodeLifecycleActions compact runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
       </div>

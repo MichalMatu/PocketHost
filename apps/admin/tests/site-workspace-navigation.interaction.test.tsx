@@ -158,3 +158,34 @@ it("preserves the creation latch across navigation within Static Hosting", async
   expect(router.state.location.pathname).toBe("/sites/new")
   expect(fetcher.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1)
 })
+
+
+it("keeps the static summary child structure unchanged during master refresh", async () => {
+  const user = userEvent.setup()
+  let releaseRead!: () => void
+  const pending = new Promise<void>(resolve => { releaseRead = resolve })
+  const fetcher = vi.fn(async (url: RequestInfo | URL) => {
+    if (String(url) === "/api/v1/sites") {
+      if (fetcher.mock.calls.filter(([address]) => String(address) === "/api/v1/sites").length > 1) await pending
+      return { ok: true, json: async () => ({ sites: [first] }) }
+    }
+    if (String(url) === "/api/v1/sites/" + first.id + "/traffic?range=24h")
+      return { ok: true, json: async () => ({ projectId: first.id, state: "missing" }) }
+    return { ok: false, status: 404 }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  mount("/sites/" + first.id + "?tab=traffic")
+  await screen.findByText(/No collector snapshot/)
+  const card = screen.getByRole("heading", { name: first.name }).closest('[data-slot="card"]')
+  const content = card?.querySelector('[data-slot="card-content"]')
+  const before = Array.from(content?.children ?? [])
+  expect(before.length).toBeGreaterThan(0)
+  const status = card?.querySelector("[data-inventory-read-status]")
+  expect(status?.textContent).toBe("")
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  expect(status?.textContent).toBe("Reading owned site inventory…")
+  expect(Array.from(content?.children ?? [])).toEqual(before)
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(status?.textContent).toBe(""))
+  expect(Array.from(content?.children ?? [])).toEqual(before)
+})

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { RuntimeState } from "./node-project-client"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus, Archive, Wrench } from "lucide-react"
 import { HostingLoading } from "@/components/hosting-loading"
@@ -27,6 +28,7 @@ export default function ProjectsPage() {
     matchPath("/projects/:id", location.pathname)?.params.id ?? params.get("project")
   const c = useNodeProjectController(requested)
   const [refreshVersion, setRefreshVersion] = useState(0)
+  const [refreshSample, setRefreshSample] = useState<{ id: string; runtime: RuntimeState } | null>(null)
   const selected = c.selected?.id === requested ? c.selected : undefined
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
@@ -62,7 +64,9 @@ export default function ProjectsPage() {
     <NodeFeedback controller={c} showDiagnostics={diagnostics} scope={detail && selected ? "project" : undefined} />
   </>
   return <StandardPageLayout title={detail ? "Application details" : title}
-    onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>
+    onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
+      setRefreshSample(selected && runtime ? { id: selected.id, runtime } : null)
+    })} refreshDisabled={c.busy}>
     {backups ? <>
       <NodeAccessView controller={c} showTrusted={false} />
       <NodeBackupsView controller={c} standalone back={back}
@@ -70,6 +74,7 @@ export default function ProjectsPage() {
     </> : detail && c.catalogState === "ready" && selected
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           back={back} feedback={feedback} refreshVersion={refreshVersion}
+          refreshSample={c.busy && refreshSample?.id === selected.id ? refreshSample.runtime : null}
           onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
           onRemoved={() => go("/projects")} />
       : <WorkspaceCard title={detail ? "Application details" : title} action={back}>

@@ -20,9 +20,9 @@ import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected } from "./site-client"
 
-export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback, refreshVersion = 0 }: {
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback, refreshVersion = 0, inventoryLoading = false }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
-  onBack?: () => void; feedback?: React.ReactNode; refreshVersion?: number
+  onBack?: () => void; feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean
   onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
@@ -206,6 +206,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       summary={<WorkspaceCard title={site.name}
         action={onBack && <ProjectBack label="Show all sites" onBack={onBack} />}>
         <div className="flex flex-wrap gap-2">
+          <span role="status" className="sr-only" data-inventory-read-status="">{inventoryLoading ? "Reading owned site inventory…" : ""}</span>
           <Badge variant={site.state === "running" ? "secondary" : "outline"}>{site.state}</Badge>
           <Badge variant="outline">127.0.0.1:{site.port}</Badge>
           <Badge variant="outline">{site.fileCount} files · {formatBytes(site.bytes)}</Badge>

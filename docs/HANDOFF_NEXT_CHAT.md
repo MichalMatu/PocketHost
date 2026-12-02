@@ -8,7 +8,7 @@ purpose: Current PocketHost UX resume and deploy boundary
 # PocketHost — current handoff
 
 - Repository: `MichalMatu/PocketHost`, main. Read fresh HEAD, never assume a handoff SHA is current.
-- Last device-attested DEV runtime: `eee7bcd2cb713714086480c8bc1f555e85376a3c` (QA 7/7, 36/36 UI files, build/deploy PASS; Mac 24/24 rendered; owner visual review open).
+- Last device-attested DEV runtime: `a4a6e41f3e63670f13f759a076bde38411b905b9` (QA 12/12, 33/33 UI files, build/deploy PASS; Mac refresh E2E 21/30 PASS; owner visual review open).
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
@@ -26,9 +26,7 @@ New Playwright read-only regression replays bounded GET snapshots with delay
 and local 503/traffic fixtures, samples geometry every animation frame at
 three viewports, and rejects removed anchors, >2 px changes or >0.02 shift
 score including recent input. See [Test Lab](TEST_LAB.md). No new packages.
-A8 source QA/build and guarded deploy, exact-live Mac browser observation,
-and owner review pending. Remaining page-specific loading issues and full
-UX-07 regression are not closed by this initial slice.
+A8 QA/build/deploy PASS. [Exact-live E2E receipt](https://github.com/MichalMatu/local-agent/commit/db695bd42ce097eeff02d6d38d4a37ab132a51ef): 21/30 PASS, LAN 200; zero writes and JS errors. Static Traffic/Public Access moved 16 px, Node Traffic 72/12/12 px. Follow-up candidate moves the static inventory announcement inside a stable summary row and retains a display-only Node runtime sample during same-revision reads with execution blocked. New interaction regressions; QA/build/deploy and repeated browser qualification pending. Full UX-07 and owner review remain OPEN.
 
 Previous workspace feedback release `eee7bcd` passed QA 7/7, 36/36 UI files,
 build/deploy, Mac 24/24 views and LAN 200. Exact receipts and known geometry
