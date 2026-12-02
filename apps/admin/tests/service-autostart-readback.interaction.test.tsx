@@ -11,9 +11,6 @@ vi.mock("@/components/layouts/base-layout", () => ({
     <main>{title && <h1 className="sr-only">{title}</h1>}{children}</main>
   </>,
 }))
-vi.mock("@/app/termux/admin-actions", () => ({
-  RunitServiceActions: () => null,
-}))
 
 import ServiceAutostartPage from "@/app/services/autostart-page"
 
@@ -24,9 +21,7 @@ describe("Service Autostart read-only boot observation", () => {
     const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
     const fetcher = vi.fn((url: string, options?: RequestInit) => {
       expect(options?.method ?? "GET").toBe("GET")
-      // Agent and MQTT status are independent from boot observations.
-      if (!url.includes("mode=service-boot"))
-        return Promise.resolve({ ok: false, json: async () => ({}) })
+      expect(url).toBe("/api/v1/termux-admin?mode=service-boot")
       return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => {
         replies.push(resolve)
       })
@@ -41,7 +36,7 @@ describe("Service Autostart read-only boot observation", () => {
     expect(screen.getAllByRole("button", { name: /Refresh/ })).toHaveLength(1)
     expect(screen.getByRole("heading", { level: 1 }).className).toBe("sr-only")
     expect(screen.getByRole("region", { name: "Termux Boot observation" }).getAttribute("data-slot")).toBe("card")
-    expect(screen.getByRole("region", { name: "Current A8 startup chain" }).getAttribute("data-slot")).toBe("card")
+    expect(screen.queryByRole("region", { name: "Current A8 startup chain" })).toBeNull()
     fireEvent.click(refreshButton)
     await waitFor(() => expect(replies).toHaveLength(2))
     const bootCalls = fetcher.mock.calls.filter(call =>

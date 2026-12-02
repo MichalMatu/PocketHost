@@ -1,9 +1,6 @@
 import * as React from "react"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { RunitServiceActions } from "@/app/termux/admin-actions"
-import { localAgentOperationsSchema } from "@/lib/local-agent-operations-schema"
-import { protectedServiceSchema } from "@/lib/protected-service-schema"
 
 type BootObservation = {
   state: "scripts-present" | "no-scripts" | "unverified"
@@ -12,80 +9,6 @@ type BootObservation = {
   androidPermission: "not-verified"
   rebootReadback: "not-verified"
   checkedAt: string
-}
-
-type RuntimeStatus = "running" | "stopped" | "unverified"
-
-async function readRuntimeMode(mode: string, signal: AbortSignal): Promise<unknown> {
-  const response = await fetch("/api/v1/termux-admin?mode=" + mode, {
-    credentials: "same-origin", cache: "no-store",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-  })
-  if (!response.ok) throw Error("Runtime state unavailable")
-  return await response.json() as unknown
-}
-
-/** Runtime snapshot only. A running service today does not prove boot restoration. */
-function BootSessionReadback({ refreshToken }: { refreshToken: number }) {
-  const [states, setStates] = React.useState<Record<string, RuntimeStatus> | null>(null)
-  const [observedAt, setObservedAt] = React.useState<string | null>(null)
-
-  React.useEffect(() => {
-    const controller = new AbortController()
-    void Promise.resolve().then(async () => {
-      if (controller.signal.aborted) return
-      setStates(null)
-      setObservedAt(null)
-      const [agentResult, mqttResult] = await Promise.allSettled([
-        readRuntimeMode("local-agent-operations", controller.signal)
-          .then(value => localAgentOperationsSchema.parse(value)),
-        readRuntimeMode("mqtt-diagnostics", controller.signal)
-          .then(value => protectedServiceSchema.parse(value)),
-      ])
-      if (controller.signal.aborted) return
-      const agent = agentResult.status === "fulfilled" ? agentResult.value : null
-      const mqtt = mqttResult.status === "fulfilled" && mqttResult.value.service === "mosquitto"
-        ? mqttResult.value : null
-      setStates({
-        "PocketHost panel": "running",
-        "Local Agent": agent?.agent.state === "running" ? "running" :
-          agent?.agent.state === "stopped" ? "stopped" : "unverified",
-        "Dedicated SSH": agent
-          ? agent.ssh.state === "running" && agent.ssh.listen === "open"
-            ? "running" : agent.ssh.state === "stopped" ? "stopped" : "unverified"
-          : "unverified",
-        "Mosquitto broker": mqtt?.runit.state === "running" ? "running" :
-          mqtt?.runit.state === "stopped" ? "stopped" : "unverified",
-      })
-      setObservedAt(new Date().toISOString())
-    })
-    return () => controller.abort()
-  }, [refreshToken])
-
-  return <Card role="region" aria-label="Current A8 startup chain">
-    <CardHeader><CardTitle><h2>Current A8 service chain</h2></CardTitle></CardHeader>
-    <CardContent className="space-y-3">
-    {!states && <p role="status" className="text-xs text-muted-foreground">
-      Reading current service states…
-    </p>}
-    {states && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {Object.entries(states).map(([name, state]) =>
-        <div className="space-y-1" key={name}>
-          <p className="text-sm font-medium">{name}</p>
-          <p role={state === "running" ? "status" : "alert"} className="text-xs">
-            {state === "running" ? "Running now" :
-              state === "stopped" ? "Stopped" : "Unverified"}
-          </p>
-        </div>)}
-    </div>}
-    <p className="text-xs text-muted-foreground">
-      This is a current-session observation, not proof that Termux:Boot restored
-      these services after an Android reboot. Cloudflare's shared connector runs
-      on Pi Zero and is not checked from A8.
-      {observedAt && " Checked " + new Date(observedAt).toLocaleString() + "."}
-    </p>
-    </CardContent>
-  </Card>
 }
 
 function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
@@ -165,7 +88,7 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
         {" Mode bits do not prove that Android will execute these scripts on boot."}
       </p>}
       <p>Android Termux:Boot installation/permission: unverified. Startup after a phone reboot: unverified.</p>
-      <p>Runit autostart below records each enrolled service's desired state; it does not establish Android startup.</p>
+      <p>Runit autostart is managed in Runit services; it does not establish Android startup.</p>
       <p>Last observed: {new Date(boot.checkedAt).toLocaleString()} · read-only</p>
     </div>}
       <p className="text-xs text-muted-foreground">
@@ -177,14 +100,11 @@ function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
 
 export default function ServiceAutostartPage() {
   const [refreshToken, setRefreshToken] = React.useState(0)
-  const [refreshDisabled, setRefreshDisabled] = React.useState(false)
   return (
-    <StandardPageLayout title="Service autostart" refreshDisabled={refreshDisabled}
+    <StandardPageLayout title="Android boot diagnostics"
       onRefresh={() => setRefreshToken(value => value + 1)}>
       <TermuxBootObservation refreshToken={refreshToken} />
-      <BootSessionReadback refreshToken={refreshToken} />
-      <RunitServiceActions mode="autostart" refreshToken={refreshToken}
-        onRefreshDisabledChange={setRefreshDisabled} />
+
     </StandardPageLayout>
   )
 }

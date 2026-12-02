@@ -6,7 +6,7 @@ import {
 } from "./runit-service-inventory"
 
 type LifecycleContext = {
-  mode: "lifecycle" | "autostart"
+  mode: "lifecycle" | "autostart" | "combined"
   busy: boolean
   setBusy: (value: boolean) => void
   setError: (value: string | null) => void

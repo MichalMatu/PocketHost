@@ -18,6 +18,17 @@ import RunitServicesPage from "@/app/services/runit-page"
 afterEach(() => vi.unstubAllGlobals())
 
 describe("Runit route composition", () => {
+  it("keeps lifecycle and autostart in one service inventory", async () => {
+    const request = vi.fn(async (_url: string, _options?: RequestInit) => ({ ok: true, json: async () => ({ services: [{ name: "test-worker", registered: true, protected: false, control: "standalone", identity: "verified", identityReason: "run-sha-attested", template: "heartbeat-worker-v1", state: "stopped", enabled: false }], archived: [] }) }))
+    vi.stubGlobal("fetch", request)
+    render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
+    const manage = await screen.findByText("Manage test-worker")
+    fireEvent.click(manage)
+    expect(screen.getByRole("button", { name: "Start" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
+    expect(request.mock.calls).toHaveLength(1)
+    expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
+  })
   it("uses one toolbar refresh, blocks overlapping reads and keeps GET-only inventory", async () => {
     const replies: Array<(response: { ok: boolean; json: () => Promise<unknown> }) => void> = []
     const requests = vi.fn((url: string, options?: RequestInit) => {

@@ -30,7 +30,7 @@ function createRunitReadEpoch() {
 export function RunitServiceActions({
   refreshToken = 0, mode = "lifecycle", onRefreshDisabledChange,
 }: {
-  refreshToken?: number; mode?: "lifecycle" | "autostart"
+  refreshToken?: number; mode?: "lifecycle" | "autostart" | "combined"
   onRefreshDisabledChange?: (disabled: boolean) => void
 }) {
   const [services, setServices] = React.useState<RunitEntry[] | null>(null)
@@ -159,7 +159,8 @@ export function RunitServiceActions({
           onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>
       </CardAction>}
       <CardDescription>
-      {mode === "autostart"
+      {mode === "combined" ? "Manage verified standalone services. Other services are read-only or managed by their owning project."
+        : mode === "autostart"
         ? "Runit state is read live and compared with its saved policy. Only attested standalone workers have controls. Enabling may start a fixed worker immediately; custom source execution and Android boot changes are blocked. No automatic reconciliation."
         : "Standalone workers are managed here. Other attested services remain visible but their lifecycle stays with the creating project or provisioner. Unregistered and protected services are read-only; process liveness is not readiness."}
       </CardDescription>
@@ -185,14 +186,14 @@ export function RunitServiceActions({
         before issuing commands; no corrective action was started.
       </p>}
     </section>}
-    {mode === "lifecycle" && <RunitWorkerCreator
+    {mode !== "autostart" && <RunitWorkerCreator
       busy={busy} services={services} archived={archived} creatorOpen={creatorOpen}
       setCreatorOpen={setCreatorOpen} workerName={workerName} setWorkerName={setWorkerName}
       workerTemplate={workerTemplate} setWorkerTemplate={setWorkerTemplate}
       pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} />}
     {!services && !error && <p role="status" className="text-sm text-muted-foreground">Loading runit services…</p>}
     {services?.length === 0 && <p className="text-muted-foreground text-xs">No discoverable runit services.</p>}
-    {counts && <div className="flex flex-wrap gap-2" aria-label="PocketHost service coordination summary">
+    {mode !== "combined" && counts && <div className="flex flex-wrap gap-2" aria-label="PocketHost service coordination summary">
       <Badge variant="outline">PocketHost-owned: {counts.owned}</Badge>
       <Badge variant="outline">Standalone: {counts.managed}</Badge>
       <Badge variant="outline">Delegated: {counts.delegated}</Badge>
@@ -224,10 +225,11 @@ export function RunitServiceActions({
         </p>}
       </div>
     )}
+    {mode === "combined" && services && counts?.managed === 0 && <p className="text-sm text-muted-foreground">No standalone services. Use Add Service to create one.</p>}
     {services?.filter(service => service.registered && !service.protected && !isPanelService(service)).map(serviceRow)}
     {services && services.some(service => service.protected || isPanelService(service)) &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
-        <h4 className="text-sm font-medium">Unverified or protected services · view only</h4>
+        <h3 className="text-sm font-medium">Protected and discovered services</h3>
         {services.some(service => service.identity === "changed") && (
           <p role="alert" className="text-xs">
             A registered unit no longer matches its recorded run script or target.
@@ -240,12 +242,10 @@ export function RunitServiceActions({
             blocked until the partial operation is inspected and reconciled.
           </p>
         )}
-        <p className="py-2 text-xs text-muted-foreground">
-          Lifecycle state and autostart come from runit. Application health is independent.
-        </p>
+        {mode !== "combined" && <p className="py-2 text-xs text-muted-foreground">Lifecycle state and autostart come from runit. Application health is independent.</p>}
         {services.filter(service => service.protected || isPanelService(service)).map(serviceRow)}
       </section>}
-    {mode === "lifecycle" && archived.length > 0 && <section className="space-y-2 border-t pt-3"
+    {mode !== "autostart" && archived.length > 0 && <section className="space-y-2 border-t pt-3"
       aria-label="Archived PocketHost workers">
       <p className="text-sm font-medium">Archived workers ({archived.length})</p>
       <p className="text-xs text-muted-foreground">
@@ -276,7 +276,7 @@ export function RunitServiceActions({
         </div>
       </div>)}
     </section>}
-    {mode === "lifecycle" && nodeSourceReview &&
+    {mode !== "autostart" && nodeSourceReview &&
       services?.some(service => service.name === nodeSourceReview.name &&
         service.registered && service.control === "standalone" &&
         service.template === "node-source-v1") &&
@@ -284,7 +284,7 @@ export function RunitServiceActions({
         replacement={nodeReplacement} setReplacement={setNodeReplacement}
         loadHistory={loadNodeSourceHistory} restoreRevision={restoreNodeRevision}
         replaceSource={replaceNodeSource} busy={busy} />}
-    {mode === "lifecycle" && sourceReview &&
+    {mode !== "autostart" && sourceReview &&
       services?.some(service => service.name === sourceReview.name &&
         service.registered && service.control === "standalone" &&
         service.template === "python-source-v1") &&
@@ -292,10 +292,14 @@ export function RunitServiceActions({
         replacement={pythonReplacement} setReplacement={setPythonReplacement}
         loadHistory={loadPythonSourceHistory} restoreRevision={restorePythonRevision}
         replaceSource={replacePythonSource} busy={busy} />}
-    {mode === "lifecycle" && serviceLogs && <RunitLogsPanel
+    {mode !== "autostart" && serviceLogs && <RunitLogsPanel
       serviceLogs={serviceLogs} busy={busy} readServiceLogs={readServiceLogs}
       setServiceLogs={setServiceLogs} logQuery={logQuery} setLogQuery={setLogQuery}
       logLevel={logLevel} setLogLevel={setLogLevel} />}
+    {mode === "combined" && <div className="flex flex-wrap gap-3 border-t pt-3">
+      <Link to="/services/autostart" className="text-sm underline underline-offset-2">Android boot diagnostics</Link>
+      <Link to="/services/health" className="text-sm underline underline-offset-2">Manual health checks</Link>
+    </div>}
     <Feedback error={error} done={done} />
     </CardContent>
   </Card>

@@ -1,6 +1,6 @@
 import {
   Activity, Archive, Bot, Boxes, FolderOpen, Globe2, HeartPulse, GitBranch,
-  History, LayoutDashboard, ListTree, Network, Package, Plus, Power,
+  History, LayoutDashboard, ListTree, Network, Package, Plus,
   ServerCog, Settings, Smartphone, Terminal,
 } from "lucide-react"
 import { serviceWorkspaces } from "@/config/service-workspaces"
@@ -28,7 +28,6 @@ export const navGroups = [
     label: "Services",
     items: [
       { title: "Runit services", url: "/services/runit", icon: ListTree },
-      { title: "Autostart", url: "/services/autostart", icon: Power },
       { title: "Hosting workloads", url: "/services/hosting", icon: Boxes },
       { title: "Health checks", url: "/services/health", icon: HeartPulse },
       ...serviceWorkspaces.filter(({ kind }) => kind === "diagnostic")

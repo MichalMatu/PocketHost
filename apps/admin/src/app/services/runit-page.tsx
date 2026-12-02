@@ -8,7 +8,7 @@ export default function RunitServicesPage() {
   return (
     <StandardPageLayout title="Runit services" refreshDisabled={refreshDisabled}
       onRefresh={() => setRefreshToken(value => value + 1)}>
-      <RunitServiceActions mode="lifecycle" refreshToken={refreshToken}
+      <RunitServiceActions mode="combined" refreshToken={refreshToken}
         onRefreshDisabledChange={setRefreshDisabled} />
     </StandardPageLayout>
   )

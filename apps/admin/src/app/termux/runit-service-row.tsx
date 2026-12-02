@@ -5,7 +5,7 @@ import { isPanelService, type RunitEntry } from "./runit-service-inventory"
 
 type ServiceRowProps = {
   service: RunitEntry
-  mode: "lifecycle" | "autostart"
+  mode: "lifecycle" | "autostart" | "combined"
   busy: boolean
   perform: (name: "start" | "stop" | "restart" | "enable" | "disable", service: RunitEntry) => Promise<void>
   readServiceLogs: (name: string) => Promise<void>
@@ -18,6 +18,38 @@ export function RunitServiceRow({
   service, mode, busy, perform, readServiceLogs,
   reviewPythonSource, reviewNodeSource, archiveWorker,
 }: ServiceRowProps) {
+  const lifecycleActions = service.registered ? <>
+          <Button disabled={busy || service.state !== "stopped" ||
+              (service.template === "python-source-v1" || service.template === "node-source-v1")}
+            onClick={() => void perform("start", service)}>Start</Button>
+          <Button variant="outline" disabled={busy || service.state !== "running"}
+            onClick={() => void perform("stop", service)}>Stop</Button>
+          <Button variant="outline" disabled={busy || service.state !== "running" ||
+              (service.template === "python-source-v1" || service.template === "node-source-v1")}
+            onClick={() => void perform("restart", service)}>Restart</Button>
+          <Button variant="outline" disabled={busy}
+            onClick={() => void readServiceLogs(service.name)}>Logs</Button>
+          {service.template === "python-source-v1" &&
+            <Button variant="outline" disabled={busy}
+              onClick={() => void reviewPythonSource(service.name)}>Review Python source</Button>}
+          {service.template === "node-source-v1" &&
+            <Button variant="outline" disabled={busy}
+              onClick={() => void reviewNodeSource(service.name)}>Review Node.js source</Button>}
+          {service.template &&
+            <Button variant="outline"
+              disabled={busy || service.state !== "stopped" || service.enabled !== false}
+              title="Archive only the attested PocketHost worker. Keeps its script and logs."
+              onClick={() => void archiveWorker(service)}>Archive worker</Button>}
+        </> : <span className="text-xs text-muted-foreground">Not enrolled</span>
+  const autostartActions = service.registered ? <>
+            <Button variant="outline"
+              disabled={busy || service.enabled !== false ||
+                (service.template === "python-source-v1" || service.template === "node-source-v1")}
+              onClick={() => void perform("enable", service)}>Enable autostart</Button>
+            <Button variant="outline"
+              disabled={busy || service.enabled !== true}
+              onClick={() => void perform("disable", service)}>Disable autostart</Button>
+          </> : <span className="text-xs text-muted-foreground">Not enrolled · register in Runit services first</span>
   return <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
       <div className="space-y-1">
         <p className="text-sm font-medium">{service.name}</p>
@@ -49,7 +81,7 @@ export function RunitServiceRow({
            service.identityReason === "no-enrollment" ? "Discovered only; no verified enrollment. Commands blocked." :
            "Protected system service. Commands blocked."}
         </p>}
-      {mode === "autostart" && service.control === "standalone" && <p
+      {(mode === "autostart" || (mode === "combined" && (service.enabled == null || service.state === "unknown" || (service.enabled && service.state === "stopped") || (service.enabled === false && service.state === "running") || ((service.template === "python-source-v1" || service.template === "node-source-v1") && (service.enabled || service.state === "running"))))) && service.control === "standalone" && <p
         className="text-xs text-muted-foreground"
         role={service.enabled == null ||
           (service.enabled && service.state === "stopped") ||
@@ -63,59 +95,36 @@ export function RunitServiceRow({
             : service.enabled && service.state === "running"
               ? "Runit policy: start enabled; supervisor reports running. Application readiness not verified."
               : service.enabled && service.state === "stopped"
-                ? "Policy/state mismatch: runit enabled, worker stopped. Inspect Health; no automatic recovery."
+                ? "Policy/state mismatch: runit enabled, worker stopped. Inspect health; no automatic recovery."
                 : !service.enabled && service.state === "running"
                   ? "Policy/state mismatch: runit disabled, worker still running. Inspect before changing policy."
                   : "Runit policy: manual stop recorded; worker stopped. Android boot behavior not verified."}
       </p>}
-      {service.state === "unknown" && mode === "lifecycle" &&
+      {service.state === "unknown" && mode !== "autostart" &&
         <p className="text-xs text-muted-foreground">
           Runtime state unknown. Start, Stop and Restart require a confirmed state.
         </p>}
       {service.control === "delegated" && <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">
-          Managed by its creator. Generic runit actions are blocked to protect release identity.
+          Managed by owning project.
         </span>
         <Link to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
           className={buttonVariants({ variant: "link" })}>
           {service.project ? "Open owning project" : "Review Projects"}
         </Link>
       </div>}
-      {service.control === "standalone" && !isPanelService(service) && <div className="flex flex-wrap gap-1">
-        {mode === "lifecycle" ? (service.registered ? <>
-          <Button disabled={busy || service.state !== "stopped" ||
-              (service.template === "python-source-v1" || service.template === "node-source-v1")}
-            onClick={() => void perform("start", service)}>Start</Button>
-          <Button variant="outline" disabled={busy || service.state !== "running"}
-            onClick={() => void perform("stop", service)}>Stop</Button>
-          <Button variant="outline" disabled={busy || service.state !== "running" ||
-              (service.template === "python-source-v1" || service.template === "node-source-v1")}
-            onClick={() => void perform("restart", service)}>Restart</Button>
-          <Button variant="outline" disabled={busy}
-            onClick={() => void readServiceLogs(service.name)}>Logs</Button>
-          {service.template === "python-source-v1" &&
-            <Button variant="outline" disabled={busy}
-              onClick={() => void reviewPythonSource(service.name)}>Review Python source</Button>}
-          {service.template === "node-source-v1" &&
-            <Button variant="outline" disabled={busy}
-              onClick={() => void reviewNodeSource(service.name)}>Review Node.js source</Button>}
-          {service.template &&
-            <Button variant="outline"
-              disabled={busy || service.state !== "stopped" || service.enabled !== false}
-              title="Archive only the attested PocketHost worker. Keeps its script and logs."
-              onClick={() => void archiveWorker(service)}>Archive worker</Button>}
-        </> : <span className="text-xs text-muted-foreground">Not enrolled</span>) :
-          (service.registered ? <>
-            <Button variant="outline"
-              disabled={busy || service.enabled !== false ||
-                (service.template === "python-source-v1" || service.template === "node-source-v1")}
-              onClick={() => void perform("enable", service)}>Enable autostart</Button>
-            <Button variant="outline"
-              disabled={busy || service.enabled !== true}
-              onClick={() => void perform("disable", service)}>Disable autostart</Button>
-          </> : <span className="text-xs text-muted-foreground">
-            Not enrolled · register in Runit services first
-          </span>)}
-      </div>}
+      {service.control === "standalone" && !isPanelService(service) &&
+        (mode === "combined" ? <details className="basis-full">
+          <summary className="w-fit cursor-pointer text-sm font-medium">Manage {service.name}</summary>
+          <div className="mt-3 space-y-3">
+            <div className="flex flex-wrap gap-2">{lifecycleActions}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium">Autostart</span>
+              {autostartActions}
+            </div>
+          </div>
+        </details> : <div className="flex flex-wrap gap-1">
+          {mode === "lifecycle" ? lifecycleActions : autostartActions}
+        </div>)}
   </div>
 }
