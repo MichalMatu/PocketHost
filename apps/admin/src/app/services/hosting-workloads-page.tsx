@@ -1,11 +1,10 @@
-import { BaseLayout } from "@/components/layouts/base-layout"
+import * as React from "react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { HostingWorkloads } from "@/app/termux/hosting-workloads"
 
 export default function HostingServicesPage() {
-  return <BaseLayout>
-    <div className="space-y-4 px-4 pb-8 lg:px-6">
-      <h1 className="text-xl font-semibold tracking-tight">Hosting workloads</h1>
-      <HostingWorkloads view="inventory" />
-    </div>
-  </BaseLayout>
+  const [refreshToken, setRefreshToken] = React.useState(0)
+  return <StandardPageLayout title="Hosting workloads" onRefresh={() => setRefreshToken(value => value + 1)}>
+    <HostingWorkloads view="inventory" refreshToken={refreshToken} toolbarRefresh />
+  </StandardPageLayout>
 }

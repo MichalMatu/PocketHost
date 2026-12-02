@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { localAgentOperationsSchema } from "@/lib/local-agent-operations-schema"
 import { cloudflareTunnelSchema } from "@/lib/cloudflare-tunnel-schema"
 
@@ -96,12 +96,13 @@ export function CoreServicesHealthPanel() {
 
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle className="text-base">Core services · on-demand health</CardTitle>
+      <CardTitle><h2>Core services · on-demand health</h2></CardTitle>
+      <CardDescription>Manual checks of known A8 surfaces. No scheduled recovery.</CardDescription>
+      <CardAction>
         <Button variant="outline" disabled={busy} onClick={() => void check()}>
           {busy ? "Checking…" : "Check core services"}
         </Button>
-      </div>
+      </CardAction>
     </CardHeader>
     <CardContent className="space-y-3">
       <p className="text-xs text-muted-foreground">
@@ -109,8 +110,8 @@ export function CoreServicesHealthPanel() {
         or connection to public endpoints is created.
       </p>
       {!rows && <p className="text-sm text-muted-foreground">Not checked in this browser session.</p>}
-      {rows && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {rows.map(row => <div key={row.name} className="space-y-1 rounded-md border p-3">
+      {rows && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {rows.map(row => <div key={row.name} className="space-y-1">
           <p className="font-medium">{row.name}</p>
           <p className="text-sm">{row.state === "ready" ? "Ready at last check" :
             row.state === "attention" ? "Needs attention" : "Not verified"}</p>

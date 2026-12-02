@@ -2,6 +2,8 @@ import * as React from "react"
 import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { parseFleetHealth, parseFleetSites, type FleetSite } from "@/lib/site-fleet-schema"
 import { readNodeRuntimeCatalog, type NodeRuntimeEntry } from "@/lib/node-hosting-client"
 
@@ -32,8 +34,8 @@ async function readNode(signal: AbortSignal): Promise<Catalog<NodeRuntimeEntry>>
  * HTTP readiness is checked only after an explicit button action.
  */
 export function HostingWorkloads({
-  refreshToken = 0, view = "inventory",
-}: { refreshToken?: number; view?: "inventory" | "health" }) {
+  refreshToken = 0, view = "inventory", toolbarRefresh = false,
+}: { refreshToken?: number; view?: "inventory" | "health"; toolbarRefresh?: boolean }) {
   const [staticSites, setStaticSites] = React.useState<Catalog<FleetSite>>({
     state: "loading", items: [],
   })
@@ -133,7 +135,7 @@ export function HostingWorkloads({
         {value?.checkedAtMs !== null && value?.checkedAtMs !== undefined &&
           " · " + new Date(value.checkedAtMs).toLocaleTimeString()}
       </span>
-      <Button variant="outline" className="min-h-10" size="sm"
+      <Button variant="outline" className={pageActionClass}
         disabled={!running || !release || value?.state === "checking"}
         onClick={() => void health(kind, id, release)}>
         Check health
@@ -141,18 +143,21 @@ export function HostingWorkloads({
     </div>
   }
 
-  return <div className="space-y-4">
-    <p className="text-xs text-muted-foreground">
-      {view === "health"
-        ? "Check the current verified release. Unknown or stopped workloads cannot be marked healthy."
-        : "PocketHost-owned runtime inventory, separate from runit. A running process does not prove HTTP readiness."}
-    </p>
-    {(staticSites.state === "unavailable" || nodeProjects.state === "unavailable") &&
-      <Button size="sm" className="min-h-10" variant="outline" onClick={() => setRetryToken(value => value + 1)}>
-        Retry hosting inventory
-      </Button>}
-    <section className="space-y-2" aria-label="Node Hosting workloads">
-      <h2 className="text-base font-semibold">Node.js projects</h2>
+  const unavailable = staticSites.state === "unavailable" || nodeProjects.state === "unavailable"
+  return <>
+    <Card role="region" aria-label="Node Hosting workloads">
+      <CardHeader>
+        <CardTitle><h2>Node.js projects</h2></CardTitle>
+        <CardDescription>{view === "health"
+          ? "Readiness of verified releases; checks are manual."
+          : "PocketHost-owned runtime inventory; process state is not HTTP readiness."}</CardDescription>
+        {!toolbarRefresh && unavailable && <CardAction>
+          <Button variant="outline" className={pageActionClass} onClick={() => setRetryToken(value => value + 1)}>
+            Retry hosting inventory
+          </Button>
+        </CardAction>}
+      </CardHeader>
+      <CardContent className="space-y-2">
       {nodeProjects.state === "loading" && <p role="status" className="text-xs">Loading Node projects…</p>}
       {nodeProjects.state === "disabled" && <p className="text-xs text-muted-foreground">
         Node Hosting is not enabled on this panel.
@@ -191,7 +196,7 @@ export function HostingWorkloads({
           </p>}
         {view === "health" ? <>
           {diagnostic("node", project.id, project.state === "running", project.activeRelease)}
-          <div className="space-y-1 rounded-md border p-3">
+          <div className="space-y-1 border-t pt-3">
             <p className="text-xs text-muted-foreground">
               Rollback record: {project.previousGoodRelease &&
                 project.previousGoodRelease !== project.activeRelease &&
@@ -201,7 +206,7 @@ export function HostingWorkloads({
                     ? "blocked: process identity unknown"
                     : "no distinct previous good release recorded"}.
             </p>
-            <Link className={buttonVariants({ variant: "ghost", className: "min-h-10 whitespace-normal text-left" })} to="/projects">
+            <Link className={buttonVariants({ variant: "ghost", className: pageActionClass + " whitespace-normal text-left" })} to="/projects">
               Review deployment and rollback in Projects
             </Link>
             <p className="text-xs text-muted-foreground">
@@ -209,16 +214,18 @@ export function HostingWorkloads({
             </p>
           </div>
         </> :
-          <Link className={buttonVariants({ variant: "ghost", className: "min-h-10 whitespace-normal text-left" })} to="/projects">
+          <Link className={buttonVariants({ variant: "ghost", className: pageActionClass + " whitespace-normal text-left" })} to="/projects">
             Manage project
           </Link>}
         {project.state === "unknown" && <p role="alert" className="text-xs">
           Process identity is uncertain. Use the project page to review ownership before any action.
         </p>}
       </div>)}
-    </section>
-    <section className="space-y-2" aria-label="Static Hosting workloads">
-      <h2 className="text-base font-semibold">Static sites</h2>
+      </CardContent>
+    </Card>
+    <Card role="region" aria-label="Static Hosting workloads">
+      <CardHeader><CardTitle><h2>Static sites</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-2">
       {staticSites.state === "loading" && <p role="status" className="text-xs">Loading static sites…</p>}
       {staticSites.state === "disabled" && <p className="text-xs text-muted-foreground">
         Static Hosting is not enabled on this panel.
@@ -247,13 +254,14 @@ export function HostingWorkloads({
         </details>
         {view === "health" ?
           diagnostic("static", site.id, site.state === "running", site.activeRelease) :
-          <Link className={buttonVariants({ variant: "ghost", className: "min-h-10 whitespace-normal text-left" })} to="/sites">
+          <Link className={buttonVariants({ variant: "ghost", className: pageActionClass + " whitespace-normal text-left" })} to="/sites">
             Manage site
           </Link>}
         {site.state === "unknown" && <p role="alert" className="text-xs">
           Process identity is uncertain. Review the site before any action.
         </p>}
       </div>)}
-    </section>
-  </div>
+      </CardContent>
+    </Card>
+  </>
 }
