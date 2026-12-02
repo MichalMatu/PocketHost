@@ -2,8 +2,11 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
-import type { ProcessInventory, ProcessObservation } from '../../shared/observability.ts';
-import { sameProcessIdentity } from '../observability/overview.ts';
+import {
+  sameProcessIdentity,
+  type ProcessInventory,
+  type ProcessObservation,
+} from '../../shared/observability.ts';
 import { readProcessInventory } from './observability-probes.ts';
 
 const execFileAsync = promisify(execFile);
@@ -12,7 +15,12 @@ type ProcessClock = { ticksPerSecond: number };
 
 export function parseProcessClock(raw: string, uptime: number): ProcessClock | null {
   const fields = raw.trim().split(/\s+/);
-  if (fields.length !== 2 || !/^\d{1,7}$/.test(fields[0] ?? '')) return null;
+  if (
+    fields.length !== 2 ||
+    !/^\d{1,7}$/.test(fields[0] ?? '') ||
+    !/^\d+(?:\.\d+)?$/.test(fields[1] ?? '')
+  )
+    return null;
   const ticksPerSecond = Number(fields[0]);
   const boot = Number(fields[1]);
   if (
@@ -76,13 +84,15 @@ export function processCpuPercent(
 function elapsedProcessSeconds(process: ProcessObservation, uptime: number, clock: ProcessClock) {
   const start = Number(process.startTicks);
   const elapsed = uptime - start / clock.ticksPerSecond;
-  return Number.isSafeInteger(start) &&
-    start >= 0 &&
-    Number.isFinite(elapsed) &&
-    elapsed >= 0 &&
-    Number.isSafeInteger(Math.floor(elapsed))
-    ? Math.floor(elapsed)
-    : null;
+  if (
+    !Number.isSafeInteger(start) ||
+    start < 0 ||
+    !Number.isFinite(elapsed) ||
+    elapsed < 0 ||
+    !Number.isSafeInteger(Math.floor(elapsed))
+  )
+    return null;
+  return Math.floor(elapsed);
 }
 
 type SampleOptions = {
@@ -143,6 +153,7 @@ export async function readSampledProcessInventory({
   const clockStable =
     Number.isFinite(bootBefore) &&
     Number.isFinite(bootAfter) &&
+    bootBefore > 0 &&
     bootAfter >= bootBefore &&
     Math.abs((bootAfter - bootBefore) * 1000 - (timeAfter - timeBefore)) <= 2000;
   const previous = new Map(first.inventory.processes.map((p) => [p.pid, p]));

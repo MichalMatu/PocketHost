@@ -67,13 +67,4 @@ export function sanitizeEvents(events: ReadonlyArray<O1Event>): O1Event[] {
     );
 }
 
-export function sameProcessIdentity(
-  before: { pid: number; startTicks: string },
-  after: { pid: number; startTicks: string },
-): boolean {
-  return (
-    before.pid === after.pid &&
-    before.startTicks === after.startTicks &&
-    /^\d+$/.test(before.startTicks)
-  );
-}
+export { sameProcessIdentity } from '../../shared/observability.ts';

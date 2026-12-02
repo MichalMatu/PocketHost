@@ -294,6 +294,7 @@ test('deleted privileged source remains blocked for explicit review', () => {
 test('reviewed server adapters require strict root and admin types and isolated HTTP tests', () => {
   const mappings = [
     ['dashboard-telemetry-api.ts', 'monitoring-api.test.mjs'],
+    ['observability-api.ts', 'monitoring-api.test.mjs'],
     ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
     ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
     ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],

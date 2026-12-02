@@ -5,6 +5,7 @@
 // Reviewed server-side Vite adapters and their isolated HTTP regression suites.
 const reviewedAdapters = new Map([
   ['dashboard-telemetry-api.ts', 'monitoring-api.test.mjs'],
+  ['observability-api.ts', 'monitoring-api.test.mjs'],
   ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
   ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
   ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],

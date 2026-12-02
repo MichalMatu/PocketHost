@@ -58,6 +58,8 @@ test('observability API keeps history per adapter and skips packages in monitori
   const reading = { state: 'unavailable', value: null, observedAt };
   let packageCalls = 0;
   let hostCalls = 0;
+  let rawProcessCalls = 0;
+  let sampledProcessCalls = 0;
   const api = fixture(
     observabilityApi({
       readHostSnapshot() {
@@ -69,7 +71,18 @@ test('observability API keeps history per adapter and skips packages in monitori
         batteryPercent: reading,
         network: reading,
       }),
-      readProcessInventory: () => ({ state: 'ok', truncated: false, processes: [] }),
+      readProcessInventory() {
+        rawProcessCalls++;
+        return { state: 'ok', truncated: false, processes: [] };
+      },
+      async readSampledProcessInventory() {
+        sampledProcessCalls++;
+        return {
+          state: 'ok',
+          truncated: false,
+          processes: [{ pid: 41, startTicks: '420', cpuPercent: 0, uptimeSeconds: 496 }],
+        };
+      },
       readPackageInventory() {
         packageCalls++;
         return { state: 'ok', installed: [], updates: { state: 'cached-unverified' } };
@@ -81,9 +94,15 @@ test('observability API keeps history per adapter and skips packages in monitori
   assert.equal((await api.request({ method: 'POST' })).status, 405);
   assert.equal((await api.request({ headers: { host: 'foreign.test' } })).status, 403);
   assert.equal(hostCalls, 0);
+  assert.equal(sampledProcessCalls, 0);
+  assert.equal(rawProcessCalls, 0);
   const monitoring = await api.request({ url: '/?scope=monitoring' });
   assert.equal(monitoring.status, 200);
   assert.equal(packageCalls, 0);
+  assert.equal(rawProcessCalls, 0);
+  assert.equal(sampledProcessCalls, 1);
+  assert.equal(monitoring.body.processes.processes[0].cpuPercent, 0);
+  assert.equal(monitoring.body.processes.processes[0].uptimeSeconds, 496);
   assert.equal(monitoring.body.packages.state, 'unavailable');
   assert.equal(monitoring.body.history.length, 1);
   assert.equal(
@@ -93,6 +112,9 @@ test('observability API keeps history per adapter and skips packages in monitori
   const full = await api.request();
   assert.equal(full.status, 200);
   assert.equal(packageCalls, 1);
+  assert.equal(sampledProcessCalls, 1);
+  assert.equal(rawProcessCalls, 1);
+  assert.deepEqual(full.body.processes.processes, []);
   assert.equal(full.body.history.length, 2);
   assert.equal(full.body.packages.state, 'ok');
 });

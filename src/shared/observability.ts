@@ -77,3 +77,14 @@ export interface O1Snapshot {
   history: O1HistoryPoint[];
   alerts: string[];
 }
+
+export function sameProcessIdentity(
+  before: { pid: number; startTicks: string },
+  after: { pid: number; startTicks: string },
+): boolean {
+  return (
+    before.pid === after.pid &&
+    before.startTicks === after.startTicks &&
+    /^\d+$/.test(before.startTicks)
+  );
+}

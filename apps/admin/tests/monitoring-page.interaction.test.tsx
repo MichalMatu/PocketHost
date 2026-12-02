@@ -150,7 +150,8 @@ describe("Monitoring screen: diagnostic-only scope", () => {
     expect(within(table).getByText("Unknown process")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Process details for PID 110" })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "Process details for PID 110" }))
-    expect(within(table).getByText("Unavailable")).toBeTruthy()
+    expect(within(table).getByText("Observed name").nextElementSibling?.textContent).toBe("Unavailable")
+    expect(within(table).getByText("Uptime", { selector: "dt" }).nextElementSibling?.textContent).toBe("Unavailable")
   })
 
   it("shows a real endpoint failure instead of fake empty monitoring", async () => {
