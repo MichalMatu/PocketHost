@@ -1,6 +1,5 @@
 import * as React from "react"
-import { Link, useParams } from "react-router-dom"
-import { buttonVariants } from "@/components/ui/button"
+import { useParams } from "react-router-dom"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PublicAccessPanel } from "@/components/public-access-panel"
@@ -30,14 +29,10 @@ export default function ServiceDetailPage({ service: selectedService }: {
       </Card>}
       {service === "cloudflare" && <>
         <CloudflareTunnelPanel refreshToken={refreshToken} />
-        <PublicAccessPanel standalone />
+        <PublicAccessPanel standalone refreshToken={refreshToken} />
       </>}
       {service === "ssh" && <>
         <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />
-        <Card>
-          <CardHeader><CardTitle><h2>SSH connections</h2></CardTitle></CardHeader>
-          <CardContent><Link to="/terminal?view=ssh" className={buttonVariants({ variant: "outline" })}>Manage saved connections</Link></CardContent>
-        </Card>
         <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
       </>}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}

@@ -46,7 +46,9 @@ it("separates the catalog, creation and one owned site's controls", async () => 
       ? { ok: true, json: async () => ({ logs: ["owned static log"] }) }
       : String(url) === "/api/v1/sites/" + first.id + "/traffic?range=24h"
         ? { ok: true, json: async () => ({ projectId: first.id, state: "missing" }) }
-        : { ok: false, status: 404 })
+        : String(url) === "/api/v1/sites/publication"
+          ? { ok: true, json: async () => ({ publication: { siteId: null, state: "stopped", url: null, reason: null } }) }
+          : { ok: false, status: 404 })
   vi.stubGlobal("fetch", fetcher)
   const router = mount("/sites")
   const firstLink = await screen.findByRole("link", { name: first.name }, { timeout: 5000 })
@@ -97,6 +99,13 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
   await waitFor(() => expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/traffic?"))).toHaveLength(2))
   expect(fetcher.mock.calls.filter(([url]) => String(url).endsWith("/logs"))).toHaveLength(2)
+  await user.click(screen.getByRole("tab", { name: "Public access" }))
+  await screen.findByText("Not published")
+  expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
+  const publicationReads = () => fetcher.mock.calls.filter(([url]) => String(url) === "/api/v1/sites/publication")
+  expect(publicationReads()).toHaveLength(1)
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(publicationReads()).toHaveLength(2))
   await user.click(screen.getByRole("button", { name: "Show all sites" }))
   await screen.findByRole("link", { name: second.name })
   await user.click(screen.getByRole("button", { name: "Add website" }))

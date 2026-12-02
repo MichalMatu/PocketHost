@@ -1,7 +1,6 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { DiagnosticSection } from "./diagnostic-section"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { cloudflareTunnelSchema, type CloudflareTunnelDiagnostic } from "@/lib/cloudflare-tunnel-schema"
 
@@ -62,8 +61,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
             </div>
           </div>
           {!localReady && <p className="text-xs text-muted-foreground">
-            A local connector is optional if another LAN host provides the tunnel.{" "}
-            <Link to="/packages" className={buttonVariants({ variant: "link" })}>Packages & Software</Link>
+            A local connector is optional if another LAN host provides the tunnel.
           </p>}
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -73,28 +71,28 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         <p className="text-xs text-muted-foreground">Local observations only; edge connectivity and remote DNS are unverified.</p>
-        <details className="space-y-2 border-t pt-3">
-          <summary className="cursor-pointer font-medium">Configuration · {data.config.state}</summary>
+        <DiagnosticSection title={"Configuration · " + data.config.state}
+          count={data.config.error || data.config.truncated ? 0 : data.config.ingress.length}>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
           {data.config.state === "ok" && <p className="text-xs text-muted-foreground">
             Tunnel declared: {data.config.tunnelDeclared ? "yes" : "no"} ·
             Credential reference declared: {data.config.credentialsFileDeclared ? "yes" : "no"}
           </p>}
           {data.config.ingress.length === 0 && <p className="text-xs text-muted-foreground">No verified domain routes in the available configuration.</p>}
-          {data.config.ingress.map(route => <div key={route.hostname} className="flex flex-wrap items-center justify-between gap-2 border-b border-border/50 py-1">
-            <span>{route.hostname}</span><Badge variant="outline">{route.backend}</Badge>
-          </div>)}
+          {data.config.ingress.length > 0 && <div className="divide-y">
+            {data.config.ingress.map(route => <div key={route.hostname} className="flex flex-wrap items-center justify-between gap-2 py-1">
+              <span>{route.hostname}</span><Badge variant="outline">{route.backend}</Badge>
+            </div>)}
+          </div>}
           {data.config.truncated && <p className="text-xs text-muted-foreground">Only the first 12 validated hostnames are shown.</p>}
-        </details>
-        <details className="space-y-2 border-t pt-3">
-          <summary className="cursor-pointer font-medium">Log events · {data.logs.state}</summary>
+        </DiagnosticSection>
+        <DiagnosticSection title={"Log events · " + data.logs.state} count={data.logs.error ? 0 : data.logs.events.length}>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}
-          {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No classified events available.</p>}
+          {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No recognized events.</p>}
           {data.logs.events.map((event, index) => <div key={index} className="flex flex-wrap justify-between gap-2 text-xs">
             <span>{event.kind}</span><span>{event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</span>
           </div>)}
-          <p className="text-xs text-muted-foreground">Only event types and verified timestamps are exposed; raw logs and credential values stay on the device.</p>
-        </details>
+        </DiagnosticSection>
         <p className="text-xs text-muted-foreground">Do not expose the unauthenticated admin panel to the Internet.</p>
       </>}
     </CardContent>

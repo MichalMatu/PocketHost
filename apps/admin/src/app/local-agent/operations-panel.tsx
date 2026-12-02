@@ -1,7 +1,6 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { localAgentOperationsSchema, type LocalAgentOperationsData,
   type AgentAction } from "@/lib/local-agent-operations-schema"
@@ -104,7 +103,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
           </CardContent>
         </Card>}
         {scope === "ssh" && <Card>
-          <CardHeader><CardTitle className="text-base">Dedicated A8 SSH / Termux terminal</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Dedicated A8 SSH</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             <p>{summary(data.ssh)}</p>
             <p>SSH address: <code>{data.ssh.address}:{data.ssh.port}</code></p>
@@ -122,13 +121,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
                 <Button variant="outline" disabled={!!busy || !!error}
                   onClick={() => void operate("ssh-stop")}>Stop SSH</Button>
               </>}
-              <Link to="/terminal" className={buttonVariants({ variant: "outline" })}>
-                Open interactive terminal
-              </Link>
             </div>
-            <p className="text-xs text-muted-foreground">
-              The terminal opens an interactive shell on this A8. SSH is a separate service.
-            </p>
           </CardContent>
         </Card>}
       </div>

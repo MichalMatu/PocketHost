@@ -1,10 +1,13 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  BaseLayout: ({ children, onRefresh }: { children: React.ReactNode; onRefresh?: () => void }) => <>
+    {onRefresh && <header><button onClick={onRefresh}>Refresh</button></header>}
+    <main>{children}</main>
+  </>,
 }))
 
 import ServiceDetailPage from "@/app/services/service-detail-page"
@@ -38,10 +41,27 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
   expect(screen.getByRole("link", { name: "Runit" }).getAttribute("href")).toBe("/services/runit")
   expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/services/" + service)
   if (service === "ssh") {
-    expect(screen.getByRole("link", { name: "Manage saved connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
+    expect(screen.queryByRole("link", { name: "Manage saved connections" })).toBeNull()
     expect(fetchMock.mock.calls.some(call => String(call[0]).includes("mode=ssh-connections"))).toBe(false)
   }
   expect(fetchMock.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
+})
+
+it.each([
+  ["cloudflare", "/api/v1/sites/publication", "Refresh publication"],
+  ["mqtt", "/api/v1/termux-admin?mode=mqtt-loopback-health", "Check MQTT"],
+] as const)("reads %s status on entry and toolbar refresh", async (service, endpoint, retiredButton) => {
+  const request = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => ({ ok: false }))
+  vi.stubGlobal("fetch", request)
+  render(<MemoryRouter><ServiceDetailPage service={service} /></MemoryRouter>)
+  const reads = () => request.mock.calls.filter(([url]) => String(url) === endpoint)
+  await waitFor(() => expect(reads()).toHaveLength(1))
+  await screen.findByText(service === "cloudflare" ? /Publication state unavailable/ : "Protocol check unavailable")
+  expect(screen.queryByRole("button", { name: retiredButton })).toBeNull()
+  expect(screen.queryByRole("link", { name: "Android boot" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(reads()).toHaveLength(2))
+  expect(request.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
 })
 
 it.each(["external-service", "unknown-service", "not-owned"])("retired or unknown service %s never triggers a host request", service => {
@@ -75,7 +95,7 @@ it("uses standard SSH action sizes without issuing service or profile mutations"
   const restart = await screen.findByRole("button", { name: "Restart SSH" })
   expect(restart.classList.contains("h-8")).toBe(true)
   expect(screen.getByRole("button", { name: "Stop SSH" }).classList.contains("h-8")).toBe(true)
-  expect(screen.getByRole("link", { name: "Open interactive terminal" }).classList.contains("h-8")).toBe(true)
+  expect(screen.queryByRole("link", { name: "Open interactive terminal" })).toBeNull()
   const add = screen.getByRole("button", { name: "Add connection" })
   expect(add.classList.contains("h-8")).toBe(true)
   expect((add as HTMLButtonElement).disabled).toBe(true)

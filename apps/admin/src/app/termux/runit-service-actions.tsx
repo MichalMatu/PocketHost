@@ -156,6 +156,8 @@ export function RunitServiceActions({
     conflicts: services.filter(item => item.identity === "archive-conflict").length +
       archived.filter(item => item.identity === "conflict").length,
   } : null
+  const registeredRows = services?.filter(service => service.registered && !service.protected && !isPanelService(service)) ?? []
+  const protectedRows = services?.filter(service => service.protected || isPanelService(service)) ?? []
   const serviceRow = (service: RunitEntry) => {
     const attested = verified?.find(item => item.name === service.name)
     return <RunitServiceRow key={service.name} service={service} mode={mode} busy={busy}
@@ -251,8 +253,8 @@ export function RunitServiceActions({
       </div>
     )}
     {mode === "combined" && services && counts?.managed === 0 && <p className="text-sm text-muted-foreground">No standalone services. Use Add Service to create one.</p>}
-    {services?.filter(service => service.registered && !service.protected && !isPanelService(service)).map(serviceRow)}
-    {services && services.some(service => service.protected || isPanelService(service)) &&
+    {registeredRows.length > 0 && <div className="divide-y">{registeredRows.map(serviceRow)}</div>}
+    {services && protectedRows.length > 0 &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
         <h3 className="text-sm font-medium">{mode === "combined" ? "Protected and discovered services" : "Unverified or protected services · view only"}</h3>
         {services.some(service => service.identity === "changed") && (
@@ -268,7 +270,7 @@ export function RunitServiceActions({
           </p>
         )}
         {mode !== "combined" && <p className="py-2 text-xs text-muted-foreground">Lifecycle state and autostart come from runit. Application health is independent.</p>}
-        {services.filter(service => service.protected || isPanelService(service)).map(serviceRow)}
+        <div className="divide-y">{protectedRows.map(serviceRow)}</div>
       </section>}
     {mode !== "autostart" && archived.length > 0 && <section className="space-y-2 border-t pt-3"
       aria-label="Archived PocketHost workers">
@@ -280,7 +282,7 @@ export function RunitServiceActions({
         definition and logs to bounded private quarantine (no deletion).
         Entries in conflict or with changed identity are read-only and require inspection.
       </p>
-      {archived.map(entry => <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2" key={entry.name}>
+      <div className="divide-y">{archived.map(entry => <div className="flex flex-wrap items-center justify-between gap-2 py-2" key={entry.name}>
         <div className="space-y-1">
           <p className="text-sm font-medium">{entry.name}</p>
           <div className="flex flex-wrap gap-2">
@@ -299,7 +301,7 @@ export function RunitServiceActions({
           <Button variant="outline" disabled={busy || entry.identity !== "restorable"}
             onClick={() => void retireWorker(entry)}>Retire definition</Button>
         </div>
-      </div>)}
+      </div>)}</div>
     </section>}
     {mode !== "autostart" && nodeSourceReview &&
       services?.some(service => service.name === nodeSourceReview.name &&

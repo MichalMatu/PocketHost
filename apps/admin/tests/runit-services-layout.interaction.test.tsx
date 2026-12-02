@@ -36,9 +36,28 @@ describe("Runit route composition", () => {
     expect(navigation.previousElementSibling).toBe(screen.getByRole("heading", { level: 1 }))
     expect(navigation.nextElementSibling?.getAttribute("data-slot")).toBe("card")
     expect(screen.getByRole("link", { name: "Runit" }).getAttribute("aria-current")).toBe("page")
-    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"], ["Android boot", "/settings/platform"]]) {
+    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"]]) {
       expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path)
     }
+    expect(screen.queryByRole("link", { name: "Android boot" })).toBeNull()
+  })
+  it("uses a single separator between service rows and protected sections", async () => {
+    const delegated = { name: "project-worker", registered: true, protected: false,
+      control: "delegated", state: "running", enabled: false,
+      project: { id: "node-" + "a".repeat(32), name: "Project" } }
+    const protectedService = { name: "sshd", registered: false, protected: true,
+      control: "read-only", identity: "reserved", state: "stopped", enabled: false }
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({
+      services: [delegated, protectedService], archived: [],
+    }) })))
+    render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
+    const name = await screen.findByText("project-worker")
+    const row = name.parentElement?.parentElement
+    const list = row?.parentElement
+    expect(row?.classList.contains("border-b")).toBe(false)
+    expect(list?.classList.contains("divide-y")).toBe(true)
+    expect(list?.nextElementSibling?.classList.contains("border-t")).toBe(true)
+    expect(screen.getByRole("link", { name: "Open owning project" })).toBeTruthy()
   })
   it("shares the inventory and locks lifecycle and toolbar during manual health reads", async () => {
     const worker = { name: "test-worker", registered: true, protected: false,

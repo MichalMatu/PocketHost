@@ -344,7 +344,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Public access" keepMounted>
             <PublicAccessPanel standalone siteId={site.id} siteName={site.name} running={site.state === "running"}
-              disabled={busy || outcomeUnknown} />
+              disabled={busy || outcomeUnknown} refreshToken={refreshVersion} visible={tab === "Public access"} />
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Logs">
             <WorkspaceCard title="Runtime logs">

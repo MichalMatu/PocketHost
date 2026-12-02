@@ -195,7 +195,7 @@ describe("H3 strict read-only contracts", () => {
     const navigation = screen.getByRole("navigation", { name: "Terminal mode" })
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
     expect(screen.getByRole("link", { name: "SSH connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
-    expect(screen.getByRole("link", { name: "SSH server" }).getAttribute("href")).toBe("/services/ssh")
+    expect(screen.queryByRole("link", { name: "SSH server" })).toBeNull()
     expect(navigation.classList.contains("bg-muted")).toBe(true)
     await waitFor(() => expect(calls.mock.calls.some(call => String(call[0]) === "/api/v1/termux-tools")).toBe(true))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)

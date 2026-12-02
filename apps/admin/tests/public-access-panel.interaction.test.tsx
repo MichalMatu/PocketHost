@@ -37,7 +37,7 @@ it("requires explicit publication intent, shows the assigned URL and supports un
   await waitFor(() => expect(publish.disabled).toBe(false))
   expect(fetcher.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET"])
   expect(screen.getByRole("button", { name: "Refresh publication" }).classList.contains("h-8")).toBe(true)
-  expect(screen.getByRole("link", { name: "Cloudflare settings" }).classList.contains("h-8")).toBe(true)
+  expect(screen.queryByRole("link", { name: "Cloudflare settings" })).toBeNull()
   expect(fetcher.mock.calls.every(call => call[1].method === "GET")).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" }))
   expect((await screen.findByRole("link", { name: url })).getAttribute("href")).toBe(url)
@@ -153,4 +153,33 @@ it("keeps the global publication view read-only and links to the owning website"
   expect(link.getAttribute("href")).toBe("/sites/" + id + "?tab=public-access")
   expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
   expect(requests).toHaveBeenCalledTimes(1)
+})
+
+it("uses one external refresh and no generic navigation for stopped publication", async () => {
+  const requests = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+    expect(init?.method).toBe("GET")
+    return { ok: true, json: async () => ({ publication: { siteId: null, state: "stopped", url: null, reason: null } }) }
+  })
+  vi.stubGlobal("fetch", requests)
+  const view = render(<MemoryRouter><PublicAccessPanel standalone refreshToken={0} /></MemoryRouter>)
+  await screen.findByText("Not published")
+  expect(requests).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
+  expect(screen.queryByRole("link", { name: "Manage static websites" })).toBeNull()
+  view.rerender(<MemoryRouter><PublicAccessPanel standalone refreshToken={1} /></MemoryRouter>)
+  await waitFor(() => expect(requests).toHaveBeenCalledTimes(2))
+  await screen.findByText("Not published")
+})
+
+it("defers the managed site publication read until its tab is visible", async () => {
+  const request = vi.fn(async () => ({ ok: true, json: async () => ({
+    publication: { siteId: null, state: "stopped", url: null, reason: null },
+  }) }))
+  vi.stubGlobal("fetch", request)
+  const view = render(<MemoryRouter><PublicAccessPanel standalone siteId={id} running refreshToken={0} visible={false} /></MemoryRouter>)
+  expect(request).not.toHaveBeenCalled()
+  view.rerender(<MemoryRouter><PublicAccessPanel standalone siteId={id} running refreshToken={1} visible /></MemoryRouter>)
+  await screen.findByText("Not published")
+  expect(request).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
 })

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import { ProtectedServicePanel, ProtectedServicePanels } from "@/app/termux/protected-services-panel"
 import { protectedServiceSchema } from "@/lib/protected-service-schema"
 
@@ -20,7 +20,7 @@ const make = (service: string) => ({
 afterEach(() => vi.unstubAllGlobals())
 describe("SSH and Mosquitto diagnostic cards", () => {
   it("shows independent read-only results with no lifecycle controls", async () => {
-    const fetcher = vi.fn(async (url: string) => ({
+    const fetcher = vi.fn(async (url: string, _init?: RequestInit) => ({
       ok: true,
       json: async () => make(
         url.includes("ssh-diagnostics") ? "sshd" : "mosquitto"),
@@ -30,8 +30,10 @@ describe("SSH and Mosquitto diagnostic cards", () => {
     await screen.findByText("port: 8022")
     expect(screen.getAllByText(/PID 98/)).toHaveLength(2)
     expect(screen.queryByRole("button", { name: /restart|stop|start/i })).toBeNull()
-    expect(screen.getByRole("button", { name: "Check MQTT" }).classList.contains("max-md:min-h-10")).toBe(true)
-    expect(fetcher.mock.calls).toHaveLength(2)
+    expect(screen.queryByRole("button", { name: "Check MQTT" })).toBeNull()
+    expect(screen.getByText("port: 8022").closest("details")).toBeNull()
+    expect(screen.getAllByText(/connection · time unavailable/).every(node => !node.closest("details"))).toBe(true)
+    expect(fetcher.mock.calls).toHaveLength(3)
     expect(fetcher.mock.calls.every(call => call[1]?.method === "GET")).toBe(true)
   })
   it("isolates a missing service and rejects mismatched service payload", async () => {
@@ -44,7 +46,7 @@ describe("SSH and Mosquitto diagnostic cards", () => {
     expect(screen.getByText("port: 8022")).toBeTruthy()
     expect(screen.queryByText("token=secret")).toBeNull()
   })
-  it("preserves the independent manual MQTT check when config diagnostics are unavailable", async () => {
+  it("reads MQTT independently on entry and refresh when config diagnostics are unavailable", async () => {
     const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
       expect(init?.method ?? "GET").toBe("GET")
       return url.includes("mqtt-loopback-health")
@@ -52,13 +54,23 @@ describe("SSH and Mosquitto diagnostic cards", () => {
         : { ok: false }
     })
     vi.stubGlobal("fetch", fetcher)
-    render(<ProtectedServicePanel service="mosquitto" />)
+    const view = render(<ProtectedServicePanel service="mosquitto" />)
     await screen.findByText(/diagnostics unavailable/)
-    expect(fetcher.mock.calls).toHaveLength(1)
-    fireEvent.click(screen.getByRole("button", { name: "Check MQTT" }))
-    await screen.findByText("MQTT CONNACK received; broker ready at last check")
+    await screen.findByText("Ready · CONNACK")
     expect(fetcher.mock.calls).toHaveLength(2)
-    expect(screen.getByText(/mqtt-connack/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Check MQTT" })).toBeNull()
+    view.rerender(<ProtectedServicePanel service="mosquitto" refreshToken={1} />)
+    await waitFor(() => expect(fetcher.mock.calls).toHaveLength(4))
+    await screen.findByText("Ready · CONNACK")
+  })
+  it("keeps a longer event collection collapsible but short diagnostics visible", async () => {
+    const data = make("sshd")
+    data.logs.events = Array.from({ length: 5 }, () => ({ kind: "connection", timestamp: null }))
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => data })))
+    render(<ProtectedServicePanel service="sshd" />)
+    const port = await screen.findByText("port: 8022")
+    expect(port.closest("details")).toBeNull()
+    expect(screen.getByText("Log events · ok").closest("details")?.open).toBe(false)
   })
   it("schema refuses raw config/log secrets and fictional health assertions", () => {
     expect(() => protectedServiceSchema.parse({ ...make("sshd"), credentials: "secret" })).toThrow()

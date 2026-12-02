@@ -18,8 +18,9 @@ const publicationSchema = z.object({
 type Publication = z.infer<typeof publicationSchema>["publication"]
 
 /** Both views read the same server-owned session. Opening the disclosure never publishes. */
-export function PublicAccessPanel({ siteId, siteName, running = false, disabled = false, standalone = false }: {
+export function PublicAccessPanel({ siteId, siteName, running = false, disabled = false, standalone = false, refreshToken, visible = true }: {
   siteId?: string; siteName?: string; running?: boolean; disabled?: boolean; standalone?: boolean
+  refreshToken?: number; visible?: boolean
 }) {
   const [publication, setPublication] = React.useState<Publication | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -27,7 +28,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
   const [copyMessage, setCopyMessage] = React.useState<string | null>(null)
   const inFlight = React.useRef(false)
   const addressRef = React.useRef<HTMLAnchorElement>(null)
-  const read = async (action?: "publish-public" | "unpublish-public", target?: string) => {
+  const read = React.useCallback(async (action?: "publish-public" | "unpublish-public", target?: string) => {
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
@@ -52,7 +53,15 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
       inFlight.current = false
       setBusy(false)
     }
-  }
+  }, [])
+  React.useEffect(() => {
+    let current = true
+    if (refreshToken !== undefined && visible) void Promise.resolve().then(() => {
+      if (current) return read()
+    })
+    return () => { current = false }
+  }, [read, refreshToken, visible])
+
   const active = publication !== null && !["stopped", "failed"].includes(publication.state)
   const matching = publication !== null && (!siteId || publication.siteId === siteId)
   const url = matching ? publication?.url : null
@@ -90,14 +99,15 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     setCopyMessage("Copy unavailable. Select the address manually.")
   }
 
-  const refresh = <Button variant="outline" disabled={busy} onClick={() => void read()}>
+  const refresh = refreshToken === undefined ? <Button variant="outline" disabled={busy} onClick={() => void read()}>
     Refresh publication
-  </Button>
+  </Button> : undefined
   if (!siteId && standalone) return <WorkspaceCard title="Public access" action={refresh}>
     {busy && <p role="status">Checking publication…</p>}
     {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
-    {!busy && !error && <p role="status">{!publication ? "Not checked" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state}</p>}
-    <Link to={publication?.siteId ? siteDetailPath(publication.siteId, "Public access") : "/sites"} className={buttonVariants({ variant: "outline" })}>{publication?.siteId ? "Open website publication" : "Manage static websites"}</Link>
+    {!busy && !error && <p role="status">{!publication ? (refreshToken === undefined ? "Not checked" : "Checking publication…") : publication.state === "stopped" ? "Not published" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state}</p>}
+    {active && publication?.siteId && <Link to={siteDetailPath(publication.siteId, "Public access")}
+      className={buttonVariants({ variant: "outline" })}>Open website publication</Link>}
   </WorkspaceCard>
   const content = <>
       <p className="text-xs text-muted-foreground">
@@ -106,7 +116,9 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         unpublish before stopping or restarting the site.
       </p>
       {standalone && busy && <p role="status" className="text-muted-foreground">Working with publication…</p>}
-      {standalone && !busy && !error && !publication && <p className="text-muted-foreground">Publication state not checked.</p>}
+      {standalone && !busy && !error && !publication && <p role="status" className="text-muted-foreground">
+        {refreshToken === undefined ? "Publication state not checked." : "Checking publication…"}
+      </p>}
       {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
       {publication && <p role="status">
         {active && !matching ? "Another site has an active publication." :
@@ -138,9 +150,8 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
             if (publication.siteId) void read("unpublish-public", publication.siteId)
           }}>Unpublish</Button>}
       </div>
-      {siteId ? <Link to="/services/cloudflare" className={buttonVariants({ variant: "link", className: "w-fit" })}>Cloudflare settings</Link> :
-        <Link to={publication?.siteId ? siteDetailPath(publication.siteId) : "/sites"}
-          className={buttonVariants({ variant: "link", className: "w-fit" })}>Manage static websites</Link>}
+      {!siteId && active && publication?.siteId && <Link to={siteDetailPath(publication.siteId, "Public access")}
+        className={buttonVariants({ variant: "link", className: "w-fit" })}>Open website publication</Link>}
   </>
   if (standalone) return <WorkspaceCard title="Public access · Quick Tunnel" action={refresh}>
     {content}

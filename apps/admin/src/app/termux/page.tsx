@@ -162,8 +162,7 @@ export default function TermuxCenterPage({ section = "packages" }: { section?: T
           </>}
           {section === "terminal" && <>
             <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}
-              items={[{ label: "Local shell", to: "/terminal" }, { label: "SSH connections", to: "/terminal?view=ssh" },
-                { label: "SSH server", to: "/services/ssh" }]} />
+              items={[{ label: "Local shell", to: "/terminal" }, { label: "SSH connections", to: "/terminal?view=ssh" }]} />
             <p className="text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
             {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}

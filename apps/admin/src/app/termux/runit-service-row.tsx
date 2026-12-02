@@ -58,7 +58,7 @@ export function RunitServiceRow({
               disabled={busy || service.enabled !== true}
               onClick={() => void perform("disable", service)}>Disable autostart</Button>
           </> : <span className="text-xs text-muted-foreground">Not enrolled · register in Runit services first</span>
-  return <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2">
+  return <div className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="space-y-1">
         <p className="text-sm font-medium">{service.name}</p>
         <div className="flex flex-wrap gap-2" aria-label={"Status for " + service.name}>

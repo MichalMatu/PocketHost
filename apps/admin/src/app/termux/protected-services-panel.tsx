@@ -1,7 +1,6 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { pageActionClass } from "@/components/layouts/standard-page-layout"
+import { DiagnosticSection } from "./diagnostic-section"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { protectedServiceSchema, type ProtectedServiceDiagnostic } from "@/lib/protected-service-schema"
 
@@ -35,7 +34,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState(false)
   const [mqttProbe, setMqttProbe] = React.useState<MqttProbe | null>(null)
-  const [mqttBusy, setMqttBusy] = React.useState(false)
+  const [mqttBusy, setMqttBusy] = React.useState(service === "mosquitto")
   React.useEffect(() => {
     const controller = new AbortController()
     void Promise.resolve().then(() => {
@@ -59,23 +58,28 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     return () => controller.abort()
   }, [service, mode, refreshToken])
 
-  const checkMqtt = async () => {
-    if (mqttBusy || service !== "mosquitto") return
-    setMqttBusy(true)
-    setMqttProbe(null)
-    try {
-      const response = await fetch("/api/v1/termux-admin?mode=mqtt-loopback-health", {
-        credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10000),
-      })
+  React.useEffect(() => {
+    if (service !== "mosquitto") return
+    const controller = new AbortController()
+    void Promise.resolve().then(() => {
+      if (!controller.signal.aborted) { setMqttBusy(true); setMqttProbe(null) }
+    })
+    void fetch("/api/v1/termux-admin?mode=mqtt-loopback-health", {
+      method: "GET", credentials: "same-origin", cache: "no-store",
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+    }).then(async response => {
       if (!response.ok) throw Error("unavailable")
-      const value: unknown = await response.json()
-      setMqttProbe(parseMqttProbe(value))
-    } catch {
-      setMqttProbe({ state: "unverified", reason: "Diagnostic unavailable", checkedAt: null })
-    } finally {
-      setMqttBusy(false)
-    }
-  }
+      return parseMqttProbe(await response.json() as unknown)
+    }).then(value => {
+      if (!controller.signal.aborted) { setMqttProbe(value); setMqttBusy(false) }
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setMqttProbe({ state: "unverified", reason: "Diagnostic unavailable", checkedAt: null })
+        setMqttBusy(false)
+      }
+    })
+    return () => controller.abort()
+  }, [service, refreshToken])
 
   return <Card>
     <CardHeader>
@@ -86,47 +90,39 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     <CardContent className="space-y-3 text-sm">
       {loading && <p role="status">Reading {title} diagnostics…</p>}
       {error && <p role="alert">{title} diagnostics unavailable. No service changes were made.</p>}
-      {service === "mosquitto" && <section aria-label="MQTT protocol check"
-          className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div className="space-y-1">
-            <p className="text-sm font-medium">Local MQTT protocol · 127.0.0.1:1883</p>
-            <p className="text-xs text-muted-foreground">
-              {mqttProbe?.state === "ready" ? "MQTT CONNACK received; broker ready at last check" :
-                mqttProbe?.state === "not-ready" ? "MQTT broker did not accept the connection" :
-                mqttProbe?.state === "unverified" ? "Protocol check unavailable" :
-                "Not checked"}
-            </p>
-            {mqttProbe && <p className="text-xs text-muted-foreground" role="status">
-              {mqttProbe.reason}{mqttProbe.checkedAt && " · " + new Date(mqttProbe.checkedAt).toLocaleTimeString()}
-            </p>}
-          </div>
-          <Button variant="outline" className={pageActionClass} disabled={mqttBusy} onClick={() => void checkMqtt()}>
-            {mqttBusy ? "Checking…" : "Check MQTT"}
-          </Button>
-        </section>}
-      {data && !loading && <>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state} · {data.runit.uptimeSeconds === null ? "uptime unavailable" : data.runit.uptimeSeconds + "s"}</p></div>
+      {((data && !loading) || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
+        {data && !loading && <>
+          <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state}{data.runit.uptimeSeconds !== null && " · " + data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
-          {service !== "mosquitto" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
-        </div>
+          {service === "sshd" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
+        </>}
+        {service === "mosquitto" && <div aria-label="MQTT protocol check">
+          <p className="text-xs text-muted-foreground">MQTT · 127.0.0.1:1883</p>
+          <p role="status">{mqttBusy ? "Checking…" : mqttProbe?.state === "ready"
+            ? "Ready · CONNACK" : mqttProbe?.state === "not-ready"
+              ? "Not ready" : "Protocol check unavailable"}</p>
+          {mqttProbe && <p className="text-xs text-muted-foreground">
+            {mqttProbe.state !== "ready" && mqttProbe.reason}
+            {mqttProbe.checkedAt && (mqttProbe.state !== "ready" ? " · " : "") + new Date(mqttProbe.checkedAt).toLocaleTimeString()}
+          </p>}
+        </div>}
+      </div>}
+      {data && !loading && <>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         {data.process && <p className="text-xs text-muted-foreground">Start ticks: {data.process.startTicks} · ownership unverified</p>}
-        <details className="space-y-1 border-t pt-3" open={data.config.state === "ok" && service === "sshd"}>
-          <summary className="cursor-pointer font-medium">Configuration · {data.config.state}</summary>
-          <p className="text-xs text-muted-foreground">Package config only; effective runtime config unverified.</p>
+        <DiagnosticSection title={"Configuration · " + data.config.state}
+          count={data.config.error || data.config.truncated ? 0 : data.config.settings.length}>
+          <p className="text-xs text-muted-foreground">Package config; runtime unverified.</p>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
           {data.config.settings.map((item, index) => <p key={index}>{item.name}: {item.value}</p>)}
           {data.config.truncated && <p className="text-xs text-muted-foreground">Configuration summary truncated.</p>}
-          {data.config.settings.length === 0 && <p className="text-xs text-muted-foreground">No allowlisted settings available.</p>}
-        </details>
-        <details className="space-y-1 border-t pt-3">
-          <summary className="cursor-pointer font-medium">Log events · {data.logs.state}</summary>
-          <p className="text-xs text-muted-foreground">Only event categories and timestamps are shown; no raw log lines, IP addresses or credentials.</p>
+          {data.config.settings.length === 0 && <p className="text-xs text-muted-foreground">No settings available.</p>}
+        </DiagnosticSection>
+        <DiagnosticSection title={"Log events · " + data.logs.state} count={data.logs.error ? 0 : data.logs.events.length}>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}
-          {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No readable recognized log events.</p>}
+          {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No recognized events.</p>}
           {data.logs.events.map((event, index) => <p key={index}>{event.kind} · {event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</p>)}
-        </details>
+        </DiagnosticSection>
         <p className="text-xs text-muted-foreground">Observed {new Date(data.observedAt).toLocaleString()} · read-only</p>
       </>}
     </CardContent>

@@ -531,7 +531,10 @@ with name, back action, status, lifecycle and feedback, then native Tabs.
 Owner requested this order on 2 December. Services and Terminal use the same
 wrapping workspace navigation style, with real links and active-page semantics
 for distinct routes rather than ARIA tabs. Services navigation appears before
-the inventory and diagnostic cards; Android boot remains owned by Platform.
+the inventory and diagnostic cards; Android boot belongs exclusively to Platform.
+Use one separator between list rows and section boundaries. Short configuration
+and event results stay visible; collapse collections only above four entries.
+Do not duplicate menu links; preserve exact owning-project links.
 Use StandardPageLayout and its single route-owned toolbar Refresh. Static
 Deployments retains the existing Versions value and both deep-link aliases.
 Use named cards for files, imports, releases, logs and settings; do not add
@@ -547,10 +550,12 @@ embedded workflow disclosures remain for existing consumers. Static create
 uses one native card and toolbar refresh; runtime metrics and technical
 details are visible in cards. No automatic new network or data mutations.
 
-Dedicated Traffic and Public access tabs use native workspace cards with
-read actions in CardAction rather than an additional disclosure. Embedded
-consumers retain their original disclosure behavior. Data remains read on
-explicit action; no new automatic polling, publication, or exposure.
+Dedicated Traffic and Public access tabs use native workspace cards and
+the toolbar Refresh rather than individual read buttons. Read on active-tab
+entry and refresh; hidden publication tabs do not issue requests. Embedded
+consumers retain their disclosure behavior. Cloudflare publication and MQTT
+protocol status read on entry and toolbar refresh. No new polling, publication,
+or exposure.
 
 Node and Static project editors share the native Textarea code composition:
 monospace, fixed field sizing, responsive wrapping container and vertical
