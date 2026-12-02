@@ -566,3 +566,16 @@ monospace, fixed field sizing, responsive wrapping container and vertical
 resize. Preserve existing row counts, labels, validation and draft ownership.
 Project detail and cross-project logs share a bounded, wrapping preformatted
 output surface; text, filters, empty/error states and read scope are unchanged.
+
+## 2 December — refresh stability
+
+Keep the last verified same-scope presentation mounted during an in-flight
+read. Separate pending/failure state from presentation data and mutation
+authorization. Use persistent RefreshStatus slots or existing card
+descriptions instead of adding/removing feedback rows. Skeletons are for
+initial loads without a prior sample; never swap a loaded chart or inventory
+for a skeleton just because Refresh starts. Never show another project's
+cached data, or enable operations from an unverified snapshot. Errors may
+remove unsafe or unauthorized data after readback. Test same-data refresh
+and unavailable responses with the Playwright geometry regression in
+[TEST_LAB.md](TEST_LAB.md).

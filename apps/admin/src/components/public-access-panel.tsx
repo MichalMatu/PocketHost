@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import { siteDetailPath } from "@/app/sites/site-route"
 import * as React from "react"
 import { Link } from "react-router-dom"
@@ -103,9 +104,9 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     Refresh publication
   </Button> : undefined
   if (!siteId && standalone) return <WorkspaceCard title="Public access" action={refresh}>
-    {busy && <p role="status">Checking publication…</p>}
-    {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
-    {!busy && !error && <p role="status">{!publication ? (refreshToken === undefined ? "Not checked" : "Checking publication…") : publication.state === "stopped" ? "Not published" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state}</p>}
+    <RefreshStatus pending={busy} error={Boolean(error)}>
+      {error ?? (busy ? "Checking publication…" : !publication ? (refreshToken === undefined ? "Not checked" : "Checking publication…") : publication.state === "stopped" ? "Not published" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state)}
+    </RefreshStatus>
     {active && publication?.siteId && <Link to={siteDetailPath(publication.siteId, "Public access")}
       className={buttonVariants({ variant: "outline" })}>Open website publication</Link>}
   </WorkspaceCard>
@@ -115,19 +116,16 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         The address can change when republished. Active release updates are public;
         unpublish before stopping or restarting the site.
       </p>
-      {standalone && busy && <p role="status" className="text-muted-foreground">Working with publication…</p>}
-      {standalone && !busy && !error && !publication && <p role="status" className="text-muted-foreground">
-        {refreshToken === undefined ? "Publication state not checked." : "Checking publication…"}
-      </p>}
-      {error && <p role="alert" className="text-destructive text-xs">{error}</p>}
-      {publication && <p role="status">
-        {active && !matching ? "Another site has an active publication." :
+      <RefreshStatus pending={busy} error={Boolean(error)}>
+        {error ?? (busy ? "Checking publication…" : !publication ?
+          (refreshToken === undefined ? "Publication state not checked." : "Checking publication…") :
+          active && !matching ? "Another site has an active publication." :
           publication.state === "url-assigned" ? "URL assigned · public reachability not verified" :
-            publication.state === "starting" ? "Starting · refresh for the address" :
-              publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" :
-                publication.state === "failed" ? "Publication failed" :
-                  publication.state === "stopping" ? "Stopping" : "Not published"}
-      </p>}
+          publication.state === "starting" ? "Starting · refresh for the address" :
+          publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" :
+          publication.state === "failed" ? "Publication failed" :
+          publication.state === "stopping" ? "Stopping" : "Not published")}
+      </RefreshStatus>
       {url && <div className="grid gap-2">
         <a ref={addressRef} href={url} target="_blank" rel="noopener noreferrer"
           className="break-all underline">{url}</a>

@@ -130,3 +130,32 @@ Compare equivalent semantic roles against the pinned composition contract,
 not unrelated content sizes. No real data-read or mutation buttons are
 added by this option. Keep screenshots and raw reports local; report only
 bounded text-free geometry. A measured view is not owner visual approval.
+
+## Refresh stability regression
+
+The existing Playwright Core / Chrome Test Lab runner has a separate read-only
+regression mode, with no dependency installation and no device writes:
+
+```sh
+node scripts/test-lab/refresh-regression.mjs \
+  --base=http://PRIVATE-LAN-HOST:18878 --sha=EXACT-LIVE-SHA \
+  --cases=shizuku-error,shizuku-diagnostics,network,hosting,deployments,phone,logs,sitetraffic,nodetraffic,sitepublic
+```
+
+Only those fixed cases are allowed. The browser records bounded same-origin
+GET responses locally, then replays them with a 700 ms delay for every refresh
+read. Shizuku 503 and traffic chart cases use deterministic local fixtures;
+all other recorded data stays in browser memory. No real API writes or service
+changes; all non-GET/HEAD and cross-origin requests are blocked.
+The exact live SHA must be independently attested in the Mac task wrapper.
+Mobile, tablet and desktop each sample stable card, heading, form, tab and
+chart anchors on every animation frame, including after a click. A case passes
+only with a completed replay, no removed anchors, maximum geometry change
+of 2 CSS px, total layout-shift score at most 0.02 (including recent input),
+no unrecorded scoped reads, browser exceptions or write attempts.
+This is stricter than ordinary CLS, which excludes shifts shortly after input.
+Results are counts/geometry only. A changed real data set, hard document
+reload or unqualified baseline requires separate interpretation; this fixture
+replay proves refresh stability, not real native Companion availability.
+Source regressions (Vitest and Node detector tests) run on A8; the live
+read-only browser geometry observation runs on the approved Mac Test Lab.

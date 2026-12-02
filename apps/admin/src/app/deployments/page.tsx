@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
@@ -30,13 +31,14 @@ export default function DeploymentsPage() {
   const [sites, setSites] = React.useState<FleetSite[]>([])
   const [staticState, setStaticState] = React.useState<CatalogState>("loading")
   const [staticError, setStaticError] = React.useState<string | null>(null)
+  const [staticReading, setStaticReading] = React.useState(true)
   const [nodeProjects, setNodeProjects] = React.useState<NodeRuntimeEntry[]>([])
   const [nodeState, setNodeState] = React.useState<CatalogState>("loading")
   const [nodeError, setNodeError] = React.useState<string | null>(null)
+  const [nodeReading, setNodeReading] = React.useState(true)
 
   const loadSites = React.useCallback(async (signal?: AbortSignal) => {
-    setStaticState("loading")
-    setStaticError(null)
+    setStaticReading(true)
     try {
       const response = await fetch("/api/v1/sites", {
         cache: "no-store", credentials: "same-origin", signal: readSignal(signal),
@@ -44,6 +46,7 @@ export default function DeploymentsPage() {
       if (signal?.aborted) return
       if (response.status === 404) {
         setSites([])
+        setStaticError(null)
         setStaticState("disabled")
         return
       }
@@ -54,6 +57,7 @@ export default function DeploymentsPage() {
       catch { throw new Error("Invalid static site inventory.") }
       if (!signal?.aborted) {
         setSites(items)
+        setStaticError(null)
         setStaticState("ready")
       }
     } catch (cause) {
@@ -62,16 +66,16 @@ export default function DeploymentsPage() {
         setStaticState("error")
         setStaticError(cause instanceof Error ? cause.message : "Could not load static deployments.")
       }
-    }
+    } finally { if (!signal?.aborted) setStaticReading(false) }
   }, [])
 
   const loadNodes = React.useCallback(async (signal?: AbortSignal) => {
-    setNodeState("loading")
-    setNodeError(null)
+    setNodeReading(true)
     try {
       const report = await readNodeRuntimeCatalog(readSignal(signal))
       if (!signal?.aborted) {
         setNodeProjects(report.projects)
+        setNodeError(null)
         setNodeState(report.enabled ? "ready" : "disabled")
       }
     } catch {
@@ -80,7 +84,7 @@ export default function DeploymentsPage() {
         setNodeState("error")
         setNodeError("Could not load verified Node deployments.")
       }
-    }
+    } finally { if (!signal?.aborted) setNodeReading(false) }
   }, [])
 
   React.useEffect(() => {
@@ -94,11 +98,14 @@ export default function DeploymentsPage() {
   }, [loadSites, loadNodes])
 
   return (
-    <StandardPageLayout title="Deployments" refreshDisabled={staticState === "loading" || nodeState === "loading"}
+    <StandardPageLayout title="Deployments" refreshDisabled={staticReading || nodeReading}
       onRefresh={() => { void loadSites(); void loadNodes() }}>
         <Card>
           <CardHeader>
             <CardTitle><h2>Static sites</h2></CardTitle>
+            <RefreshStatus pending={staticReading} error={Boolean(staticError)}>
+              {staticError ?? (staticReading ? "Refreshing inventory…" : staticState === "disabled" ? "Not enabled" : "Inventory checked.")}
+            </RefreshStatus>
             <CardAction><Link to="/sites" aria-label="Manage static sites" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Manage</Link></CardAction>
           </CardHeader>
           <CardContent className="divide-y">
@@ -106,7 +113,6 @@ export default function DeploymentsPage() {
             {staticState === "disabled" && <p role="status" className="text-muted-foreground text-sm">
               Static hosting is not enabled on this panel.
             </p>}
-            {staticError && <p role="alert" className="text-destructive text-sm">{staticError}</p>}
             {staticState === "ready" && sites.length === 0 &&
               <p className="text-muted-foreground text-sm">No static sites yet.</p>}
             {staticState === "ready" && sites.map(site => {
@@ -156,6 +162,9 @@ export default function DeploymentsPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2>Node.js applications</h2></CardTitle>
+            <RefreshStatus pending={nodeReading} error={Boolean(nodeError)}>
+              {nodeError ?? (nodeReading ? "Refreshing inventory…" : nodeState === "disabled" ? "Not enabled" : "Inventory checked.")}
+            </RefreshStatus>
             <CardAction><Link to="/projects" aria-label="Manage Node projects" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Manage</Link></CardAction>
           </CardHeader>
           <CardContent className="divide-y">
@@ -163,7 +172,6 @@ export default function DeploymentsPage() {
             {nodeState === "disabled" && <p role="status" className="text-muted-foreground text-sm">
               Node Hosting is not enabled on this panel.
             </p>}
-            {nodeError && <p role="alert" className="text-destructive text-sm">{nodeError}</p>}
             {nodeState === "ready" && nodeProjects.length === 0 &&
               <p className="text-muted-foreground text-sm">No Node projects yet.</p>}
             {nodeState === "ready" && nodeProjects.map(node => {

@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import * as React from "react"
 import { ShieldCheck } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -25,6 +26,7 @@ export default function NetworkAccessPage() {
   const [status, setStatus] = React.useState<NetworkAccessStatus | null>(null)
   const [bind, setBind] = React.useState("")
   const [busy, setBusy] = React.useState(false)
+  const [reading, setReading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const activeRead = React.useRef<AbortController | null>(null)
   const refresh = React.useCallback(async () => {
@@ -32,7 +34,7 @@ export default function NetworkAccessPage() {
     activeRead.current?.abort()
     const controller = new AbortController()
     activeRead.current = controller
-    setStatus(null)
+    setReading(true)
     setError(null)
     try {
       const next = await getStatus(controller.signal)
@@ -44,7 +46,7 @@ export default function NetworkAccessPage() {
       if (!controller.signal.aborted)
         setError("Cannot read LAN settings from this PocketHost session.")
     } finally {
-      if (activeRead.current === controller) activeRead.current = null
+      if (activeRead.current === controller) { activeRead.current = null; setReading(false) }
     }
   }, [])
   React.useEffect(() => {
@@ -57,7 +59,7 @@ export default function NetworkAccessPage() {
     }
   }, [refresh])
   const change = async (enabled: boolean) => {
-    if (busy) return
+    if (busy || reading || error || !status) return
     // A pending read is not allowed to overwrite the independent POST readback.
     activeRead.current?.abort()
     activeRead.current = null
@@ -108,8 +110,9 @@ export default function NetworkAccessPage() {
               <Badge variant="secondary">{!status
                 ? "Gateway state unverified" : status.enabled ? "Home LAN enabled" : "Managed gateway off"}</Badge>
             </div>
-            {!status && !error && <p role="status">Reading network interfaces…</p>}
-            {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+            <RefreshStatus pending={reading || busy} error={Boolean(error)}>
+              {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? "Reading network interfaces…" : busy ? "Checking gateway change…" : "Network settings verified."}
+            </RefreshStatus>
             {status && (
               <>
                 {status.health && (
@@ -124,7 +127,7 @@ export default function NetworkAccessPage() {
                 <Field>
                   <FieldLabel htmlFor="network-bind">Phone Wi-Fi address</FieldLabel>
                   <select id="network-bind" className="h-8 max-w-sm rounded-lg border border-input bg-background px-2.5 text-sm"
-                    value={bind} disabled={busy || status.enabled} onChange={(event) => setBind(event.target.value)}>
+                    value={bind} disabled={busy || reading || Boolean(error) || status.enabled} onChange={(event) => setBind(event.target.value)}>
                     {status.interfaces.length === 0 && <option value="">No eligible private interface</option>}
                     {status.interfaces.map((item) => (
                       <option key={item.name + item.address} value={item.address}>{item.name} · {item.address}</option>
@@ -132,8 +135,8 @@ export default function NetworkAccessPage() {
                   </select>
                 </Field>
                 <div className="flex flex-wrap gap-2">
-                  <Button className={pageActionClass} disabled={busy || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
-                  <Button variant="outline" className={pageActionClass} disabled={busy || !status.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
+                  <Button className={pageActionClass} disabled={busy || reading || Boolean(error) || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
+                  <Button variant="outline" className={pageActionClass} disabled={busy || reading || Boolean(error) || !status.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
                 </div>
                 {status.adminUrl && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">

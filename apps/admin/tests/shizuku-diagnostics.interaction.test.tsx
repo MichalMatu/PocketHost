@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ShizukuDiagnosticsPanel } from "@/app/shizuku/diagnostics-panel"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -45,4 +45,33 @@ describe("Shizuku native diagnostics", () => {
     expect(screen.queryByText("Advanced Shizuku diagnostics")).toBeNull()
     expect(screen.queryByText(sample.observedAt)).toBeNull()
   })
+})
+
+it("keeps failed diagnostic rows mounted across delayed 503 responses", async () => {
+  let gate: Promise<void> | undefined
+  let releaseRead!: () => void
+  const fetcher = vi.fn(async () => {
+    await gate
+    return { ok: false, status: 503 }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  const view = render(<ShizukuDiagnosticsPanel />)
+  await screen.findByText("Bridge API unavailable")
+  const warning = screen.getByText(/Installation unverified/)
+  const connection = screen.getByRole("heading", { name: "Connection status" })
+  const action = screen.getByRole("button", { name: "Run diagnostics" })
+  gate = new Promise(resolve => { releaseRead = resolve })
+  fireEvent.click(action)
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(6))
+  expect(screen.getByText(/Installation unverified/)).toBe(warning)
+  expect(screen.getByRole("heading", { name: "Connection status" })).toBe(connection)
+  expect(action.hasAttribute("disabled")).toBe(true)
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(action.hasAttribute("disabled")).toBe(false))
+  expect(screen.getByText("Bridge API unavailable")).toBeTruthy()
+  gate = new Promise(resolve => { releaseRead = resolve })
+  view.rerender(<ShizukuDiagnosticsPanel refreshVersion={1} />)
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(9))
+  expect(screen.getByText(/Installation unverified/)).toBe(warning)
+  await act(async () => { releaseRead() })
 })

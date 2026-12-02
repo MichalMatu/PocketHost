@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -355,4 +355,23 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     resolveStatus(status)
     await waitFor(() => expect(attempts).toBe(2))
   })
+})
+
+it("keeps the unavailable bridge card and selected tab mounted while retrying", async () => {
+  let gate: Promise<void> | undefined
+  let releaseRead!: () => void
+  mount(async () => {
+    await gate
+    throw new Error("Bridge unavailable")
+  })
+  const warning = (await screen.findByText("Android bridge unavailable")).closest('[data-slot="card"]')
+  const panel = screen.getByRole("tabpanel")
+  gate = new Promise(resolve => { releaseRead = resolve })
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
+  expect(warning?.getAttribute("aria-busy")).toBe("true")
+  expect(screen.getByRole("tabpanel")).toBe(panel)
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(warning?.getAttribute("aria-busy")).toBe("false"))
+  expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
 })

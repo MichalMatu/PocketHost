@@ -1,0 +1,339 @@
+#!/usr/bin/env node
+/** Read-only browser E2E regression: replay bounded GET snapshots with a deliberate delay. */
+import { setTimeout as sleep } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { routePaths } from './artifact-names.mjs';
+import { detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
+import { isRouteReady, routeTitles } from './route-readiness.mjs';
+import {
+  finishRefreshGeometry,
+  installRefreshGeometry,
+  qualifiesRefresh,
+} from './refresh-geometry.mjs';
+
+const screens = [
+  { name: 'mobile', width: 390, height: 844 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop', width: 1440, height: 900 },
+];
+const shizukuApi = /^\/api\/v1\/shizuku\/(?:status|apps|system)$/;
+const projectApi = /^\/api\/v1\/(?:sites|node-projects)(?:\/[^/]+(?:\/[^/]+)?)?$/;
+const cases = Object.freeze({
+  'shizuku-error': {
+    route: 'shizuku',
+    tab: 'Diagnostics',
+    failure: true,
+    api: shizukuApi,
+  },
+  'shizuku-diagnostics': {
+    route: 'shizuku',
+    tab: 'Diagnostics',
+    button: 'Run diagnostics',
+    failure: true,
+    api: shizukuApi,
+  },
+  network: { route: 'network', api: /^\/api\/v1\/network-access$/ },
+  hosting: { route: 'hosting', api: projectApi },
+  deployments: { route: 'deployments', api: projectApi },
+  phone: { route: 'phone', api: shizukuApi },
+  logs: { route: 'logs', api: projectApi },
+  sitetraffic: { route: 'sitetraffic', api: projectApi, traffic: true },
+  nodetraffic: { route: 'nodetraffic', api: projectApi, traffic: true },
+  sitepublic: { route: 'sitepublic', api: projectApi },
+});
+
+export function refreshOptions(argv) {
+  const args = Object.create(null);
+  for (const input of argv) {
+    const match = /^--(base|sha|cases)=(.+)$/.exec(input);
+    if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
+    args[match[1]] = match[2];
+  }
+  if (!/^[0-9a-f]{40}$/.test(args.sha ?? '')) throw Error('Exact SHA required');
+  const url = new URL(args.base);
+  const numbers = url.hostname.split('.').map(Number);
+  const privateHost =
+    url.hostname === 'localhost' ||
+    (numbers.length === 4 &&
+      numbers.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) &&
+      (numbers[0] === 127 ||
+        numbers[0] === 10 ||
+        (numbers[0] === 192 && numbers[1] === 168) ||
+        (numbers[0] === 172 && numbers[1] >= 16 && numbers[1] <= 31)));
+  if (
+    url.protocol !== 'http:' ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash ||
+    !privateHost
+  )
+    throw Error('Only private HTTP origin allowed');
+  const selected = (args.cases ?? '').split(',');
+  if (
+    !selected.length ||
+    selected.length > 10 ||
+    new Set(selected).size !== selected.length ||
+    selected.some((name) => !Object.hasOwn(cases, name))
+  )
+    throw Error('Case not allowlisted');
+  return { origin: url.origin, sha: args.sha, selected };
+}
+
+/** A local deterministic chart fixture; never sent to the device or used for writes. */
+export function trafficFixture(url) {
+  const match = /^\/api\/v1\/(sites|node-projects)\/((?:site|node)-[a-f0-9]{32})\/traffic$/.exec(
+    url.pathname,
+  );
+  const range = url.searchParams.get('range');
+  if (
+    !match ||
+    (match[1] === 'sites') !== match[2].startsWith('site-') ||
+    !['24h', '7d'].includes(range)
+  )
+    return null;
+  const at = 1764000000000;
+  return {
+    projectId: match[2],
+    state: 'available',
+    current: false,
+    persistedAt: at + 1000,
+    summary: {
+      range,
+      from: at - (range === '24h' ? 23 : 167) * 3600000,
+      observedAt: at + 2000,
+      startedAt: at,
+      lastAt: at + 1000,
+      requests: 3,
+      bytes: 128,
+      rps: null,
+      statuses: [[200, 3]],
+      topPaths: [['/health', 3]],
+      otherPaths: 0,
+      history: [{ at, requests: 3, bytes: 128 }],
+    },
+  };
+}
+
+async function quiet(state, before, timeout = 35000) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    if (state.requests > before && state.active === 0 && Date.now() - state.activity >= 850)
+      return;
+    await sleep(100);
+  }
+  throw Error('Read did not settle');
+}
+
+async function detailRoute(context, origin, alias) {
+  const [kind] = detailRoutes[alias];
+  const endpoint = kind === 'sites' ? 'sites' : 'node-projects';
+  const response = await context.request.get(origin + '/api/v1/' + endpoint, {
+    timeout: 10000,
+    maxRedirects: 0,
+  });
+  try {
+    if (!response.ok()) throw Error('Catalog unavailable');
+    const resolved = resolveDetailRoute(alias, await response.json());
+    if (!resolved) throw Error('Single owned project required');
+    return resolved;
+  } finally {
+    await response.dispose();
+  }
+}
+
+async function inspectCase(browser, config, name) {
+  const scenario = cases[name];
+  const context = await browser.newContext({
+    viewport: { width: screens[2].width, height: screens[2].height },
+    serviceWorkers: 'block',
+    acceptDownloads: false,
+  });
+  const state = {
+    phase: 'record',
+    active: 0,
+    activity: Date.now(),
+    requests: 0,
+    replayed: 0,
+    unknown: 0,
+    writes: 0,
+    bytes: 0,
+    errors: 0,
+  };
+  const snapshots = new Map();
+  const rows = [];
+  try {
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      const method = request.method();
+      if (!['GET', 'HEAD'].includes(method)) {
+        state.writes++;
+        return route.abort();
+      }
+      const address = request.url();
+      if (address.startsWith('data:') || address.startsWith('blob:')) return route.continue();
+      const url = new URL(address);
+      if (url.origin !== config.origin) return route.abort();
+      if (method !== 'GET' || !scenario.api.test(url.pathname)) return route.continue();
+      state.active++;
+      state.requests++;
+      state.activity = Date.now();
+      try {
+        if (state.requests > 160) throw Error('Read count cap');
+        const key = url.href;
+        if (state.phase === 'replay') {
+          await sleep(700);
+          const recorded = snapshots.get(key);
+          if (!recorded) {
+            state.unknown++;
+            return await route.abort();
+          }
+          state.replayed++;
+          return await route.fulfill(recorded);
+        }
+        let recorded;
+        const fixture = scenario.traffic ? trafficFixture(url) : null;
+        if (scenario.failure) {
+          recorded = { status: 503, contentType: 'application/json', body: '{}' };
+        } else if (fixture) {
+          recorded = { status: 200, contentType: 'application/json', body: JSON.stringify(fixture) };
+        } else {
+          const response = await route.fetch({ timeout: 18000, maxRedirects: 0 });
+          const body = await response.body();
+          if (body.length > 2 * 1024 * 1024 || state.bytes + body.length > 16 * 1024 * 1024) {
+            await response.dispose();
+            throw Error('Snapshot size cap');
+          }
+          if (response.status() >= 300 && response.status() < 400) {
+            await response.dispose();
+            throw Error('Redirect denied');
+          }
+          state.bytes += body.length;
+          // APIResponse remains local in this disposable context.
+          recorded = { response };
+        }
+        const previous = snapshots.get(key);
+        if (previous?.response) await previous.response.dispose();
+        snapshots.set(key, recorded);
+        await route.fulfill(recorded);
+      } catch {
+        state.unknown++;
+        await route.abort().catch(() => {});
+      } finally {
+        state.active--;
+        state.activity = Date.now();
+      }
+    });
+    const page = await context.newPage();
+    page.on('pageerror', () => {
+      state.errors++;
+    });
+    const expected = Object.hasOwn(detailRoutes, scenario.route)
+      ? await detailRoute(context, config.origin, scenario.route)
+      : { path: routePaths[scenario.route], title: routeTitles[scenario.route] ?? null };
+    await page.goto(config.origin + expected.path + (expected.search ?? ''), {
+      waitUntil: 'domcontentloaded',
+      timeout: 25000,
+    });
+    await page.waitForFunction(isRouteReady, expected, { timeout: 18000 });
+    await quiet(state, 0);
+    if (scenario.tab) {
+      const before = state.requests;
+      await page.getByRole('tab', { name: scenario.tab, exact: true }).click();
+      await quiet(state, before);
+      await page.getByText('Android bridge unavailable', { exact: true }).waitFor();
+    }
+    if (scenario.traffic)
+      await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
+    if (state.unknown || state.writes || state.errors || !snapshots.size)
+      throw Error('Baseline unavailable');
+    for (const viewport of screens) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await sleep(350);
+      const action = page.getByRole('button', { name: scenario.button ?? 'Refresh', exact: true });
+      await action.scrollIntoViewIfNeeded();
+      await page.evaluate(installRefreshGeometry);
+      const before = { ...state };
+      state.phase = 'replay';
+      let settled = false;
+      try {
+        await action.click({ timeout: 5000 });
+        await quiet(state, before.requests);
+        settled = true;
+      } catch {
+        // A missing or stalled cycle is not a pass.
+      }
+      const geometry = await page.evaluate(finishRefreshGeometry).catch(() => null);
+      const replayed = state.replayed - before.replayed;
+      const unknown = state.unknown - before.unknown;
+      const writes = state.writes - before.writes;
+      const errors = state.errors - before.errors;
+      rows.push({
+        case: name,
+        viewport: viewport.name,
+        source: scenario.failure ? '503-fixture' : scenario.traffic ? 'chart-fixture' : 'recorded-get',
+        status:
+          settled && errors === 0 && qualifiesRefresh(geometry, replayed, unknown, writes)
+            ? 'PASS'
+            : 'REVIEW',
+        settled,
+        replayed,
+        unknown,
+        writes,
+        errors,
+        geometry,
+      });
+    }
+  } catch {
+    // No URLs, payloads, private text, screenshots or raw exceptions in receipts.
+    rows.push({ case: name, status: 'UNQUALIFIED', reason: 'Baseline or browser unavailable' });
+  } finally {
+    for (const value of snapshots.values()) await value.response?.dispose();
+    await context.close();
+  }
+  return rows;
+}
+
+async function main() {
+  const config = refreshOptions(process.argv.slice(2));
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({
+    executablePath:
+      process.env.POCKETHOST_LAB_CHROME ||
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    headless: true,
+  });
+  const results = [];
+  try {
+    for (const name of config.selected) results.push(...(await inspectCase(browser, config, name)));
+  } finally {
+    await browser.close();
+  }
+  const passed = results.filter((row) => row.status === 'PASS').length;
+  const expected = config.selected.length * screens.length;
+  const status = passed === expected && results.length === expected ? 'PASS' : 'REVIEW';
+  process.stdout.write(
+    JSON.stringify({
+      kind: 'PocketHostRefreshRegression',
+      sourceSha: config.sha,
+      readOnly: true,
+      transfer: 'metadata-only',
+      delayMs: 700,
+      tolerancePx: 2,
+      maxShiftScore: 0.02,
+      cases: config.selected,
+      expected,
+      passed,
+      status,
+      results,
+    }) + '\n',
+  );
+  if (status !== 'PASS') process.exitCode = 2;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch(() => {
+    process.stderr.write('PocketHost refresh regression: browser or configuration unavailable\n');
+    process.exitCode = 1;
+  });

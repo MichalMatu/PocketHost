@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,16 +17,17 @@ function localSample(value: string | undefined) {
   return Number.isFinite(date.getTime()) ? date.toLocaleString() : "Unavailable"
 }
 
-export function ShizukuDiagnosticsPanel() {
+export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion?: number }) {
   const [status, setStatus] = React.useState<ShizukuStatus | null>(null)
   const [probes, setProbes] = React.useState<Record<string, Probe>>({})
-  const [loading, setLoading] = React.useState(false)
+  const [loading, setLoading] = React.useState(true)
   const [refresh, setRefresh] = React.useState(0)
   React.useEffect(() => {
     const controller = new AbortController()
     const investigate = async () => {
       setLoading(true)
       const result: Record<string, Probe> = {}
+      let observedStatus: ShizukuStatus | null = null
       await Promise.all(endpoints.map(async endpoint => {
         const started = performance.now()
         try {
@@ -37,7 +39,7 @@ export function ShizukuDiagnosticsPanel() {
           const raw: unknown = await response.json()
           const parsed = endpoint.parse(raw as never)
           if (controller.signal.aborted) return
-          if (endpoint.url.endsWith("/status")) setStatus(parsed as ShizukuStatus)
+          if (endpoint.url.endsWith("/status")) observedStatus = parsed as ShizukuStatus
           result[endpoint.name] = {
             latencyMs: Math.round(performance.now() - started),
             message: "Available",
@@ -52,15 +54,16 @@ export function ShizukuDiagnosticsPanel() {
         }
       }))
       if (!controller.signal.aborted) {
+        setStatus(observedStatus)
         setProbes(result)
         setLoading(false)
       }
     }
     void investigate()
     return () => controller.abort()
-  }, [refresh])
+  }, [refresh, refreshVersion]
   const connection = !status
-    ? !loading && probes["Connection & CPU"] ? "Bridge API unavailable" : "Not checked"
+    ? probes["Connection & CPU"] ? "Bridge API unavailable" : "Not checked"
     : !status.connected ? "Companion disconnected"
     : !status.authorized ? "Authorization required" : "Connected and authorized"
 
@@ -71,17 +74,17 @@ export function ShizukuDiagnosticsPanel() {
         Read-only connection and API checks.
       </CardDescription>
       <CardAction>
-        <Button variant="outline" disabled={loading}
+        <Button variant="outline" disabled={loading} aria-busy={loading}
           onClick={() => setRefresh(current => current + 1)}>
-          {loading ? "Checking…" : "Run diagnostics"}
+          Run diagnostics
         </Button>
       </CardAction>
     </CardHeader>
     <CardContent className="space-y-6">
       <section aria-labelledby="shizuku-connection-heading" className="space-y-3">
-        {!status && !loading && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-          Installation unverified. Check Shizuku and Companion on the phone.
-        </p>}
+        <RefreshStatus pending={loading} className="rounded-md border p-3">
+          {status ? "Last reported Android connection sample." : "Installation unverified. Check Shizuku and Companion on the phone."}
+        </RefreshStatus>
         <h3 id="shizuku-connection-heading" className="text-sm font-semibold">Connection status</h3>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[

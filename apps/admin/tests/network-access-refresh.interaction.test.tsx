@@ -69,3 +69,28 @@ describe("Network Access manual refresh", () => {
     expect(fetcher.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 })
+
+it("keeps LAN controls mounted but locked during refresh and a failed read", async () => {
+  type Reply = { ok: boolean; json: () => Promise<unknown> }
+  let finish!: (value: Reply) => void
+  let count = 0
+  const fetcher = vi.fn(async (_url: string, options?: RequestInit): Promise<Reply> => {
+    expect(options?.method ?? "GET").toBe("GET")
+    if (++count === 1) return { ok: true, json: async () => live }
+    return new Promise(resolve => { finish = resolve })
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<NetworkAccessPage />)
+  const field = await screen.findByRole("combobox", { name: "Phone Wi-Fi address" })
+  const disable = screen.getByRole("button", { name: "Disable Home LAN" }) as HTMLButtonElement
+  expect(disable.disabled).toBe(false)
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole("combobox", { name: "Phone Wi-Fi address" })).toBe(field)
+  expect(disable.disabled).toBe(true)
+  await act(async () => { finish({ ok: false, json: async () => ({}) }) })
+  expect((await screen.findByRole("alert")).textContent).toContain("Last sample shown; controls locked.")
+  expect(disable.disabled).toBe(true)
+  fireEvent.click(disable)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})

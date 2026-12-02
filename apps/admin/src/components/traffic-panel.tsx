@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
@@ -37,8 +38,9 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
   const open = standalone || disclosed
   const [range, setRange] = useState<TrafficRange>("24h")
   const [version, setVersion] = useState(0)
-  const [loaded, setLoaded] = useState<{ key: string; result: TrafficResult | null } | null>(null)
-  const key = projectId + ":" + range + ":" + version + ":" + refreshVersion
+  const [loaded, setLoaded] = useState<{ key: string; scope: string; result: TrafficResult | null } | null>(null)
+  const scope = kind + ":" + projectId + ":" + range
+  const key = scope + ":" + version + ":" + refreshVersion
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
@@ -49,15 +51,16 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]), cache: "no-store" })
         if (!response.ok) throw new Error("Traffic request failed")
         const result = parseTrafficResult(await response.json(), projectId, range)
-        if (!controller.signal.aborted) setLoaded({ key, result })
+        if (!controller.signal.aborted) setLoaded({ key, scope, result })
       } catch {
-        if (!controller.signal.aborted) setLoaded({ key, result: null })
+        if (!controller.signal.aborted) setLoaded({ key, scope, result: null })
       }
     })()
     return () => controller.abort()
-  }, [key, open, kind, projectId, range])
+  }, [key, scope, open, kind, projectId, range])
   const current = loaded?.key === key ? loaded : null
-  const data = current?.result
+  const previous = loaded?.scope === scope ? loaded : null
+  const data = current ? current.result : previous?.result
   const content = <>
     {open && <>
       <div className="flex flex-wrap gap-2">
@@ -66,10 +69,13 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           onClick={() => setRange(item)}>{item}</Button>)}
         {!standalone && <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>}
       </div>
-      {!current && (standalone ? <HostingLoading label="Loading traffic…" panel rows={2} /> : <p role="status">Loading traffic…</p>)}
-      {current && !data && <p role="alert">Traffic data unavailable. Use Refresh to retry.</p>}
-      {data?.state === "unavailable" && <p role="alert">Traffic storage unavailable.</p>}
-      {data?.state === "missing" && <p role="status">No collector snapshot yet. Existing applications begin collecting on their next normal start.</p>}
+      <RefreshStatus pending={!current} error={Boolean(current && (!data || data.state === "unavailable"))}>
+        {current && !data ? "Traffic data unavailable. Use Refresh to retry." :
+          data?.state === "unavailable" ? "Traffic storage unavailable." :
+          data?.state === "missing" ? "No collector snapshot yet. Existing applications begin collecting on their next normal start." :
+          !current ? (data ? "Previous snapshot; refreshing" : "Loading traffic…") : "Traffic snapshot checked."}
+      </RefreshStatus>
+      {!current && !previous && standalone && <HostingLoading panel rows={2} />}
       {data?.state === "available" && <>
         <dl className="grid gap-4 sm:grid-cols-3">
           {[
@@ -82,7 +88,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           </div>)}
         </dl>
         <p className="text-xs text-muted-foreground">
-          {data.current ? "Current process snapshot" : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
+          {data.current ? "Current process snapshot at last read" : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
           {" "}Writes are batched; recent traffic may not be included yet. RPS is unavailable when the snapshot is older than 30 seconds.
         </p>
         <div className="grid gap-3 md:grid-cols-2">

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -139,4 +139,31 @@ describe("dedicated Phone Settings", () => {
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
     expect(calls.mock.calls.some(call => String(call[0]).endsWith("/system"))).toBe(false)
   })
+})
+
+it("preserves draft controls while a delayed phone read locks writes", async () => {
+  let gate: Promise<void> | undefined
+  let releaseRead!: () => void
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    expect(init?.method).toBe("GET")
+    await gate
+    return { ok: true, json: async () => url.endsWith("/status") ? status : system }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><PhoneSettingsPage /></MemoryRouter>)
+  await screen.findByText("10 min")
+  fireEvent.change(screen.getByRole("slider", { name: "Set screen brightness" }), { target: { value: "180" } })
+  fireEvent.change(screen.getByRole("combobox", { name: "Set screen timeout" }), { target: { value: "30000" } })
+  const brightness = screen.getByRole("button", { name: "Save brightness" }) as HTMLButtonElement
+  const timeout = screen.getByRole("button", { name: "Save timeout" }) as HTMLButtonElement
+  gate = new Promise(resolve => { releaseRead = resolve })
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  expect(screen.getByRole("button", { name: "Save brightness" })).toBe(brightness)
+  expect(screen.getByRole("button", { name: "Save timeout" })).toBe(timeout)
+  expect(brightness.disabled && timeout.disabled).toBe(true)
+  fireEvent.click(brightness)
+  fireEvent.click(timeout)
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(brightness.disabled || timeout.disabled).toBe(false))
+  expect(fetcher.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
 })

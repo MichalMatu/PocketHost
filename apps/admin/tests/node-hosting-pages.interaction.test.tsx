@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, useNavigate } from "react-router-dom"
 import { readProjectLogLines } from "@/lib/hosting-observability-client"
 
@@ -38,10 +38,11 @@ const staticSite = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(enabled: boolean) {
+function setup(enabled: boolean, before?: () => Promise<void>) {
   const requests = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
     const url = String(input)
     expect(options?.method).toBeUndefined()
+    await before?.()
     if (url === "/api/v1/sites")
       return { ok: true, status: 200, json: async () => ({ sites: [staticSite] }) }
     if (url === "/api/v1/sites/" + staticSite.id + "/logs")
@@ -302,4 +303,43 @@ it("Hosting overview never probes Node readiness; the project detail retains tha
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   await screen.findByText("Example Node")
   expect(calls.mock.calls.some(([url]) => String(url).endsWith("/health"))).toBe(false)
+})
+
+it.each([
+  ["Hosting", HostingPage],
+  ["Deployments", DeploymentsPage],
+] as const)("%s retains the same inventory rows while Refresh is pending", async (_name, Page) => {
+  let gate: Promise<void> | undefined
+  let releaseRead!: () => void
+  const requests = setup(true, () => gate ?? Promise.resolve())
+  render(<MemoryRouter><Page /></MemoryRouter>)
+  const staticRow = await screen.findByText("Example static")
+  const nodeRow = await screen.findByText("Example Node")
+  const before = requests.mock.calls.length
+  gate = new Promise(resolve => { releaseRead = resolve })
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThan(before))
+  expect(screen.getByText("Example static")).toBe(staticRow)
+  expect(screen.getByText("Example Node")).toBe(nodeRow)
+  expect(document.querySelector("[data-hosting-loading]")).toBeNull()
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(screen.getByText("Example Node")).toBe(nodeRow))
+})
+
+it("keeps the previous owned log output through a same-project refresh", async () => {
+  let gate: Promise<void> | undefined
+  let releaseRead!: () => void
+  const requests = setup(true, () => gate ?? Promise.resolve())
+  render(<MemoryRouter><RuntimeLogsPage /></MemoryRouter>)
+  await screen.findByText(/static published/)
+  const output = screen.getByLabelText("Project log lines")
+  const before = requests.mock.calls.length
+  gate = new Promise(resolve => { releaseRead = resolve })
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThan(before))
+  expect(screen.getByLabelText("Project log lines")).toBe(output)
+  expect(screen.getByText("Reading bounded project logs…")).toBeTruthy()
+  await act(async () => { releaseRead() })
+  await waitFor(() => expect(screen.getByText("Project log output.")).toBeTruthy())
+  expect(screen.getByLabelText("Project log lines")).toBe(output)
 })

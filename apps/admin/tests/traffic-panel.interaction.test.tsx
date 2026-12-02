@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TrafficPanel } from "@/components/traffic-panel"
 
@@ -78,4 +78,23 @@ it("automatically loads the dedicated traffic card and refreshes the selected ra
     "/api/v1/sites/" + id + "/traffic?range=7d",
     "/api/v1/sites/" + id + "/traffic?range=7d",
   ])
+})
+
+it("retains the same-range chart while refreshing and hides it on failed read", async () => {
+  let finish!: (value: { ok: boolean; json: () => Promise<unknown> }) => void
+  let count = 0
+  const fetcher = vi.fn(async () => {
+    if (++count === 1) return { ok: true, json: async () => response(id, "24h") }
+    return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => { finish = resolve })
+  })
+  vi.stubGlobal("fetch", fetcher)
+  const view = render(<TrafficPanel standalone projectId={id} kind="static" />)
+  const chart = await screen.findByRole("img", { name: "HTTP requests per hour" })
+  view.rerender(<TrafficPanel standalone projectId={id} kind="static" refreshVersion={1} />)
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole("img", { name: "HTTP requests per hour" })).toBe(chart)
+  expect(screen.getByText(/Previous snapshot; refreshing/)).toBeTruthy()
+  await act(async () => { finish({ ok: false, json: async () => ({}) }) })
+  expect(await screen.findByRole("alert")).toBeTruthy()
+  expect(screen.queryByRole("img", { name: "HTTP requests per hour" })).toBeNull()
 })

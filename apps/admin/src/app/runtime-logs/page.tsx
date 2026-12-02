@@ -1,3 +1,4 @@
+import { RefreshStatus } from "@/components/refresh-status"
 import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
@@ -26,7 +27,7 @@ export default function RuntimeLogsPage() {
   const [staticStatus, setStaticStatus] = React.useState<LogSourceStatus | "loading">("loading")
   const [nodeStatus, setNodeStatus] = React.useState<LogSourceStatus | "loading">("loading")
   const [catalogLoading, setCatalogLoading] = React.useState(true)
-  const [lines, setLines] = React.useState<string[]>([])
+  const [lines, setLines] = React.useState<{ key: string; values: string[] } | null>(null)
   const [logState, setLogState] = React.useState<LogState>("idle")
   const [search, setSearch] = React.useState("")
   const [errorsOnly, setErrorsOnly] = React.useState(false)
@@ -35,8 +36,7 @@ export default function RuntimeLogsPage() {
   const refreshCatalog = React.useCallback(async (signal?: AbortSignal) => {
     version.current += 1
     setCatalogLoading(true)
-    setLines([])
-    setLogState("idle")
+    setLogState("loading")
     const result = await readProjectLogCatalog(signal)
     if (signal?.aborted) return
     setStaticStatus(result.staticStatus)
@@ -54,14 +54,14 @@ export default function RuntimeLogsPage() {
   const loadLogs = React.useCallback(async (target: ProjectLogTarget) => {
     const requestVersion = ++version.current
     setLogState("loading")
-    setLines([])
     try {
       const result = await readProjectLogLines(target)
       if (requestVersion !== version.current) return
-      setLines(result)
+      setLines({ key: target.key, values: result })
       setLogState("ready")
     } catch {
       if (requestVersion !== version.current) return
+      setLines(null)
       setLogState("error")
     }
   }, [])
@@ -103,11 +103,11 @@ export default function RuntimeLogsPage() {
         if (active) void loadLogs(target)
       })
     }
-    else {
+    else if (!target) {
       version.current += 1
       void Promise.resolve().then(() => {
         if (!active) return
-        setLines([])
+        setLines(null)
         setLogState("idle")
       })
     }
@@ -118,7 +118,9 @@ export default function RuntimeLogsPage() {
     (requestedProject === null || entry.key === requestedProject))
   const unknownRequested = !catalogLoading && requestedProject !== null &&
     !targets.some(entry => entry.key === requestedProject)
-  const filtered = lines.filter(line =>
+  const displayedLines = selected && lines?.key === selected.key ? lines.values : null
+  const refreshingLogs = catalogLoading || logState === "loading"
+  const filtered = (displayedLines ?? []).filter(line =>
     (!errorsOnly || errorPattern.test(line)) &&
     line.toLowerCase().includes(search.trim().toLowerCase()))
   const hasSourceError = staticStatus === "error" || nodeStatus === "error"
@@ -193,16 +195,14 @@ export default function RuntimeLogsPage() {
                 Errors only
               </label>
             </div>
-            {logState === "loading" && <HostingLoading label="Reading bounded project logs…" panel />}
-            {logState === "error" && <p role="alert" className="text-sm text-destructive">
-              Logs are unavailable or project ownership could not be verified. No output is shown.
-            </p>}
-            {logState === "ready" && lines.length === 0 && <p role="status" className="text-sm text-muted-foreground">
-              No recorded logs for this project.
-            </p>}
-            {logState === "ready" && lines.length > 0 && filtered.length === 0 &&
-              <p role="status" className="text-sm text-muted-foreground">No log lines match the filter.</p>}
-            {logState === "ready" && filtered.length > 0 &&
+            <RefreshStatus pending={refreshingLogs} error={!refreshingLogs && logState === "error"}>
+              {refreshingLogs ? "Reading bounded project logs…" : logState === "error" ?
+                "Logs are unavailable or project ownership could not be verified. No output is shown." :
+                displayedLines?.length === 0 ? "No recorded logs for this project." :
+                displayedLines && filtered.length === 0 ? "No log lines match the filter." : "Project log output."}
+            </RefreshStatus>
+            {refreshingLogs && !displayedLines && <HostingLoading panel />}
+            {(refreshingLogs || logState === "ready") && filtered.length > 0 &&
               <ProjectLogOutput label="Project log lines">{filtered.join("\n")}</ProjectLogOutput>}
           </CardContent>
         </Card>}

@@ -152,8 +152,8 @@ export default function PhoneSettingsPage() {
                     type="range" min={0} max={255} step={1} value={selectedBrightness}
                     className="block h-9 w-full accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={!connected} onChange={event => setBrightnessDraft(event.target.value)} />
-                  {brightnessDraft !== "" && connected &&
-                    <AndroidActionButton action="brightness" value={brightnessDraft}
+                  {brightnessDraft !== "" &&
+                    <AndroidActionButton action="brightness" value={brightnessDraft} disabled={!connected}
                       onSuccess={brightnessSaved}>Save brightness</AndroidActionButton>}
                 </div>
                 <BrightnessModeControl connected={connected} onValuesChanged={refreshValues} />
@@ -184,8 +184,8 @@ export default function PhoneSettingsPage() {
                     </select>
                     <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                   </div>
-                  {timeoutDraft !== "" && connected &&
-                    <AndroidActionButton action="timeout" value={timeoutDraft}
+                  {timeoutDraft !== "" &&
+                    <AndroidActionButton action="timeout" value={timeoutDraft} disabled={!connected}
                       onSuccess={timeoutSaved}>Save timeout</AndroidActionButton>}
                 </div>
                 <p className="mt-auto text-xs text-muted-foreground">

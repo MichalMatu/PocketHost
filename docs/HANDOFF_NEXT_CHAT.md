@@ -12,16 +12,27 @@ purpose: Current PocketHost UX resume and deploy boundary
 - Hosting accepted by owner for this stage; use [visual composition standard](VISUAL_COMPOSITION_STANDARD.md) as the sole reference. Whole-product visual acceptance remains OPEN.
 - Historical G0–G2 qualified source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4`: 486/486 UI, 469 Node PASS / 1 SKIP, coverage 76.11%. See [quality evidence](QUALITY_GATES.md). Frozen v1 tag is not a new deployment.
 
-## Current slice — Workspace feedback
+## Current slice — Stable refresh and regression tooling
 
-Deployed at `eee7bcd`: tabs before summary in Static and Node; Node runtime, source, build/dependencies and rollback feedback in originating cards; shared wrapping tabs with keyboard navigation in Agent and Shizuku; peer gaps 16/24px. Project-wide feedback preserved. Agent diagnostics embedded, redundant SSH navigation removed; Shizuku duplicate bridge card removed. No backend changes.
+Owner approved system-wide refresh stabilization and E2E regression after
+observing jumps in Shizuku. Candidate covers Shizuku warning/diagnostics,
+Hosting and Deployments inventory, Network Access read-only presentation,
+Phone Settings draft controls, same-scope Traffic and Project Logs, and
+Public Access feedback. Preserve verified views during pending reads; stale
+presentation never authorizes a mutation. Failed or foreign project reads
+still invalidate data where required. RefreshStatus is a persistent status slot.
 
-- [QA](https://github.com/MichalMatu/local-agent/blob/6440ae1bc791f61e708c497ab95236ff7e96595a/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-qa-eee7bcd-20261202-v2.json): PASS 7/7, 36/36 UI files in 8 batches; Node tests, budgets PASS. v1 rejected before execution (idle timeout), corrected in v2.
-- [Build](https://github.com/MichalMatu/local-agent/blob/bf1bada3db401a45920122d3779b2b153d95a4fd/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-build-eee7bcd-20261202-v1.json), [deployment](https://github.com/MichalMatu/local-agent/blob/a7f39018c27e2fe0215d9c173daed2185b5feae7/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-workspace-feedback-deploy-eee7bcd-20261202-v1.json): PASS, restart and live SHA verified. Projects, sites, publication, policy/token and protected services unchanged.
-- [Mac after](https://github.com/MichalMatu/local-agent/blob/370be0d5e2c35e76307cf97a26652d7d6d904af9/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-workspace-feedback-after-eee7bcd-20261202-v1.json): OBSERVED 24/24 (Static overview/files, Node overview/source/build/deployments, Agent and Shizuku default views; three viewports), 28 local screenshots. Tabs first 24/24; gap 16/24/24px. No JS/request errors, overflow, tab overlap or unlabeled controls; LAN 200, host/sites/projects API shape OK. Nine small-control observations (2 Build, 1 Deployments per viewport); source has 16px approval checkboxes with clickable 44px labels, exact flagged elements not attested. No pixel review.
-- Previous Services release `19246e7`: 6/6 QA, 25/25 UI files, build/deploy PASS, 24/24 Mac views. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/6c152e108cb5ac76a6f4ee50336cc997d385266a/docs/HANDOFF_NEXT_CHAT.md).
+New Playwright read-only regression replays bounded GET snapshots with delay
+and local 503/traffic fixtures, samples geometry every animation frame at
+three viewports, and rejects removed anchors, >2 px changes or >0.02 shift
+score including recent input. See [Test Lab](TEST_LAB.md). No new packages.
+A8 source QA/build and guarded deploy, exact-live Mac browser observation,
+and owner review pending. Remaining page-specific loading issues and full
+UX-07 regression are not closed by this initial slice.
 
-Next: owner review, broader feedback/link/spacing audit, non-default Agent/Shizuku captures and full UX-07 regression remain open. No screenshot transfer. No replay of passed QA or deployment for docs.
+Previous workspace feedback release `eee7bcd` passed QA 7/7, 36/36 UI files,
+build/deploy, Mac 24/24 views and LAN 200. Exact receipts and known geometry
+limitations in [prior handoff](https://github.com/MichalMatu/PocketHost/blob/5ef69830be0af575e79155372eceac5f67acfdfe/docs/HANDOFF_NEXT_CHAT.md).
 
 ## Prior accepted reference and live release
 

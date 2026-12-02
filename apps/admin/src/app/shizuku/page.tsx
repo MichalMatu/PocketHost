@@ -24,6 +24,7 @@ export default function ShizukuPage() {
   const [apps, setApps] = React.useState<ShizukuApps | null>(null)
   const [system, setSystem] = React.useState<ShizukuSystem | null>(null)
   const [loading, setLoading] = React.useState(true)
+  const [bridgeRead, setBridgeRead] = React.useState(false)
   const [appsLoading, setAppsLoading] = React.useState(false)
   const [systemLoading, setSystemLoading] = React.useState(false)
   const [appsError, setAppsError] = React.useState(false)
@@ -99,7 +100,7 @@ export default function ShizukuPage() {
           .finally(() => { if (!signal.aborted) setSystemLoading(false) })
       })
       .catch(() => { if (!signal.aborted) setStatus(null) })
-      .finally(() => { if (!signal.aborted) setLoading(false) })
+      .finally(() => { if (!signal.aborted) { setBridgeRead(true); setLoading(false) } })
     return () => controller.abort()
   }, [refreshKey])
 
@@ -154,7 +155,6 @@ export default function ShizukuPage() {
   function refreshAfterMutation() {
     // An acknowledged write is not a fresh inventory read. Lock controls
     // immediately until the bridge status and snapshots have been reverified.
-    setStatus(null)
     setLoading(true)
     setAppsLoading(false)
     setSystemLoading(false)
@@ -179,7 +179,6 @@ export default function ShizukuPage() {
     setDetailLoading(false)
     setSelectedProcessPid(null)
     setSelectedService(null)
-    setStatus(null)
     setAppsLoading(false)
     setSystemLoading(false)
     setLoading(true)
@@ -194,7 +193,7 @@ export default function ShizukuPage() {
   return (
     <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
         <ShizukuNavigation section={section} onChange={setSection} />
-        {!connected && !loading && <ShizukuBridgeWarning status={status} reason={disconnectedReason} />}
+        {bridgeRead && (!status?.connected || !status.authorized) && <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} />}
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (
           <Card>
@@ -480,7 +479,7 @@ export default function ShizukuPage() {
         )}
         {section === "shell" && <Card><CardHeader><CardTitle>Android bridge</CardTitle>{bridgeSample}</CardHeader></Card>}
         {section === "shell" && <RemoteShellPanel authorized={connected} />}
-        {section === "diagnostics" && <ShizukuDiagnosticsPanel />}
+        {section === "diagnostics" && <ShizukuDiagnosticsPanel refreshVersion={refreshKey} />}
 
         </div>
     </StandardPageLayout>

@@ -12,7 +12,11 @@ import { readNodeRuntimeCatalog, type NodeRuntimeEntry } from "@/lib/node-hostin
 import { parseFleetSites, type FleetSite } from "@/lib/site-fleet-schema"
 
 type InventoryStatus = "loading" | "enabled" | "disabled" | "unavailable"
-type Inventory<T> = { status: InventoryStatus; items: T[] }
+type Inventory<T> = { status: InventoryStatus; items: T[]; previousStatus?: Exclude<InventoryStatus, "loading"> }
+
+function displayStatus<T>(inventory: Inventory<T>): InventoryStatus {
+  return inventory.status === "loading" ? inventory.previousStatus ?? "loading" : inventory.status
+}
 
 const loadingSites: Inventory<FleetSite> = { status: "loading", items: [] }
 const loadingNodes: Inventory<NodeRuntimeEntry> = { status: "loading", items: [] }
@@ -33,7 +37,7 @@ async function readNodeHosting(signal: AbortSignal): Promise<Inventory<NodeRunti
 }
 
 function statusText<T extends { state: string }>(inventory: Inventory<T>): string {
-  if (inventory.status === "loading") return "Checking live inventory…"
+  if (inventory.status === "loading") return inventory.previousStatus ? "Refreshing · previous inventory" : "Checking live inventory…"
   if (inventory.status === "disabled") return "Not enabled on this panel"
   if (inventory.status === "unavailable") return "Status unavailable — retry Refresh"
   const running = inventory.items.filter(item => item.state === "running").length
@@ -55,8 +59,10 @@ export default function HostingPage() {
     // Invalidate prior inventory when Refresh starts, without an effect-time sync setState.
     void Promise.resolve().then(() => {
       if (controller.signal.aborted) return
-      setStaticInventory(previous => ({ status: "loading", items: previous.items }))
-      setNodeInventory(previous => ({ status: "loading", items: previous.items }))
+      setStaticInventory(previous => ({ status: "loading", items: previous.items,
+        previousStatus: previous.status === "loading" ? previous.previousStatus : previous.status }))
+      setNodeInventory(previous => ({ status: "loading", items: previous.items,
+        previousStatus: previous.status === "loading" ? previous.previousStatus : previous.status }))
     })
     void readStaticHosting(requestSignal)
       .then(value => { if (!controller.signal.aborted) setStaticInventory(value) })
@@ -77,8 +83,8 @@ export default function HostingPage() {
         <InventoryCard headingId="static-hosting-heading" title="Static Hosting"
           statusLabel="Static hosting status" status={statusText(staticInventory)}
           loading={staticInventory.status === "loading"} manageTo="/sites" manageLabel="Manage static websites">
-          {staticInventory.status === "loading" && <HostingLoading rows={staticInventory.items.length} />}
-          {staticInventory.status === "enabled" && (
+          {displayStatus(staticInventory) === "loading" && <HostingLoading rows={staticInventory.items.length} />}
+          {displayStatus(staticInventory) === "enabled" && (
             staticInventory.items.length === 0
               ? <p className="text-muted-foreground">No static websites yet.</p>
               : <InventoryList>
@@ -98,8 +104,8 @@ export default function HostingPage() {
         <InventoryCard headingId="node-hosting-heading" title="Node.js Hosting"
           statusLabel="Node hosting status" status={statusText(nodeInventory)}
           loading={nodeInventory.status === "loading"} manageTo="/projects" manageLabel="Manage Node.js projects">
-          {nodeInventory.status === "loading" && <HostingLoading rows={nodeInventory.items.length} />}
-          {nodeInventory.status === "enabled" && (
+          {displayStatus(nodeInventory) === "loading" && <HostingLoading rows={nodeInventory.items.length} />}
+          {displayStatus(nodeInventory) === "enabled" && (
             nodeInventory.items.length === 0
               ? <p className="text-muted-foreground">No Node.js projects yet.</p>
               : <InventoryList>

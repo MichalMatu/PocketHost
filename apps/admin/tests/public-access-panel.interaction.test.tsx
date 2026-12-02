@@ -183,3 +183,23 @@ it("defers the managed site publication read until its tab is visible", async ()
   expect(request).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
 })
+
+it("keeps one publication status slot while the next read is pending", async () => {
+  let finish!: (value: { ok: boolean; json: () => Promise<unknown> }) => void
+  let count = 0
+  vi.stubGlobal("fetch", vi.fn(async () => {
+    if (++count === 1) return { ok: true, json: async () => ({
+      publication: { siteId: null, state: "stopped", url: null, reason: null },
+    }) }
+    return new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => { finish = resolve })
+  }))
+  const view = render(<MemoryRouter><PublicAccessPanel standalone refreshToken={0} /></MemoryRouter>)
+  const status = await screen.findByText("Not published")
+  view.rerender(<MemoryRouter><PublicAccessPanel standalone refreshToken={1} /></MemoryRouter>)
+  await waitFor(() => expect(status.getAttribute("aria-busy")).toBe("true"))
+  expect(screen.getByText("Checking publication…")).toBe(status)
+  finish({ ok: true, json: async () => ({
+    publication: { siteId: null, state: "stopped", url: null, reason: null },
+  }) })
+  await waitFor(() => expect(screen.getByText("Not published")).toBe(status))
+})

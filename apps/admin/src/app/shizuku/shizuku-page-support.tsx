@@ -1,4 +1,5 @@
 import { Search, ExternalLink } from "lucide-react"
+import { RefreshStatus } from "@/components/refresh-status"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -45,14 +46,15 @@ export function ShizukuNavigation({ section, onChange }: {
     onChange={onChange} idPrefix="android-tab-" panelId="android-module-panel" />
 }
 
-export function ShizukuBridgeWarning({ status, reason }: {
+export function ShizukuBridgeWarning({ status, reason, pending = false }: {
   status: ShizukuStatus | null
   reason: string
+  pending?: boolean
 }) {
-  return <Card>
+  return <Card aria-busy={pending}>
             <CardHeader><CardTitle>{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</CardTitle></CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>{reason}</p>
+              <RefreshStatus pending={pending}>{reason}</RefreshStatus>
               <p>Check Shizuku and PocketHost Companion on the phone, authorize access, then use Refresh.</p>
               <span>
               <a className={buttonVariants({ variant: "link", className: "underline" })}
