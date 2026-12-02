@@ -32,6 +32,9 @@ describe("Runit route composition", () => {
     expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
     expect(request.mock.calls).toHaveLength(1)
     expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
+    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"]]) {
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path)
+    }
   })
   it("shares the inventory and locks lifecycle and toolbar during manual health reads", async () => {
     const worker = { name: "test-worker", registered: true, protected: false,

@@ -68,11 +68,8 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 | Menu entry        | Route                  | Display and actions                                                                                                                                          |
 | ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Runit services    | `/services/runit`      | Lifecycle, autostart, logs, source, archived workers and manual worker health/recovery in one inventory; protected and delegated services are read-only here. |
-| Cloudflare Tunnel | `/services/cloudflare` | Public session, connector/config/log diagnostics, setup readiness and package link.                                                                          |
-| SSH               | `/services/ssh`        | Dedicated A8 SSH/terminal controls, interactive connection profiles and protected other SSH diagnostics; link to Terminal.                                   |
-| Mosquitto MQTT    | `/services/mqtt`       | Protected broker observation and refresh.                                                                                                                    |
 
-Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Generic `/services/:serviceId` uses the same diagnostic registry. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/hosting`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
+Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Services has one sidebar entry, Runit. Contextual links within Runit open `/services/cloudflare`, `/services/ssh` and `/services/mqtt`; the generic diagnostic registry is retained. SSH profiles live at `/terminal?view=ssh`; the SSH service view retains only dedicated listener controls, protected system sshd and the link to Terminal. Cloudflare's global publication card is read-only, with exact owning-site link to Public access for publication actions. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/hosting`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
 
 ## Local Agent
 
@@ -152,7 +149,7 @@ Migration sequence, FAST DEV per coherent section:
    inventory rather than creating duplicate live reads; explicit manual checks
    and recovery confirmation unchanged. Boot observation has moved to Platform in source.
 3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. Removed the redundant core-service check card; canonical Local Agent, SSH, Cloudflare and MQTT pages preserve their own observations. MQTT retains an independent manual protocol check, validated reason and timestamp. No changes to the accepted Hosting layout.
-4. Contextualize protected diagnostic pages, Terminal profiles and publication
+4. Implemented in source: contextualize protected diagnostic pages, Terminal profiles and publication
    links. Remove redundant sidebar entries only once destination coverage and
    all inbound links/tests/lab aliases are accounted for.
 5. Clean redundant generic explanatory prose; retain actionable errors,
@@ -161,4 +158,4 @@ Migration sequence, FAST DEV per coherent section:
    capability. Final full QA/build and owner acceptance remain open.
 
 Audit scope: source inspection, not browser screenshots or functional QA.
-The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Worker health is integrated in source; contextual protected-service navigation remains proposed.
+The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Worker health live preview PASS. Contextual protected-service navigation is implemented in source; guarded preview and full visual/functional acceptance remain open.

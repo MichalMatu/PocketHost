@@ -41,23 +41,6 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
       {loading && <p role="status">Reading Cloudflare Tunnel diagnostics…</p>}
       {error && <p role="alert">Cloudflare Tunnel diagnostics unavailable. No services were changed.</p>}
       {data && !loading && <>
-        <section aria-label="Existing external Cloudflare connector" className="space-y-2 border-t pt-3">
-          <h3 className="font-medium">Shared tunnel · connector on another host</h3>
-          <p className="text-xs text-muted-foreground">
-            A tunnel running on another device in the LAN can route a separate public hostname
-            to a hosted application on this device. A second cloudflared process or copy of
-            tunnel credentials is not needed on A8.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Preserve the remote connector's current origin. Once a specific application is ready,
-            add a hostname-specific ingress rule there and a DNS route to that same tunnel.
-            Do not route the unauthenticated PocketHost admin panel to the public Internet.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Remote tunnel connections and DNS are not observable from this A8-only page.
-            The diagnostics below describe only the optional local A8 connector.
-          </p>
-        </section>
         <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">
             {localReady ? "Local A8 connector detected · edge unverified" : "Local A8 connector not configured (optional)"}
@@ -78,24 +61,10 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
               <strong>{hasService ? "Detected" : "Not verified"}</strong>
             </div>
           </div>
-          {!localReady && <>
-            <p className="text-xs text-muted-foreground">
-              This optional local connector is not set up. If you use a remote
-              LAN connector instead, there is no need to install tunnel credentials on A8.
-            </p>
-            <p className="text-xs text-muted-foreground">
-              To use a local connector instead, review{" "}
-              <Link to="/packages" className={buttonVariants({ variant: "link" })}>
-                Packages & Software
-              </Link>{" "}
-              and configure it as a separately authorized service.
-              Do not duplicate an existing remote connector by default.
-            </p>
-          </>}
-          <p className="text-xs text-muted-foreground">
-            A running process or earlier registration log does not prove a live Cloudflare connection.
-            No public route is created by this screen.
-          </p>
+          {!localReady && <p className="text-xs text-muted-foreground">
+            A local connector is optional if another LAN host provides the tunnel.{" "}
+            <Link to="/packages" className={buttonVariants({ variant: "link" })}>Packages & Software</Link>
+          </p>}
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
           <div><p className="text-xs text-muted-foreground">Runit status</p><p>{data.runit.state} · {data.runit.uptimeSeconds === null ? "uptime unavailable" : data.runit.uptimeSeconds + "s"}</p></div>
@@ -103,9 +72,9 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
           <div><p className="text-xs text-muted-foreground">Connections</p><p>Unverified · last log event: {data.connections.lastEvent}</p></div>
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
-        <p className="text-xs text-muted-foreground">Runit and historical log registrations are not proof of active Cloudflare edge connections or PocketHost ownership.</p>
-        <div className="space-y-2 border-t pt-3">
-          <h3 className="font-medium">Tunnel configuration · {data.config.state}</h3>
+        <p className="text-xs text-muted-foreground">Local observations only; edge connectivity and remote DNS are unverified.</p>
+        <details className="space-y-2 border-t pt-3">
+          <summary className="cursor-pointer font-medium">Configuration · {data.config.state}</summary>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
           {data.config.state === "ok" && <p className="text-xs text-muted-foreground">
             Tunnel declared: {data.config.tunnelDeclared ? "yes" : "no"} ·
@@ -116,17 +85,17 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
             <span>{route.hostname}</span><Badge variant="outline">{route.backend}</Badge>
           </div>)}
           {data.config.truncated && <p className="text-xs text-muted-foreground">Only the first 12 validated hostnames are shown.</p>}
-        </div>
-        <div className="space-y-2 border-t pt-3">
-          <h3 className="font-medium">Recent classified log events · {data.logs.state}</h3>
+        </details>
+        <details className="space-y-2 border-t pt-3">
+          <summary className="cursor-pointer font-medium">Log events · {data.logs.state}</summary>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}
           {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No classified events available.</p>}
           {data.logs.events.map((event, index) => <div key={index} className="flex flex-wrap justify-between gap-2 text-xs">
             <span>{event.kind}</span><span>{event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</span>
           </div>)}
           <p className="text-xs text-muted-foreground">Only event types and verified timestamps are exposed; raw logs and credential values stay on the device.</p>
-        </div>
-        <p className="text-xs text-muted-foreground">This page reports only local state. Installation, credentials, ingress changes and tunnel lifecycle are not performed automatically.</p>
+        </details>
+        <p className="text-xs text-muted-foreground">Do not expose the unauthenticated admin panel to the Internet.</p>
       </>}
     </CardContent>
   </Card>

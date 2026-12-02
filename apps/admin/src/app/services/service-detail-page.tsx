@@ -26,7 +26,6 @@ export default function ServiceDetailPage({ service: selectedService }: {
           Unknown service. No diagnostics were requested.
         </p></CardContent>
       </Card>}
-      {item && <nav aria-label="Service navigation"><Link to="/services/runit" className={buttonVariants({ variant: "outline" })}>Back to Runit</Link></nav>}
       {service === "cloudflare" && <>
         <CloudflareTunnelPanel refreshToken={refreshToken} />
         <PublicAccessPanel standalone />
@@ -40,5 +39,6 @@ export default function ServiceDetailPage({ service: selectedService }: {
         <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
       </>}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}
+      {item && <nav aria-label="Service navigation"><Link to="/services/runit" className={buttonVariants({ variant: "outline" })}>Back to Runit</Link></nav>}
   </StandardPageLayout>
 }

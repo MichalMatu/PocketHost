@@ -81,7 +81,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     <CardHeader>
       <CardTitle><h2>{title}</h2></CardTitle>
       <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
-      {service === "sshd" && <CardDescription>Separate system sshd service, not the dedicated A8 SSH listener. Its stopped state does not establish dedicated SSH availability.</CardDescription>}
+      {service === "sshd" && <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       {loading && <p role="status">Reading {title} diagnostics…</p>}
@@ -111,23 +111,23 @@ function ServiceCard({ service, title, mode, refreshToken }: {
           {service !== "mosquitto" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
         </div>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
-        {data.process && <p className="text-xs text-muted-foreground">PID/start-ticks {data.process.startTicks} checked twice against runit; not ownership evidence.</p>}
-        <div className="space-y-1 border-t pt-3">
-          <h3 className="font-medium">Configuration summary · {data.config.state}</h3>
-          <p className="text-xs text-muted-foreground">Fixed package configuration path only; another service-specific configuration may be in use. Missing this file does not mean the broker is stopped.</p>
+        {data.process && <p className="text-xs text-muted-foreground">Start ticks: {data.process.startTicks} · ownership unverified</p>}
+        <details className="space-y-1 border-t pt-3" open={data.config.state === "ok" && service === "sshd"}>
+          <summary className="cursor-pointer font-medium">Configuration · {data.config.state}</summary>
+          <p className="text-xs text-muted-foreground">Package config only; effective runtime config unverified.</p>
           {data.config.error && <p className="text-xs text-muted-foreground">Config diagnostic: {data.config.error}</p>}
           {data.config.settings.map((item, index) => <p key={index}>{item.name}: {item.value}</p>)}
           {data.config.truncated && <p className="text-xs text-muted-foreground">Configuration summary truncated.</p>}
           {data.config.settings.length === 0 && <p className="text-xs text-muted-foreground">No allowlisted settings available.</p>}
-        </div>
-        <div className="space-y-1 border-t pt-3">
-          <h3 className="font-medium">Sanitized service log events · {data.logs.state}</h3>
+        </details>
+        <details className="space-y-1 border-t pt-3">
+          <summary className="cursor-pointer font-medium">Log events · {data.logs.state}</summary>
           <p className="text-xs text-muted-foreground">Only event categories and timestamps are shown; no raw log lines, IP addresses or credentials.</p>
           {data.logs.error && <p className="text-xs text-muted-foreground">Log diagnostic: {data.logs.error}</p>}
           {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No readable recognized log events.</p>}
           {data.logs.events.map((event, index) => <p key={index}>{event.kind} · {event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</p>)}
-        </div>
-        <p className="text-xs text-muted-foreground">Observed {new Date(data.observedAt).toLocaleString()}. Read-only service observation; this page does not grant start, stop, restart or configuration authority.</p>
+        </details>
+        <p className="text-xs text-muted-foreground">Observed {new Date(data.observedAt).toLocaleString()} · read-only</p>
       </>}
     </CardContent>
   </Card>
