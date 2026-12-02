@@ -7,14 +7,14 @@ purpose: Current navigation, screen responsibility and contextual link audit
 
 # Navigation and screen map
 
-Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `df2dc8af64329d85b146437a6e91f27f90c013f1`. This is a code-derived map of 25 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
+Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `6ee2acb604a9b40c9ec05bd30a36160d9aa18b00`. This is a code-derived map of 19 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
 
 ## Overview
 
-| Menu entry     | Route            | Display and actions                                                                                                                                     |
-| -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard      | `/dashboard`     | CPU, RAM, storage, services, battery, uptime, DNS, alerts, 1h/24h/7d charts, connectivity, transfer rates, bridge and events; refresh; link to Shizuku. |
-| Monitoring     | `/observability` | Process inventory, filter, sort CPU/RAM/PID, process details, telemetry sources, diagnostic events; refresh; project logs link.                         |
+| Menu entry | Route            | Display and actions                                                                                                                                     |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard  | `/dashboard`     | CPU, RAM, storage, services, battery, uptime, DNS, alerts, 1h/24h/7d charts, connectivity, transfer rates, bridge and events; refresh; link to Shizuku. |
+| Monitoring | `/observability` | Process inventory, filter, sort CPU/RAM/PID, process details, telemetry sources, diagnostic events; refresh; project logs link.                         |
 
 ## Hosting
 
@@ -65,9 +65,9 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 
 ## Services
 
-| Menu entry        | Route                  | Display and actions                                                                                                                                          |
-| ----------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Runit services    | `/services/runit`      | Lifecycle, autostart, logs, source, archived workers and manual worker health/recovery in one inventory; protected and delegated services are read-only here. |
+| Menu entry     | Route             | Display and actions                                                                                                                                           |
+| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runit services | `/services/runit` | Lifecycle, autostart, logs, source, archived workers and manual worker health/recovery in one inventory; protected and delegated services are read-only here. |
 
 Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Services has one sidebar entry, Runit. Contextual links within Runit open `/services/cloudflare`, `/services/ssh` and `/services/mqtt`; the generic diagnostic registry is retained. SSH profiles live at `/terminal?view=ssh`; the SSH service view retains only dedicated listener controls, protected system sshd and the link to Terminal. Cloudflare's global publication card is read-only, with exact owning-site link to Public access for publication actions. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/hosting`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
 
@@ -85,7 +85,7 @@ Autostart is integrated into the Runit service rows; `/services/autostart` is a 
 | Phone Settings      | `/phone-settings` | Display brightness/mode and screen timeout through authorized companion.                                                                            |
 | Packages & Software | `/packages`       | Software inventory and package manager: ecosystems, installed/available, search, metadata refresh, preview/apply operations.                        |
 | File Manager        | `/files`          | Termux home/shared filesystem, quick locations, browse, import, file actions and text editor.                                                       |
-| Terminal            | `/terminal`       | Owned interactive Termux terminal start/stop and embedded shell; package prerequisite link.                                                         |
+| Terminal            | `/terminal`       | Owned interactive Termux terminal and saved SSH connections in mutually exclusive views; link to SSH server diagnostics.                            |
 | Backups & Recovery  | `/backups`        | Recovery coverage linked to owned sites/projects; workspace snapshots, encrypted workspace archive, full Termux Restic archive and staging restore. |
 
 The last four views share the TermuxCenterPage section shell; these are separate routes, not four duplicate implementations.
@@ -103,14 +103,12 @@ Global shell: sidebar/logo to Dashboard, command search derived from navigation,
 
 Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned-site` is the separately enabled owned demo workspace (not a sidebar item); catch-all is not-found.
 
-## Consolidation recommendations (not implemented)
+## Remaining consolidation recommendations
 
 - The approved five-entry Hosting menu supersedes the old separate creation entries.
 - Hosting overview should be a cross-project summary/entry hub, not another full runtime manager. Link each row directly to the relevant project workspace and section.
 - Keep global Deployments as a cross-project index. Preserve legacy Project logs through Monitoring; use exact project tab links in Hosting. Further unify log presentation and project detail composition.
 - Dashboard = host trends and brief counts; Monitoring = Termux-visible process diagnostics and telemetry. `/host` redirects to Packages. Android-wide diagnostics stay in Shizuku.
-- Services consolidation is reopened by owner feedback. Follow the proposed target and migration gates below; current seven entries are not accepted.
-- Cloudflare global connector diagnostics and per-site public session are different contexts backed by one publication state. Add mutual context links; do not duplicate connector controls. SSH and Local Agent remain independent protected surfaces; link terminal and relevant diagnostics rather than clone them.
 - Consolidate Agents & API information into Local Agent documentation/section if confirmed redundant. Platform remains an overview linking to canonical settings. Android process diagnostics are device-wide, Monitoring is Termux-visible; label scope rather than conflate them.
 - Use common page header, breadcrumb, status badges, lists, empty/error states and contextual actions in UX-03. Avoid creating a separate menu item for every tab. Preserve direct URLs/legacy links, owner checks, warning semantics and accessibility.
 
@@ -118,21 +116,21 @@ See [UX execution plan](UX_EXECUTION_PLAN.md) for implementation order. Visual r
 
 ## Services responsibility consolidation — current owner feedback
 
-**Consolidation in progress, first source slice not yet deployed.** The owner reports excessive descriptions,
+**Consolidated DEV preview deployed; final QA and visual acceptance pending.** The owner reports excessive descriptions,
 repeated views and overlap with Monitoring. One canonical owner for each operation;
 no new backend behavior, automatic probes, or extra global summary.
 
-| Current view | Actual overlap | Unique capability to retain / target |
-| --- | --- | --- |
-| Runit | Same inventory and state badges as Autostart; worker list repeated in Health | One compact service list, per-worker details/actions; create, logs, source review, archive/restore/retire. |
-| Autostart | Same RunitServiceActions inventory; runtime chain repeats Dashboard, Local Agent, SSH and MQTT; boot read repeats Platform | Autostart policy in worker details; Termux:Boot observation once in Platform (or a linked boot detail), not a second runtime list. |
-| Hosting workloads | Same Node/Static catalog endpoints as Hosting; Health uses same component again | Hosting owns project runtime and release/readiness views; link delegated runit rows to exact owning project. Verify individual HTTP checks, rollback facts and failure semantics are available before retiring either workload view. |
-| Health checks | Core checks reread Local Agent/SSH, MQTT and Cloudflare diagnostic endpoints; repeats worker and Hosting lists | Move manual worker health, bounded recovery review, heartbeat and owned HTTP readiness to selected worker. Keep explicit bounded probes and observed timestamps; never infer readiness from runit. |
-| Cloudflare | Publication state also shown in per-site Public access | Hosting owns publish/unpublish; connector/config/sanitized logs remain a specific service detail; global publication view at most a link to owning site. |
-| SSH | Dedicated service operations and saved SSH connections coexist with Terminal and Platform links | Keep dedicated SSH service management separate from the protected other sshd. Place connection profiles and interactive SSH in Terminal context without combining ownership or auto-opening sessions. |
-| MQTT | Protocol check duplicated in core health; process data overlaps Runit and Monitoring | Service detail owns broker protocol check, config and sanitized logs; no lifecycle actions on protected service. |
-| Monitoring | Process observations, telemetry health and events; not a service registry | Preserve process/PID/RAM/CPU observation and scope/unknown states. No service mutations, duplicate inventories or inferred process-to-service mapping. |
-| Platform | LAN, SSH and Boot summary repeat canonical settings and service pages | Git checkout and boot observation; link to Network and SSH. No second runtime status board. |
+| Current view      | Actual overlap                                                                                                             | Unique capability to retain / target                                                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Runit             | Same inventory and state badges as Autostart; worker list repeated in Health                                               | One compact service list, per-worker details/actions; create, logs, source review, archive/restore/retire.                                                                                                                           |
+| Autostart         | Same RunitServiceActions inventory; runtime chain repeats Dashboard, Local Agent, SSH and MQTT; boot read repeats Platform | Autostart policy in worker details; Termux:Boot observation once in Platform (or a linked boot detail), not a second runtime list.                                                                                                   |
+| Hosting workloads | Same Node/Static catalog endpoints as Hosting; Health uses same component again                                            | Hosting owns project runtime and release/readiness views; link delegated runit rows to exact owning project. Verify individual HTTP checks, rollback facts and failure semantics are available before retiring either workload view. |
+| Health checks     | Core checks reread Local Agent/SSH, MQTT and Cloudflare diagnostic endpoints; repeats worker and Hosting lists             | Move manual worker health, bounded recovery review, heartbeat and owned HTTP readiness to selected worker. Keep explicit bounded probes and observed timestamps; never infer readiness from runit.                                   |
+| Cloudflare        | Publication state also shown in per-site Public access                                                                     | Hosting owns publish/unpublish; connector/config/sanitized logs remain a specific service detail; global publication view at most a link to owning site.                                                                             |
+| SSH               | Dedicated service operations and saved SSH connections coexist with Terminal and Platform links                            | Keep dedicated SSH service management separate from the protected other sshd. Place connection profiles and interactive SSH in Terminal context without combining ownership or auto-opening sessions.                                |
+| MQTT              | Protocol check duplicated in core health; process data overlaps Runit and Monitoring                                       | Service detail owns broker protocol check, config and sanitized logs; no lifecycle actions on protected service.                                                                                                                     |
+| Monitoring        | Process observations, telemetry health and events; not a service registry                                                  | Preserve process/PID/RAM/CPU observation and scope/unknown states. No service mutations, duplicate inventories or inferred process-to-service mapping.                                                                               |
+| Platform          | LAN, SSH and Boot summary repeat canonical settings and service pages                                                      | Git checkout and boot observation; link to Network and SSH. No second runtime status board.                                                                                                                                          |
 
 Target navigation: a single **Runit services** entry for owned workers and
 discovered/protected services, with contextual diagnostic details for Cloudflare,
@@ -142,6 +140,7 @@ is controllable. Keep protected and delegated service identity visible,
 distinguish desired policy, observed liveness, heartbeat and manual readiness.
 
 Migration sequence, FAST DEV per coherent section:
+
 1. Implemented in source: consolidate Runit lifecycle and autostart in one inventory. Compact status
    and contextual details; preserve all action guards, ownership warnings and
    the source/archived workflows.
@@ -152,10 +151,9 @@ Migration sequence, FAST DEV per coherent section:
 4. Implemented in source: contextualize protected diagnostic pages, Terminal profiles and publication
    links. Remove redundant sidebar entries only once destination coverage and
    all inbound links/tests/lab aliases are accounted for.
-5. Clean redundant generic explanatory prose; retain actionable errors,
+5. Implemented in source: clean redundant generic explanatory prose; retain actionable errors,
    permissions, unknown/stale states and explicit operation consequences.
    Confirm no accidental auto-probes, writes, expanded privilege or lost
    capability. Final full QA/build and owner acceptance remain open.
 
-Audit scope: source inspection, not browser screenshots or functional QA.
-The first source slice removes the duplicate Autostart page and retains the old address as a redirect. No backend service operations changed. Worker health live preview PASS. Contextual protected-service navigation is implemented in source; guarded preview and full visual/functional acceptance remain open.
+Audit scope: source inspection and guarded DEV refresh receipts, not browser screenshots or functional QA. All consolidation previews PASS at `6ee2acb`; final source QA/build and visual acceptance remain open. No backend service operations changed.
