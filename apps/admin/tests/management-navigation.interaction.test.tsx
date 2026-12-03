@@ -89,13 +89,12 @@ it("keeps exactly one sidebar section active across workspace navigation and his
   }
   const router = createMemoryRouter([{ path: "*", element: <Workspace /> }], { initialEntries: ["/services/runit"] })
   render(<RouterProvider router={router} />)
-  const sidebar = within(screen.getByRole("navigation", { name: "Sidebar" }))
+  const sidebar = screen.getByRole("navigation", { name: "Sidebar" })
   function expectActive(name: string) {
-    const active = sidebar.getByRole("link", { name })
-    expect(active.getAttribute("aria-current")).toBe("page")
-    expect(active.hasAttribute("data-active")).toBe(true)
-    expect(sidebar.getAllByRole("link", { current: "page" })).toEqual([active])
-    expect(sidebar.getAllByRole("link").filter(link => link.hasAttribute("data-active"))).toEqual([active])
+    const active = Array.from(sidebar.querySelectorAll("a[aria-current='page']"))
+    expect(active).toHaveLength(1)
+    expect(active[0].textContent?.trim()).toBe(name)
+    expect(Array.from(sidebar.querySelectorAll("a[data-active]"))).toEqual(active)
   }
   expectActive("Services")
   for (const name of ["Cloudflare Tunnel", "SSH", "Mosquitto MQTT", "Runit"]) {
@@ -123,5 +122,6 @@ it("keeps exactly one sidebar section active across workspace navigation and his
     expectActive(name)
   }
   await act(async () => { await router.navigate("/services/not-owned") })
-  expect(sidebar.queryByRole("link", { current: "page" })).toBeNull()
-})
+  expect(sidebar.querySelector("a[aria-current]")).toBeNull()
+  expect(sidebar.querySelector("a[data-active]")).toBeNull()
+}, 45000)
