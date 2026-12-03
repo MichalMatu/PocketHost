@@ -1,5 +1,6 @@
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useSearchParams } from "react-router-dom"
 import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
@@ -36,7 +37,7 @@ function Metric({ label, value, detail, embedded = false, pending = false }: { l
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>
   return <Card className="min-w-0">
-    <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="break-words">{pending ? <ContentLoading rows={1} className="max-w-40" /> : value}</CardTitle></CardHeader>
+    <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="min-h-[1lh] break-words" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-[1lh] w-40 max-w-full animate-none" /> : value}</CardTitle></CardHeader>
     {detail && <CardContent><p className="text-xs text-muted-foreground">{detail}</p></CardContent>}
   </Card>
 }

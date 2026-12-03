@@ -89,6 +89,29 @@ describe("Local Agent read-only overview", () => {
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
   })
 
+  it("reserves one title line on initial load and retains verified metric values during refresh", async () => {
+    let finish!: (value: { ok: boolean; json: () => Promise<typeof controlPlane> }) => void
+    let pending = new Promise<{ ok: boolean; json: () => Promise<typeof controlPlane> }>(resolve => { finish = resolve })
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.includes("mode=control-plane-diagnostics") ? pending : { ok: true, json: async () => logs }))
+    render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
+    const card = screen.getByText("Agent service").closest('[data-slot="card"]')!
+    const title = card.querySelector('[data-slot="card-title"]')!
+    expect(title.classList.contains("min-h-[1lh]")).toBe(true)
+    expect(title.getAttribute("aria-busy")).toBe("true")
+    expect(title.querySelector('[data-slot="skeleton"]')?.classList.contains("h-[1lh]")).toBe(true)
+    await act(async () => { finish({ ok: true, json: async () => controlPlane }); await pending })
+    await waitFor(() => expect(title.textContent).toBe("Runit running"))
+    expect(title.getAttribute("aria-busy")).toBe("false")
+    expect(title.querySelector('[data-slot="skeleton"]')).toBeNull()
+    pending = new Promise(resolve => { finish = resolve })
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+    expect(title.textContent).toBe("Runit running")
+    expect(title.querySelector('[data-slot="skeleton"]')).toBeNull()
+    await act(async () => { finish({ ok: true, json: async () => controlPlane }); await pending })
+    await waitFor(() => expect(screen.queryByText(/· refreshing/)).toBeNull())
+  })
+
   it("summarizes actual local data without pretending Git publication is verified", async () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)
