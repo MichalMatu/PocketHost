@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Button } from "@/components/ui/button"
@@ -54,6 +55,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const [available, setAvailable] = React.useState<{ id: Root; available: boolean }[] | null>(null)
   const [quickLocations, setQuickLocations] = React.useState<QuickLocation[]>([])
   const [checkingLocations, setCheckingLocations] = React.useState(true)
+  const registerRead = usePageReadRegistration()
   const [listing, setListing] = React.useState<Listing | null>(null)
   const [target, setTarget] = React.useState("")
   const [destination, setDestination] = React.useState("")
@@ -90,6 +92,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   }, [])
   React.useEffect(() => {
     let active = true
+    const finish = registerRead?.()
     const location = currentLocation.current
     void Promise.all([
       fetch(api + "?mode=file-roots", { credentials: "same-origin", signal: AbortSignal.timeout(10_000) }).then(res => {
@@ -102,11 +105,13 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
         currentLocation.current.folder !== location.folder) return
       setAvailable(roots.roots); setListing(data); setError("")
     }).catch(() => { if (active) setError("File inventory unavailable. Last listing retained.") })
-    return () => { active = false }
-  }, [refreshToken])
+      .finally(() => finish?.())
+    return () => { active = false; finish?.() }
+  }, [refreshToken, registerRead])
   // Only expose shortcuts that exist and can actually be browsed. Never create directories here.
   React.useEffect(() => {
     let active = true
+    const finish = registerRead?.()
     void Promise.resolve().then(() => { if (active) setCheckingLocations(true) })
     void Promise.allSettled([browse("home", ""), browse("shared", "")]).then(async results => {
       const candidates = quickLocationCandidates.filter(candidate => {
@@ -126,9 +131,9 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
         setQuickLocations(verified.filter((candidate): candidate is QuickLocation => candidate !== null))
         setCheckingLocations(false)
       }
-    })
-    return () => { active = false }
-  }, [refreshToken])
+    }).finally(() => finish?.())
+    return () => { active = false; finish?.() }
+  }, [refreshToken, registerRead])
   const read = async (name: string) => {
     setBusy(true); setError("")
     const current = combine(name)

@@ -11,7 +11,7 @@ type Props = {
 /** Source-preserving, read-only feedback for one owned Node project's runit logs. */
 export function NodeProjectLogFeedback({ lines, loading, error, checked }: Props) {
   return <>
-    <RefreshStatus pending={loading || (!checked && !error)} error={Boolean(error)}>
+    <RefreshStatus pageRead pending={loading || (!checked && !error)} error={Boolean(error)}>
       {error ?? (loading ? "Reading Node logs for selected project…" :
         !checked ? "Loading logs…" : lines.length === 0 ?
           "No owned Node runtime log lines in this snapshot." : "Project log output.")}

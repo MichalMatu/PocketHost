@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
@@ -19,6 +20,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
   const [data, setData] = React.useState<LocalAgentOperationsData | null>(null)
   const [error, setError] = React.useState("")
   const [busy, setBusy] = React.useState<AgentAction | null>(null)
+  const registerRead = usePageReadRegistration()
 
   React.useEffect(() => {
     let alive = true
@@ -38,12 +40,13 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
         if (alive) setError("Status could not be refreshed; previous values may be stale.")
       } finally { pending = false }
     }
-    void read()
+    const finish = !busy ? registerRead?.() : undefined
+    void read().finally(() => finish?.())
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible" && !busy) void read()
     }, 5000)
-    return () => { alive = false; window.clearInterval(interval) }
-  }, [refreshToken, busy])
+    return () => { alive = false; window.clearInterval(interval); finish?.() }
+  }, [refreshToken, busy, registerRead])
 
   const operate = async (name: AgentAction) => {
     if (busy || !data || error) return

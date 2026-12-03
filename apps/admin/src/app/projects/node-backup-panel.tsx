@@ -136,7 +136,7 @@ function NodeBackupSession({
       <div className="flex flex-wrap items-center gap-3">
         {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady}
           onClick={() => action(async () => { await inspect() })}>Inspect Node backups</Button>}
-        {autoInspect && <RefreshStatus pending={autoPending} error={!autoPending && Boolean(autoReadError)}>
+        {autoInspect && <RefreshStatus pageRead pending={autoPending} error={!autoPending && Boolean(autoReadError)}>
           {!catalogReady ? "Node project inventory not available yet." :
             autoPending ? "Reading Node backup inventory…" : autoReadError ?? "Node backup inventory checked."}
         </RefreshStatus>}

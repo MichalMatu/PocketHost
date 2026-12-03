@@ -26,7 +26,12 @@ export function BaseLayout({ children, title, description, composition, onRefres
   const [pendingReads, setPendingReads] = React.useState(0)
   const registerRead = React.useCallback(() => {
     setPendingReads(count => count + 1)
-    return () => setPendingReads(count => count - 1)
+    let finished = false
+    return () => {
+      if (finished) return
+      finished = true
+      setPendingReads(count => count - 1)
+    }
   }, [])
   const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false)
   const [customizerTab, setCustomizerTab] = React.useState<AppearanceTab>("theme")

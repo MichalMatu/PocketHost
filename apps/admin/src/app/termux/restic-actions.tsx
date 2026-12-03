@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +14,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
   const [status, setStatus] = React.useState<ResticStatus | null>(null)
   const [snapshots, setSnapshots] = React.useState<ResticSnapshot[] | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const registerRead = usePageReadRegistration()
   const [error, setError] = React.useState<string | null>(null)
   const [done, setDone] = React.useState<string | null>(null)
   const refresh = React.useCallback(async () => {
@@ -29,6 +31,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
   React.useEffect(() => {
     if (!detected) return
     let active = true
+    const finish = registerRead?.()
     void inspect<{ restic: ResticStatus }>("restic-status").then(async current => {
       if (!active) return
       setStatus(current.restic)
@@ -37,8 +40,9 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
         if (active) setSnapshots(result.snapshots)
       } else setSnapshots([])
     }).catch(() => { if (active) setError("Restic state cannot be inspected.") })
-    return () => { active = false }
-  }, [detected, refreshToken])
+      .finally(() => finish?.())
+    return () => { active = false; finish?.() }
+  }, [detected, refreshToken, registerRead])
   const run = async (operation: "init" | "backup" | "check" | "restore" | "forget", snapshot?: string) => {
     if (busy || !detected) return
     const question = operation === "backup" ? "Back up the H3 workspace into the local encrypted Restic repository?" :

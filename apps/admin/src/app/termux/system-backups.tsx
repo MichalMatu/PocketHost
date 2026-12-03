@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +25,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
   const [status, setStatus] = React.useState<ResticState | null>(null)
   const [records, setRecords] = React.useState<Snapshot[] | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const registerRead = usePageReadRegistration()
   const [message, setMessage] = React.useState("")
   const [error, setError] = React.useState("")
   const run = async (name: "backup" | "check" | "restore" | "forget", id?: string) => {
@@ -92,6 +94,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
   React.useEffect(() => {
     if (!detected) return
     let active = true
+    const finish = registerRead?.()
     void get<{ restic: ResticState }>("?mode=restic-status").then(async result => {
       if (!active) return
       setStatus(result.restic)
@@ -101,8 +104,9 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
         !listing.snapshots.every(item => /^[a-f0-9]{64}$/.test(item.id))) throw new Error("Invalid backup records")
       if (active) { setRecords(listing.snapshots); setError("") }
     }).catch(() => { if (active) { setStatus(null); setRecords(null); setError("Restic inventory unavailable. Refresh before using backup controls.") } })
-    return () => { active = false }
-  }, [detected, refreshToken, scope])
+      .finally(() => finish?.())
+    return () => { active = false; finish?.() }
+  }, [detected, refreshToken, scope, registerRead])
   return <Card>
     <CardHeader>
       <CardTitle><h2>Full Termux backups with Restic</h2></CardTitle>

@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -45,11 +46,13 @@ export function TermuxTerminalPanel({
   const [status, setStatus] = React.useState<Status | null>(null)
   const [error, setError] = React.useState("")
   const [busy, setBusy] = React.useState(false)
+  const registerRead = usePageReadRegistration()
   // An attested running session remains evidence ttyd exists even when the
   // independent package-detection probe is stale or unavailable.
   const [observedRunning, setObservedRunning] = React.useState(false)
   React.useEffect(() => {
     let mounted = true
+    const finish = registerRead?.()
     void read().then(result => {
       if (mounted) {
         setStatus(result)
@@ -59,8 +62,9 @@ export function TermuxTerminalPanel({
     }).catch(() => {
       if (mounted) { setStatus(null); setError("Terminal status unavailable. Refresh to check the session.") }
     })
-    return () => { mounted = false }
-  }, [refreshToken])
+      .finally(() => finish?.())
+    return () => { mounted = false; finish?.() }
+  }, [refreshToken, registerRead])
 
   const run = async (name: "start" | "stop") => {
     if (busy || !!error || !status || (name === "start" && (detected !== true || status.running)) ||

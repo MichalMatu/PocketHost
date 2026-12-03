@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -165,6 +166,7 @@ export function WorkspaceManager() {
 export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: number }) {
   const [items, setItems] = React.useState<SnapshotInfo[] | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const registerRead = usePageReadRegistration()
   const [error, setError] = React.useState<string | null>(null)
   const [done, setDone] = React.useState<string | null>(null)
   const load = async () => {
@@ -173,11 +175,13 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
   }
   React.useEffect(() => {
     let active = true
+    const finish = registerRead?.()
     void inspect<{ snapshots: SnapshotInfo[] }>("snapshots").then(response => {
       if (active) setItems(response.snapshots)
     }).catch(() => { if (active) setError("Backup inventory unavailable") })
-    return () => { active = false }
-  }, [refreshToken])
+      .finally(() => finish?.())
+    return () => { active = false; finish?.() }
+  }, [refreshToken, registerRead])
   const run = async (name: "create" | "restore" | "delete" | "verify", snapshot?: string) => {
     if (busy || (name !== "verify" && !window.confirm(name === "restore"
       ? "Restore snapshot " + snapshot + "? The current workspace will be preserved in a sidecar."

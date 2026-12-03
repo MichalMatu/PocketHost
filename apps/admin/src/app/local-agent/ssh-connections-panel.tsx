@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,6 +35,7 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
   const [username, setUsername] = React.useState("")
   const [port, setPort] = React.useState("22")
   const [busy, setBusy] = React.useState(false)
+  const registerRead = usePageReadRegistration()
   const [error, setError] = React.useState("")
 
   const read = React.useCallback(async () => {
@@ -65,12 +67,13 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
         if (active) setError("SSH connection state unavailable.")
       } finally { reading = false }
     }
-    void update()
+    const finish = !busy ? registerRead?.() : undefined
+    void update().finally(() => finish?.())
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible" && !busy) void update()
     }, 5000)
-    return () => { active = false; window.clearInterval(timer) }
-  }, [busy, refreshToken])
+    return () => { active = false; window.clearInterval(timer); finish?.() }
+  }, [busy, refreshToken, registerRead])
 
   const choose = (id: string) => {
     setSelected(id)

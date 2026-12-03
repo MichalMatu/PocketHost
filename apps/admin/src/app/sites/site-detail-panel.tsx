@@ -335,7 +335,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             <WorkspaceCard title="Saved releases" action={<Button variant="outline" disabled={busy || inventoryLoading} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
-            <RefreshStatus pending={versionsLoading || inventoryLoading}>
+            <RefreshStatus pageRead pending={versionsLoading || inventoryLoading}>
               {versionsLoading || inventoryLoading ? "Reading saved releases…" : versions === null ? "Releases not read yet." : "Release inventory verified."}
             </RefreshStatus>
             <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown || inventoryLoading || versionsLoading}
