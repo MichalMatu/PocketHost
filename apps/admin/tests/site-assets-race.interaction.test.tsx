@@ -119,3 +119,35 @@ it("invalidates the old asset request when the site inventory revision changes",
   expect(hook.result.current.assets).toBeNull()
   expect(fetcher).toHaveBeenCalledTimes(1)
 })
+
+it("keeps a completed immutable asset list through an equivalent site refresh", async () => {
+  const fetcher = vi.fn().mockResolvedValue(files("index.html"))
+  vi.stubGlobal("fetch", fetcher)
+  const hook = renderHook(({ entry }) => useSiteAssets(entry, vi.fn(), false), {
+    initialProps: { entry: site },
+  })
+  act(() => { hook.result.current.toggleAssets() })
+  await waitFor(() => expect(hook.result.current.assets?.[0].name).toBe("index.html"))
+  const original = hook.result.current.assets
+  hook.rerender({ entry: { ...site } })
+  expect(hook.result.current.assets).toBe(original)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  act(() => { hook.result.current.toggleAssets() })
+  expect(hook.result.current.assets).toBeNull()
+})
+
+it("discards a completed list when release identity or ownership observation changes", async () => {
+  const fetcher = vi.fn().mockResolvedValue(files("index.html"))
+  vi.stubGlobal("fetch", fetcher)
+  const hook = renderHook(({ entry }) => useSiteAssets(entry, vi.fn(), false), {
+    initialProps: { entry: site },
+  })
+  act(() => { hook.result.current.toggleAssets() })
+  await waitFor(() => expect(hook.result.current.assets?.[0].name).toBe("index.html"))
+  hook.rerender({ entry: { ...site, activeRelease: "r-" + "c".repeat(32) } })
+  expect(hook.result.current.assets).toBeNull()
+  act(() => { hook.result.current.toggleAssets() })
+  await waitFor(() => expect(hook.result.current.assets?.[0].name).toBe("index.html"))
+  hook.rerender({ entry: { ...site, activeRelease: "r-" + "c".repeat(32), state: "unknown" } })
+  expect(hook.result.current.assets).toBeNull()
+})

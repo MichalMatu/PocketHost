@@ -3,6 +3,13 @@ import type { FleetSite } from "@/lib/site-fleet-schema"
 import { parseH3Files, type H3Files } from "@/lib/termux-center-schema"
 import { endpoint, readSignal } from "./site-client"
 
+// An immutable active release with identical verified totals is the same read-only asset scope.
+function sameAssetScope(a: FleetSite, b: FleetSite) {
+  return a.id === b.id && a.activeRelease !== null &&
+    a.activeRelease === b.activeRelease && a.fileCount === b.fileCount &&
+    a.bytes === b.bytes && a.state !== "unknown" && b.state !== "unknown"
+}
+
 /** Read-only active-release assets with cancel/reopen and revision scoping. */
 export function useSiteAssets(
   site: FleetSite,
@@ -11,22 +18,28 @@ export function useSiteAssets(
 ) {
   const [assets, setAssets] = React.useState<H3Files | null>(null)
   const [assetsLoading, setAssetsLoading] = React.useState(false)
-  // A refreshed site object invalidates the visible list in the same render,
-  // before the effect's async cleanup or any late GET can update the view.
+  // A changed release or unverified scope invalidates the list in the same render.
+  // A completed immutable release list survives equivalent inventory refreshes.
   const [assetRevision, setAssetRevision] = React.useState(site)
   const opened = React.useRef(false)
   const sequence = React.useRef(0)
+  const verified = React.useRef<FleetSite | null>(null)
 
   const resetAssets = () => {
     sequence.current++
     opened.current = false
+    verified.current = null
     setAssets(null)
     setAssetsLoading(false)
   }
 
   React.useEffect(() => {
     const revision = ++sequence.current
+    if (opened.current && verified.current && sameAssetScope(verified.current, site)) {
+      return () => { sequence.current++ }
+    }
     opened.current = false
+    verified.current = null
     void Promise.resolve().then(() => {
       if (revision !== sequence.current) return
       setAssets(null)
@@ -61,11 +74,15 @@ export function useSiteAssets(
         throw new Error("Asset inventory does not match the current site. Refresh and retry.")
       return files
     }).then(parsed => {
-      if (current()) setAssets(parsed)
+      if (current()) {
+        verified.current = site
+        setAssets(parsed)
+      }
     }).catch(cause => {
       if (!current()) return
       // A failed read closes the inventory; the next Inspect click must retry.
       opened.current = false
+      verified.current = null
       setAssets(null)
       setError(cause instanceof Error ? cause.message : "Asset inventory unavailable.")
     }).finally(() => {
@@ -74,7 +91,7 @@ export function useSiteAssets(
   }
 
   return {
-    assets: assetRevision === site ? assets : null,
+    assets: assetRevision === site || sameAssetScope(assetRevision, site) ? assets : null,
     assetsLoading: assetRevision === site ? assetsLoading : false,
     toggleAssets, resetAssets,
   }
