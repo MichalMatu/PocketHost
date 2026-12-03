@@ -58,11 +58,11 @@ export default function PhoneSettingsPage() {
         if (signal.aborted) return
         setStatus(verified)
         if (!verified.connected) {
-          setError("PocketHost Companion is disconnected. Check it on the phone and refresh.")
+          setError("PocketHost Companion disconnected.")
           return
         }
         if (!verified.authorized) {
-          setError("PocketHost Companion is connected but needs Shizuku authorization on the phone.")
+          setError("Shizuku authorization required.")
           return
         }
         readingSettings = true
@@ -75,8 +75,8 @@ export default function PhoneSettingsPage() {
         if (!signal.aborted) setSystem(snapshot)
       } catch {
         if (!signal.aborted) setError(readingSettings
-          ? "Could not read current Android display settings. Any previous values below are not verified."
-          : "Could not verify the Android bridge API. This does not establish whether Shizuku is installed.")
+          ? "Display settings unavailable."
+          : "Android bridge unavailable.")
       } finally {
         if (!signal.aborted) setLoading(false)
       }
@@ -115,8 +115,8 @@ export default function PhoneSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2>Display & screen</h2></CardTitle>
-            <RefreshStatus pageRead pending={loading} error={Boolean(error)}>
-              {error || (loading ? "Checking display settings…" :
+            <RefreshStatus pageRead pending={loading}>
+              {error || (loading ? <span className="sr-only">Checking display settings…</span> :
                 connected ? "Display settings verified" + (sample ? " · " + new Date(sample).toLocaleTimeString() : "") :
                 "Display settings unavailable.")}
               {system?.settings.airplaneMode != null && <span className="text-xs">· Airplane mode: {system.settings.airplaneMode ? "On" : "Off"}</span>}

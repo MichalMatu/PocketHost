@@ -130,9 +130,31 @@ describe("dedicated Phone Settings", () => {
     expect(fetchMock.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(5)
   })
 
+  it("reports an unavailable Android bridge neutrally and keeps stale display settings read-only", async () => {
+    let unavailable = false
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(init?.method).toBe("GET")
+      return { ok: !unavailable, json: async () => url.endsWith("/status") ? status : system }
+    })
+    vi.stubGlobal("fetch", fetcher)
+    render(<MemoryRouter><PhoneSettingsPage /></MemoryRouter>)
+    await screen.findByText("10 min")
+    unavailable = true
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+    const feedback = await screen.findByText("Android bridge unavailable.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
+    expect(screen.getByText("10 min")).toBeTruthy()
+    expect(screen.getByRole("slider", { name: "Set screen brightness" }).hasAttribute("disabled")).toBe(true)
+    expect(screen.getByRole("combobox", { name: "Set screen timeout" }).hasAttribute("disabled")).toBe(true)
+    expect(fetcher.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
+  })
+
   it("does not offer settings writes on unauthorized Shizuku", async () => {
     const calls = mount(true)
-    expect(await screen.findByRole("alert")).toBeTruthy()
+    const feedback = await screen.findByText("PocketHost Companion disconnected.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
     expect(screen.queryByText("No verified sample")).toBeNull()
     expect(screen.queryByText("Bridge not verified")).toBeNull()
     const slider = screen.getByRole("slider", { name: "Set screen brightness" })
