@@ -109,13 +109,13 @@ export default function PhoneSettingsPage() {
   }
 
   return (
-    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshValues} refreshDisabled={loading}>
+    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshValues} refreshDisabled={loading} refreshPending={loading}>
       <ShizukuNavigation section="phone-settings" />
       <div id="android-module-panel" role="tabpanel" aria-labelledby="android-tab-phone-settings" className="space-y-4 md:space-y-6">
         <Card>
           <CardHeader>
             <CardTitle><h2>Display & screen</h2></CardTitle>
-            <RefreshStatus pending={loading} error={Boolean(error)}>
+            <RefreshStatus pageRead pending={loading} error={Boolean(error)}>
               {error || (loading ? "Checking display settings…" :
                 connected ? "Display settings verified" + (sample ? " · " + new Date(sample).toLocaleTimeString() : "") :
                 "Display settings unavailable.")}

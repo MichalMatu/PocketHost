@@ -53,7 +53,7 @@ export function SiteHeader({
             {onRefresh && (
               <Button variant="outline" size="icon" className="min-h-10 min-w-10"
                 aria-label="Refresh" title={refreshPending ? "Loading data…" : "Refresh"}
-                aria-busy={refreshPending} disabled={refreshDisabled || refreshPending} onClick={onRefresh}>
+                aria-busy={refreshPending} disabled={refreshDisabled} onClick={onRefresh}>
                 {refreshPending ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <RefreshCw aria-hidden="true" />}
               </Button>
             )}

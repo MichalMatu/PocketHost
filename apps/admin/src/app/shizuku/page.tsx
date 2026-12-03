@@ -194,7 +194,7 @@ function ShizukuInventory({ section }: { section: Section }) {
   }
 
   return (
-    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
+    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading} refreshPending={loading || appsLoading || systemLoading}>
         <ShizukuNavigation section={section} />
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (
@@ -209,7 +209,7 @@ function ShizukuInventory({ section }: { section: Section }) {
                     onClick={() => { setPackageFilter(filter); setAppPage(0) }}>{filter === "all" ? "All" : filter === "user" ? "User" : "System"}</Button>
                 ))}
               </div>
-              <RefreshStatus pending={loading || appsLoading} error={appsError}>
+              <RefreshStatus pageRead pending={loading || appsLoading} error={appsError}>
                 {appsError ? connectionNote + "Application inventory request failed. Try Refresh." + (apps ? " Previous inventory · read-only." : "") :
                   apps && !appsVerified ? "Previous application inventory · read-only until an authorized fresh sample is verified." :
                   loading || appsLoading ? connectionNote + "Loading Android applications…" :
@@ -350,7 +350,7 @@ function ShizukuInventory({ section }: { section: Section }) {
             <CardContent className="space-y-3">
               <SearchField label="Search Android processes" placeholder="Search PID, user or process…"
                 value={processSearch} onChange={value => { setProcessSearch(value); setProcessPage(0) }} />
-              <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.processError)}>
+              <RefreshStatus pageRead pending={loading || systemLoading} error={systemError || Boolean(system?.processError)}>
                 {systemError ? connectionNote + "Android diagnostics request failed. Try Refresh." + (system && !system.processError ? " Previous sample · view only." : "") :
                   system?.processError ? "Process inventory unavailable; CPU headline remains independent." :
                   system && !systemVerified ? "Previous Android process sample · view only until a fresh verified read completes." :
@@ -421,7 +421,7 @@ function ShizukuInventory({ section }: { section: Section }) {
             <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle></CardHeader><CardContent className="space-y-3">
               <SearchField label="Search Android services" placeholder="Search service component…"
                 value={serviceSearch} onChange={value => { setServiceSearch(value); setServicePage(0) }} />
-              <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.services.error)}>
+              <RefreshStatus pageRead pending={loading || systemLoading} error={systemError || Boolean(system?.services.error)}>
                 {systemError ? connectionNote + "Android system request failed. Try Refresh." + (system && !system.services.error ? " Previous sample · view only." : "") :
                   system?.services.error ? system.services.error :
                   system && !systemVerified ? "Previous Android service sample · view only until a fresh verified read completes." :

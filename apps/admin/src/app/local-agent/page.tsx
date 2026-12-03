@@ -74,6 +74,7 @@ export default function LocalAgentPage() {
 
   React.useEffect(() => {
     if (apiView) return
+    setPlaneLoading(true)
     const controller = new AbortController()
     void fetch("/api/v1/termux-admin?mode=control-plane-diagnostics", {
       method: "GET", credentials: "same-origin", cache: "no-store",
@@ -93,6 +94,7 @@ export default function LocalAgentPage() {
 
   React.useEffect(() => {
     if (apiView) return
+    setLogsLoading(true)
     let active: AbortController | null = null
     const readLogs = async () => {
       // Never accumulate overlapping network requests on a slow phone.
@@ -269,7 +271,7 @@ export default function LocalAgentPage() {
     setRefreshToken(value => value + 1)
   }
 
-  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent}>
+  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={!apiView && (planeLoading || logsLoading)}>
       <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
         onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
 

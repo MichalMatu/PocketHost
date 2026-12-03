@@ -90,7 +90,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
       {service === "sshd" && <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      <RefreshStatus pending={loading || mqttBusy} error={error}>
+      <RefreshStatus pageRead={!mqttBusy} pending={loading || mqttBusy} error={error}>
         {error ? `${title} diagnostics unavailable. No service changes were made.` :
           data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : `Reading ${title} diagnostics…`}
       </RefreshStatus>

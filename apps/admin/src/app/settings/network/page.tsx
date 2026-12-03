@@ -97,7 +97,7 @@ export default function NetworkAccessPage() {
     }
   }
   return (
-    <StandardPageLayout title="Network Access" refreshDisabled={busy} onRefresh={() => void refresh()}>
+    <StandardPageLayout title="Network Access" refreshDisabled={busy} refreshPending={reading} onRefresh={() => void refresh()}>
     <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/network" />
         <Card>
           <CardHeader>
@@ -114,7 +114,7 @@ export default function NetworkAccessPage() {
               <Badge variant="secondary">{!status
                 ? "Gateway state unverified" : status.enabled ? "Home LAN enabled" : "Managed gateway off"}</Badge>
             </div>
-            <RefreshStatus pending={reading || busy} error={Boolean(error)}>
+            <RefreshStatus pageRead={!busy} pending={reading || busy} error={Boolean(error)}>
               {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? "Reading network interfaces…" : busy ? "Checking gateway change…" : "Network settings verified."}
             </RefreshStatus>
             {!status && (reading || busy) && <ContentLoading rows={1} />}

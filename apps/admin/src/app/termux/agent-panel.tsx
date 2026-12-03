@@ -1,3 +1,4 @@
+import { usePageReadPending } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,6 +19,7 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const [capabilities, setCapabilities] = React.useState<Capabilities | null>(null)
   const [error, setError] = React.useState("")
   const [loading, setLoading] = React.useState(true)
+  usePageReadPending(loading)
   const [copied, setCopied] = React.useState(false)
   React.useEffect(() => {
     let mounted = true

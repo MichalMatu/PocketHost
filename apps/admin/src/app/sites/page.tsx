@@ -44,7 +44,7 @@ export default function SitesPage() {
 
   if (!adding && selectedSiteId === null) return (
     <StandardPageLayout title="Static websites" onRefresh={() => void refresh()}
-      refreshDisabled={loading || creation.creating}>
+      refreshDisabled={loading || creation.creating} refreshPending={loading}>
       <SiteCatalog sites={sites} loading={loading} error={error} notice={notice}
         creating={creation.creating} onAdd={() => void navigate("/sites/new")} />
     </StandardPageLayout>
@@ -57,7 +57,7 @@ export default function SitesPage() {
   </>
   return (
     <StandardPageLayout title={adding ? "Add website" : "Website details"}
-      onRefresh={() => { void refresh().then(() => setRefreshVersion(v => v + 1)) }} refreshDisabled={loading || creation.creating}>
+      onRefresh={() => { void refresh().then(() => setRefreshVersion(v => v + 1)) }} refreshDisabled={loading || creation.creating} refreshPending={loading}>
       {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} />
         : !creation.creating && selected
           ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}

@@ -39,7 +39,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
       <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      <RefreshStatus pending={loading} error={error}>
+      <RefreshStatus pageRead pending={loading} error={error}>
         {error ? "Cloudflare Tunnel diagnostics unavailable. No services were changed." :
           data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : "Reading Cloudflare Tunnel diagnostics…"}
       </RefreshStatus>

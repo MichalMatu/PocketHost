@@ -1,3 +1,4 @@
+import { usePageReadPending } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Link } from "react-router-dom"
@@ -44,6 +45,7 @@ export function RunitServiceActions({
     item.control === "standalone" && item.identity === "verified" &&
     item.identityReason === "run-sha-attested" && item.template !== undefined) ?? null
   const [inventoryLoading, setInventoryLoading] = React.useState(true)
+  usePageReadPending(inventoryLoading)
   const health = useRunitHealth(mode === "combined" ? verified : null, lifecycleBusy || inventoryLoading)
   const busy = lifecycleBusy || inventoryLoading || health.busy !== null
   const resetHealth = health.reset

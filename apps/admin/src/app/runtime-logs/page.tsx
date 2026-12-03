@@ -129,7 +129,7 @@ export default function RuntimeLogsPage() {
     : selected ? siteDetailPath(selected.id, "Logs") : "/sites"
 
   return (
-    <StandardPageLayout title="Project logs" refreshDisabled={catalogLoading} onRefresh={() => {
+    <StandardPageLayout title="Project logs" refreshDisabled={catalogLoading} refreshPending={refreshingLogs} onRefresh={() => {
       void refreshCatalog().catch(() => {
         setStaticStatus("error"); setNodeStatus("error")
         setTargets([]); setSelectedKey(""); setCatalogLoading(false)
@@ -195,7 +195,7 @@ export default function RuntimeLogsPage() {
                 Errors only
               </label>
             </div>
-            <RefreshStatus pending={refreshingLogs} error={!refreshingLogs && logState === "error"}>
+            <RefreshStatus pageRead pending={refreshingLogs} error={!refreshingLogs && logState === "error"}>
               {refreshingLogs ? "Reading bounded project logs…" : logState === "error" ?
                 "Logs are unavailable or project ownership could not be verified. No output is shown." :
                 displayedLines?.length === 0 ? "No recorded logs for this project." :

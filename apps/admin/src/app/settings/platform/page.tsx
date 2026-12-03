@@ -50,7 +50,7 @@ export default function PlatformPage() {
     return () => controller.abort()
   }, [refreshId])
 
-  return <StandardPageLayout title="Platform" refreshDisabled={loading}
+  return <StandardPageLayout title="Platform" refreshDisabled={loading} refreshPending={loading}
     onRefresh={() => setRefreshId(id => id + 1)}>
     <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/platform" />
     <Card>
@@ -58,7 +58,7 @@ export default function PlatformPage() {
         <CardDescription>Local checkout only · remote connectivity and credentials not checked</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        <RefreshStatus pending={loading} error={!loading && !status}>
+        <RefreshStatus pageRead pending={loading} error={!loading && !status}>
           {status?.git === "available" ? "Checkout " + status.checkout + " · origin " + status.origin :
             loading ? "Reading Git status…" : "Local Git unverified"}
         </RefreshStatus>
