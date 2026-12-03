@@ -231,8 +231,8 @@ it("retains the compact runtime summary and locks lifecycle actions during maste
 })
 
 
-it("automatically reads catalog diagnostics and refreshes them without separate buttons", async () => {
-  const requests = setup()
+it("reads diagnostics only in their dedicated workspace and refreshes them without separate buttons", async () => {
+  const requests = setup("/projects/diagnostics")
   const user = userEvent.setup()
   await screen.findByText("Node: available · npm: 11.6.2")
   expect(await screen.findByText("Registry: 1 modules · 0 services")).toBeTruthy()
@@ -245,4 +245,14 @@ it("automatically reads catalog diagnostics and refreshes them without separate 
     expect(requests.mock.calls.filter(call => String(call[0]).endsWith("/registry"))).toHaveLength(2)
   })
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("keeps the catalog free of diagnostic reads on entry and refresh", async () => {
+  const requests = setup()
+  const user = userEvent.setup()
+  await screen.findByRole("button", { name: "Workspace demo" })
+  expect(screen.queryByLabelText("Node hosting status")).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url) === api)).toHaveLength(2))
+  expect(requests.mock.calls.every(([url, options]) => String(url) === api && options?.method !== "POST")).toBe(true)
 })
