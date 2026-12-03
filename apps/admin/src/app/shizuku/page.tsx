@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom"
 import PhoneSettingsPage from "@/app/phone-settings/page"
 import { AppWindow } from "lucide-react"
 import { RefreshStatus } from "@/components/refresh-status"
+import { ContentLoading, InventoryPlaceholder, inventoryViewportClass } from "@/components/content-loading"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -123,6 +124,8 @@ function ShizukuInventory({ section }: { section: Section }) {
     : !status.connected
       ? "Android bridge disconnected. Start Shizuku and connect PocketHost Companion on the phone."
       : "Companion is connected but needs Shizuku authorization on the phone."
+  const bridgeUnavailable = bridgeRead && (!status?.connected || !status.authorized)
+  const bridgeWarning = bridgeUnavailable ? <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} /> : undefined
   const shownApps = (apps?.packages ?? []).filter(item =>
     (packageFilter === "all" || (packageFilter === "system" ? item.system : !item.system)) &&
     (item.packageName.toLowerCase().includes(appSearch.trim().toLowerCase()) ||
@@ -193,7 +196,6 @@ function ShizukuInventory({ section }: { section: Section }) {
   return (
     <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
         <ShizukuNavigation section={section} />
-        {bridgeRead && (!status?.connected || !status.authorized) && <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} />}
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (
           <Card>
@@ -213,8 +215,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                   loading || appsLoading ? connectionNote + "Loading Android applications…" :
                   appsVerified ? "Application inventory verified." : "Package inventory unavailable or not authorized."}
               </RefreshStatus>
-              {apps && <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
-                  <div className="max-h-[65vh] min-h-48 overflow-y-auto rounded-lg border">
+              {apps ? <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
+                  <div className={inventoryViewportClass}>
                     {visibleApps.map(item => <button key={item.packageName} type="button"
                       className={"flex w-full items-center justify-between gap-3 border-b p-3 text-left text-sm last:border-b-0 hover:bg-muted/60 " +
                         (selectedPackage === item.packageName ? "bg-muted" : "")}
@@ -336,7 +338,14 @@ function ShizukuInventory({ section }: { section: Section }) {
                       {apps.truncated ? " · truncated" : ""}
                     </p>
                   </div>
+                </div> : <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
+                  <InventoryPlaceholder pending={loading || appsLoading} unavailable={bridgeWarning} />
+                  <div className="min-w-0 space-y-3 rounded-lg border p-4">
+                    <p className="font-medium">Selected application</p>
+                    {loading || appsLoading ? <ContentLoading rows={3} /> : <p className="text-sm text-muted-foreground">No application selected.</p>}
+                  </div>
                 </div>}
+              {apps && bridgeWarning}
             </CardContent>
           </Card>
         )}
@@ -353,8 +362,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                   loading || systemLoading ? connectionNote + "Loading Android processes…" :
                   systemVerified ? "Process inventory verified." : "Process inventory unavailable; CPU headline remains independent."}
               </RefreshStatus>
-              {system && !system.processError && <>
-                  <div className="relative max-h-[65vh] min-h-48 overflow-auto rounded-lg border">
+              {system && !system.processError ? <>
+                  <div className={"relative " + inventoryViewportClass}>
                     <table className="w-full min-w-[700px] table-fixed border-separate border-spacing-0 text-left text-sm" aria-label="Android processes">
                       <thead><tr>
                         {([
@@ -411,7 +420,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                           </>}
                     </div>
                   )}
-                </>}
+                </> : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning} />}
+              {system && !system.processError && bridgeWarning}
             </CardContent>
           </Card>
         )}
@@ -427,12 +437,12 @@ function ShizukuInventory({ section }: { section: Section }) {
                   loading || systemLoading ? connectionNote + "Loading Android services…" :
                   systemVerified ? "Service inventory verified." : "Android service inventory unavailable."}
               </RefreshStatus>
-              {system && !system.services.error && (
+              {system && !system.services.error ? (
                 <>
                   <p className="text-muted-foreground text-xs">
                     {system.services.names.length} observed · {shownServices.length} matching · runtime state unknown{system.services.truncated ? " · capped at 256" : ""}
                   </p>
-                  <div className="max-h-[65vh] min-h-48 overflow-y-auto rounded-lg border">
+                  <div className={inventoryViewportClass}>
                     {visibleServices.map(service => (
                       <button type="button" key={service}
                         aria-pressed={selectedService === service}
@@ -471,7 +481,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                     </div>
                   )}
                 </>
-              )}
+              ) : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning} />}
+              {system && !system.services.error && bridgeWarning}
             </CardContent></Card>
           </div>
         )}

@@ -4,7 +4,6 @@ import { useLocation, useSearchParams } from "react-router-dom"
 import { RefreshStatus } from "@/components/refresh-status"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import type { ShizukuStatus } from "@/lib/shizuku-schema"
 import type { AndroidSection } from "./shizuku-page-data"
@@ -55,9 +54,8 @@ export function ShizukuBridgeWarning({ status, reason, pending = false }: {
   reason: string
   pending?: boolean
 }) {
-  return <Card aria-busy={pending}>
-            <CardHeader><CardTitle>{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
+  return <div data-android-bridge-warning="" aria-busy={pending} className="space-y-2 text-sm text-muted-foreground">
+              <h3 className="font-medium text-foreground">{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</h3>
               <RefreshStatus pending={pending}>{reason}</RefreshStatus>
               <p>Check Shizuku and PocketHost Companion on the phone, authorize access, then use Refresh.</p>
               <span>
@@ -66,6 +64,5 @@ export function ShizukuBridgeWarning({ status, reason, pending = false }: {
                 Setup guide <ExternalLink className="size-3" />
               </a>
               </span>
-            </CardContent>
-          </Card>
+          </div>
 }

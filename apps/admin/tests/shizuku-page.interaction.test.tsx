@@ -113,6 +113,9 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       return new Promise(() => undefined)
     })
     expect(await screen.findByText("Shizuku connected · Loading Android applications…")).toBeTruthy()
+    const placeholder = screen.getByRole("tabpanel").querySelector("[data-inventory-placeholder]")
+    expect(placeholder?.querySelector("[data-content-loading]")).toBeTruthy()
+    expect(placeholder?.className).toContain("h-[min(65vh,32rem)]")
     expect(screen.queryByText("No verified sample")).toBeNull()
     await userEvent.setup().click(screen.getByRole("tab", { name: /Android processes/i }))
     expect(screen.getByText("Shizuku connected · Loading Android processes…")).toBeTruthy()
@@ -403,24 +406,26 @@ describe("Android Shizuku UI response and bounded inventories", () => {
   })
 })
 
-it("keeps the unavailable bridge card and selected tab mounted while retrying", async () => {
+it("keeps bridge failure inside the reserved inventory viewport while retrying", async () => {
   const delay = { gate: undefined as Promise<void> | undefined }
   let releaseRead!: () => void
   mount(async () => {
     await delay.gate
     throw new Error("Bridge unavailable")
   })
-  const warning = (await screen.findByText("Android bridge unavailable")).closest('[data-slot="card"]')
+  const warning = (await screen.findByText("Android bridge unavailable")).closest("[data-android-bridge-warning]")
   const panel = screen.getByRole("tabpanel")
+  expect(panel.contains(warning ?? null)).toBe(true)
+  expect(warning?.closest("[data-inventory-placeholder]")).toBeTruthy()
   expect(screen.queryByText("Bridge status unavailable")).toBeNull()
   expect(screen.queryByText("No verified sample")).toBeNull()
   expect(screen.getByText("Package inventory unavailable or not authorized.")).toBeTruthy()
   delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
-  expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
+  expect(screen.getByText("Android bridge unavailable").closest("[data-android-bridge-warning]")).toBe(warning)
   expect(warning?.getAttribute("aria-busy")).toBe("true")
   expect(screen.getByRole("tabpanel")).toBe(panel)
   await act(async () => { releaseRead() })
   await waitFor(() => expect(warning?.getAttribute("aria-busy")).toBe("false"))
-  expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
+  expect(screen.getByText("Android bridge unavailable").closest("[data-android-bridge-warning]")).toBe(warning)
 })
