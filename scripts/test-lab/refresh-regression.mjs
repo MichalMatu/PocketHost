@@ -247,12 +247,10 @@ async function inspectCase(browser, config, name) {
       await quiet(state, before);
       const panel = page.locator('#android-module-panel');
       await panel.getByText('Bridge API unavailable', { exact: true }).waitFor();
-      await panel
-        .getByRole('button', { name: 'Run diagnostics', exact: true })
-        .and(page.locator('button[aria-busy="false"]'))
-        .waitFor();
-      if ((await panel.getByRole('status').filter({ hasText: /^HTTP 503$/ }).count()) !== 3)
-        throw Error('Diagnostics fixture not verified');
+      const diagnostics = panel.getByRole('button', { name: 'Run diagnostics', exact: true });
+      await diagnostics.and(page.locator('button[aria-busy="false"]')).waitFor();
+      const failedProbes = panel.getByRole('status').filter({ hasText: /^HTTP 503$/ });
+      if ((await failedProbes.count()) !== 3) throw Error('Diagnostics fixture not verified');
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
     const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;
