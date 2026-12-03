@@ -339,7 +339,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
             <RefreshStatus pageRead pending={versionsLoading || inventoryLoading}>
-              {versionsLoading || inventoryLoading ? "Reading saved releases…" : versions === null ? "Releases not read yet." : "Release inventory verified."}
+              {versionsLoading || inventoryLoading ? <span className="sr-only">Reading saved releases…</span> : versions === null ? "Releases not read yet." : "Release inventory verified."}
             </RefreshStatus>
             <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown || inventoryLoading || versionsLoading}
               previewBase={siteAddress(site)} onVersionAction={versionAction} />
@@ -356,8 +356,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
           <ProjectWorkspacePanel value="Logs">
             <WorkspaceCard title="Runtime logs">
               {!currentLogs && <HostingLoading label="Reading owned logs…" panel />}
-              {currentLogs && currentLogs.lines === null && <p role="alert" className="text-destructive text-sm">
-                Owned logs unavailable. Use Refresh to retry.
+              {currentLogs && currentLogs.lines === null && <p role="status" className="text-muted-foreground text-sm">
+                Owned logs unavailable.
               </p>}
               {currentLogs?.lines && <ProjectLogOutput label="Owned runtime logs">
                 {currentLogs.lines.length ? currentLogs.lines.join("\n") : "No owned logs"}

@@ -148,7 +148,7 @@ export default function RuntimeLogsPage() {
             {unknownRequested && <p role="alert" className="text-sm text-destructive">
               Requested project is not in the verified owned inventory.
             </p>}
-            {hasSourceError && <p role="alert" className="text-sm text-destructive">
+            {hasSourceError && <p role="status" className="text-sm text-muted-foreground">
               {staticStatus === "error" && nodeStatus === "error"
                 ? "Static and Node project inventories are unavailable."
                 : staticStatus === "error" ? "Static project inventory is unavailable."
@@ -195,9 +195,9 @@ export default function RuntimeLogsPage() {
                 Errors only
               </label>
             </div>
-            <RefreshStatus pageRead pending={refreshingLogs} error={!refreshingLogs && logState === "error"}>
-              {refreshingLogs ? "Reading bounded project logs…" : logState === "error" ?
-                "Logs are unavailable or project ownership could not be verified. No output is shown." :
+            <RefreshStatus pageRead pending={refreshingLogs}>
+              {refreshingLogs ? <span className="sr-only">Reading bounded project logs…</span> : logState === "error" ?
+                "Project logs unavailable or ownership unverified." :
                 displayedLines?.length === 0 ? "No recorded logs for this project." :
                 displayedLines && filtered.length === 0 ? "No log lines match the filter." : "Project log output."}
             </RefreshStatus>

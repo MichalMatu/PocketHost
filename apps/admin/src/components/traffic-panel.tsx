@@ -69,8 +69,8 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           onClick={() => setRange(item)}>{item}</Button>)}
         {!standalone && <Button size="sm" variant="outline" onClick={() => setVersion(v => v + 1)}>Refresh traffic</Button>}
       </div>
-      <RefreshStatus pageRead={standalone} pending={!current} error={Boolean(current && (!data || data.state === "unavailable"))}>
-        {current && !data ? "Traffic data unavailable. Use Refresh to retry." :
+      <RefreshStatus pageRead={standalone} pending={!current}>
+        {current && !data ? "Traffic data unavailable." :
           data?.state === "unavailable" ? "Traffic storage unavailable." :
           data?.state === "missing" ? "No collector snapshot yet. Existing applications begin collecting on their next normal start." :
           !current ? (data ? "Previous snapshot; refreshing" : "Loading traffic…") : "Traffic snapshot checked."}

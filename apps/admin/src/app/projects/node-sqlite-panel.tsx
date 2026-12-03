@@ -120,9 +120,9 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
     </div>
     {!ownerAuthorized && <p className="text-xs text-muted-foreground">Unlock the Node owner session to browse private databases.</p>}
     {ownerAuthorized && <>
-      <RefreshStatus pending={loading} error={failed}>
+      <RefreshStatus pending={loading}>
         {loading ? "Loading SQLite…" : failed ?
-          "SQLite request failed or returned an invalid response. Refresh the selection." : ""}
+          "SQLite read unavailable." : ""}
       </RefreshStatus>
       {catalog && <State value={catalog.state} />}
       {catalog?.state === "available" && (catalog.databases.length === 0 ?
