@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { RefreshStatus } from "@/components/refresh-status"
 import { Badge } from "@/components/ui/badge"
 import { DiagnosticSection } from "./diagnostic-section"
@@ -93,7 +94,12 @@ function ServiceCard({ service, title, mode, refreshToken }: {
         {error ? `${title} diagnostics unavailable. No service changes were made.` :
           data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : `Reading ${title} diagnostics…`}
       </RefreshStatus>
-      {(data || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
+      {(data || loading || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
+        {!data && loading && <>
+          <ContentLoading />
+          <ContentLoading />
+          {service === "sshd" && <ContentLoading />}
+        </>}
         {data && <>
           <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state}{data.runit.uptimeSeconds !== null && " · " + data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
@@ -110,6 +116,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
           </p>}
         </div>}
       </div>}
+      {!data && loading && <ContentLoading rows={2} />}
       {data && <>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         {data.process && <p className="text-xs text-muted-foreground">Start ticks: {data.process.startTicks} · ownership unverified</p>}

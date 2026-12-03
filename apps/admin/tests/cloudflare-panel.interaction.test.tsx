@@ -23,8 +23,10 @@ describe("Cloudflare Tunnel protected read-only panel", () => {
   it("shows real observed state and sanitized route without controls", async () => {
     const fetcher = vi.fn(async () => ({ ok: true, json: async () => sample }))
     vi.stubGlobal("fetch", fetcher)
-    render(<MemoryRouter><CloudflareTunnelPanel /></MemoryRouter>)
+    const { container } = render(<MemoryRouter><CloudflareTunnelPanel /></MemoryRouter>)
+    expect(container.querySelector("[data-content-loading]")).toBeTruthy()
     await screen.findByText("site.example.com")
+    expect(container.querySelector("[data-content-loading]")).toBeNull()
     expect(screen.getByText(/PID 98/)).toBeTruthy()
     expect(screen.getByText(/Unverified · last log event: registered/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: /restart/i })).toBeNull()

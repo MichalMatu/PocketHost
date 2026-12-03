@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { RefreshStatus } from "@/components/refresh-status"
 import { DiagnosticSection } from "./diagnostic-section"
 import { Badge } from "@/components/ui/badge"
@@ -42,6 +43,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
         {error ? "Cloudflare Tunnel diagnostics unavailable. No services were changed." :
           data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : "Reading Cloudflare Tunnel diagnostics…"}
       </RefreshStatus>
+      {!data && loading && <ContentLoading rows={3} />}
       {data && <>
         <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">

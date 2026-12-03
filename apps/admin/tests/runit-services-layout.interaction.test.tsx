@@ -25,8 +25,10 @@ describe("Runit route composition", () => {
       return { ok: true, json: async () => ({ services: [{ name: "test-worker", registered: true, protected: false, control: "standalone", identity: "verified", identityReason: "run-sha-attested", template: "heartbeat-worker-v1", state: "stopped", enabled: false }], archived: [] }) }
     })
     vi.stubGlobal("fetch", request)
-    render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
+    const { container } = render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
+    expect(container.querySelector("[data-content-loading]")).toBeTruthy()
     const manage = await screen.findByText("Manage test-worker")
+    expect(container.querySelector("[data-content-loading]")).toBeNull()
     const add = screen.getByRole("button", { name: "Add Service" })
     expect(add.closest('[data-slot="card-action"]')).toBeTruthy()
     expect(screen.getAllByRole("button", { name: "Add Service" })).toHaveLength(1)

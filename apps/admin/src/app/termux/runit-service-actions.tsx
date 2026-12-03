@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -219,7 +220,7 @@ export function RunitServiceActions({
       setCreatorOpen={setCreatorOpen} workerName={workerName} setWorkerName={setWorkerName}
       workerTemplate={workerTemplate} setWorkerTemplate={setWorkerTemplate}
       pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} compact={mode === "combined"} />}
-    {!services && !error && <p role="status" className="text-sm text-muted-foreground">Loading runit services…</p>}
+    {!services && !error && <ContentLoading label="Loading runit services…" rows={3} />}
     {services?.length === 0 && <p className="text-muted-foreground text-xs">No discoverable runit services.</p>}
     {mode !== "combined" && counts && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="PocketHost service coordination summary">
       <span>PocketHost-owned: {counts.owned}</span>
