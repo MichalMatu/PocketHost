@@ -1,5 +1,7 @@
 "use client"
 
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
+import { settingsWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -16,6 +18,7 @@ export default function AppearanceSettings() {
 
   return (
     <StandardPageLayout title="Appearance">
+    <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/appearance" />
       <Card role="region" aria-labelledby="appearance-theme">
         <CardHeader>
           <CardTitle><h2 id="appearance-theme">Color theme</h2></CardTitle>

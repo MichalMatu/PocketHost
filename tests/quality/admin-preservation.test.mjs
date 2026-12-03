@@ -118,7 +118,6 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
     'Local Agent',
     'System & Tools',
     'Automation',
-    'Settings',
   ]);
   assert.equal(labels.filter((name) => name === 'Services').length, 1);
   const services =
@@ -144,7 +143,8 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   for (const id of ['cloudflare', 'ssh', 'mqtt']) {
     assert.ok(routes.includes('path: "/services/' + id + '"'));
   }
-  assert.match(navigation, /url: "\/settings\/network"/);
+  assert.match(navigation, /title: "Settings", url: "\/settings\/platform"/);
+  assert.doesNotMatch(navigation, /url: "\/settings\/(network|appearance)"/);
 });
 
 test('PocketHost dashboard is home without any sample dashboard route', () => {

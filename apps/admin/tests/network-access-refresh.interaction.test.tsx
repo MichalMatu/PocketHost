@@ -1,4 +1,5 @@
 import * as React from "react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
@@ -31,8 +32,9 @@ describe("Network Access manual refresh", () => {
       return { ok: true, json: async () => ({ ...live, siteUrl }) }
     })
     vi.stubGlobal("fetch", fetcher)
-    render(<NetworkAccessPage />)
+    render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
 
+    expect(screen.getByRole("navigation", { name: "Settings sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/settings/network")
     for (const url of [live.adminUrl, siteUrl]) {
       const link = await screen.findByRole("link", { name: url })
       expect(link.getAttribute("href")).toBe(url)
@@ -52,7 +54,7 @@ describe("Network Access manual refresh", () => {
       return new Promise<Reply>(resolve => { replies.push(resolve) })
     })
     vi.stubGlobal("fetch", fetcher)
-    render(<NetworkAccessPage />)
+    render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
 
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
@@ -80,7 +82,7 @@ it("keeps LAN controls mounted but locked during refresh and a failed read", asy
     return new Promise(resolve => { finish = resolve })
   })
   vi.stubGlobal("fetch", fetcher)
-  render(<NetworkAccessPage />)
+  render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
   const field = await screen.findByRole("combobox", { name: "Phone Wi-Fi address" })
   const disable = screen.getByRole("button", { name: "Disable Home LAN" }) as HTMLButtonElement
   expect(disable.disabled).toBe(false)

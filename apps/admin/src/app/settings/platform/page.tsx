@@ -1,5 +1,7 @@
 import * as React from "react"
 import { RefreshStatus } from "@/components/refresh-status"
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
+import { settingsWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { TermuxBootObservation } from "./boot-observation"
@@ -49,6 +51,7 @@ export default function PlatformPage() {
 
   return <StandardPageLayout title="Platform" refreshDisabled={loading}
     onRefresh={() => setRefreshId(id => id + 1)}>
+    <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/platform" />
     <Card>
       <CardHeader><CardTitle><h2>Git / GitHub</h2></CardTitle>
         <CardDescription>Local checkout only · remote connectivity and credentials not checked</CardDescription>

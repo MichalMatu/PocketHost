@@ -1,4 +1,5 @@
 import * as React from "react"
+import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -99,9 +100,10 @@ it("selects dark mode directly from the theme customization tab", () => {
 
 it("uses the standard card layout and changes the local theme without a network refresh", () => {
   theme.setTheme.mockClear()
-  render(<AppearanceSettings />)
+  render(<MemoryRouter><AppearanceSettings /></MemoryRouter>)
   expect(screen.getByRole("main").getAttribute("data-composition")).toBe("standard")
   expect(screen.getByRole("heading", { name: "Appearance" }).className).toBe("sr-only")
+  expect(screen.getByRole("navigation", { name: "Settings sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/settings/appearance")
   const card = screen.getByRole("region", { name: "Color theme" })
   expect(card.getAttribute("data-slot")).toBe("card")
   expect(within(card).getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true")

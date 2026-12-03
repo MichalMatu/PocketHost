@@ -9,3 +9,13 @@ export const termuxWorkspaceItems = [
 export function isTermuxWorkspacePath(path: string) {
   return termuxWorkspaceItems.some(item => item.to === path)
 }
+
+export const settingsWorkspaceItems = [
+  { label: "Platform", to: "/settings/platform" },
+  { label: "Network access", to: "/settings/network" },
+  { label: "Appearance", to: "/settings/appearance" },
+] as const
+
+export function isSettingsWorkspacePath(path: string) {
+  return settingsWorkspaceItems.some(item => item.to === path)
+}

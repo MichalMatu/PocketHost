@@ -1,6 +1,6 @@
 import {
-  Activity, Bot, FolderOpen, Globe2, GitBranch,
-  LayoutDashboard, ListTree, Network, Plus,
+  Activity, Bot, FolderOpen, Globe2,
+  LayoutDashboard, ListTree, Plus,
   Settings, Smartphone, Terminal,
 } from "lucide-react"
 import { serviceWorkspaces } from "@/config/service-workspaces"
@@ -38,20 +38,13 @@ export const navGroups = [
     items: [
       { title: "Android & Shizuku", url: "/shizuku", icon: Smartphone },
       { title: "Termux", url: "/packages", icon: Terminal },
+      { title: "Settings", url: "/settings/platform", icon: Settings },
     ],
   },
   {
     label: "Automation",
     items: [
       { title: "Agents & API", url: "/agents", icon: Bot },
-    ],
-  },
-  {
-    label: "Settings",
-    items: [
-      { title: "Platform", url: "/settings/platform", icon: GitBranch },
-      { title: "Network access", url: "/settings/network", icon: Network },
-      { title: "Appearance", url: "/settings/appearance", icon: Settings },
     ],
   },
 ]

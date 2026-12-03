@@ -34,6 +34,11 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     expect(await screen.findByText(/Owner-executable bit set: 2\/3 local script\(s\)/))
       .toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
+    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    expect(Array.from(navigation.querySelectorAll('a')).map(link => link.getAttribute('href'))).toEqual([
+      '/settings/platform', '/settings/network', '/settings/appearance',
+    ])
+    expect(navigation.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/settings/platform')
     for (const name of ['Configure LAN', 'Inspect SSH', 'Manage Runit']) {
       expect(screen.queryByRole('link', { name })).toBeNull()
     }
