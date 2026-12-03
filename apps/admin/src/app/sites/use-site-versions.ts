@@ -2,13 +2,24 @@ import * as React from "react"
 import { parseFleetReleases, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, readSignal } from "./site-client"
 
+// A matching release summary permits displaying the last verified list, never
+// authorizing a mutation until the current inventory revision has been read.
+function sameVersionScope(a: FleetSite, b: FleetSite) {
+  return a.id === b.id && a.activeRelease === b.activeRelease &&
+    a.previousRelease === b.previousRelease && a.releases === b.releases &&
+    a.fileCount === b.fileCount && a.bytes === b.bytes &&
+    a.state !== "unknown" && b.state !== "unknown"
+}
+
 export function useSiteVersions(
   site: FleetSite, epoch: React.RefObject<number>,
   setError: React.Dispatch<React.SetStateAction<string | null>>,
   busy: boolean,
 ) {
-  const [versions, setVersions] = React.useState<FleetRelease[] | null>(null)
-  const [versionsLoading, setVersionsLoading] = React.useState(false)
+  const [snapshot, setSnapshot] = React.useState<{ site: FleetSite; versions: FleetRelease[] } | null>(null)
+  const [loading, setVersionsLoading] = React.useState(false)
+  const versions = snapshot && (snapshot.site === site || sameVersionScope(snapshot.site, site)) ? snapshot.versions : null
+  const versionsLoading = loading || Boolean(snapshot && snapshot.site !== site)
   const opened = React.useRef(false)
   const requestSequence = React.useRef(0)
   // Keep the fetch callback stable across hook renders where callers provide
@@ -37,11 +48,11 @@ export function useSiteVersions(
         throw new Error("Version history does not match the current site. Refresh and retry.")
       return releases
     }).then(parsed => {
-      if (current() && opened.current) setVersions(parsed)
+      if (current() && opened.current) setSnapshot({ site, versions: parsed })
     }).catch(cause => {
       if (current() && opened.current) {
         opened.current = false
-        setVersions(null)
+        setSnapshot(null)
         currentScope.current.setError(cause instanceof Error ? cause.message : "Version inventory unavailable.")
       }
     }).finally(() => {
@@ -54,11 +65,11 @@ export function useSiteVersions(
     const revision = ++requestSequence.current
     void Promise.resolve().then(() => {
       if (revision !== requestSequence.current) return
-      setVersions(null)
+      setSnapshot(previous => previous && sameVersionScope(previous.site, site) ? previous : null)
       setVersionsLoading(false)
       if (opened.current) load()
     })
-  }, [load])
+  }, [load, site])
 
   React.useEffect(() => () => { requestSequence.current += 1 }, [])
 
@@ -68,7 +79,7 @@ export function useSiteVersions(
       // A later reopen must not accept the previously opened request's reply.
       opened.current = false
       requestSequence.current += 1
-      setVersions(null)
+      setSnapshot(null)
       setVersionsLoading(false)
       return
     }

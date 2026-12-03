@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Activity, FolderOpen, History, Play, RotateCcw, Square, Upload, FileArchive } from "lucide-react"
 
+import { RefreshStatus } from "@/components/refresh-status"
 import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
@@ -58,7 +59,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
     folderInput.current?.setAttribute("directory", "")
   }, [])
   const versionAction = (release: FleetRelease, action: "restore" | "prune") => {
-    if (site.state === "unknown" || busy || outcomeUnknown) return
+    if (site.state === "unknown" || busy || outcomeUnknown || inventoryLoading || versionsLoading || !versions?.some(item => item.id === release.id)) return
     const verb = action === "restore" ? "Restore this archived version" : "Permanently delete this archived version"
     if (!window.confirm(verb + " (" + release.id + ") of " + site.name + "?")) return
     void execute(
@@ -331,11 +332,13 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             </WorkspaceCard>
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Versions" keepMounted>
-            <WorkspaceCard title={versions !== null ? "Saved releases" : "Release inventory"} action={<Button variant="outline" disabled={busy} onClick={toggleVersions}>
+            <WorkspaceCard title="Saved releases" action={<Button variant="outline" disabled={busy || inventoryLoading} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
-            {versions === null && <p className="text-muted-foreground">{versionsLoading ? "Reading saved releases…" : "Releases not read yet."}</p>}
-            <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown}
+            <RefreshStatus pending={versionsLoading || inventoryLoading}>
+              {versionsLoading || inventoryLoading ? "Reading saved releases…" : versions === null ? "Releases not read yet." : "Release inventory verified."}
+            </RefreshStatus>
+            <SiteVersionHistory site={site} versions={versions} busy={busy || outcomeUnknown || inventoryLoading || versionsLoading}
               previewBase={siteAddress(site)} onVersionAction={versionAction} />
             </WorkspaceCard>
             <WorkspaceCard title="Deployment history"><SiteDeploymentHistory site={site} /></WorkspaceCard>

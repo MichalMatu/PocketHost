@@ -184,3 +184,40 @@ it.each([
   expect(fetcher).toHaveBeenCalledTimes(2)
   expect(fetcher.mock.calls.every(([, options]) => !options?.method)).toBe(true)
 })
+
+it("retains a verified equivalent history while the new revision is read, and clears it on failure", async () => {
+  const next = deferred<ReturnType<typeof makeResponse>>()
+  const get = vi.fn().mockResolvedValueOnce(makeResponse(first)).mockImplementationOnce(() => next.promise)
+  vi.stubGlobal("fetch", get)
+  const epoch = { current: 0 }
+  const setError = vi.fn()
+  const hook = renderHook(({ entry }) => useSiteVersions(entry, epoch, setError, false), {
+    initialProps: { entry: site },
+  })
+  act(() => hook.result.current.toggleVersions())
+  await waitFor(() => expect(hook.result.current.versions?.[0].id).toBe(first))
+  const original = hook.result.current.versions
+  epoch.current += 1
+  hook.rerender({ entry: { ...site } })
+  expect(hook.result.current.versions).toBe(original)
+  expect(hook.result.current.versionsLoading).toBe(true)
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+  await act(async () => { next.reject(new Error("unavailable")); await next.promise.catch(() => {}) })
+  expect(hook.result.current.versions).toBeNull()
+  expect(hook.result.current.versionsLoading).toBe(false)
+})
+
+it("immediately hides old versions when a release summary changes", async () => {
+  const next = deferred<ReturnType<typeof makeResponse>>()
+  const get = vi.fn().mockResolvedValueOnce(makeResponse(first)).mockImplementationOnce(() => next.promise)
+  vi.stubGlobal("fetch", get)
+  const epoch = { current: 0 }
+  const hook = renderHook(({ entry }) => useSiteVersions(entry, epoch, vi.fn(), false), {
+    initialProps: { entry: site },
+  })
+  act(() => hook.result.current.toggleVersions())
+  await waitFor(() => expect(hook.result.current.versions?.[0].id).toBe(first))
+  epoch.current += 1
+  hook.rerender({ entry: { ...site, releases: 2 } })
+  expect(hook.result.current.versions).toBeNull()
+})
