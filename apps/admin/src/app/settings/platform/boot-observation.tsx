@@ -1,4 +1,5 @@
 import * as React from "react"
+import { RefreshStatus } from "@/components/refresh-status"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 type BootObservation = {
@@ -13,7 +14,7 @@ type BootObservation = {
 export function TermuxBootObservation({ refreshToken }: { refreshToken: number }) {
   const [boot, setBoot] = React.useState<BootObservation | null>(null)
   const [error, setError] = React.useState(false)
-  const [loading, setLoading] = React.useState(false)
+  const [loading, setLoading] = React.useState(true)
   const activeRequest = React.useRef<AbortController | null>(null)
   const refresh = React.useCallback(async () => {
     // A slower previous read must never overwrite a newer boot observation.
@@ -22,7 +23,6 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
     activeRequest.current = controller
     setLoading(true)
     setError(false)
-    setBoot(null)
     try {
       const response = await fetch("/api/v1/termux-admin?mode=service-boot", {
         credentials: "same-origin", cache: "no-store",
@@ -47,7 +47,7 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
         throw new Error("Invalid boot diagnostics")
       if (!controller.signal.aborted) setBoot(value)
     } catch {
-      if (!controller.signal.aborted) setError(true)
+      if (!controller.signal.aborted) { setBoot(null); setError(true) }
     } finally {
       if (activeRequest.current === controller) {
         activeRequest.current = null
@@ -70,11 +70,11 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
       <CardDescription>Android startup · read-only</CardDescription>
     </CardHeader>
     <CardContent className="space-y-2">
-    {loading && <p role="status" className="text-xs">Reading local boot configuration…</p>}
-    {error && <p role="alert" className="text-xs">
-      Boot configuration unavailable. No startup capability is assumed.
-    </p>}
-    {boot && <div className="space-y-1 text-xs text-muted-foreground" role="status">
+    <RefreshStatus pending={loading} error={error} className="text-xs">
+      {error ? "Boot configuration unavailable. No startup capability is assumed." :
+        boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()} · read-only` : "Reading local boot configuration…"}
+    </RefreshStatus>
+    {boot && <div className="space-y-1 text-xs text-muted-foreground">
       <p>{boot.state === "scripts-present"
         ? boot.scriptCount + " local boot script(s) detected. Commands and ownership unverified."
         : boot.state === "no-scripts"
@@ -88,7 +88,6 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
       </p>}
       <p>Android boot permission and reboot behavior: unverified.</p>
       <p>Runit autostart does not prove Android startup.</p>
-      <p>Last observed: {new Date(boot.checkedAt).toLocaleString()} · read-only</p>
     </div>}
       <p className="text-xs text-muted-foreground">
         No scripts are executed.

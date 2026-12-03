@@ -1,8 +1,7 @@
 import * as React from "react"
-import { Link } from "react-router-dom"
+import { RefreshStatus } from "@/components/refresh-status"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { buttonVariants } from "@/components/ui/button"
 import { TermuxBootObservation } from "./boot-observation"
 
 type GitStatus = {
@@ -29,7 +28,7 @@ async function inspect<T>(route: string, signal: AbortSignal): Promise<T> {
 export default function PlatformPage() {
   const [status, setStatus] = React.useState<GitStatus | null>(null)
   const [refreshId, setRefreshId] = React.useState(0)
-  const [loading, setLoading] = React.useState(false)
+  const [loading, setLoading] = React.useState(true)
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -55,19 +54,13 @@ export default function PlatformPage() {
         <CardDescription>Local checkout only · remote connectivity and credentials not checked</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        <p role="status">{loading ? "Reading Git status…" : status?.git === "available"
-          ? "Checkout " + status.checkout + " · origin " + status.origin : "Local Git unverified"}</p>
+        <RefreshStatus pending={loading} error={!loading && !status}>
+          {status?.git === "available" ? "Checkout " + status.checkout + " · origin " + status.origin :
+            loading ? "Reading Git status…" : "Local Git unverified"}
+        </RefreshStatus>
         {status?.head && <p className="text-sm text-muted-foreground">Local HEAD: <code>{status.head.slice(0, 12)}</code> · {status.branch}</p>}
       </CardContent>
     </Card>
     <TermuxBootObservation refreshToken={refreshId} />
-    <Card>
-      <CardHeader><CardTitle><h2>Related settings</h2></CardTitle></CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
-        <Link to="/settings/network" className={buttonVariants({ variant: "outline" })}>Configure LAN</Link>
-        <Link to="/services/ssh" className={buttonVariants({ variant: "outline" })}>Inspect SSH</Link>
-        <Link to="/services/runit" className={buttonVariants({ variant: "outline" })}>Manage Runit</Link>
-      </CardContent>
-    </Card>
   </StandardPageLayout>
 }

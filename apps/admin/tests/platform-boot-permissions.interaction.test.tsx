@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 // This page is tested in isolation; App provides the layout contexts in production.
 vi.mock('@/components/layouts/base-layout', () => ({
@@ -35,9 +35,31 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
       .toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
     for (const name of ['Configure LAN', 'Inspect SSH', 'Manage Runit']) {
-      expect(screen.getByRole('link', { name }).classList.contains('h-8')).toBe(true)
+      expect(screen.queryByRole('link', { name })).toBeNull()
     }
     expect(fetcher.mock.calls.every(call => call[1]?.method !== 'POST')).toBe(true)
+  })
+
+  it('keeps the boot snapshot mounted during refresh and discards it on failure', async () => {
+    let finish!: (value: { ok: boolean }) => void
+    const pending = new Promise<{ ok: boolean }>(resolve => { finish = resolve })
+    let bootReads = 0
+    vi.stubGlobal('fetch', vi.fn(async (route: string) => {
+      if (!route.includes('mode=service-boot')) return { ok: false }
+      bootReads += 1
+      return bootReads === 1 ? { ok: true, json: async () => boot } : pending
+    }))
+    render(<MemoryRouter><PlatformPage /></MemoryRouter>)
+    const card = within(screen.getByRole('region', { name: 'Termux Boot observation' }))
+    const original = await card.findByText(/Owner-executable bit set: 2\/3/)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' }).hasAttribute('disabled')).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(bootReads).toBe(2))
+    expect(card.getByText(/Owner-executable bit set: 2\/3/)).toBe(original)
+    expect(card.getByRole('status').getAttribute('aria-busy')).toBe('true')
+    await act(async () => { finish({ ok: false }) })
+    await card.findByRole('alert')
+    expect(card.queryByText(/Owner-executable bit set/)).toBeNull()
   })
 
   it('refuses impossible executable counts in an untrusted response', async () => {
