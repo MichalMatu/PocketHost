@@ -1,7 +1,7 @@
 import * as React from "react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { parseH3Files, parseH3Tools } from "@/lib/termux-center-schema"
 import { navGroups } from "@/config/navigation"
@@ -14,6 +14,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
+import { PackageManager } from "@/app/termux/package-manager"
 import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
 
@@ -157,6 +158,27 @@ describe("H3 strict read-only contracts", () => {
     await user.click(screen.getByRole("button", { name: "Refresh" }))
     await waitFor(() => expect(calls.mock.calls.filter(call =>
       String(call[0]).includes("mode=packages"))).toHaveLength(2))
+  })
+
+  it("retains the package row and stable feedback during a repeated inventory read", async () => {
+    let finish!: (response: { ok: boolean; json: () => Promise<unknown> }) => void
+    const inventory = { packages: [{ name: "curl", version: "8.0" }], truncated: false }
+    const pending = new Promise<{ ok: boolean; json: () => Promise<unknown> }>(resolve => { finish = resolve })
+    const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => inventory })
+      .mockImplementationOnce(() => pending)
+    vi.stubGlobal("fetch", fetcher)
+    const view = render(<PackageManager />)
+    const item = await screen.findByRole("button", { name: "curl" })
+    const feedback = screen.getByText("Installed package inventory.")
+    view.rerender(<PackageManager refreshToken={1} />)
+    await waitFor(() => expect(feedback.getAttribute("aria-busy")).toBe("true"))
+    expect(screen.getByText("Reading package inventory…")).toBe(feedback)
+    expect(screen.getByRole("button", { name: "curl" })).toBe(item)
+    await act(async () => { finish({ ok: false, json: async () => ({}) }) })
+    await screen.findByText("Termux inventory unavailable. Showing last successful result.")
+    expect(screen.getByRole("button", { name: "curl" })).toBe(item)
+    expect(screen.getByRole("alert")).toBe(feedback)
+    expect(fetcher.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
   })
 
   it("keeps one compact LAN warning linked to full network safety guidance", async () => {

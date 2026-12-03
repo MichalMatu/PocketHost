@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Badge } from "@/components/ui/badge"
+import { RefreshStatus } from "@/components/refresh-status"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { endpoint, inspect } from "./admin-actions-api"
@@ -51,7 +51,10 @@ export function PackageManager({
 
   React.useEffect(() => {
     let active = true
-    void inspect<PackageInventory>("packages").then(result => {
+    void Promise.resolve().then(async () => {
+      if (!active) return
+      setLoading(true)
+      const result = await inspect<PackageInventory>("packages")
       if (!Array.isArray(result.packages) || result.packages.length > 700 ||
         result.packages.some(item => !item || typeof item.name !== "string" || typeof item.version !== "string"))
         throw new Error("Invalid package inventory")
@@ -186,10 +189,9 @@ export function PackageManager({
           onClick={() => changeEcosystem(item)} disabled={isBusy}>
           {item === "termux" ? "Termux" : item === "node" ? "Node" : "Python"} · {counts[item] ?? "—"}
         </Button>)}
-      {ecosystem !== "termux" && <Badge variant="outline">Read-only sample</Badge>}
-      {ecosystem === "termux" && installed?.truncated && <Badge variant="outline">Partial inventory</Badge>}
+      {ecosystem === "termux" && installed?.truncated && <span className="text-xs text-muted-foreground">Partial inventory</span>}
       {ecosystem === "termux" && summary?.updates.state === "cached-unverified" &&
-        <Badge variant="outline">{summary.updates.candidates.length} cached update hints · unverified</Badge>}
+        <span className="text-xs text-muted-foreground">{summary.updates.candidates.length} cached update hints · unverified</span>}
     </div>
 
     {ecosystem === "termux" && <div role="tablist" aria-label="Package views" className="flex flex-wrap gap-2">
@@ -214,9 +216,13 @@ export function PackageManager({
       </>}
     </div>
 
-    {inventoryError && ecosystem === "termux" &&
-      <p role="alert">Termux inventory unavailable. {installed ? "Showing last successful result." : "Try Refresh."}</p>}
-    {summaryError && ecosystem !== "termux" && <p role="alert">Ecosystem metadata may be outdated.</p>}
+    <RefreshStatus pending={ecosystem === "termux" && loading}
+      error={ecosystem === "termux" ? !loading && inventoryError : summaryError}>
+      {ecosystem !== "termux" ? summaryError ? "Ecosystem metadata may be outdated." : "Read-only sample" :
+        loading ? "Reading package inventory…" :
+        inventoryError ? "Termux inventory unavailable. " + (installed ? "Showing last successful result." : "Try Refresh.") :
+        "Installed package inventory."}
+    </RefreshStatus>
     {loading && !installed && ecosystem === "termux" && view === "installed" &&
       <div aria-label="Loading package inventory" className="space-y-2">
         {[0, 1, 2].map(item => <div key={item} className="h-7 animate-pulse rounded bg-muted" />)}
@@ -246,7 +252,7 @@ export function PackageManager({
                 disabled={isBusy} onClick={() => choose(item)}>{item.name}</Button></td>
               <td className="p-2 font-mono text-xs">{item.version}</td>
               {ecosystem === "termux" && <td className="p-2 text-xs">
-                {cachedUpdateHints.has(item.name) ? <Badge variant="outline">Cached hint</Badge> :
+                {cachedUpdateHints.has(item.name) ? <span className="text-muted-foreground">Cached hint</span> :
                   <span aria-label="No cached update hint" className="text-muted-foreground">—</span>}
               </td>}
             </tr>)}
@@ -276,8 +282,9 @@ export function PackageManager({
     {selected && <div className="space-y-3 rounded-md border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-medium">{selected.name}</span>
-        <Badge variant="outline">{selected.ecosystem !== "termux" ? "Read-only" :
-          selectedInstalled ? "Installed" : "Not installed"}</Badge>
+        {selected.ecosystem === "termux" && <span className="text-xs text-muted-foreground">
+          {selectedInstalled ? "Installed" : "Not installed"}
+        </span>}
       </div>
       {selected.version && <p className="font-mono text-xs">{selected.version}</p>}
       {selected.ecosystem === "termux" && cachedUpdateHints.has(selected.name) &&
