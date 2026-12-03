@@ -13,7 +13,7 @@ import { formatMemory } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
 
 const endpoint = "/api/v1/observability?scope=monitoring"
-const unavailable = "Termux diagnostic snapshot unavailable. Existing services have not been changed."
+const unavailable = "Termux diagnostics unavailable."
 type Process = ObservabilitySnapshot["processes"]["processes"][number]
 type ProcessOrder = "name" | "ram" | "pid" | "cpu" | "uptime"
 type SourceState = "ok" | "stale" | "unavailable" | "permission-denied"
@@ -158,8 +158,7 @@ export default function ObservabilityPage() {
       {!snapshot && (loading ? <PendingPanel /> : <Card>
         <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
         <CardContent className="space-y-2">
-          {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-          <p className="text-muted-foreground text-sm">No diagnostic snapshot available.</p>
+          <p role="status" className="text-muted-foreground text-sm">{error ?? unavailable}</p>
         </CardContent>
       </Card>)}
       {snapshot && (
@@ -169,7 +168,7 @@ export default function ObservabilityPage() {
               <CardAction><AccessInfoDialog snapshot={snapshot} /></CardAction>
             </CardHeader>
             <CardContent className="space-y-4">
-              {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+              {error && <p role="status" className="text-muted-foreground text-sm">{error}</p>}
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="Process inventory status">
                 <Badge variant="outline">Termux · read-only</Badge>
                 <span className="tabular-nums">Checked {seenAt(snapshot.processes.observedAt)}</span>

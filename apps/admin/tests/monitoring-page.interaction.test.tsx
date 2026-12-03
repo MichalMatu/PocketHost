@@ -157,8 +157,10 @@ describe("Monitoring screen: diagnostic-only scope", () => {
   it("shows a real endpoint failure instead of fake empty monitoring", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))
     render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
-    expect(await screen.findByRole("alert")).toBeTruthy()
+    const feedback = await screen.findByText("Termux diagnostics unavailable.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
     expect(screen.queryByRole("table")).toBeNull()
-    expect(screen.getByText("No diagnostic snapshot available.")).toBeTruthy()
+    expect(screen.queryByText("No diagnostic snapshot available.")).toBeNull()
   })
 })

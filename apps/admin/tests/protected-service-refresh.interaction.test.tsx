@@ -33,7 +33,9 @@ it("retains same-service observations while pending and clears invalid data on f
   expect(screen.getByText(/PID 98/)).toBe(original)
   expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true")
   await act(async () => { finish({ ok: false }) })
-  await screen.findByRole("alert")
+  const feedback = await screen.findByText("SSH / sshd diagnostics unavailable.")
+  expect(feedback.getAttribute("role")).toBe("status")
+  expect(feedback.classList.contains("text-destructive")).toBe(false)
   expect(screen.queryByText(/PID 98/)).toBeNull()
 })
 
