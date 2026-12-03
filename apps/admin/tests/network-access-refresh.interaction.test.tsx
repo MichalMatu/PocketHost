@@ -88,9 +88,11 @@ it("keeps LAN controls mounted but locked during refresh and a failed read", asy
   })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
-  const field = await screen.findByRole("combobox", { name: "Phone Wi-Fi address" })
+  const field = screen.getByRole("combobox", { name: "Phone Wi-Fi address" })
   const disable = screen.getByRole("button", { name: "Disable Home LAN" }) as HTMLButtonElement
-  expect(disable.disabled).toBe(false)
+  expect(disable.disabled).toBe(true)
+  await waitFor(() => expect(disable.disabled).toBe(false))
+  expect(screen.getByRole("combobox", { name: "Phone Wi-Fi address" })).toBe(field)
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
   expect(screen.getByRole("combobox", { name: "Phone Wi-Fi address" })).toBe(field)
