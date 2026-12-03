@@ -1,11 +1,13 @@
 ---
 status: accepted
 owner: core
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-04
 purpose: G0–G2 closure and independently verified deployment boundary
 ---
 
 # Quality gates
+
+**Current UX closeout:** ACCEPTED / CLOSED_SCOPED on 4 December 2026. The [current handoff](HANDOFF_NEXT_CHAT.md) is authoritative for the final scoped UX QA, deployment, build and cumulative browser evidence. Historical full-source G0–G2 results below remain unchanged; no new whole-product aggregate claim is made.
 
 **G0–G2 qualified on A8 at source `d2bacd081ad0879d49a08e3c7fd97789185ad6e4` (23 November 2026).** This is a source QA result, not proof that the same SHA is deployed.
 

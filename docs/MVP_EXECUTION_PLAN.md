@@ -1,13 +1,13 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-11-27
+last_reviewed: 2026-12-04
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
 # PocketHost MVP acceptance
 
-**Owner state:** current private-LAN MVP and browser UX accepted for the present stage. **Engineering state:** A8 source G0–G2 PASS at `d2bacd0`; current DEV checkout and UX-05 status are recorded in the [current handoff](HANDOFF_NEXT_CHAT.md). These are deliberately different milestones.
+**Owner state:** current private-LAN MVP and browser UX accepted for the present stage. **Engineering state:** A8 source G0–G2 PASS at `d2bacd0`; current DEV checkout and accepted scoped UX closeout are recorded in the [current handoff](HANDOFF_NEXT_CHAT.md). These are deliberately different milestones.
 
 | Area                                  | Established evidence                                                                                    | Boundary                                                        |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -29,4 +29,4 @@ purpose: Concise accepted MVP features and evidence boundaries
 2. **Selective upstream evaluation:** compare `himalayladha/termux-hosting-panel` ideas, licenses and tests before implementing feature-bounded replacements. See [reuse strategy](UPSTREAM_REUSE_STRATEGY.md).
 3. **Optional later work:** off-device Restic recovery, Android reboot G3, public ingress policy, broader runtimes and stronger isolation. Treat these as new product decisions, not retroactive reasons to fail the accepted private-LAN MVP.
 
-Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. Owner confirmed manual public HTTPS reachability; independent public lifecycle/endurance qualification remains deferred. UX-01–UX-07 are the current owner-authorized priority. CF2–CF5 and S8–S12 are not started and follow UX-07; see [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) and [roadmap](ROADMAP.md). Follow the current owner-authorized UX stage in the roadmap; other deferred scopes retain their approval gates.
+Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. Owner confirmed manual public HTTPS reachability; independent public lifecycle/endurance qualification remains deferred. The final UX package is ACCEPTED / CLOSED_SCOPED as of 4 December 2026. CF2–CF5 and S8–S12 remain deferred; see [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) and [roadmap](ROADMAP.md). A new owner-authorized scope is required before starting further work; all deferred scopes retain their approval gates.

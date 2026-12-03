@@ -1,15 +1,14 @@
 ---
-status: hosting-reference-accepted
+status: accepted
 owner: product
-last_reviewed: 2026-11-29
+last_reviewed: 2026-12-04
 purpose: Single ShadcnStore-derived visual composition contract
 ---
 
 # PocketHost — visual composition standard
 
-**Cards-first revision — owner requested removal of page-level headers; Hosting reference accepted for the current stage.**
-Hosting is the first consumer of the revised shell. Other routes migrate in
-separately qualified slices.
+**Cards-first standard accepted for the current UX scope on 4 December 2026.**
+Use the accepted shared composition as the baseline for new owner-authorized work. The historical sections below preserve evidence and design decisions; their prior next-slice instructions do not reopen the accepted UX package. See the [current handoff](HANDOFF_NEXT_CHAT.md) for exact acceptance scope and limits.
 This contract supplements [agent rules](../AGENTS.md), [Fast Flow](DEV_ITERATION.md),
 [Test Lab](TEST_LAB.md) and [UX evidence](UX_EXECUTION_PLAN.md). Preserve business
 logic, API, security, existing appearance configuration, hosted projects and

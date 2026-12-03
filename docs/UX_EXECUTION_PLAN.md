@@ -1,5 +1,5 @@
 ---
-status: active
+status: closed-scoped
 owner: product
 last_reviewed: 2026-12-04
 purpose: Detailed UX sprint acceptance checklist
@@ -7,7 +7,7 @@ purpose: Detailed UX sprint acceptance checklist
 
 # PocketHost UX execution plan
 
-**Current status: READY_FOR_ACCEPTANCE.** The final UX engineering and scoped automated browser checks are complete. See the [current handoff](HANDOFF_NEXT_CHAT.md) for the authoritative live/tool SHA, receipts, outstanding owner visual acceptance and diagnostic observations. The dated sections below are historical evidence; their next-slice directions are superseded. No further UX implementation or test repetition without concrete new feedback.
+**Current status: ACCEPTED / CLOSED_SCOPED (4 December 2026).** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
 
 ## 29 November — Overview deduplication qualified; next Services slice authorized
 
@@ -360,7 +360,7 @@ Owner directed closure of UX-06 and the current work package, with no new sprint
 - Closeout control snapshot `f99ee84012c7580ff714d6e3c5852ed19efa6121`: Local Agent idle; A8 task/result filenames matched 1125/1125. No current PocketHost task remains without a result on A8 or Mac. Historical unrelated Mac task anomalies and prior unknown N12 are not certified or replayed.
 - No new UX-07, audit, feature, or hardware task is authorized by this closeout. Fresh owner agreement on visual-audit scope is required before resuming. Existing screenshots remain local; do not transfer or re-run them solely for paperwork.
 
-## Current priority
+## Original priority (historical; superseded by scoped closeout)
 
 The Hosting follow-up is technically closed and accepted by the owner for the current stage. Overview migration is now authorized as recorded above. Earlier UX-05 and UX-06 scoped implementation/QA remain complete; whole-product visual acceptance is explicitly open. UX-01/02 are deployed; UX-03 and UX-04 retain unresolved shared presentation and real LAN review gaps. UX-07 and all further audits or features are deferred until the owner defines a new scope. Retain React, TypeScript, shadcn/ui, Tailwind and Lucide; no new framework or hosting features. S8–S12 and CF2–CF5 remain deferred with their original approval gates.
 
