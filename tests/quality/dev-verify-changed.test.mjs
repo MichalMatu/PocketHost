@@ -404,7 +404,5 @@ test('reviewed retired Hosting deletion admits only the audited pair and baselin
     assert.ok(blocked.review.length);
     assert.deepEqual(blocked.checks, []);
   }
-  assert.ok(
-    prepareChangedVerification(plan, { ...options, reviewedCss: true }).review.length,
-  );
+  assert.ok(prepareChangedVerification(plan, { ...options, reviewedCss: true }).review.length);
 });
