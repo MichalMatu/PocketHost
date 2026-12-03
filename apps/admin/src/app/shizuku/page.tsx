@@ -361,7 +361,7 @@ function ShizukuInventory({ section }: { section: Section }) {
               {system && !system.processError ? <>
                   <div className={"relative " + inventoryViewportClass}>
                     <table className="w-full min-w-[700px] table-fixed border-separate border-spacing-0 text-left text-sm" aria-label="Android processes">
-                      <thead className={inventoryTableHeadClass}><tr>
+                      <thead><tr>
                         {([
                           { key: "pid", label: "PID", width: "w-20", right: false },
                           { key: "name", label: "Process", width: "w-[38%]", right: false },
@@ -369,7 +369,7 @@ function ShizukuInventory({ section }: { section: Section }) {
                           { key: "rss", label: "RSS", width: "w-32", right: true },
                           { key: "cpu", label: "CPU", width: "w-24", right: true },
                         ] as const).map(column => (
-                          <th key={column.key} scope="col" className={inventoryTableCellClass + " border-b " + column.width}
+                          <th key={column.key} scope="col" className={inventoryTableHeadClass + " " + inventoryTableCellClass + " border-b " + column.width}
                             aria-sort={sortProcessBy === column.key ? descending ? "descending" : "ascending" : "none"}>
                             <InventorySortButton label={column.label} accessibleLabel={"Sort by " + column.label}
                               onClick={() => sortBy(column.key)} active={sortProcessBy === column.key} descending={descending} right={column.right} />
