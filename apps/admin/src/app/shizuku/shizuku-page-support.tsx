@@ -3,7 +3,6 @@ import { useEffect } from "react"
 import { useLocation, useSearchParams } from "react-router-dom"
 import { RefreshStatus } from "@/components/refresh-status"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
-import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -33,12 +32,6 @@ export function SearchField({
     <Input aria-label={label} className="pl-9" placeholder={placeholder}
       value={value} onChange={event => onChange(event.target.value)} />
   </div>
-}
-
-export function LastSample({ observedAt }: { observedAt?: string }) {
-  return <Badge variant="outline">
-    {observedAt ? "Checked " + new Date(observedAt).toLocaleTimeString() : "No verified sample"}
-  </Badge>
 }
 
 export function ShizukuNavigation({ section }: { section: AndroidSection }) {

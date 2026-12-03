@@ -1,7 +1,7 @@
 import * as React from "react"
 import { useSearchParams } from "react-router-dom"
 import PhoneSettingsPage from "@/app/phone-settings/page"
-import { AppWindow, ShieldCheck } from "lucide-react"
+import { AppWindow } from "lucide-react"
 import { RefreshStatus } from "@/components/refresh-status"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +15,7 @@ import {
   unavailable, processMiB,
 } from "./shizuku-page-data"
 import {
-  SearchField, LastSample, ShizukuNavigation, ShizukuBridgeWarning,
+  SearchField, ShizukuNavigation, ShizukuBridgeWarning,
 } from "./shizuku-page-support"
 import {
   parseShizukuStatus, parseShizukuApps, parseShizukuSystem, parseShizukuApp,
@@ -116,11 +116,8 @@ function ShizukuInventory({ section }: { section: Section }) {
   // Old inventories remain readable while refreshing but never authorize mutations.
   const appsVerified = connected && !appsLoading && !appsError && apps !== null
   const systemVerified = connected && !systemLoading && !systemError && system !== null
-  const bridgeState = loading ? "Checking Shizuku"
-    : !status ? "Bridge status unavailable"
-    : !status.connected ? "Companion disconnected"
-    : !status.authorized ? "Authorization required"
-    : "Shizuku · " + status.mode.toUpperCase() + (status.uid == null ? "" : " · UID " + status.uid)
+  // Connection details live in Diagnostics; inventory feedback stays a single line.
+  const connectionNote = connected ? "Shizuku connected · " : ""
   const disconnectedReason = !status
     ? "The panel cannot read Android bridge status. Installation cannot be determined from this browser."
     : !status.connected
@@ -193,11 +190,6 @@ function ShizukuInventory({ section }: { section: Section }) {
     setRefreshKey(k => k + 1)
   }
 
-  const bridgeSample = <div className="flex flex-wrap items-center gap-2">
-    <Badge variant="outline"><ShieldCheck className="size-3" /> {bridgeState}</Badge>
-    <LastSample observedAt={status?.observedAt} />
-  </div>
-
   return (
     <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
         <ShizukuNavigation section={section} />
@@ -205,7 +197,7 @@ function ShizukuInventory({ section }: { section: Section }) {
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (
           <Card>
-            <CardHeader><CardTitle><h2>Apps & permissions</h2></CardTitle>{bridgeSample}</CardHeader>
+            <CardHeader><CardTitle><h2>Apps & permissions</h2></CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <SearchField label="Search Android packages" placeholder="Find application or package…"
@@ -216,9 +208,9 @@ function ShizukuInventory({ section }: { section: Section }) {
                 ))}
               </div>
               <RefreshStatus pending={loading || appsLoading} error={appsError}>
-                {appsError ? "Application inventory request failed. Try Refresh." + (apps ? " Previous inventory · read-only." : "") :
+                {appsError ? connectionNote + "Application inventory request failed. Try Refresh." + (apps ? " Previous inventory · read-only." : "") :
                   apps && !appsVerified ? "Previous application inventory · read-only until an authorized fresh sample is verified." :
-                  loading || appsLoading ? "Loading Android applications…" :
+                  loading || appsLoading ? connectionNote + "Loading Android applications…" :
                   appsVerified ? "Application inventory verified." : "Package inventory unavailable or not authorized."}
               </RefreshStatus>
               {apps && <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
@@ -350,15 +342,15 @@ function ShizukuInventory({ section }: { section: Section }) {
         )}
         {section === "processes" && (
           <Card>
-            <CardHeader><CardTitle><h2>Android processes</h2></CardTitle>{bridgeSample}</CardHeader>
+            <CardHeader><CardTitle><h2>Android processes</h2></CardTitle></CardHeader>
             <CardContent className="space-y-3">
               <SearchField label="Search Android processes" placeholder="Search PID, user or process…"
                 value={processSearch} onChange={value => { setProcessSearch(value); setProcessPage(0) }} />
               <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.processError)}>
-                {systemError ? "Android diagnostics request failed. Try Refresh." + (system && !system.processError ? " Previous sample · view only." : "") :
+                {systemError ? connectionNote + "Android diagnostics request failed. Try Refresh." + (system && !system.processError ? " Previous sample · view only." : "") :
                   system?.processError ? "Process inventory unavailable; CPU headline remains independent." :
                   system && !systemVerified ? "Previous Android process sample · view only until a fresh verified read completes." :
-                  loading || systemLoading ? "Loading Android processes…" :
+                  loading || systemLoading ? connectionNote + "Loading Android processes…" :
                   systemVerified ? "Process inventory verified." : "Process inventory unavailable; CPU headline remains independent."}
               </RefreshStatus>
               {system && !system.processError && <>
@@ -425,14 +417,14 @@ function ShizukuInventory({ section }: { section: Section }) {
         )}
         {section === "services" && (
           <div className="space-y-3">
-            <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle>{bridgeSample}</CardHeader><CardContent className="space-y-3">
+            <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle></CardHeader><CardContent className="space-y-3">
               <SearchField label="Search Android services" placeholder="Search service component…"
                 value={serviceSearch} onChange={value => { setServiceSearch(value); setServicePage(0) }} />
               <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.services.error)}>
-                {systemError ? "Android system request failed. Try Refresh." + (system && !system.services.error ? " Previous sample · view only." : "") :
+                {systemError ? connectionNote + "Android system request failed. Try Refresh." + (system && !system.services.error ? " Previous sample · view only." : "") :
                   system?.services.error ? system.services.error :
                   system && !systemVerified ? "Previous Android service sample · view only until a fresh verified read completes." :
-                  loading || systemLoading ? "Loading Android services…" :
+                  loading || systemLoading ? connectionNote + "Loading Android services…" :
                   systemVerified ? "Service inventory verified." : "Android service inventory unavailable."}
               </RefreshStatus>
               {system && !system.services.error && (

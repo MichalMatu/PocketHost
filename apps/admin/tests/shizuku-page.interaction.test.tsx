@@ -112,10 +112,10 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       if (url.endsWith("/status")) return status
       return new Promise(() => undefined)
     })
-    expect(await screen.findByText(/Shizuku · ADB/)).toBeTruthy()
-    expect(screen.getByText("Loading Android applications…")).toBeTruthy()
+    expect(await screen.findByText("Shizuku connected · Loading Android applications…")).toBeTruthy()
+    expect(screen.queryByText("No verified sample")).toBeNull()
     await userEvent.setup().click(screen.getByRole("tab", { name: /Android processes/i }))
-    expect(screen.getByText("Loading Android processes…")).toBeTruthy()
+    expect(screen.getByText("Shizuku connected · Loading Android processes…")).toBeTruthy()
   })
 
   it("pages applications and processes without rendering 175 rows at once", async () => {
@@ -272,8 +272,7 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       if (url.endsWith("/system")) return system
       throw new Error("inventory unavailable")
     })
-    expect(await screen.findByText(/Shizuku · ADB/)).toBeTruthy()
-    expect(await screen.findByText("Application inventory request failed. Try Refresh.")).toBeTruthy()
+    expect(await screen.findByText("Shizuku connected · Application inventory request failed. Try Refresh.")).toBeTruthy()
     await userEvent.setup().click(screen.getByRole("tab", { name: /Android services/i }))
     await waitFor(() => expect(screen.getByText(/runtime state unknown/)).toBeTruthy())
   })
@@ -413,6 +412,9 @@ it("keeps the unavailable bridge card and selected tab mounted while retrying", 
   })
   const warning = (await screen.findByText("Android bridge unavailable")).closest('[data-slot="card"]')
   const panel = screen.getByRole("tabpanel")
+  expect(screen.queryByText("Bridge status unavailable")).toBeNull()
+  expect(screen.queryByText("No verified sample")).toBeNull()
+  expect(screen.getByText("Package inventory unavailable or not authorized.")).toBeTruthy()
   delay.gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   expect(screen.getByText("Android bridge unavailable").closest('[data-slot="card"]')).toBe(warning)
