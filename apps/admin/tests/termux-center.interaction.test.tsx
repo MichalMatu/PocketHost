@@ -179,9 +179,11 @@ describe("H3 strict read-only contracts", () => {
     vi.stubGlobal("fetch", fetcher)
     const view = render(<PackageManager />)
     const item = await screen.findByRole("button", { name: "curl" })
-    const feedback = screen.getByText("Installed package inventory.")
+    const feedback = screen.getByRole("table", { name: "Installed packages" }).closest("[data-package-inventory]")?.nextElementSibling?.querySelector("[data-refresh-status]")
+    expect(feedback).toBeTruthy()
+    expect(screen.queryByText("Installed package inventory.")).toBeNull()
     view.rerender(<PackageManager refreshToken={1} />)
-    await waitFor(() => expect(feedback.getAttribute("aria-busy")).toBe("true"))
+    await waitFor(() => expect(feedback?.getAttribute("aria-busy")).toBe("true"))
     expect(screen.getByText("Reading package inventory…")).toBe(feedback)
     expect(screen.getByRole("button", { name: "curl" })).toBe(item)
     await act(async () => { finish({ ok: false, json: async () => ({}) }) })
@@ -191,12 +193,13 @@ describe("H3 strict read-only contracts", () => {
     expect(fetcher.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
   })
 
-  it("keeps one compact LAN warning linked to full network safety guidance", async () => {
+  it("keeps the package toolbar compact without repeating network guidance", async () => {
     mount("packages")
     await screen.findByText("curl")
-    const link = screen.getByRole("link", { name: "LAN only · no login" })
-    expect(link.getAttribute("href")).toBe("/settings/network")
-    expect(link.classList.contains("h-8")).toBe(true)
+    expect(screen.queryByRole("link", { name: "LAN only · no login" })).toBeNull()
+    const toolbar = screen.getByRole("tablist", { name: "Package views" }).closest("[data-package-view-toolbar]")
+    expect(toolbar?.querySelector('[aria-label="Package ecosystems"]')).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Search catalog" })).toBeNull()
     expect(screen.queryByText(/This trusted-LAN development panel has no login/)).toBeNull()
   })
 

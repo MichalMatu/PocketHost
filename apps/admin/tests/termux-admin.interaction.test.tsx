@@ -44,6 +44,7 @@ describe('H3 confirmed operations, no password prerequisite', () => {
     );
     await screen.findByRole('button', { name: 'curl' });
     expect(screen.getByText('Cached hint')).toBeTruthy();
+    expect(screen.getByText('1 cached update hints · unverified')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Check updates' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'curl' }));
     expect(screen.getByText(/Cached update hint · verify/)).toBeTruthy();
@@ -516,6 +517,7 @@ describe('H3 unified package inventory', () => {
     render(<PackageManager />);
     await screen.findByRole('button', { name: 'curl' });
     expect(screen.getAllByLabelText('Search packages')).toHaveLength(1);
+    await user.click(screen.getByRole('tab', { name: 'Available' }));
     await user.type(screen.getByLabelText('Search packages'), 'restic');
     await user.click(screen.getByRole('button', { name: 'Search catalog' }));
     await screen.findByText('Encrypted backups');

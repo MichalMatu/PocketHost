@@ -1,5 +1,8 @@
 import * as React from "react"
 import { RefreshStatus } from "@/components/refresh-status"
+import { ContentLoading, inventoryViewportClass } from "@/components/content-loading"
+import { InventorySortButton, inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
+import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { endpoint, inspect } from "./admin-actions-api"
@@ -24,10 +27,11 @@ type PackageInventory = { packages: InstalledPackage[]; truncated: boolean }
 const validPackageName = (value: string) => /^[a-z0-9][a-z0-9+.-]{0,39}$/.test(value)
 
 export function PackageManager({
-  summary, summaryError = false, refreshToken = 0, onChanged,
+  summary, summaryError = false, summaryLoading = false, refreshToken = 0, onChanged,
 }: {
   summary?: PackageSummary | null
   summaryError?: boolean
+  summaryLoading?: boolean
   refreshToken?: number
   onChanged?: () => void
 }) {
@@ -182,16 +186,19 @@ export function PackageManager({
     python: summary?.installed.filter(item => item.ecosystem === "python").length ?? null,
   }
 
-  return <div className="space-y-4">
+  const installedView = ecosystem !== "termux" || view === "installed"
+  const inventoryPending = ecosystem === "termux" ? loading : summaryLoading || (!summary && !summaryError)
+  const inventoryFailed = ecosystem === "termux" ? inventoryError : summaryError
+  const hasInventory = ecosystem === "termux" ? installed !== null : summary != null
+  const feedback = installedView && (inventoryPending || inventoryFailed)
+  return <div className="space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2" data-package-view-toolbar="">
     <div className="flex flex-wrap items-center gap-2" aria-label="Package ecosystems">
       {(["termux", "node", "python"] as const).map(item =>
         <Button key={item} variant={ecosystem === item ? "secondary" : "outline"}
           onClick={() => changeEcosystem(item)} disabled={isBusy}>
-          {item === "termux" ? "Termux" : item === "node" ? "Node" : "Python"} · {counts[item] ?? "—"}
+          {item === "termux" ? "Termux" : item === "node" ? "Node" : "Python"} · <span className="min-w-[3ch] text-right tabular-nums">{counts[item] ?? "—"}</span>
         </Button>)}
-      {ecosystem === "termux" && installed?.truncated && <span className="text-xs text-muted-foreground">Partial inventory</span>}
-      {ecosystem === "termux" && summary?.updates.state === "cached-unverified" &&
-        <span className="text-xs text-muted-foreground">{summary.updates.candidates.length} cached update hints · unverified</span>}
     </div>
 
     {ecosystem === "termux" && <div role="tablist" aria-label="Package views" className="flex flex-wrap gap-2">
@@ -202,12 +209,17 @@ export function PackageManager({
         variant={view === "available" ? "secondary" : "outline"} disabled={isBusy}
         onClick={() => changeView("available")}>Available</Button>
     </div>}
-    <div className="flex flex-wrap gap-2">
-      <Input aria-label="Search packages" className="min-w-44 flex-1" placeholder="Search packages…"
-        value={query} disabled={isBusy} onChange={event => changeQuery(event.target.value)} />
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-44 flex-1">
+        <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input aria-label="Search packages" className="pl-9" placeholder={view === "available" ? "Search catalog…" : "Search packages…"}
+          value={query} disabled={isBusy} onChange={event => changeQuery(event.target.value)}
+          onKeyDown={event => { if (event.key === "Enter" && ecosystem === "termux" && view === "available") void searchCatalog() }} />
+      </div>
       {ecosystem === "termux" && <>
-        <Button variant="outline" disabled={isBusy || !validPackageName(query.trim().toLowerCase())}
-          onClick={() => void searchCatalog()}>Search catalog</Button>
+        {view === "available" && <Button variant="outline" disabled={isBusy || !validPackageName(query.trim().toLowerCase())}
+          onClick={() => void searchCatalog()}>Search catalog</Button>}
         <Button variant="outline" disabled={isBusy}
           title="Refreshes local apt metadata only; it does not install updates"
           onClick={() => void refreshIndexes()}>Check updates</Button>
@@ -216,51 +228,45 @@ export function PackageManager({
       </>}
     </div>
 
-    <RefreshStatus pending={ecosystem === "termux" && loading}
-      error={ecosystem === "termux" ? !loading && inventoryError : summaryError}>
-      {ecosystem !== "termux" ? summaryError ? "Ecosystem metadata may be outdated." : "Read-only sample" :
-        loading ? "Reading package inventory…" :
-        inventoryError ? "Termux inventory unavailable. " + (installed ? "Showing last successful result." : "Try Refresh.") :
-        "Installed package inventory."}
-    </RefreshStatus>
-    {loading && !installed && ecosystem === "termux" && view === "installed" &&
-      <div aria-label="Loading package inventory" className="space-y-2">
-        {[0, 1, 2].map(item => <div key={item} className="h-7 animate-pulse rounded bg-muted" />)}
-      </div>}
-    {(ecosystem !== "termux" || view === "installed") && (!loading || installed || ecosystem !== "termux") &&
-      <div className="max-h-[30rem] overflow-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="sticky top-0 bg-background">
+    {installedView && <div className={inventoryViewportClass} data-package-inventory="">
+        <table className="w-full min-w-[22rem] table-fixed text-sm" aria-label="Installed packages">
+          <colgroup><col className={ecosystem === "termux" ? "w-[44%]" : "w-3/5"} /><col className={ecosystem === "termux" ? "w-[32%]" : "w-2/5"} />{ecosystem === "termux" && <col className="w-[24%]" />}</colgroup>
+          <thead className={inventoryTableHeadClass}>
             <tr className="border-b">
-              <th className="p-2 text-left" aria-sort={sort === "name" ? (descending ? "descending" : "ascending") : "none"}>
-                <Button type="button" variant="ghost" className="min-w-8" onClick={() => chooseSort("name")}>
-                  Package {sort === "name" ? (descending ? "↓" : "↑") : ""}
-                </Button>
+              <th scope="col" className={inventoryTableCellClass} aria-sort={sort === "name" ? (descending ? "descending" : "ascending") : "none"}>
+                <InventorySortButton label="Package" active={sort === "name"} descending={descending} onClick={() => chooseSort("name")} />
               </th>
-              <th className="p-2 text-left" aria-sort={sort === "version" ? (descending ? "descending" : "ascending") : "none"}>
-                <Button type="button" variant="ghost" className="min-w-8" onClick={() => chooseSort("version")}>
-                  Version {sort === "version" ? (descending ? "↓" : "↑") : ""}
-                </Button>
+              <th scope="col" className={inventoryTableCellClass} aria-sort={sort === "version" ? (descending ? "descending" : "ascending") : "none"}>
+                <InventorySortButton label="Version" active={sort === "version"} descending={descending} onClick={() => chooseSort("version")} />
               </th>
-              {ecosystem === "termux" && <th className="p-2 text-left">Updates</th>}
+              {ecosystem === "termux" && <th scope="col" className={inventoryTableCellClass}>Updates</th>}
             </tr>
           </thead>
           <tbody>
+            {inventoryPending && !hasInventory && <tr><td colSpan={ecosystem === "termux" ? 3 : 2} className="p-3"><ContentLoading label="Loading package inventory" rows={3} /></td></tr>}
             {visible.map(item => <tr key={item.ecosystem + ":" + item.name}
               className={selected?.ecosystem === item.ecosystem && selected.name === item.name ? "bg-muted/50" : "border-b"}>
-              <td className="p-2"><Button type="button" variant="link" className="min-w-8 justify-start"
+              <td className="px-3 py-2"><Button type="button" variant="link" className="max-w-full min-w-8 justify-start truncate px-0"
                 disabled={isBusy} onClick={() => choose(item)}>{item.name}</Button></td>
-              <td className="p-2 font-mono text-xs">{item.version}</td>
-              {ecosystem === "termux" && <td className="p-2 text-xs">
+              <td className="break-all px-3 py-2 font-mono text-xs">{item.version}</td>
+              {ecosystem === "termux" && <td className="px-3 py-2 text-xs">
                 {cachedUpdateHints.has(item.name) ? <span className="text-muted-foreground">Cached hint</span> :
                   <span aria-label="No cached update hint" className="text-muted-foreground">—</span>}
               </td>}
             </tr>)}
           </tbody>
         </table>
-        {visible.length === 0 && !inventoryError && <p className="p-3 text-sm text-muted-foreground">No matching installed packages.</p>}
+        {hasInventory && visible.length === 0 && !inventoryFailed && <p className="p-3 text-sm text-muted-foreground">No matching installed packages.</p>}
       </div>}
+    {installedView && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      <RefreshStatus pending={inventoryPending} error={!inventoryPending && inventoryFailed} className="text-xs" >
+        {feedback ? inventoryPending ? "Reading package inventory…" : ecosystem === "termux" ? "Termux inventory unavailable. " + (installed ? "Showing last successful result." : "Try Refresh.") : "Ecosystem metadata may be outdated." : null}
+      </RefreshStatus>
+      {ecosystem === "termux" && <span className="tabular-nums">{installed?.truncated ? "Partial inventory · " : ""}{summary?.updates.state === "cached-unverified" ? summary.updates.candidates.length + " cached update hints · unverified" : ""}</span>}
+      {ecosystem !== "termux" && <span>Read-only sample</span>}
+    </div>}
 
+    {ecosystem === "termux" && view === "available" && catalogBusy && <ContentLoading label="Searching package catalog" rows={2} />}
     {ecosystem === "termux" && view === "available" && !found && !catalogBusy &&
       <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
         Search the Termux catalog above. Results are separate from installed packages and searching makes no changes.

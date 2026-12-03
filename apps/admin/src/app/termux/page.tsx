@@ -1,10 +1,9 @@
 import * as React from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { useSearchParams } from "react-router-dom"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { termuxWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { buttonVariants } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
@@ -45,10 +44,9 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
   const [tools, setTools] = React.useState<H3Tools | null>(null)
-  const [reading, setReading] = React.useState(false)
+  const [reading, setReading] = React.useState(section === "packages")
   const [errors, setErrors] = React.useState({ snapshot: false, tools: false })
   const [sectionRefreshToken, setSectionRefreshToken] = React.useState(0)
-  const [lastOverviewRead, setLastOverviewRead] = React.useState<number | null>(null)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
     setReading(true)
@@ -61,8 +59,6 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
         : Promise.resolve(null),
     ])
     if (signal?.aborted) return
-    if ((observed.status === "fulfilled" && observed.value !== null) ||
-        (optional.status === "fulfilled" && optional.value !== null)) setLastOverviewRead(Date.now())
     setSnapshot(previous => observed.status === "fulfilled" ? observed.value : previous)
     setTools(optional.status === "fulfilled" ? optional.value : null)
     setErrors({
@@ -82,12 +78,6 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
 
   const restic = tools?.tools.find(item => item.id === "restic")
 
-  const sourceStatus = <p role="status" className="text-xs text-muted-foreground">
-    Observability: {reading ? "Loading…" : errors.snapshot ? "Unavailable · retry" :
-      lastOverviewRead === null ? "Not checked" : "Ready"}
-    {lastOverviewRead !== null && !reading &&
-      <span> · last successful read {new Date(lastOverviewRead).toLocaleTimeString()}</span>}
-  </p>
   return (
     <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy}
       onRefresh={() => {
@@ -101,17 +91,15 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active={"/" + section} />
           {section === "packages" && <>
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle><h2>Software inventory and catalog</h2></CardTitle>
-                <CardAction><Link to="/settings/network" className={buttonVariants({ variant: "outline" })}>LAN only · no login</Link></CardAction>
-                <CardDescription>
+                <span role="status" aria-busy={reading} className="text-xs text-muted-foreground tabular-nums">
                   {snapshot ? "Node.js " + snapshot.host.runtime.nodeVersion + " · " + snapshot.host.runtime.architecture +
                     (errors.snapshot ? " · last known sample" : "") : reading ? "Checking Node.js runtime…" : "Node.js runtime unavailable"}
-                </CardDescription>
+                </span>
               </CardHeader>
               <CardContent className="space-y-3">
-                {sourceStatus}
-                <PackageManager summary={snapshot?.packages} summaryError={errors.snapshot}
+                <PackageManager summary={snapshot?.packages} summaryError={errors.snapshot} summaryLoading={reading}
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />
               </CardContent>
             </Card>

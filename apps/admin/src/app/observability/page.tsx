@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { InventorySortButton, inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { formatMemory } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
@@ -183,7 +184,7 @@ export default function ObservabilityPage() {
               {processesOk && processList.length > 0 ? (
                 <div className="relative max-h-[65vh] min-h-48 overflow-auto rounded-lg border">
                   <table className="w-full text-left text-sm" aria-label="Termux-visible process details">
-                    <thead className="sticky top-0 z-10 bg-background text-muted-foreground">
+                    <thead className={inventoryTableHeadClass}>
                       <tr className="border-b">
                         {([
                           { key: "name", label: "Process", className: "" },
@@ -192,17 +193,13 @@ export default function ObservabilityPage() {
                           { key: "ram", label: "RAM", className: "text-right" },
                           { key: "uptime", label: "Uptime", className: "hidden sm:table-cell text-right" },
                         ] as const).map(column => (
-                          <th key={column.key} scope="col" className={column.className}
+                          <th key={column.key} scope="col" className={inventoryTableCellClass + " " + column.className}
                             aria-sort={order === column.key ? descending ? "descending" : "ascending" : "none"}>
-                            <button type="button" aria-label={"Sort by " + column.label} onClick={() => sortBy(column.key)}
-                              className={"flex w-full items-center gap-1 p-3 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] " +
-                                (["ram", "cpu", "uptime"].includes(column.key) ? "justify-end text-right" : "justify-start text-left")}>
-                              <span>{column.label}</span>
-                              {order === column.key && <span aria-hidden="true">{descending ? "↓" : "↑"}</span>}
-                            </button>
+                            <InventorySortButton label={column.label} accessibleLabel={"Sort by " + column.label} onClick={() => sortBy(column.key)}
+                              active={order === column.key} descending={descending} right={["ram", "cpu", "uptime"].includes(column.key)} />
                           </th>
                         ))}
-                        <th scope="col" className="px-2 py-3 text-right md:p-3">Details</th>
+                        <th scope="col" className={inventoryTableCellClass + " text-right"}>Details</th>
                       </tr>
                     </thead>
                     <tbody>
