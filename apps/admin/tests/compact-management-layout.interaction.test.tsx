@@ -56,7 +56,6 @@ const managementRoutes = [
   ["/backups", "Backups & Recovery"],
   ["/sites", "Hosted sites"],
   ["/projects", "Projects"],
-  ["/deployments", "Deployments"],
   ["/agents", "Agents & API"],
   ["/runtime-logs", "Project logs"],
   ["/settings/network", "Network access"],

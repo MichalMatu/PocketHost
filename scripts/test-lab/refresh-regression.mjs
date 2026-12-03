@@ -34,7 +34,6 @@ const cases = Object.freeze({
   },
   network: { route: 'network', api: /^\/api\/v1\/network-access$/ },
   hosting: { route: 'hosting', api: projectApi },
-  deployments: { route: 'deployments', api: projectApi },
   phone: { route: 'phone', api: shizukuApi },
   logs: { route: 'logs', api: projectApi },
   sitetraffic: { route: 'sitetraffic', api: projectApi, traffic: true },

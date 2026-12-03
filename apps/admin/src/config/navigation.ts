@@ -1,6 +1,6 @@
 import {
   Activity, Archive, Bot, FolderOpen, Globe2, GitBranch,
-  History, LayoutDashboard, ListTree, Network, Package, Plus,
+  LayoutDashboard, ListTree, Network, Package, Plus,
   ServerCog, Settings, Smartphone, Terminal,
 } from "lucide-react"
 import { serviceWorkspaces } from "@/config/service-workspaces"
@@ -21,7 +21,6 @@ export const navGroups = [
       { title: "Add project", url: "/hosting/new", icon: Plus },
       { title: "Static websites", url: "/sites", icon: Globe2 },
       { title: "Node.js applications", url: "/projects", icon: FolderOpen },
-      { title: "Deployments", url: "/deployments", icon: History },
     ],
   },
   {

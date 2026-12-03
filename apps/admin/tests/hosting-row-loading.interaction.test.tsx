@@ -16,7 +16,6 @@ import ProjectsPage from "@/app/projects/page"
 import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
 import HostingPage from "@/app/hosting/page"
-import DeploymentsPage from "@/app/deployments/page"
 import RuntimeLogsPage from "@/app/runtime-logs/page"
 import { HostingProjectRow } from "@/components/hosting-project-row"
 
@@ -73,7 +72,6 @@ it.each([
   ["Overview", "/hosting", HostingPage],
   ["Static catalog", "/sites", SitesPage],
   ["Static detail", "/sites/site-" + "a".repeat(32), SitesPage],
-  ["Deployments", "/deployments", DeploymentsPage],
   ["Legacy logs", "/runtime-logs", RuntimeLogsPage],
 ] as const)("reserves inert loading space for %s without mounting a token input", async (_name, path, Page) => {
   let release!: () => void

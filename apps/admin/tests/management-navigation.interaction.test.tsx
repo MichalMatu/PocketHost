@@ -38,9 +38,12 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
   expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([
-    "/hosting", "/hosting/new", "/sites", "/projects", "/deployments",
+    "/hosting", "/hosting/new", "/sites", "/projects",
   ])
   expect(screen.getByText("Add project")).toBeTruthy()
+  expect(paths).not.toContain("/deployments")
+  expect(screen.queryByText("Deployments")).toBeNull()
+  expect(allRoutes.some(route => route.path === "/deployments")).toBe(true)
   expect(screen.queryByText("Project logs")).toBeNull()
   expect(screen.queryByText("Add website")).toBeNull()
   expect(screen.queryByText("Add application")).toBeNull()

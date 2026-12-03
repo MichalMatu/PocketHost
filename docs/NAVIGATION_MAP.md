@@ -1,13 +1,13 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-02
+last_reviewed: 2026-12-03
 purpose: Current navigation, screen responsibility and contextual link audit
 ---
 
 # Navigation and screen map
 
-Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `6ee2acb604a9b40c9ec05bd30a36160d9aa18b00`. This is a code-derived map of 19 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
+Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `6ee2acb604a9b40c9ec05bd30a36160d9aa18b00`. Updated for the 3 December Hosting consolidation; this is a code-derived map of 18 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
 
 ## Overview
 
@@ -22,16 +22,15 @@ Owner-approved Hosting navigation; retain its existing scope.
 
 | Menu entry           | Route          | Responsibility                                                                       |
 | -------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| Overview             | `/hosting`     | Cross-project runtime inventory, exact project and log links.                        |
+| Overview             | `/hosting`     | Cross-project runtime inventory and exact project links.                        |
 | Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.    |
 | Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                |
-| Node.js applications | `/projects`    | Owned Node application catalog and direct creation, diagnostics and backups actions. |
-| Deployments          | `/deployments` | Cross-project history, links to the exact project's deployment and log tabs.         |
+| Node.js applications | `/projects`    | Owned Node application catalog and direct creation; host diagnostics at `/projects/diagnostics`. |
 
 The original creation URLs remain valid and highlight Add project. Detail
 URLs highlight their catalog. The cross-project log viewer `/runtime-logs`
 remains reachable through Monitoring and old links; it is no longer a menu
-entry. Overview and Deployments link directly to owned project logs.
+entry. The retired `/deployments` URL redirects to `/hosting`; project logs and deployment history remain in the selected project's tabs.
 Static tabs now accept validated URL queries, including `?tab=logs` and
 `?tab=deployments` (the existing Versions tab). Node uses its existing tab
 queries. No lifecycle, credential or API changes in this slice.
@@ -57,7 +56,7 @@ composition and log-view cleanup; do not accept any regression.
 | Logs          | On-demand owned runtime logs.                                                         |
 | Settings      | Site ID and guarded deletion of a stopped site.                                       |
 
-Creation navigates to the verified new site; deletion returns to the catalog. Existing detail links from Hosting, Deployments, Project logs, recovery coverage and public publication resolve to the site workspace. Tabs have validated URL queries, while their existing controls and state guards remain intact.
+Creation navigates to the verified new site; deletion returns to the catalog. Existing detail links from Hosting, Project logs, recovery coverage and public publication resolve to the site workspace. Tabs have validated URL queries, while their existing controls and state guards remain intact.
 
 ### Selected Node application
 
@@ -105,9 +104,9 @@ Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned
 
 ## Remaining consolidation recommendations
 
-- The approved five-entry Hosting menu supersedes the old separate creation entries.
+- The four-entry Hosting menu supersedes the old separate creation and global Deployments entries.
 - Hosting overview should be a cross-project summary/entry hub, not another full runtime manager. Link each row directly to the relevant project workspace and section.
-- Keep global Deployments as a cross-project index. Preserve legacy Project logs through Monitoring; use exact project tab links in Hosting. Further unify log presentation and project detail composition.
+- Global Deployments is retired; preserve legacy Project logs through Monitoring and exact project links in Hosting. Further unify log presentation and project detail composition.
 - Dashboard = host trends and brief counts; Monitoring = Termux-visible process diagnostics and telemetry. `/host` redirects to Packages. Android-wide diagnostics stay in Shizuku.
 - Consolidate Agents & API information into Local Agent documentation/section if confirmed redundant. Platform remains an overview linking to canonical settings. Android process diagnostics are device-wide, Monitoring is Termux-visible; label scope rather than conflate them.
 - Use common page header, breadcrumb, status badges, lists, empty/error states and contextual actions in UX-03. Avoid creating a separate menu item for every tab. Preserve direct URLs/legacy links, owner checks, warning semantics and accessibility.

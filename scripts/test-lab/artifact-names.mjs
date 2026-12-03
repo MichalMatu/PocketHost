@@ -13,7 +13,6 @@ export const routePaths = Object.freeze({
   addapplication: '/projects/new',
   nodebackups: '/projects/backups',
   nodediagnostics: '/projects/diagnostics',
-  deployments: '/deployments',
   logs: '/runtime-logs',
   runit: '/services/runit',
   cloudflare: '/services/cloudflare',
