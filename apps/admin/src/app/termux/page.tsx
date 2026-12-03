@@ -10,7 +10,6 @@ import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
 import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
-import { ProjectRecoveryReadiness } from "@/app/termux/project-recovery-readiness"
 import type { NodeProjectController } from "@/app/projects/state/use-node-project-controller"
 import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
 import { NodeAccessView } from "@/app/projects/views/node-access-view"
@@ -114,15 +113,14 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           </>}
 
           {section === "backups" && <>
-            <ProjectRecoveryReadiness refreshToken={sectionRefreshToken} />
+            <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
+            <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
+            <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
             {nodeBackupsController && <>
               <NodeAccessView controller={nodeBackupsController} showTrusted={false} />
               <NodeBackupsView controller={nodeBackupsController} standalone autoInspect refreshVersion={sectionRefreshToken}
                 feedback={<NodeFeedback controller={nodeBackupsController} showDiagnostics={false} />} />
             </>}
-            <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
-            <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
-            <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
           </>}
           {section === "terminal" && <>
             <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}

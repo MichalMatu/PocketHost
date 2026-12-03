@@ -253,9 +253,8 @@ describe("H3 strict read-only contracts", () => {
 
   it("keeps system backups distinct from immutable Hosting release history", async () => {
     const calls = mount("backups")
-    expect(screen.getByRole("region", { name: "Static recovery coverage" }).querySelector("[data-content-loading]")).toBeTruthy()
-    expect(screen.getByRole("region", { name: "Node recovery coverage" }).querySelector("[data-content-loading]")).toBeTruthy()
-    await screen.findByText("Project recovery coverage")
+    expect(screen.queryByRole("region", { name: "Static recovery coverage" })).toBeNull()
+    expect(screen.queryByRole("region", { name: "Node recovery coverage" })).toBeNull()
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/backups")
     expect(screen.queryByText("Backup readiness")).toBeNull()
     expect(screen.queryByRole("link", { name: /website versions/i })).toBeNull()
@@ -264,18 +263,18 @@ describe("H3 strict read-only contracts", () => {
       expect(screen.getByRole("button", { name: label }).classList.contains("h-8")).toBe(true)
     }
     expect(screen.queryByText("View release history")).toBeNull()
-    expect(screen.getByText("Project recovery coverage")).toBeTruthy()
+    expect(screen.queryByText("Project recovery coverage")).toBeNull()
     for (const title of ["Workspace snapshots", "Encrypted Restic backups", "Full Termux backups with Restic"]) {
       expect(screen.getByRole("heading", { name: title, level: 2 }).closest('[data-slot="card"]')).toBeTruthy()
     }
     expect(screen.queryByText("1. PocketHost workspace")).toBeNull()
     expect(screen.queryByText("2. Encrypted workspace archive")).toBeNull()
     expect(screen.queryByText("3. Termux system archive")).toBeNull()
-    await screen.findByText(/Inventory observed/)
+    await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]) === "/api/v1/termux-tools")).toHaveLength(1))
     await waitFor(() => expect((screen.getByRole("button", { name: "Refresh", exact: true }) as HTMLButtonElement).disabled).toBe(false))
-    const before = calls.mock.calls.filter(call => String(call[0]) === "/api/v1/sites").length
     await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
-    await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]) === "/api/v1/sites")).toHaveLength(before + 1))
+    await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]) === "/api/v1/termux-tools")).toHaveLength(2))
+    expect(calls.mock.calls.some(call => String(call[0]).startsWith("/api/v1/sites") || String(call[0]).startsWith("/api/v1/node-projects"))).toBe(false)
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
@@ -296,6 +295,9 @@ describe("H3 strict read-only contracts", () => {
     vi.stubGlobal("fetch", calls)
     render(<MemoryRouter><BackupsPage /></MemoryRouter>)
     await screen.findByText("1 verified snapshot entries")
+    expect(screen.getByText("Backup of all PocketHost-owned Node projects. Restore to isolated staging only.")).toBeTruthy()
+    expect(screen.queryByText("Project recovery coverage")).toBeNull()
+    expect(calls.mock.calls.some(([url]) => String(url).startsWith("/api/v1/sites"))).toBe(false)
     expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
     expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)

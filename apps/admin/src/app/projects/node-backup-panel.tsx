@@ -131,7 +131,7 @@ function NodeBackupSession({
 
   const content = <>
       <p className="text-xs text-muted-foreground">
-        Backup of PocketHost-owned Node projects. Restore only creates isolated staging.
+        Backup of all PocketHost-owned Node projects. Restore to isolated staging only.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady}
@@ -146,7 +146,7 @@ function NodeBackupSession({
         </p>}
       </div>
       {backupStatus && <>
-        <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="size-4 shrink-0" aria-label="Approve Node Restic operation"
             disabled={busy || !canMutate}
             checked={backupApproved && !autoPending} onChange={event => setBackupApproved(event.target.checked)} />
@@ -211,7 +211,7 @@ function NodeBackupSession({
           Node backup mutations require a separate enabled DEV feature flag.
         </p>}
         <p className="text-xs text-muted-foreground">
-          Backup remains on this A8, not off-device disaster recovery. Use the owner token only on trusted LAN.
+          Local Node backup only, not a full Termux or off-device backup. Use the owner token only on trusted LAN.
         </p>
       </>}
   </>
