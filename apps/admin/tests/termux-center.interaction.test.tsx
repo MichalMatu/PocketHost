@@ -251,7 +251,8 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/backups")
     expect(screen.queryByText("Backup readiness")).toBeNull()
     expect(screen.queryByRole("link", { name: /website versions/i })).toBeNull()
-    for (const label of ["Refresh project coverage", "Create snapshot", "Create full backup"]) {
+    expect(screen.queryByRole("button", { name: "Refresh project coverage" })).toBeNull()
+    for (const label of ["Create snapshot", "Create full backup"]) {
       expect(screen.getByRole("button", { name: label }).classList.contains("h-8")).toBe(true)
     }
     expect(screen.queryByText("View release history")).toBeNull()
@@ -262,8 +263,11 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.queryByText("1. PocketHost workspace")).toBeNull()
     expect(screen.queryByText("2. Encrypted workspace archive")).toBeNull()
     expect(screen.queryByText("3. Termux system archive")).toBeNull()
-    await waitFor(() => expect(calls.mock.calls.some(call =>
-      String(call[0]) === "/api/v1/sites")).toBe(true))
+    await screen.findByText(/Inventory observed/)
+    await waitFor(() => expect((screen.getByRole("button", { name: "Refresh", exact: true }) as HTMLButtonElement).disabled).toBe(false))
+    const before = calls.mock.calls.filter(call => String(call[0]) === "/api/v1/sites").length
+    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
+    await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]) === "/api/v1/sites")).toHaveLength(before + 1))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 

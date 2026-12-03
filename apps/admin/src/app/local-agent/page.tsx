@@ -280,7 +280,7 @@ export default function LocalAgentPage() {
         {planeError && <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
           Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
         </p>}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Metric label="Agent service" value={agentStatus}
             detail={agent?.runit.uptimeSeconds != null
               ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : "Uptime not available"} />
@@ -288,8 +288,6 @@ export default function LocalAgentPage() {
             detail="Marker status is not proof that Git intake is healthy" />
           <Metric label="Local results" value={agent?.spooled == null ? "Not verified" : String(agent.spooled)}
             detail={currentClaim == null ? "No claim comparison" : currentClaim + " claims without a local result"} />
-          <Metric label="GitHub delivery" value="Not checked by panel"
-            detail="Local results do not independently confirm remote GitHub publication" />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <Card>
@@ -314,7 +312,7 @@ export default function LocalAgentPage() {
               <p>Agent source branch: <strong>main</strong></p>
               <p>Publication: <strong>Not checked by panel</strong></p>
               <p className="text-xs text-muted-foreground">
-                Repository and branches are documented configuration, not an authenticated live GitHub connection check.
+                Repository and branches are documented configuration; local results do not confirm GitHub delivery.
               </p>
             </CardContent>
           </Card>

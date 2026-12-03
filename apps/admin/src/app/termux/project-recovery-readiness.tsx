@@ -1,7 +1,8 @@
 import { siteDetailPath } from "@/app/sites/site-route"
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { RefreshStatus } from "@/components/refresh-status"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseFleetSites, type FleetSite } from "@/lib/site-fleet-schema"
 import { readNodeRuntimeCatalog, type NodeRuntimeEntry } from "@/lib/node-hosting-client"
@@ -33,9 +34,6 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
     const controller = new AbortController()
     request.current = controller
     setBusy(true)
-    setCheckedAt(null)
-    setStaticSites(null)
-    setNodeProjects(null)
     try {
       const [staticResult, nodeResult] = await Promise.allSettled([
         readSites(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])),
@@ -67,12 +65,7 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
 
   return <Card>
     <CardHeader>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <CardTitle className="text-base">Project recovery coverage</CardTitle>
-        <Button variant="outline" disabled={busy} onClick={() => void inspect()}>
-          {busy ? "Checking…" : "Refresh project coverage"}
-        </Button>
-      </div>
+      <CardTitle className="text-base">Project recovery coverage</CardTitle>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       <p className="text-xs text-muted-foreground">
@@ -80,9 +73,11 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
         an independent backup; a detected Restic tool does not prove that a project
         has a restorable snapshot. No data is copied, restored or exported here.
       </p>
-      {!checkedAt && <p role="status" className="text-xs text-muted-foreground">
-        {busy ? "Reading owned project inventories…" : "Not checked"}
-      </p>}
+      <RefreshStatus pending={busy}>
+        {busy ? "Reading owned project inventories…" + (checkedAt ? " Previous sample shown." : "")
+          : checkedAt ? "Inventory observed " + new Date(checkedAt).toLocaleString()
+          : "Not checked"}
+      </RefreshStatus>
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="space-y-2 rounded-md border p-3" aria-label="Static recovery coverage">
           <h3 className="font-medium">Static sites</h3>
@@ -131,9 +126,6 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
         Persistent databases, uploads, and off-device recovery require
         their own verified backup and restore flow.
       </p>
-      {checkedAt && <p className="text-xs text-muted-foreground">
-        Inventory observed {new Date(checkedAt).toLocaleString()}; contents may change after this read.
-      </p>}
     </CardContent>
   </Card>
 }

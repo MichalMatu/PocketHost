@@ -105,7 +105,8 @@ describe("Local Agent read-only overview", () => {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByRole("link", { name: "MichalMatu/local-agent" }).getAttribute("href")).toBe("https://github.com/MichalMatu/local-agent")
-    expect(screen.getAllByText(/Not checked by panel/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Not checked by panel")).toHaveLength(1)
+    expect(screen.queryByText("GitHub delivery", { exact: true })).toBeNull()
     expect(screen.getByText(/Current task:/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: /Stop agent|Start agent|Restart agent/i })).toBeNull()
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
