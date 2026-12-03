@@ -528,7 +528,7 @@ describe("Local Agent read-only overview", () => {
     vi.stubGlobal("fetch", mockFetch())
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
     fireEvent.click(screen.getByRole("tab", { name: "Tasks & activity" }))
-    expect(await screen.findByText(/Timing history is not available/)).toBeTruthy()
+    expect(await screen.findByText("Task timing history unavailable.")).toBeTruthy()
     expect(screen.queryByText(/No active duration alerts/)).toBeNull()
   })
 
@@ -560,7 +560,9 @@ describe("Local Agent read-only overview", () => {
   it("handles errors with explicit unknown status and never suggests successful publication", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
-    expect((await screen.findAllByRole("alert")).length).toBeGreaterThan(0)
+    const feedback = await screen.findByText("Local Agent status unavailable.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
     expect(screen.getAllByText("Not verified").length).toBeGreaterThan(0)
     expect(screen.getAllByText("Not checked by panel").length).toBeGreaterThan(0)
   })

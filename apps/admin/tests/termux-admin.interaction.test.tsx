@@ -626,7 +626,7 @@ describe('H3 native encrypted Restic backup UI', () => {
     const calls = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
     vi.stubGlobal('fetch', calls);
     render(<ResticActions detected={false} />);
-    expect(screen.getByText(/Restic executable not detected/)).toBeTruthy();
+    expect(screen.getByText("Restic not detected.")).toBeTruthy();
     expect(calls).not.toHaveBeenCalled();
   });
 });
