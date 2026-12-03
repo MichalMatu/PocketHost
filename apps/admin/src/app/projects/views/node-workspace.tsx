@@ -80,7 +80,6 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <ProjectWorkspacePanel value="logs">{tab === "logs" && <>
         <WorkspaceCard title="Runtime logs">
           <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />
-          {!logsChecked && !logsLoading && !logsError && <p className="text-muted-foreground">Loading logs…</p>}
         </WorkspaceCard>
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="traffic">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" refreshVersion={refreshVersion} />}</ProjectWorkspacePanel>

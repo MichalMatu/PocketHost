@@ -17,13 +17,14 @@ it("distinguishes never checked from a confirmed empty log snapshot", () => {
   expect(screen.queryByLabelText("Node runit logs")).toBeNull()
 })
 
-it("preserves source text and order and shows loading/error instead of old lines", () => {
+it("preserves source text and order and keeps same-project lines during loading and hides them after error", () => {
   const props = { lines: [raw, "second original line"], loading: false, error: null, checked: true }
   const view = render(<NodeProjectLogFeedback {...props} />)
   expect(screen.getByLabelText("Node runit logs").textContent).toBe(raw + "\nsecond original line")
+  const output = screen.getByLabelText("Node runit logs")
   view.rerender(<NodeProjectLogFeedback {...props} loading />)
   expect(screen.getByText("Reading Node logs for selected project…")).toBeTruthy()
-  expect(screen.queryByLabelText("Node runit logs")).toBeNull()
+  expect(screen.getByLabelText("Node runit logs")).toBe(output)
   view.rerender(<NodeProjectLogFeedback {...props} loading={false} error="Read failed" />)
   expect(screen.getByRole("alert").textContent).toBe("Read failed")
   expect(screen.queryByLabelText("Node runit logs")).toBeNull()

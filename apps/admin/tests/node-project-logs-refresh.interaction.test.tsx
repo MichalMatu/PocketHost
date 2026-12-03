@@ -16,7 +16,7 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
-it("clears prior Node lines immediately on refresh and retains verbatim new lines", async () => {
+it("keeps same-project Node lines during refresh and retains verbatim new lines", async () => {
   const next = deferred<Record<string, unknown>>()
   const read = vi.fn(async (): Promise<Record<string, unknown>> =>
     ({ logs: { lines: [first] } }))
@@ -30,7 +30,7 @@ it("clears prior Node lines immediately on refresh and retains verbatim new line
   act(() => { pending = hook.result.current.loadLogs(id) })
   expect(hook.result.current.logsLoading).toBe(true)
   expect(hook.result.current.logsChecked).toBe(false)
-  expect(hook.result.current.logLines).toEqual([])
+  expect(hook.result.current.logLines).toEqual([first])
   await act(async () => {
     next.resolve({ logs: { lines: [first, second] } })
     expect(await pending).toBe(true)
@@ -71,7 +71,7 @@ it("does not keep old lines when the fresh read fails", async () => {
   read.mockImplementationOnce(async () => next.promise)
   let pending!: Promise<boolean>
   act(() => { pending = hook.result.current.loadLogs(id) })
-  expect(hook.result.current.logLines).toEqual([])
+  expect(hook.result.current.logLines).toEqual([first])
   await act(async () => {
     next.reject(new Error("log read failed"))
     await expect(pending).rejects.toThrow("log read failed")
@@ -98,7 +98,7 @@ it("ignores an older late response after a newer successful read", async () => {
   expect(hook.result.current.logsError).toBeNull()
 })
 
-it("renders only the current verified snapshot through the shared log surface", async () => {
+it("retains the verified same-project snapshot in the shared log surface during refresh", async () => {
   const next = deferred<Record<string, unknown>>()
   const read = vi.fn(async (): Promise<Record<string, unknown>> =>
     ({ logs: { lines: [first] } }))
@@ -110,12 +110,13 @@ it("renders only the current verified snapshot through the shared log surface", 
   }
   await act(async () => { await hook.result.current.loadLogs(id) })
   const view = render(feedback())
-  expect(screen.getByLabelText("Node runit logs").textContent).toBe(first)
+  const output = screen.getByLabelText("Node runit logs")
+  expect(output.textContent).toBe(first)
   read.mockImplementationOnce(async () => next.promise)
   let pending!: Promise<boolean>
   act(() => { pending = hook.result.current.loadLogs(id) })
   view.rerender(feedback())
-  expect(screen.queryByLabelText("Node runit logs")).toBeNull()
+  expect(screen.getByLabelText("Node runit logs")).toBe(output)
   expect(screen.getByRole("status").textContent).toContain("Reading Node logs")
   await act(async () => {
     next.resolve({ logs: { lines: [second] } })
@@ -123,4 +124,23 @@ it("renders only the current verified snapshot through the shared log surface", 
   })
   view.rerender(feedback())
   expect(screen.getByLabelText("Node runit logs").textContent).toBe(second)
+})
+
+it("discards the previous project's snapshot immediately and invalidates pending reads on reset", async () => {
+  const next = deferred<Record<string, unknown>>()
+  const read = vi.fn(async (): Promise<Record<string, unknown>> =>
+    ({ logs: { lines: [first] } }))
+  const hook = renderHook(() => useNodeProjectLogs(read))
+  await act(async () => { await hook.result.current.loadLogs(id) })
+  read.mockImplementationOnce(async () => next.promise)
+  let pending!: Promise<boolean>
+  act(() => { pending = hook.result.current.loadLogs("node-" + "b".repeat(32)) })
+  expect(hook.result.current.logLines).toEqual([])
+  act(() => hook.result.current.resetLogs())
+  await act(async () => {
+    next.resolve({ logs: { lines: [second] } })
+    expect(await pending).toBe(false)
+  })
+  expect(hook.result.current.logLines).toEqual([])
+  expect(hook.result.current.logsChecked).toBe(false)
 })
