@@ -78,7 +78,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const restic = tools?.tools.find(item => item.id === "restic")
 
   return (
-    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy}
+    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy} refreshPending={reading || nodeBackupsController?.catalogState === "loading"}
       onRefresh={() => {
         if (nodeBackupsController) {
           nodeBackupsController.action(async () => {

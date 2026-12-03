@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Activity, ChevronDown, ChevronRight, Info } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -86,8 +87,8 @@ function PendingPanel() {
   return <Card aria-busy="true">
     <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
     <CardContent className="space-y-3" aria-label="Loading">
-      <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
-      <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+      <Skeleton className="h-4 w-3/4 animate-none" />
+      <Skeleton className="h-4 w-1/2 animate-none" />
     </CardContent>
   </Card>
 }
@@ -153,7 +154,7 @@ export default function ObservabilityPage() {
   const processesOk = snapshot?.processes.state === "ok"
 
   return (
-    <StandardPageLayout title="Monitoring" onRefresh={refresh} refreshDisabled={loading}>
+    <StandardPageLayout title="Monitoring" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading}>
       {!snapshot && (loading ? <PendingPanel /> : <Card>
         <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
         <CardContent className="space-y-2">

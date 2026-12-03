@@ -3,6 +3,7 @@
 import * as React from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SiteHeader } from "@/components/site-header"
+import { PageReadContext } from "@/contexts/page-read-context"
 import { ThemeCustomizer } from "@/components/theme-customizer"
 import { useTheme } from "@/hooks/use-theme"
 import { useThemeManager } from "@/hooks/use-theme-manager"
@@ -17,10 +18,16 @@ interface BaseLayoutProps {
   composition?: "standard"
   onRefresh?: () => void
   refreshDisabled?: boolean
+  refreshPending?: boolean
 }
 
 /** All PocketHost routes share one compact, accessible management shell. */
-export function BaseLayout({ children, title, description, composition, onRefresh, refreshDisabled }: BaseLayoutProps) {
+export function BaseLayout({ children, title, description, composition, onRefresh, refreshDisabled, refreshPending }: BaseLayoutProps) {
+  const [pendingReads, setPendingReads] = React.useState(0)
+  const registerRead = React.useCallback(() => {
+    setPendingReads(count => count + 1)
+    return () => setPendingReads(count => count - 1)
+  }, [])
   const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false)
   const [customizerTab, setCustomizerTab] = React.useState<AppearanceTab>("theme")
   const [customizerVersion, setCustomizerVersion] = React.useState(0)
@@ -63,6 +70,7 @@ export function BaseLayout({ children, title, description, composition, onRefres
         onResetAppearance={resetAppearance}
         onRefresh={onRefresh}
         refreshDisabled={refreshDisabled}
+        refreshPending={Boolean(refreshPending || pendingReads)}
       />
       <div className="flex flex-1 flex-col">
         <div className="@container/main flex flex-1 flex-col gap-2">
@@ -83,6 +91,7 @@ export function BaseLayout({ children, title, description, composition, onRefres
   )
 
   return (
+    <PageReadContext.Provider value={onRefresh ? registerRead : null}>
     <SidebarProvider
       style={{
         "--sidebar-width": "16rem",
@@ -102,5 +111,6 @@ export function BaseLayout({ children, title, description, composition, onRefres
         onResetAppearance={resetAppearance}
       />
     </SidebarProvider>
+    </PageReadContext.Provider>
   )
 }

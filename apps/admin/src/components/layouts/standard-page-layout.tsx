@@ -6,15 +6,16 @@ import { BaseLayout } from "@/components/layouts/base-layout"
 export const pageActionClass = "max-md:min-h-10"
 
 /** Cards-first body; accessible page name and route-owned refresh live in the shell. */
-export function StandardPageLayout({ title, onRefresh, refreshDisabled, children }: {
+export function StandardPageLayout({ title, onRefresh, refreshDisabled, refreshPending, children }: {
   title: string
   onRefresh?: () => void
   refreshDisabled?: boolean
+  refreshPending?: boolean
   children: ReactNode
 }) {
   return (
     <BaseLayout title={title} composition="standard"
-      onRefresh={onRefresh} refreshDisabled={refreshDisabled}>
+      onRefresh={onRefresh} refreshDisabled={refreshDisabled} refreshPending={refreshPending}>
       {children}
     </BaseLayout>
   )

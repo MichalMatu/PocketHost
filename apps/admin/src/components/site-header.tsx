@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { RefreshCw } from "lucide-react"
+import { LoaderCircle, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -13,6 +13,7 @@ interface SiteHeaderProps {
   onResetAppearance: () => void
   onRefresh?: () => void
   refreshDisabled?: boolean
+  refreshPending?: boolean
 }
 
 export function SiteHeader({
@@ -20,6 +21,7 @@ export function SiteHeader({
   onResetAppearance,
   onRefresh,
   refreshDisabled,
+  refreshPending = false,
 }: SiteHeaderProps) {
   const [searchOpen, setSearchOpen] = React.useState(false)
 
@@ -50,8 +52,9 @@ export function SiteHeader({
           <div className="ml-auto flex items-center gap-2">
             {onRefresh && (
               <Button variant="outline" size="icon" className="min-h-10 min-w-10"
-                aria-label="Refresh" title="Refresh" disabled={refreshDisabled} onClick={onRefresh}>
-                <RefreshCw aria-hidden="true" />
+                aria-label="Refresh" title={refreshPending ? "Loading data…" : "Refresh"}
+                aria-busy={refreshPending} disabled={refreshDisabled || refreshPending} onClick={onRefresh}>
+                {refreshPending ? <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" /> : <RefreshCw aria-hidden="true" />}
               </Button>
             )}
             <ModeToggle

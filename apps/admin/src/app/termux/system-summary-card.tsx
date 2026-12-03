@@ -1,10 +1,11 @@
 import { Cpu } from "lucide-react"
 import { cn } from "cn"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 function metricValue(value: string | null, loading: boolean) {
   return loading
-    ? <span aria-label="Loading" className="block h-8 w-28 max-w-full animate-pulse rounded bg-muted" />
+    ? <Skeleton aria-label="Loading" className="h-8 w-28 max-w-full animate-none" />
     : <span className="block min-h-8 break-words leading-8">{value ?? "Unavailable"}</span>
 }
 
