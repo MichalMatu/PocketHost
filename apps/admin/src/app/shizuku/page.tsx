@@ -121,10 +121,10 @@ function ShizukuInventory({ section }: { section: Section }) {
   // Diagnostics owns connection details; use one status line here.
   const connectionNote = connected ? "Shizuku connected · " : ""
   const disconnectedReason = !status
-    ? "The panel cannot read Android bridge status. Installation cannot be determined from this browser."
+    ? "Installation unverified."
     : !status.connected
-      ? "Android bridge disconnected. Start Shizuku and connect PocketHost Companion on the phone."
-      : "Companion is connected but needs Shizuku authorization on the phone."
+      ? "Connect Companion on the phone."
+      : "Shizuku authorization required."
   const bridgeUnavailable = bridgeRead && (!status?.connected || !status.authorized)
   const bridgeWarning = bridgeUnavailable ? <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} /> : undefined
   const shownApps = (apps?.packages ?? []).filter(item =>
@@ -209,10 +209,10 @@ function ShizukuInventory({ section }: { section: Section }) {
                     onClick={() => { setPackageFilter(filter); setAppPage(0) }}>{filter === "all" ? "All" : filter === "user" ? "User" : "System"}</Button>
                 ))}
               </div>
-              <RefreshStatus pageRead pending={loading || appsLoading} error={appsError}>
-                {appsError ? connectionNote + "Application inventory request failed. Try Refresh." + (apps ? " Previous inventory · read-only." : "") :
-                  apps && !appsVerified ? "Previous application inventory · read-only until an authorized fresh sample is verified." :
-                  loading || appsLoading ? connectionNote + "Loading Android applications…" :
+              <RefreshStatus pageRead pending={loading || appsLoading}>
+                {appsError ? connectionNote + "Application inventory unavailable." + (apps ? " Previous inventory · read-only." : "") :
+                  apps && !appsVerified ? "Previous application inventory · read-only." :
+                  loading || appsLoading ? <span className="sr-only">{connectionNote}Loading Android applications…</span> :
                   appsVerified ? "Application inventory verified." : "Package inventory unavailable or not authorized."}
               </RefreshStatus>
               {apps ? <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
@@ -350,12 +350,12 @@ function ShizukuInventory({ section }: { section: Section }) {
             <CardContent className="space-y-3">
               <SearchField label="Search Android processes" placeholder="Search PID, user or process…"
                 value={processSearch} onChange={value => { setProcessSearch(value); setProcessPage(0) }} />
-              <RefreshStatus pageRead pending={loading || systemLoading} error={systemError || Boolean(system?.processError)}>
-                {systemError ? connectionNote + "Android diagnostics request failed. Try Refresh." + (system && !system.processError ? " Previous sample · view only." : "") :
-                  system?.processError ? "Process inventory unavailable; CPU headline remains independent." :
-                  system && !systemVerified ? "Previous Android process sample · view only until a fresh verified read completes." :
-                  loading || systemLoading ? connectionNote + "Loading Android processes…" :
-                  systemVerified ? "Process inventory verified." : "Process inventory unavailable; CPU headline remains independent."}
+              <RefreshStatus pageRead pending={loading || systemLoading}>
+                {systemError ? connectionNote + "Process inventory unavailable." + (system && !system.processError ? " Previous sample · view only." : "") :
+                  system?.processError ? "Process inventory unavailable." :
+                  system && !systemVerified ? "Previous Android process sample · read-only." :
+                  loading || systemLoading ? <span className="sr-only">{connectionNote}Loading Android processes…</span> :
+                  systemVerified ? "Process inventory verified." : "Process inventory unavailable."}
               </RefreshStatus>
               {system && !system.processError ? <>
                   <div className={"relative " + inventoryViewportClass}>
@@ -421,11 +421,11 @@ function ShizukuInventory({ section }: { section: Section }) {
             <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle></CardHeader><CardContent className="space-y-3">
               <SearchField label="Search Android services" placeholder="Search service component…"
                 value={serviceSearch} onChange={value => { setServiceSearch(value); setServicePage(0) }} />
-              <RefreshStatus pageRead pending={loading || systemLoading} error={systemError || Boolean(system?.services.error)}>
-                {systemError ? connectionNote + "Android system request failed. Try Refresh." + (system && !system.services.error ? " Previous sample · view only." : "") :
+              <RefreshStatus pageRead pending={loading || systemLoading}>
+                {systemError ? connectionNote + "Android service inventory unavailable." + (system && !system.services.error ? " Previous sample · view only." : "") :
                   system?.services.error ? system.services.error :
-                  system && !systemVerified ? "Previous Android service sample · view only until a fresh verified read completes." :
-                  loading || systemLoading ? connectionNote + "Loading Android services…" :
+                  system && !systemVerified ? "Previous Android service sample · read-only." :
+                  loading || systemLoading ? <span className="sr-only">{connectionNote}Loading Android services…</span> :
                   systemVerified ? "Service inventory verified." : "Android service inventory unavailable."}
               </RefreshStatus>
               {system && !system.services.error ? (

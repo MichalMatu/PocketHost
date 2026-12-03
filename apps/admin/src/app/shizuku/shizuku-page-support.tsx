@@ -56,8 +56,7 @@ export function ShizukuBridgeWarning({ status, reason, pending = false }: {
 }) {
   return <div data-android-bridge-warning="" aria-busy={pending} className="space-y-2 text-sm text-muted-foreground">
               <h3 className="font-medium text-foreground">{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</h3>
-              <RefreshStatus pending={pending}>{reason}</RefreshStatus>
-              <p>Check Shizuku and PocketHost Companion on the phone, authorize access, then use Refresh.</p>
+              <RefreshStatus pageRead pending={pending}>{reason}</RefreshStatus>
               <span>
               <a className={buttonVariants({ variant: "link", className: "underline" })}
                 href="https://shizuku.rikka.app/guide/setup/" target="_blank" rel="noreferrer">

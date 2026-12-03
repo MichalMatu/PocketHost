@@ -82,8 +82,8 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
     </CardHeader>
     <CardContent className="space-y-6">
       <section aria-labelledby="shizuku-connection-heading" className="space-y-3">
-        <RefreshStatus pending={loading} className="rounded-md border p-3">
-          {status ? "Last reported Android connection sample." : "Installation unverified. Check Shizuku and Companion on the phone."}
+        <RefreshStatus pageRead pending={loading}>
+          {status ? "Last reported connection." : "Installation unverified."}
         </RefreshStatus>
         <h3 id="shizuku-connection-heading" className="text-sm font-semibold">Connection status</h3>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

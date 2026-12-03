@@ -112,14 +112,14 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       if (url.endsWith("/status")) return status
       return new Promise(() => undefined)
     })
-    expect(await screen.findByText("Shizuku connected · Loading Android applications…")).toBeTruthy()
+    expect((await screen.findByText("Shizuku connected · Loading Android applications…")).classList.contains("sr-only")).toBe(true)
     const placeholder = screen.getByRole("tabpanel").querySelector("[data-inventory-placeholder]")
     expect(placeholder?.querySelector("[data-content-loading]")).toBeTruthy()
     expect(placeholder?.className).toContain("min-h-36")
     expect(placeholder?.className).not.toContain("32rem")
     expect(screen.queryByText("No verified sample")).toBeNull()
     await userEvent.setup().click(screen.getByRole("tab", { name: /Android processes/i }))
-    expect(screen.getByText("Shizuku connected · Loading Android processes…")).toBeTruthy()
+    expect(screen.getByText("Shizuku connected · Loading Android processes…").classList.contains("sr-only")).toBe(true)
   })
 
   it("pages applications and processes without rendering 175 rows at once", async () => {
@@ -276,7 +276,9 @@ describe("Android Shizuku UI response and bounded inventories", () => {
       if (url.endsWith("/system")) return system
       throw new Error("inventory unavailable")
     })
-    expect(await screen.findByText("Shizuku connected · Application inventory request failed. Try Refresh.")).toBeTruthy()
+    const feedback = await screen.findByText("Shizuku connected · Application inventory unavailable.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
     await userEvent.setup().click(screen.getByRole("tab", { name: /Android services/i }))
     await waitFor(() => expect(screen.getByText(/runtime state unknown/)).toBeTruthy())
   })
