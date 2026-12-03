@@ -6,9 +6,7 @@ export function NodeOwnerPanel({ trusted, authorized, configured, token, busy, l
   trusted: boolean; authorized: boolean; configured: boolean | null; token: string; busy: boolean; lanView: boolean
   onToken: (value: string) => void; onUnlock: () => void; onLock: () => void
 }) {
-  if (trusted) return <p role="status" id="node-owner-access" className="text-muted-foreground text-sm">
-    Trusted LAN · Node management enabled without a token.
-  </p>
+  if (trusted) return null
   return <Card id="node-owner-access">
     <CardContent className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

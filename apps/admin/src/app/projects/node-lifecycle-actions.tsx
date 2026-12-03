@@ -14,6 +14,10 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
   const invoke = (operation: Operation, message: string, label: string) => {
     if (!compact || window.confirm(label + " this trusted Node application?")) onAction(operation, message)
   }
+  const restart = (!compact || (runtime?.state === "running" && verified)) && <Button variant="outline" disabled={blocked || runtime?.state !== "running" || !verified}
+    onClick={() => invoke("restart", "Owned Node service restarted and readiness verified.", "Restart")}>
+    <RotateCw aria-hidden="true" />{compact ? "Restart" : "Restart service"}
+  </Button>
   return <section aria-label="Node runtime actions" className="space-y-2">
     {!compact && <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
       <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved}
@@ -25,14 +29,12 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
         onClick={() => invoke("start", "Previously verified Node release started and readiness confirmed.", "Start")}>
         <Play aria-hidden="true" />{compact ? "Start" : "Start stopped service"}
       </Button>}
+      {compact && restart}
       {(!compact || runtime?.state === "running" || drift) && <Button variant="outline" disabled={blocked || !(runtime?.state === "running" || drift)}
         onClick={() => invoke("stop", "Owned Node service stopped.", drift ? "Confirm stopped state for" : "Stop")}>
         <Square aria-hidden="true" />{drift ? "Confirm stopped state" : compact ? "Stop" : "Stop owned service"}
       </Button>}
-      {(!compact || (runtime?.state === "running" && verified)) && <Button variant="outline" disabled={blocked || runtime?.state !== "running" || !verified}
-        onClick={() => invoke("restart", "Owned Node service restarted and readiness verified.", "Restart")}>
-        <RotateCw aria-hidden="true" />{compact ? "Restart" : "Restart service"}
-      </Button>}
+      {!compact && restart}
     </div>
     {drift && <p role="status" className="text-sm text-muted-foreground">
       {compact ? "Process stopped. Confirm stopped state before starting or removing the application." : "Process is down, but its saved target is running. Approve and confirm stopped state to enable Start and Delete."}

@@ -51,7 +51,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={selected.name} action={back}>
-      <div className="flex flex-wrap items-center justify-between gap-3" data-node-summary-row="" aria-busy={Boolean(busy && refreshSample)}>
+      <div className="space-y-4" data-node-summary-row="" aria-busy={Boolean(busy && refreshSample)}>
         <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact />
         <NodeLifecycleActions compact runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}

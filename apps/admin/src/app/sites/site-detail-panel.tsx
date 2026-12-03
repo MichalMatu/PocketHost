@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Activity, FolderOpen, History, Play, RotateCcw, Square, Upload, FileArchive } from "lucide-react"
+import { Activity, FolderOpen, History, Play, RotateCw, Square, Upload, FileArchive } from "lucide-react"
 
 import { RefreshStatus } from "@/components/refresh-status"
 import { HostingLoading } from "@/components/hosting-loading"
@@ -206,12 +206,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
         ["Traffic", "Traffic"], ["Public access", "Public access"], ["Settings", "Settings"]]}
       summary={<WorkspaceCard title={site.name}
         action={onBack && <ProjectBack label="Show all sites" onBack={onBack} />}>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <span role="status" className="sr-only" data-inventory-read-status="">{inventoryLoading ? "Reading owned site inventory…" : ""}</span>
           <Badge variant={site.state === "running" ? "secondary" : "outline"}>{site.state}</Badge>
-          <Badge variant="outline">127.0.0.1:{site.port}</Badge>
-          <Badge variant="outline">{site.fileCount} files · {formatBytes(site.bytes)}</Badge>
-          <Badge variant="outline">{site.releases} releases</Badge>
+          <span>127.0.0.1:{site.port}</span>
+          <span>{site.fileCount} files · {formatBytes(site.bytes)}</span>
+          <span>{site.releases} releases</span>
           {health !== null && <Badge variant="outline" role="status">HTTP: {health ? "healthy" : "unavailable"}</Badge>}
         </div>
         {site.state === "unknown" && <p role="alert" className="text-destructive text-sm">
@@ -220,7 +220,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
         <div className="flex flex-wrap gap-2">
           {site.state === "running" && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={siteAddress(site)}>Open hosted site</a>}
           {site.state === "running" ? <>
-            <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("restart")}><RotateCcw /> Restart</Button>
+            <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("restart")}><RotateCw /> Restart</Button>
             <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("stop")}><Square /> Stop</Button>
           </> : <Button disabled={busy || outcomeUnknown || site.state === "unknown" || !site.activeRelease}
             onClick={() => action("start")}><Play /> Start</Button>}

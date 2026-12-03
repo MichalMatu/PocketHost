@@ -56,9 +56,10 @@ function setup(mode: string, state: "stopped" | "running" | "unknown", removalOK
 it("trusted mode removes a stopped project after exact host readback without a token", async () => {
   const user = userEvent.setup()
   const calls = setup("trusted-lan", "stopped")
-  await screen.findByText("Trusted LAN · Node management enabled without a token.")
+  const projectButton = await screen.findByRole("button", { name: project.name })
+  expect(screen.queryByText("Trusted LAN · Node management enabled without a token.")).toBeNull()
   expect(screen.queryByLabelText("Node owner token")).toBeNull()
-  await user.click(await screen.findByRole("button", { name: project.name }))
+  await user.click(projectButton)
   const remove = await screen.findByRole("button", { name: "Delete project" })
   await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false))
   await user.click(remove)
