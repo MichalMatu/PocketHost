@@ -19,19 +19,19 @@ purpose: Final FAST DEV UX source QA, build and remaining visual acceptance
 
 ## Delivered scope
 
-| Area | Verified runtime slice |
-| --- | --- |
-| Retired Hosting overview, canonical routes and dead code | `a8561bc` |
-| Cloudflare and protected-service refresh | `f85de20` |
-| Node logs | `7a3e4e8` |
-| Platform diagnostics | `ab70d61` |
-| Shizuku inventory | `a303981` |
-| Static file inventory | `7f9eded` |
-| Static saved releases | `e63002b` |
-| Runit neutral status clutter | `4011ad6` |
-| Package Manager status and refresh | `203a76f` |
-| Node SQLite same-page refresh | `26ddaf0` |
-| Node backups refresh | `4701b81` |
+| Area                                                     | Verified runtime slice |
+| -------------------------------------------------------- | ---------------------- |
+| Retired Hosting overview, canonical routes and dead code | `a8561bc`              |
+| Cloudflare and protected-service refresh                 | `f85de20`              |
+| Node logs                                                | `7a3e4e8`              |
+| Platform diagnostics                                     | `ab70d61`              |
+| Shizuku inventory                                        | `a303981`              |
+| Static file inventory                                    | `7f9eded`              |
+| Static saved releases                                    | `e63002b`              |
+| Runit neutral status clutter                             | `4011ad6`              |
+| Package Manager status and refresh                       | `203a76f`              |
+| Node SQLite same-page refresh                            | `26ddaf0`              |
+| Node backups refresh                                     | `4701b81`              |
 
 Changes retain verified same-scope read data during refresh where appropriate, preserve mutation guards and failure handling, and reuse existing feedback components. No new user-facing actions or duplicate navigation. Static editor stability already implemented; no duplicate implementation. Retired Hosting hook removal admitted only after zero references were observed and explicit owner approval, with exact ancestor, deletion pair and mandatory format/types/Node/UI gates. Test Lab routes were updated; source regressions passed, not a new browser capture.
 

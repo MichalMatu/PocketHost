@@ -1,14 +1,15 @@
 ---
 status: index
 owner: core
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-03
 purpose: Essential evidence index with permanent Git history archive
 ---
 
 # Evidence and history
 
-Only four high-value reference checkpoints remain in the current tree:
+High-value reference checkpoints:
 
+- [3 December UX QA and build](2026-12-03-ux-final-qa-build.md) — previous exact-source engineering PASS; visual acceptance pending.
 - [23 November G2 qualification](2026-11-23-g2-full-qualification.md) — initial failure and later exact-SHA full qualification PASS.
 - [22 November source/module review](2026-11-22-source-modules-documentation-checkpoint.md) — architecture and remaining static-analysis limits.
 - [21 November A8 MVP acceptance](2026-11-21-pocket-host-mvp-handoff.md) — device-backed Static/Node and backup evidence.
