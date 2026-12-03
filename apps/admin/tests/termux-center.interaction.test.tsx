@@ -14,6 +14,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
+import { NodeBackupPanel } from "@/app/projects/node-backup-panel"
 import { PackageManager } from "@/app/termux/package-manager"
 import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
@@ -278,6 +279,34 @@ describe("H3 strict read-only contracts", () => {
     await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/backup/snapshots"))).toHaveLength(2))
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
     expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
+  })
+
+  it("retains the backup inventory during refresh but revokes approval and clears failed reads", async () => {
+    const snapshotId = "a".repeat(64)
+    const report = { backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true }
+    const getJson = vi.fn(async (url: string): Promise<Record<string, unknown>> =>
+      url.endsWith("/snapshots") ? { snapshots: [{ id: snapshotId, time }] } : report)
+    const props = { standalone: true, autoInspect: true, catalogReady: true, ownerAuthorized: true,
+      busy: false, getJson, action: vi.fn(), onMessage: vi.fn() }
+    const view = render(<NodeBackupPanel {...props} />)
+    await screen.findByText("1 verified snapshot entries")
+    const select = screen.getByLabelText("Staging restore snapshot") as HTMLSelectElement
+    const approve = screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement
+    await userEvent.setup().click(approve)
+    expect(approve.checked).toBe(true)
+    let reject!: (error: Error) => void
+    const pending = new Promise<Record<string, unknown>>((_, no) => { reject = no })
+    getJson.mockImplementationOnce(() => pending)
+    view.rerender(<NodeBackupPanel {...props} refreshVersion={1} />)
+    expect(screen.getByLabelText("Staging restore snapshot")).toBe(select)
+    expect(select.options).toHaveLength(2)
+    expect(select.disabled).toBe(true)
+    expect(approve.checked).toBe(false)
+    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect(getJson).toHaveBeenCalledTimes(3))
+    await act(async () => { reject(new Error("unavailable")); await pending.catch(() => {}) })
+    await screen.findByText("Node backup inventory unavailable. Use Refresh to retry.")
+    expect(screen.queryByLabelText("Staging restore snapshot")).toBeNull()
   })
 
   it("keeps the canonical Static catalog read-only and links to the exact owned site", async () => {

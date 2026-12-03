@@ -1,6 +1,7 @@
 import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { RefreshStatus } from "@/components/refresh-status"
 
 const api = "/api/v1/node-projects"
 type Snapshot = { id: string; time: string }
@@ -8,6 +9,7 @@ type BackupStatus = { initialized: boolean; repositoryPresent: boolean; keyPrese
 type Props = {
   standalone?: boolean
   autoInspect?: boolean
+  refreshVersion?: number
   back?: React.ReactNode
   feedback?: React.ReactNode
   catalogReady: boolean
@@ -34,9 +36,11 @@ export function NodeBackupPanel(props: Props) {
 }
 
 function NodeBackupSession({
-  catalogReady, ownerAuthorized, busy, getJson, action, onMessage, standalone, back, feedback, autoInspect = false,
+  catalogReady, ownerAuthorized, busy, getJson, action, onMessage, standalone, back, feedback, autoInspect = false, refreshVersion = 0,
 }: Props) {
   const [autoReading, setAutoReading] = React.useState(autoInspect && catalogReady)
+  const [completedVersion, setCompletedVersion] = React.useState<number | null>(null)
+  const autoPending = autoInspect && catalogReady && (autoReading || completedVersion !== refreshVersion)
   const [autoReadError, setAutoReadError] = React.useState<string | null>(null)
   const [backupStatus, setBackupStatus] = React.useState<BackupStatus | null>(null)
   const [backupsEnabled, setBackupsEnabled] = React.useState(false)
@@ -56,7 +60,7 @@ function NodeBackupSession({
 
   const repositoryReady = backupStatus?.initialized === true &&
     backupStatus.repositoryPresent && backupStatus.keyPresent
-  const canMutate = catalogReady && ownerAuthorized && repositoryReady && backupsEnabled && !autoReading && !autoReadError
+  const canMutate = catalogReady && ownerAuthorized && repositoryReady && backupsEnabled && !autoPending && !autoReadError
 
   const guardedGetJson = React.useCallback<Props["getJson"]>(async (url, method, body) => {
     if (!activeSession.current) throw new Error("Owner session changed. Inspect backups again.")
@@ -68,13 +72,7 @@ function NodeBackupSession({
     return result
   }, [getJson])
 
-  const inspect = React.useCallback(async () => {
-    // Failed refresh must never retain a previous "ready" or mutation flag.
-    setBackupStatus(null)
-    setBackupsEnabled(false)
-    setBackupApproved(false)
-    setBackupSnapshots([])
-    setSelectedSnapshot("")
+  const readStatus = React.useCallback(async () => {
     const report = await guardedGetJson(api + "/backup")
     const value = report.backup as Record<string, unknown> | undefined
     if (!value || typeof value.initialized !== "boolean" ||
@@ -82,15 +80,22 @@ function NodeBackupSession({
         typeof value.keyPresent !== "boolean" ||
         typeof report.backupsEnabled !== "boolean")
       throw new Error("Invalid Node Restic state")
-    setBackupStatus({ initialized: value.initialized,
-      repositoryPresent: value.repositoryPresent, keyPresent: value.keyPresent })
-    setBackupsEnabled(report.backupsEnabled)
+    return { status: { initialized: value.initialized,
+      repositoryPresent: value.repositoryPresent, keyPresent: value.keyPresent },
+      enabled: report.backupsEnabled }
+  }, [guardedGetJson])
+
+  const inspect = React.useCallback(async () => {
+    setBackupStatus(null)
+    setBackupsEnabled(false)
     setBackupApproved(false)
     setBackupSnapshots([])
     setSelectedSnapshot("")
-    if (!autoInspect) onMessage("Owned Node Restic repository inspected without running backup.")
-    return value.initialized && value.repositoryPresent && value.keyPresent
-  }, [guardedGetJson, onMessage, autoInspect])
+    const report = await readStatus()
+    setBackupStatus(report.status)
+    setBackupsEnabled(report.enabled)
+    onMessage("Owned Node Restic repository inspected without running backup.")
+  }, [readStatus, onMessage])
 
   React.useEffect(() => {
     if (!autoInspect || !catalogReady) return
@@ -99,16 +104,30 @@ function NodeBackupSession({
       if (!current) return
       setAutoReading(true)
       setAutoReadError(null)
-      const ready = await inspect()
-      if (current && ready && ownerAuthorized) {
-        const response = await guardedGetJson(api + "/backup/snapshots")
-        if (current) setBackupSnapshots(readSnapshots(response.snapshots))
-      }
+      // Keep the previous display only; approval and mutation eligibility are revoked.
+      setBackupApproved(false)
+      setSelectedSnapshot("")
+      const report = await readStatus()
+      if (!current) return
+      const ready = report.status.initialized && report.status.repositoryPresent && report.status.keyPresent
+      const snapshots = ready && ownerAuthorized
+        ? readSnapshots((await guardedGetJson(api + "/backup/snapshots")).snapshots) : []
+      if (!current) return
+      setBackupStatus(report.status)
+      setBackupsEnabled(report.enabled)
+      setBackupSnapshots(snapshots)
     }).catch(() => {
-      if (current) setAutoReadError("Node backup inventory unavailable. Use Refresh to retry.")
-    }).finally(() => { if (current) setAutoReading(false) })
+      if (current) {
+        setBackupStatus(null)
+        setBackupsEnabled(false)
+        setBackupSnapshots([])
+        setAutoReadError("Node backup inventory unavailable. Use Refresh to retry.")
+      }
+    }).finally(() => {
+      if (current) { setCompletedVersion(refreshVersion); setAutoReading(false) }
+    })
     return () => { current = false }
-  }, [autoInspect, catalogReady, ownerAuthorized, inspect, guardedGetJson])
+  }, [autoInspect, catalogReady, ownerAuthorized, refreshVersion, readStatus, guardedGetJson])
 
   const content = <>
       <p className="text-xs text-muted-foreground">
@@ -117,19 +136,20 @@ function NodeBackupSession({
       <div className="flex flex-wrap items-center gap-3">
         {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady}
           onClick={() => action(async () => { await inspect() })}>Inspect Node backups</Button>}
-        {autoInspect && !catalogReady && <p role="status" className="text-sm text-muted-foreground">Node project inventory not available yet.</p>}
-        {autoInspect && autoReading && <p role="status" className="text-sm text-muted-foreground">Reading Node backup inventory…</p>}
-        {autoReadError && <p role="alert" className="text-sm text-destructive">{autoReadError}</p>}
+        {autoInspect && <RefreshStatus pending={autoPending} error={!autoPending && Boolean(autoReadError)}>
+          {!catalogReady ? "Node project inventory not available yet." :
+            autoPending ? "Reading Node backup inventory…" : autoReadError ?? "Node backup inventory checked."}
+        </RefreshStatus>}
         {backupStatus && <p role="status" aria-label="Node backup state" className="text-sm">
           Restic: {backupStatus.initialized && backupStatus.repositoryPresent && backupStatus.keyPresent
-            ? "ready" : "not ready"}. Mutations: {backupsEnabled ? "owner-gated" : "disabled"}.
+            ? "ready" : "not ready"}. Mutations: {autoPending ? "paused during refresh" : backupsEnabled ? "owner-gated" : "disabled"}.
         </p>}
       </div>
       {backupStatus && <>
         <label className="flex min-h-11 cursor-pointer items-start gap-2 text-sm">
           <input type="checkbox" className="size-4 shrink-0" aria-label="Approve Node Restic operation"
             disabled={busy || !canMutate}
-            checked={backupApproved} onChange={event => setBackupApproved(event.target.checked)} />
+            checked={backupApproved && !autoPending} onChange={event => setBackupApproved(event.target.checked)} />
           I authorize one backup or staging-only restore of my PocketHost Node project data.
         </label>
         <div className="flex flex-wrap gap-2">
@@ -160,11 +180,11 @@ function NodeBackupSession({
               onMessage("Verified encrypted Node backup " + result.snapshot.slice(0, 12) + ".")
             })}>Create Node backup</Button>
         </div>
-        {autoInspect && repositoryReady && ownerAuthorized && !autoReading && !autoReadError &&
-          <p role="status" className="text-sm text-muted-foreground">{backupSnapshots.length} verified snapshot entries</p>}
+        {autoInspect && repositoryReady && ownerAuthorized && !autoReadError &&
+          <p role="status" className="text-sm text-muted-foreground">{backupSnapshots.length} {autoPending ? "previous" : "verified"} snapshot entries</p>}
         <label className="grid gap-1 text-sm">Staging restore snapshot
           <select aria-label="Staging restore snapshot" className="w-full rounded-md border bg-background p-2"
-            disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady || autoReading || Boolean(autoReadError)} value={selectedSnapshot}
+            disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady || autoPending || Boolean(autoReadError)} value={selectedSnapshot}
             onChange={event => setSelectedSnapshot(event.target.value)}>
             <option value="">Select a verified snapshot</option>
             {backupSnapshots.map(item => <option key={item.id} value={item.id}>

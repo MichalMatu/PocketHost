@@ -7,7 +7,7 @@ export function NodeBackupsView({ controller, standalone = false, back, feedback
 }) {
   const { catalogState, ownerAuthorized, busy, action, getJson, setMessage } = controller
   return <>
-    <NodeBackupPanel standalone={standalone} back={back} feedback={feedback} autoInspect={autoInspect} key={String(catalogState === "ready") + ":" + String(ownerAuthorized) + ":" + refreshVersion}
+    <NodeBackupPanel standalone={standalone} back={back} feedback={feedback} autoInspect={autoInspect} refreshVersion={refreshVersion} key={String(catalogState === "ready") + ":" + String(ownerAuthorized) + ":" + (autoInspect ? "auto" : refreshVersion)}
        catalogReady={catalogState === "ready"} ownerAuthorized={ownerAuthorized}
       busy={busy} action={action} getJson={getJson} onMessage={setMessage} />
   </>
