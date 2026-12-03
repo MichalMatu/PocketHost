@@ -121,7 +121,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
             {cpu !== null && <span>CPU · Android</span>}
             <span>RAM used · system-wide</span>
             <span role="status">{collectorLabel}</span>
-            {historyState !== "ok" && <span>{historyState === "unavailable" ? "Saved history unavailable" : "Loading saved history…"}</span>}
+            {historyState === "unavailable" && <span>Saved history unavailable</span>}
           </div>
         </CardContent>
       </Card>

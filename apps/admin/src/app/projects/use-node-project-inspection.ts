@@ -12,6 +12,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
   const [releasesLoading, setReleasesLoading] = React.useState(false)
   const [releasesChecked, setReleasesChecked] = React.useState(false)
   const [releasesError, setReleasesError] = React.useState(false)
+  const [runtimeLoading, setRuntimeLoading] = React.useState(false)
   const [runtime, setRuntime] = React.useState<RuntimeState | null>(null)
   const [plan, setPlan] = React.useState<RuntimePlan | null>(null)
   const [executionEnabled, setExecutionEnabled] = React.useState(false)
@@ -23,6 +24,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     generation.current += 1
     releaseSequence.current += 1
     runtimeSequence.current += 1
+    setRuntimeLoading(false)
     setReleases([])
     setReleasesLoading(false)
     setReleasesChecked(false)
@@ -71,6 +73,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     setPlan(null)
     setExecutionEnabled(false)
     resetRuntimeReviews()
+    setRuntimeLoading(true)
     let status: Record<string, unknown>
     let preview: Record<string, unknown>
     try {
@@ -83,6 +86,8 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     } catch (cause) {
       if (current()) throw cause
       return null
+    } finally {
+      if (current()) setRuntimeLoading(false)
     }
     if (!current()) return null
     if (!preview.plan ||
@@ -144,7 +149,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
 
   return {
     releases, releasesLoading, releasesChecked, releasesError,
-    runtime, setRuntime, plan, setPlan,
+    runtime, runtimeLoading, setRuntime, plan, setPlan,
     executionEnabled, setExecutionEnabled, beginInspection, loadReleases, loadRuntime,
   }
 }

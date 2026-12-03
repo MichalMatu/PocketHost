@@ -34,7 +34,7 @@ export default function ProjectsPage() {
   if (backups) return <Navigate to="/backups" replace />
   const title = adding ? "Add Node.js application" : diagnostics ? "Node hosting diagnostics" : "Node.js applications"
   if (adding || !detail) return (
-    <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>
+    <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>
       <NodeAccessView controller={c} showTrusted={false} />
       {adding ? <NodeCreateView controller={c} standalone onCreated={id => go("/projects/" + id)}
         onBack={() => go("/projects")} feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
@@ -67,7 +67,7 @@ export default function ProjectsPage() {
   return <StandardPageLayout title={detail ? "Application details" : title}
     onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
       setRefreshSample(selected && runtime ? { id: selected.id, runtime } : null)
-    })} refreshDisabled={c.busy}>
+    })} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>
     {detail && c.catalogState === "ready" && selected
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           back={back} feedback={feedback} refreshVersion={refreshVersion}

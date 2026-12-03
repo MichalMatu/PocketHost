@@ -18,7 +18,7 @@ export default function SystemPage() {
   } = view
 
   return (
-    <StandardPageLayout title="Dashboard" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading}>
+    <StandardPageLayout title="Dashboard" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading || data.historyReading}>
       <div data-testid="system-metrics" aria-busy={active} className="grid grid-cols-2 gap-4 md:gap-6 xl:grid-cols-4">
         <SummaryCard title="Android CPU"
           value={cpu === null ? null : cpu.toFixed(1) + "%"}

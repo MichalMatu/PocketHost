@@ -65,6 +65,7 @@ export function useSystemData() {
   const [bridge, setBridge] = React.useState<ShizukuStatus | null>(null)
   const [internet, setInternet] = React.useState<InternetConnectivity | null>(null)
   const [samples, setSamples] = React.useState<Sample[]>([])
+  const [historyReading, setHistoryReading] = React.useState(true)
   const [historyState, setHistoryState] = React.useState<"loading" | "ok" | "unavailable">("loading")
   const [historyRange, setHistoryRange] = React.useState<"1h" | "24h" | "7d">("1h")
   const [recentEvents, setRecentEvents] = React.useState<DashboardHistoryEvent[]>([])
@@ -121,6 +122,7 @@ export function useSystemData() {
 
   React.useEffect(() => {
     const controller = new AbortController()
+    setHistoryReading(true)
     void getSavedHistory(controller.signal, historyRange).then(history => {
       if (controller.signal.aborted) return
       setHistoryState(history.state)
@@ -132,6 +134,8 @@ export function useSystemData() {
       }
     }).catch(() => {
       if (!controller.signal.aborted) setHistoryState("unavailable")
+    }).finally(() => {
+      if (!controller.signal.aborted) setHistoryReading(false)
     })
     return () => controller.abort()
   }, [generation, historyRange])
@@ -142,7 +146,7 @@ export function useSystemData() {
   }
 
   return {
-    host, bridge, internet, samples, historyState, historyRange,
+    host, bridge, internet, samples, historyState, historyReading, historyRange,
     setHistoryRange, recentEvents, loading, sampledAt, setGeneration, refresh,
   }
 }

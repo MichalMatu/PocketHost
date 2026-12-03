@@ -26,6 +26,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   const catalogRequest = React.useRef(0)
   const verifiedCatalog = React.useRef<Project[]>([])
   React.useEffect(() => () => { catalogRequest.current += 1 }, [])
+  const [catalogReading, setCatalogReading] = React.useState(true)
   const [catalogState, setCatalogState] = React.useState<"loading" | "ready" | "disabled" | "error">("loading")
   const [selectedId, setSelectedId] = React.useState("")
   // A stable refresh callback needs the actual selection, not the mount-time value.
@@ -83,7 +84,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   }, [])
   const {
     releases, releasesLoading, releasesChecked, releasesError,
-    runtime, setRuntime, plan, setPlan,
+    runtime, runtimeLoading, setRuntime, plan, setPlan,
     executionEnabled, setExecutionEnabled, loadReleases, loadRuntime, beginInspection,
   } = useNodeProjectInspection(getJson, resetRuntimeReviews)
   // Discard one-shot approvals whenever the owner identity changes or locks.
@@ -110,6 +111,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   )
   const refresh = React.useCallback(async () => {
     const request = ++catalogRequest.current
+    setCatalogReading(true)
     try {
       const data = await getJson(api)
       // Stale responses do not change the catalog or its dependent selection.
@@ -159,6 +161,8 @@ export function useNodeProjectController(routeProject?: string | null) {
       }
       setCatalogState("error")
       throw cause
+    } finally {
+      if (request === catalogRequest.current) setCatalogReading(false)
     }
   }, [getJson, beginInspection, resetLogs, invalidateRead, resetDiagnostics, setPlan, setExecutionEnabled])
   React.useEffect(() => {
@@ -305,7 +309,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   return {
     tokenRef, token, setToken, setOwnerAuthorized, accessMode, ownerAuthorized,
     ownerConfigured, setOwnerConfigured, getJson, projects, setProjects, verifiedCatalog,
-    catalogState, setCatalogState, selectedId, setSelectedId, name, setName,
+    catalogState, catalogReading, setCatalogState, selectedId, setSelectedId, name, setName,
     createPhase, setCreatePhase, creatingRef, manifest, setManifest, lockfile,
     setLockfile, source, setSource, sourceOrigin, setSourceOrigin, extraFiles,
     setExtraFiles, assetFiles, setAssetFiles, githubRepository, setGithubRepository, githubReview,
@@ -317,7 +321,7 @@ export function useNodeProjectController(routeProject?: string | null) {
     setMessage, nodeTools, registries, toolchainStatus, registryStatus, toolchainError,
     registryError, checkTools, inspectRegistries, invalidateRead, readScoped, logLines,
     logsLoading, logsError, logsChecked, resetLogs, loadLogs, resetRuntimeReviews,
-    releases, releasesLoading, releasesChecked, releasesError, runtime, setRuntime,
+    releases, releasesLoading, releasesChecked, releasesError, runtime, runtimeLoading, setRuntime,
     plan, setPlan, executionEnabled, setExecutionEnabled, loadReleases, loadRuntime,
     beginInspection, revokeOwnerAccess, selected, canPublish, refresh, action,
     runRuntimeAction, setSearchParams, lanView, selectProject,
