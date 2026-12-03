@@ -47,7 +47,10 @@ describe("S4 Local Agent and PocketHost source panel", () => {
   })
   it("handles an unavailable API safely", async () => {
     render(<ControlPlanePanel data={null} loading={false} error={true} />)
-    expect(await screen.findByRole("alert")).toBeTruthy()
+    const feedback = await screen.findByText("Control-plane diagnostics unavailable.")
+    expect(feedback.getAttribute("role")).toBe("status")
+    expect(feedback.classList.contains("text-destructive")).toBe(false)
+    expect(screen.queryByRole("alert")).toBeNull()
     expect(screen.queryByText(/PID 98/)).toBeNull()
   })
   it("rejects secret fields and invented agent health or restart grants", () => {
