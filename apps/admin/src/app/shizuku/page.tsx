@@ -1,5 +1,6 @@
 import * as React from "react"
 import { AppWindow, ShieldCheck } from "lucide-react"
+import { RefreshStatus } from "@/components/refresh-status"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -207,11 +208,13 @@ export default function ShizukuPage() {
                     onClick={() => { setPackageFilter(filter); setAppPage(0) }}>{filter === "all" ? "All" : filter === "user" ? "User" : "System"}</Button>
                 ))}
               </div>
-              {apps && !appsVerified && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-                Previous application inventory · read-only until an authorized fresh sample is verified.
-              </p>}
-              {!apps ? <p role="status" className="text-muted-foreground text-sm">{appsLoading ? "Loading Android applications…" : appsError ? "Application inventory request failed. Try Refresh." : "Package inventory unavailable or not authorized."}</p> :
-                <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
+              <RefreshStatus pending={loading || appsLoading} error={appsError}>
+                {appsError ? "Application inventory request failed. Try Refresh." + (apps ? " Previous inventory · read-only." : "") :
+                  apps && !appsVerified ? "Previous application inventory · read-only until an authorized fresh sample is verified." :
+                  loading || appsLoading ? "Loading Android applications…" :
+                  appsVerified ? "Application inventory verified." : "Package inventory unavailable or not authorized."}
+              </RefreshStatus>
+              {apps && <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
                   <div className="max-h-[65vh] min-h-48 overflow-y-auto rounded-lg border">
                     {visibleApps.map(item => <button key={item.packageName} type="button"
                       className={"flex w-full items-center justify-between gap-3 border-b p-3 text-left text-sm last:border-b-0 hover:bg-muted/60 " +
@@ -269,15 +272,9 @@ export default function ShizukuPage() {
                           <p className="text-muted-foreground text-xs">Name-based match, not Android usage attribution.</p>
                           <p>RSS: {processMiB(appRssKb)} · CPU: {unavailable(appCpuPercent, "%")}</p>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
-                          <span>{appDetail.permissions.length} requested permissions</span>
-                          <Button variant="outline" onClick={() => setAppView("permissions")}>Manage permissions</Button>
-                        </div>
                         </> : <>
                           <div className="flex flex-wrap gap-2 text-xs">
-                            <Badge variant="outline">{appDetail.permissions.length} requested</Badge>
-                            <Badge variant="outline">{appDetail.permissions.filter(permission => permission.granted).length} granted</Badge>
-                            <Badge variant="outline">{appDetail.permissions.filter(permission => !permission.granted).length} not granted</Badge>
+                            <span className="text-muted-foreground">{appDetail.permissions.filter(permission => permission.granted).length} granted · {appDetail.permissions.filter(permission => !permission.granted).length} not granted</span>
                           </div>
                           <SearchField label="Search Android permissions" placeholder="Filter permission name…"
                             value={permissionSearch} onChange={setPermissionSearch} />
@@ -350,11 +347,14 @@ export default function ShizukuPage() {
             <CardContent className="space-y-3">
               <SearchField label="Search Android processes" placeholder="Search PID, user or process…"
                 value={processSearch} onChange={value => { setProcessSearch(value); setProcessPage(0) }} />
-              {system && !systemVerified && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-                Previous Android process sample · view only until a fresh verified read completes.
-              </p>}
-              {!system || system.processError ? <p role="status" className="text-muted-foreground text-sm">{systemLoading ? "Loading Android processes…" : systemError ? "Android diagnostics request failed. Try Refresh." : "Process inventory unavailable; CPU headline remains independent."}</p> :
-                <>
+              <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.processError)}>
+                {systemError ? "Android diagnostics request failed. Try Refresh." + (system && !system.processError ? " Previous sample · view only." : "") :
+                  system?.processError ? "Process inventory unavailable; CPU headline remains independent." :
+                  system && !systemVerified ? "Previous Android process sample · view only until a fresh verified read completes." :
+                  loading || systemLoading ? "Loading Android processes…" :
+                  systemVerified ? "Process inventory verified." : "Process inventory unavailable; CPU headline remains independent."}
+              </RefreshStatus>
+              {system && !system.processError && <>
                   <div className="relative max-h-[65vh] min-h-48 overflow-auto rounded-lg border">
                     <table className="w-full min-w-[700px] table-fixed border-separate border-spacing-0 text-left text-sm" aria-label="Android processes">
                       <thead><tr>
@@ -421,15 +421,14 @@ export default function ShizukuPage() {
             <Card><CardHeader><CardTitle><h2>Android services</h2></CardTitle>{bridgeSample}</CardHeader><CardContent className="space-y-3">
               <SearchField label="Search Android services" placeholder="Search service component…"
                 value={serviceSearch} onChange={value => { setServiceSearch(value); setServicePage(0) }} />
-              {system && !systemVerified && <p role="status" className="rounded-md border p-3 text-sm text-muted-foreground">
-                Previous Android service sample · view only until a fresh verified read completes.
-              </p>}
-              {!system || system.services.error ? (
-                <p role="status" className="text-muted-foreground text-sm">
-                  {systemLoading ? "Loading Android services…" : systemError ? "Android system request failed. Try Refresh." :
-                    system?.services.error || "Android service inventory unavailable."}
-                </p>
-              ) : (
+              <RefreshStatus pending={loading || systemLoading} error={systemError || Boolean(system?.services.error)}>
+                {systemError ? "Android system request failed. Try Refresh." + (system && !system.services.error ? " Previous sample · view only." : "") :
+                  system?.services.error ? system.services.error :
+                  system && !systemVerified ? "Previous Android service sample · view only until a fresh verified read completes." :
+                  loading || systemLoading ? "Loading Android services…" :
+                  systemVerified ? "Service inventory verified." : "Android service inventory unavailable."}
+              </RefreshStatus>
+              {system && !system.services.error && (
                 <>
                   <p className="text-muted-foreground text-xs">
                     {system.services.names.length} observed · {shownServices.length} matching · runtime state unknown{system.services.truncated ? " · capped at 256" : ""}
