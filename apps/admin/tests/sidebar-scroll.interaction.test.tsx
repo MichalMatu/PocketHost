@@ -38,7 +38,7 @@ it("retains the scrolled sidebar through route remount and back navigation", asy
   Object.defineProperties(before, { scrollHeight: { value: 1000 }, clientHeight: { value: 400 } })
   before.scrollTop = 320
   fireEvent.scroll(before)
-  fireEvent.click(screen.getByRole("link", { name: "Packages & Software" }))
+  fireEvent.click(screen.getByRole("link", { name: "Termux" }))
   await screen.findByRole("heading", { name: "Second route" })
   const after = screen.getByTestId("sidebar-scroll")
   expect(after).not.toBe(before)

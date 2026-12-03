@@ -2,6 +2,7 @@
 
 import { ChevronRight, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
+import { isTermuxWorkspacePath } from "@/config/management-workspaces"
 
 import {
   Collapsible,
@@ -41,6 +42,7 @@ export function NavMain({
   const { isMobile, setOpenMobile } = useSidebar()
   const closeMobileMenu = () => { if (isMobile) setOpenMobile(false) }
   const activePage = (url: string) => location.pathname === url ||
+    (url === "/packages" && isTermuxWorkspacePath(location.pathname)) ||
     (url === "/hosting/new" && ["/sites/new", "/projects/new"].includes(location.pathname)) ||
     ((url === "/projects" || url === "/sites") && location.pathname.startsWith(url + "/") &&
       location.pathname !== url + "/new")

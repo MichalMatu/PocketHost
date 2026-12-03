@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
+import { termuxWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -99,6 +100,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           })
         } else { setSectionRefreshToken(value => value + 1); void refresh() }
       }}>
+          {section !== "agents" && <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active={"/" + section} />}
           {section === "packages" && <>
             <Card>
               <CardHeader>

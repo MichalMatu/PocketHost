@@ -108,8 +108,12 @@ describe("H3 strict read-only contracts", () => {
   })
   it("keeps actual Termux routes and removes upstream examples", () => {
     const mainItems = navGroups.flatMap(group => group.items)
-    for (const path of ["/packages", "/files", "/services/runit", "/local-agent", "/backups", "/terminal", "/agents"]) {
+    for (const path of ["/packages", "/services/runit", "/local-agent", "/agents"]) {
       expect(mainItems.some(item => item.url === path)).toBe(true)
+      expect(routes.some(route => route.path === path)).toBe(true)
+    }
+    for (const path of ["/files", "/backups", "/terminal"]) {
+      expect(mainItems.some(item => item.url === path)).toBe(false)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
     // /system is an intentional compatibility redirect to Dashboard, not a second menu item.
@@ -129,6 +133,10 @@ describe("H3 strict read-only contracts", () => {
     const calls = mount("packages")
     await screen.findByText("curl")
     expect(screen.getByLabelText("Search packages")).toBeTruthy()
+    const navigation = screen.getByRole("navigation", { name: "Termux sections" })
+    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups"])
+    expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()
     expect(screen.queryByText("Available memory")).toBeNull()
     expect(screen.queryByText("Device uptime")).toBeNull()
@@ -195,6 +203,7 @@ describe("H3 strict read-only contracts", () => {
     const user = userEvent.setup()
     const calls = mount("files")
     await screen.findByRole("heading", { name: "Files" })
+    expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/files")
     expect(screen.getAllByRole("heading", { name: "Files" })).toHaveLength(1)
     const location = screen.getByRole("combobox", { name: "Location" })
     expect(screen.getByRole("option", { name: "Termux Home" })).toBeTruthy()
@@ -216,6 +225,7 @@ describe("H3 strict read-only contracts", () => {
 
   it("uses the same workspace navigation for Terminal without starting a session", async () => {
     const calls = mount("terminal")
+    expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
     const navigation = screen.getByRole("navigation", { name: "Terminal mode" })
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
     expect(screen.getByRole("link", { name: "SSH connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
@@ -234,6 +244,7 @@ describe("H3 strict read-only contracts", () => {
   it("keeps system backups distinct from immutable Hosting release history", async () => {
     const calls = mount("backups")
     await screen.findByText("Project recovery coverage")
+    expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/backups")
     expect(screen.queryByText("Backup readiness")).toBeNull()
     expect(screen.queryByRole("link", { name: /website versions/i })).toBeNull()
     for (const label of ["Refresh project coverage", "Create snapshot", "Create full backup"]) {

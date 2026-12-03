@@ -13,7 +13,11 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBeGreaterThanOrEqual(16)
+  expect(active.length).toBeGreaterThanOrEqual(13)
+  for (const path of ["/files", "/terminal", "/backups"]) {
+    expect(paths).not.toContain(path)
+    expect(allRoutes.some(route => route.path === path)).toBe(true)
+  }
   expect(paths).not.toContain("/phone-settings")
   expect(allRoutes.some(route => route.path === "/phone-settings")).toBe(true)
   expect(active.filter(item => item.url === "/local-agent")).toHaveLength(1)
@@ -35,7 +39,8 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(allRoutes.some(route => route.path === "*")).toBe(true)
   const onOpenChange = vi.fn()
   render(<MemoryRouter><CommandSearch open onOpenChange={onOpenChange} /></MemoryRouter>)
-  expect(await screen.findByText("File Manager")).toBeTruthy()
+  expect(await screen.findByText("Termux")).toBeTruthy()
+  expect(screen.queryByText("File Manager")).toBeNull()
   expect(screen.getByText("Android & Shizuku")).toBeTruthy()
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
