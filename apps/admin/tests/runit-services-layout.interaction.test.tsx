@@ -27,6 +27,12 @@ describe("Runit route composition", () => {
     vi.stubGlobal("fetch", request)
     render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
     const manage = await screen.findByText("Manage test-worker")
+    const add = screen.getByRole("button", { name: "Add Service" })
+    expect(add.closest('[data-slot="card-action"]')).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: "Add Service" })).toHaveLength(1)
+    fireEvent.click(add)
+    expect(screen.getByLabelText("Add standalone service")).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Close creator" }))
     fireEvent.click(manage)
     expect(screen.getByRole("button", { name: "Start" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
@@ -51,13 +57,18 @@ describe("Runit route composition", () => {
       services: [delegated, protectedService], archived: [],
     }) })))
     render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
-    const name = await screen.findByText("project-worker")
+    const name = await screen.findByText("Project")
+    expect(screen.getByText("project-worker")).toBeTruthy()
+    expect(screen.getByText("State: running · Autostart disabled")).toBeTruthy()
+    expect(screen.getByText("Project-managed · attested")).toBeTruthy()
     const row = name.parentElement?.parentElement
     const list = row?.parentElement
     expect(row?.classList.contains("border-b")).toBe(false)
     expect(list?.classList.contains("divide-y")).toBe(true)
     expect(list?.nextElementSibling?.classList.contains("border-t")).toBe(true)
     expect(screen.getByRole("link", { name: "Open owning project" })).toBeTruthy()
+    expect(screen.queryByText("Node project: Project")).toBeNull()
+    expect(screen.queryByText("Managed by owning project.")).toBeNull()
   })
   it("shares the inventory and locks lifecycle and toolbar during manual health reads", async () => {
     const worker = { name: "test-worker", registered: true, protected: false,

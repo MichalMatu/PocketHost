@@ -25,16 +25,16 @@ export function RunitWorkerCreator({
   workerTemplate, setWorkerTemplate, pythonSource, setPythonSource, createWorker, compact = false,
 }: CreatorProps) {
   return <>
-  <div className="flex flex-wrap items-center justify-between gap-2">
-    {!compact && <p className="text-muted-foreground text-xs">
+  {!compact && <div className="flex flex-wrap items-center justify-between gap-2">
+    <p className="text-muted-foreground text-xs">
       Standalone workers need no Project. Only PocketHost-created, attested services can be managed.
-    </p>}
+    </p>
     <Button variant="outline"
       disabled={busy || (!creatorOpen && !services)}
       onClick={() => setCreatorOpen(open => !open)}>
       {creatorOpen ? "Close creator" : "Add Service"}
     </Button>
-  </div>
+  </div>}
   {creatorOpen && <div className="space-y-3 rounded-md border p-3" aria-label="Add standalone service">
     <p className="text-sm font-medium">Create standalone service</p>
     <p className="text-muted-foreground text-xs">

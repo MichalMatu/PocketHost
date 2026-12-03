@@ -60,14 +60,18 @@ export function RunitServiceRow({
           </> : <span className="text-xs text-muted-foreground">Not enrolled · register in Runit services first</span>
   return <div className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div className="space-y-1">
-        <p className="text-sm font-medium">{service.name}</p>
+        <p className="text-sm font-medium">{mode === "combined" && service.project ? service.project.name : service.name}</p>
+        {mode === "combined" && service.project && <p className="text-xs text-muted-foreground">{service.name}</p>}
         <div className="flex flex-wrap gap-2" aria-label={"Status for " + service.name}>
-          <Badge variant="outline">State: {service.state}</Badge>
-          <Badge variant="outline">{service.enabled === null || service.enabled === undefined ? "Autostart unknown" :
-            service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge>
+          {mode === "combined" ? <Badge variant="outline">State: {service.state} · {service.enabled == null ? "Autostart unknown" :
+            service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge> : <>
+            <Badge variant="outline">State: {service.state}</Badge>
+            <Badge variant="outline">{service.enabled == null ? "Autostart unknown" :
+              service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge>
+          </>}
           <Badge variant="outline">{isPanelService(service) ? "PocketHost-owned" :
             service.control === "standalone" ? "Standalone · attested" :
-            service.control === "delegated" ? "Provisioner-owned · attested" :
+            service.control === "delegated" ? mode === "combined" && service.project ? "Project-managed · attested" : "Provisioner-owned · attested" :
             service.identity === "archive-conflict" ? "Archive conflict · blocked" :
             service.identity === "changed" ? "Identity changed · blocked" :
             service.identity === "legacy" ? "Legacy record · needs reattestation" :
@@ -75,7 +79,7 @@ export function RunitServiceRow({
           {service.template && <Badge variant="outline">{service.template === "node-source-v1" ? "Node.js source · execution blocked" :
             service.template === "python-source-v1" ? "Python source · execution blocked" :
             service.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js heartbeat"}</Badge>}
-          {service.project && <Badge variant="outline">Node project: {service.project.name}</Badge>}
+          {mode !== "combined" && service.project && <Badge variant="outline">Node project: {service.project.name}</Badge>}
           {healthStatus}
         </div>
       </div>
@@ -114,9 +118,9 @@ export function RunitServiceRow({
           Runtime state unknown. Start, Stop and Restart require a confirmed state.
         </p>}
       {service.control === "delegated" && <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-muted-foreground">
-          {mode === "combined" ? "Managed by owning project." : "Managed by its creator. Generic runit actions are blocked to protect release identity."}
-        </span>
+        {mode !== "combined" && <span className="text-xs text-muted-foreground">
+          Managed by its creator. Generic runit actions are blocked to protect release identity.
+        </span>}
         <Link to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
           className={buttonVariants({ variant: "link" })}>
           {service.project ? "Open owning project" : "Review Projects"}

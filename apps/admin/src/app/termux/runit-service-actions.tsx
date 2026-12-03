@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
 import { createRunitSourceActions } from "./runit-source-actions"
@@ -177,16 +178,17 @@ export function RunitServiceActions({
   return <Card>
     <CardHeader>
       <CardTitle><h2>{mode === "autostart" ? "Autostart registry" : "Runit services"}</h2></CardTitle>
-      {!onRefreshDisabledChange && <CardAction>
-        <Button variant="outline" disabled={busy || inventoryLoading}
-          onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>
+      {(mode === "combined" || !onRefreshDisabledChange) && <CardAction className="flex flex-wrap justify-end gap-2">
+        {!onRefreshDisabledChange && <Button variant="outline" disabled={busy || inventoryLoading}
+          onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>}
+        {mode === "combined" && <Button className={pageActionClass} disabled={busy || (!creatorOpen && !services)}
+          onClick={() => setCreatorOpen(open => !open)}>{creatorOpen ? "Close creator" : "Add Service"}</Button>}
       </CardAction>}
-      <CardDescription>
-      {mode === "combined" ? "Manage verified standalone services. Other services are read-only or managed by their owning project."
-        : mode === "autostart"
+      {mode !== "combined" && <CardDescription>
+      {mode === "autostart"
         ? "Runit state is read live and compared with its saved policy. Only attested standalone workers have controls. Enabling may start a fixed worker immediately; custom source execution and Android boot changes are blocked. No automatic reconciliation."
         : "Standalone workers are managed here. Other attested services remain visible but their lifecycle stays with the creating project or provisioner. Unregistered and protected services are read-only; process liveness is not readiness."}
-      </CardDescription>
+      </CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3">
     {mode === "autostart" && services && <section className="space-y-2 border-t pt-3"
@@ -252,7 +254,7 @@ export function RunitServiceActions({
         </p>}
       </div>
     )}
-    {mode === "combined" && services && counts?.managed === 0 && <p className="text-sm text-muted-foreground">No standalone services. Use Add Service to create one.</p>}
+    {mode === "combined" && services && services.length > 0 && counts?.managed === 0 && <p className="text-sm text-muted-foreground">No standalone services.</p>}
     {registeredRows.length > 0 && <div className="divide-y">{registeredRows.map(serviceRow)}</div>}
     {services && protectedRows.length > 0 &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
