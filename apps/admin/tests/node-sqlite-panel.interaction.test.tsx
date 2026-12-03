@@ -73,3 +73,21 @@ it("rejects stale identity, exposes offline-only and never exposes SQL actions",
   await screen.findByRole("alert")
   expect(screen.queryByLabelText("SQLite database")).toBeNull()
 })
+
+it("keeps the same verified row page mounted during refresh and clears it on a failed read", async () => {
+  let finish!: (value: Record<string, unknown>) => void
+  const getJson = vi.fn(async (url: string): Promise<Record<string, unknown>> =>
+    url.includes("table=") ? rows(1) : url.includes("?db=") ? tables : catalog)
+  mount(getJson)
+  await selectTable()
+  const original = await screen.findByRole("table", { name: "SQLite rows" })
+  const pending = new Promise<Record<string, unknown>>(resolve => { finish = resolve })
+  getJson.mockImplementationOnce(() => pending)
+  fireEvent.click(screen.getByRole("button", { name: "Refresh rows" }))
+  expect(screen.getByRole("table", { name: "SQLite rows" })).toBe(original)
+  expect(screen.getByText("Loading SQLite…").getAttribute("aria-busy")).toBe("true")
+  expect((screen.getByRole("button", { name: "Refresh rows" }) as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => { finish({ ...rows(1), projectId: OTHER }) })
+  await screen.findByRole("alert")
+  expect(screen.queryByRole("table", { name: "SQLite rows" })).toBeNull()
+})

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { RefreshStatus } from "@/components/refresh-status"
 import {
   parseSqliteRead, SQLITE_MAX_PAGE, SQLITE_PAGE_SIZE,
   type SqliteCell, type SqliteQuery, type SqliteRead, type SqliteState,
@@ -75,7 +76,10 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
       setPage(1)
     } else {
       setTableId(query.tableId)
-      setRows(null)
+      // Only a refresh of the exact displayed page may retain its previous snapshot.
+      setRows(previous => previous?.kind === "rows" && previous.state === "available" &&
+        previous.databaseId === query.databaseId && previous.tableId === query.tableId &&
+        previous.page === query.page ? previous : null)
       setPage(query.page)
     }
     try {
@@ -94,7 +98,10 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
       else if (data.kind === "tables") setTables(data)
       else setRows(data)
     } catch {
-      if (requested === version.current) setFailed(true)
+      if (requested === version.current) {
+        setRows(null)
+        setFailed(true)
+      }
     } finally {
       if (requested === version.current) setLoading(false)
     }
@@ -113,8 +120,10 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
     </div>
     {!ownerAuthorized && <p className="text-xs text-muted-foreground">Unlock the Node owner session to browse private databases.</p>}
     {ownerAuthorized && <>
-      {loading && <p role="status">Loading SQLite…</p>}
-      {failed && <p role="alert">SQLite request failed or returned an invalid response. Refresh the selection.</p>}
+      <RefreshStatus pending={loading} error={failed}>
+        {loading ? "Loading SQLite…" : failed ?
+          "SQLite request failed or returned an invalid response. Refresh the selection." : ""}
+      </RefreshStatus>
       {catalog && <State value={catalog.state} />}
       {catalog?.state === "available" && (catalog.databases.length === 0 ?
         <p role="status">No SQLite files in this project&apos;s db directory.</p> : <>
