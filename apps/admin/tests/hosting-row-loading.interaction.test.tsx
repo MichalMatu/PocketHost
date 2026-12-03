@@ -15,7 +15,6 @@ vi.mock("@/components/layouts/base-layout", () => ({
 import ProjectsPage from "@/app/projects/page"
 import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
-import HostingPage from "@/app/hosting/page"
 import RuntimeLogsPage from "@/app/runtime-logs/page"
 import { HostingProjectRow } from "@/components/hosting-project-row"
 
@@ -69,7 +68,6 @@ it("still renders the owner token for a resolved protected catalog", async () =>
 })
 
 it.each([
-  ["Overview", "/hosting", HostingPage],
   ["Static catalog", "/sites", SitesPage],
   ["Static detail", "/sites/site-" + "a".repeat(32), SitesPage],
   ["Legacy logs", "/runtime-logs", RuntimeLogsPage],

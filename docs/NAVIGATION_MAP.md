@@ -7,7 +7,7 @@ purpose: Current navigation, screen responsibility and contextual link audit
 
 # Navigation and screen map
 
-Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `6ee2acb604a9b40c9ec05bd30a36160d9aa18b00`. Updated for the 3 December Hosting consolidation; this is a code-derived map of 18 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
+Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `7e5ac43b1b42610251ababe69f9e071b390b0fc2`. Updated for the 3 December Hosting consolidation; this is a code-derived map of 17 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
 
 ## Overview
 
@@ -22,7 +22,6 @@ Owner-approved Hosting navigation; retain its existing scope.
 
 | Menu entry           | Route          | Responsibility                                                                                   |
 | -------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| Overview             | `/hosting`     | Cross-project runtime inventory and exact project links.                                         |
 | Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.                |
 | Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                            |
 | Node.js applications | `/projects`    | Owned Node application catalog and direct creation; host diagnostics at `/projects/diagnostics`. |
@@ -30,7 +29,7 @@ Owner-approved Hosting navigation; retain its existing scope.
 The original creation URLs remain valid and highlight Add project. Detail
 URLs highlight their catalog. The cross-project log viewer `/runtime-logs`
 remains reachable through Monitoring and old links; it is no longer a menu
-entry. The retired `/deployments` URL redirects to `/hosting`; project logs and deployment history remain in the selected project's tabs.
+entry. The retired `/hosting`, `/services/hosting` and `/deployments` URLs redirect to `/sites`; project logs and deployment history remain in the selected project's tabs.
 Static tabs now accept validated URL queries, including `?tab=logs` and
 `?tab=deployments` (the existing Versions tab). Node uses its existing tab
 queries. No lifecycle, credential or API changes in this slice.
@@ -68,7 +67,7 @@ Creation navigates to the verified new site; deletion returns to the catalog. Ex
 | -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Runit services | `/services/runit` | Lifecycle, autostart, logs, source, archived workers and manual worker health/recovery in one inventory; protected and delegated services are read-only here. |
 
-Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Services has one sidebar entry, Runit. The Services menu contains Runit, Cloudflare, SSH and MQTT only; Android boot stays in Platform. SSH profiles live at `/terminal?view=ssh`; the SSH service view retains dedicated listener controls and protected system sshd without duplicate navigation. Cloudflare's global publication card is read-only, with an owning-site link only for an active publication. Publication status and MQTT protocol observations load on entry and share the toolbar Refresh. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/hosting`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
+Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Services has one sidebar entry, Runit. The Services menu contains Runit, Cloudflare, SSH and MQTT only; Android boot stays in Platform. SSH profiles live at `/terminal?view=ssh`; the SSH service view retains dedicated listener controls and protected system sshd without duplicate navigation. Cloudflare's global publication card is read-only, with an owning-site link only for an active publication. Publication status and MQTT protocol observations load on entry and share the toolbar Refresh. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/sites`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
 
 ## Local Agent
 
@@ -104,8 +103,8 @@ Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned
 
 ## Remaining consolidation recommendations
 
-- The four-entry Hosting menu supersedes the old separate creation and global Deployments entries.
-- Hosting overview should be a cross-project summary/entry hub, not another full runtime manager. Link each row directly to the relevant project workspace and section.
+- The three-entry Hosting menu supersedes the old Overview, separate creation and global Deployments entries.
+- Hosting Overview is retired. Keep direct catalog links to the relevant project workspace and section.
 - Global Deployments is retired; preserve legacy Project logs through Monitoring and exact project links in Hosting. Further unify log presentation and project detail composition.
 - Dashboard = host trends and brief counts; Monitoring = Termux-visible process diagnostics and telemetry. `/host` redirects to Packages. Android-wide diagnostics stay in Shizuku.
 - Consolidate Agents & API information into Local Agent documentation/section if confirmed redundant. Platform remains an overview linking to canonical settings. Android process diagnostics are device-wide, Monitoring is Termux-visible; label scope rather than conflate them.

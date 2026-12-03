@@ -15,7 +15,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 import TermuxCenterPage from "@/app/termux/page"
 import BackupsPage from "@/app/termux/backups-page"
-import HostingPage from "@/app/hosting/page"
+import SitesPage from "@/app/sites/page"
 
 const time = "2026-11-07T13:00:00.000Z"
 const siteId = "site-" + "a".repeat(32)
@@ -258,7 +258,7 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
   })
 
-  it("keeps the canonical Hosting inventory read-only and links to the exact owned site", async () => {
+  it("keeps the canonical Static catalog read-only and links to the exact owned site", async () => {
     const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.method ?? "GET").toBe("GET")
       return String(input) === "/api/v1/sites"
@@ -266,10 +266,10 @@ describe("H3 strict read-only contracts", () => {
         : { ok: false, status: 404 }
     })
     vi.stubGlobal("fetch", calls)
-    render(<MemoryRouter><HostingPage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={["/sites"]}><SitesPage /></MemoryRouter>)
     const link = await screen.findByRole("link", { name: site.name })
     expect(link.getAttribute("href")).toBe("/sites/" + siteId)
-    expect(screen.getByText("1 releases")).toBeTruthy()
+    expect(screen.getByText(/Port 19080/)).toBeTruthy()
     expect(screen.queryByText(siteId)).toBeNull()
     expect(calls.mock.calls.some(call => String(call[0]).endsWith("/health"))).toBe(false)
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)

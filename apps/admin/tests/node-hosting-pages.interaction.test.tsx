@@ -12,7 +12,6 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import DeploymentsPage from "@/app/deployments/page"
-import HostingPage from "@/app/hosting/page"
 import RuntimeLogsPage from "@/app/runtime-logs/page"
 
 const id = "node-" + "a".repeat(32)
@@ -82,9 +81,9 @@ it("redirects the retired Deployments page without reading another inventory", a
   vi.stubGlobal("fetch", requests)
   render(<MemoryRouter initialEntries={["/deployments"]}><Routes>
     <Route path="/deployments" element={<DeploymentsPage />} />
-    <Route path="/hosting" element={<h1>Hosting overview</h1>} />
+    <Route path="/sites" element={<h1>Static websites</h1>} />
   </Routes></MemoryRouter>)
-  expect(await screen.findByRole("heading", { name: "Hosting overview" })).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Static websites" })).toBeTruthy()
   expect(requests).not.toHaveBeenCalled()
 })
 
@@ -196,49 +195,6 @@ it("disabled log sources show an honest empty state without demo placeholders", 
   expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("href")).toBe("/observability")
   expect(screen.queryByText("PocketHost Demo")).toBeNull()
   expect(screen.queryByRole("alert")).toBeNull()
-})
-
-it("Hosting overview groups management without duplicate navigation or instructional copy", async () => {
-  setup(true)
-  render(<MemoryRouter><HostingPage /></MemoryRouter>)
-  await screen.findByText("Example Node")
-  expect(screen.getByRole("heading", { level: 2, name: "Static Hosting" })).toBeTruthy()
-  expect(screen.getByRole("heading", { level: 2, name: "Node.js Hosting" })).toBeTruthy()
-  expect(screen.getByRole("link", { name: "Manage static websites" }).getAttribute("href")).toBe("/sites")
-  expect(screen.getByRole("link", { name: "Manage Node.js projects" }).getAttribute("href")).toBe("/projects")
-  expect(screen.queryByRole("navigation", { name: "Hosting operations" })).toBeNull()
-  expect(screen.queryByRole("link", { name: "Deployment history" })).toBeNull()
-  expect(screen.queryByRole("link", { name: "Add project" })).toBeNull()
-  expect(screen.queryByText(/Current inventory from PocketHost-owned/)).toBeNull()
-})
-
-it("Hosting overview never probes Node readiness; the project detail retains that action", async () => {
-  const calls = setup(true)
-  render(<MemoryRouter><HostingPage /></MemoryRouter>)
-  await screen.findByText("Example Node")
-  expect(screen.queryByRole("button", { name: /Check readiness/ })).toBeNull()
-  expect(screen.queryByText("HTTP: not checked")).toBeNull()
-  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
-  await screen.findByText("Example Node")
-  expect(calls.mock.calls.some(([url]) => String(url).endsWith("/health"))).toBe(false)
-})
-
-it("Hosting retains the same inventory rows while Refresh is pending", async () => {
-  const delay = { gate: undefined as Promise<void> | undefined }
-  let releaseRead!: () => void
-  const requests = setup(true, () => delay.gate ?? Promise.resolve())
-  render(<MemoryRouter><HostingPage /></MemoryRouter>)
-  const staticRow = await screen.findByText("Example static")
-  const nodeRow = await screen.findByText("Example Node")
-  const before = requests.mock.calls.length
-  delay.gate = new Promise(resolve => { releaseRead = resolve })
-  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
-  await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThan(before))
-  expect(screen.getByText("Example static")).toBe(staticRow)
-  expect(screen.getByText("Example Node")).toBe(nodeRow)
-  expect(document.querySelector("[data-hosting-loading]")).toBeNull()
-  await act(async () => { releaseRead() })
-  await waitFor(() => expect(screen.getByText("Example Node")).toBe(nodeRow))
 })
 
 it("keeps the previous owned log output through a same-project refresh", async () => {
