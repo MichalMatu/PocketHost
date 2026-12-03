@@ -91,7 +91,7 @@ function options(argv) {
   return {
     origin: base.origin,
     sha: args.sha,
-    pages: select(args.routes || 'dashboard,hosting,projects', routes),
+    pages: select(args.routes || 'dashboard,sites,projects', routes),
     probes: args.api ? select(args.api, apis) : [],
     mobileMenu: args['mobile-menu'] === 'true',
     commandSearch: args['command-search'] === 'true',

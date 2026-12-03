@@ -1,7 +1,6 @@
 /** Exact headings for routes whose identity must be verified after SPA navigation. */
 export const routeTitles = Object.freeze({
   dashboard: 'Dashboard',
-  hosting: 'Hosting',
   sites: 'Static websites',
   logs: 'Project logs',
   nodebackups: 'Node backups',

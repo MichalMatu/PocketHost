@@ -25,11 +25,11 @@ The Mac already has Google Chrome; `playwright-core` is a separate, opt-in depen
 node scripts/test-lab/capture.mjs \
   --base=http://192.168.0.16:18878 \
   --sha=<owner-approved-exact-40-character-source-sha> \
-  --routes=dashboard,hosting,projects \
+  --routes=dashboard,sites,projects \
   --api=host,network
 ```
 
-Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,hosting,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects`; no API probes by default. The fixed detail aliases below explicitly require an owned-inventory GET. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
+Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,sites,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects`; no API probes by default. The fixed detail aliases below explicitly require an owned-inventory GET. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
 
 Output: private PNG files, `report.json`, `index.html` contact gallery, and one bounded stdout JSON receipt. Reports record navigation HTTP, React rendered-state, page/console/same-origin-failed, canceled, and deliberately blocked request counts, viewport overflow, and requested GET status, latency, MIME, JSON validity and response-shape checks; they deliberately omit response bodies, secrets and raw error text.
 
@@ -117,8 +117,8 @@ See the [handoff](HANDOFF_NEXT_CHAT.md) for scoped closure and remaining gaps.
 ## Hosting reference-module re-audit
 
 The owner requested a complete Hosting composition re-audit before using
-Hosting as the reference for other modules. Cover Overview, Add project,
-Static and Node catalogs, both creation pages, Deployments, Node backups
+Hosting as the reference for other modules. Cover Add project,
+Static and Node catalogs, both creation pages, Node backups
 and diagnostics, all seven Static and eight Node detail tabs (including
 Settings), and the dependent legacy Project logs viewer. The five newly
 allowlisted detail aliases are `sitedeployments,sitesettings,nodedeployments,nodedata,nodesettings`;
@@ -139,7 +139,7 @@ regression mode, with no dependency installation and no device writes:
 ```sh
 node scripts/test-lab/refresh-regression.mjs \
   --base=http://PRIVATE-LAN-HOST:18878 --sha=EXACT-LIVE-SHA \
-  --cases=shizuku-error,shizuku-diagnostics,network,hosting,deployments,phone,logs,sitetraffic,nodetraffic,sitepublic
+  --cases=shizuku-error,shizuku-diagnostics,network,sites,projects,phone,logs,sitetraffic,nodetraffic,sitepublic
 ```
 
 Only those fixed cases are allowed. The browser records bounded same-origin

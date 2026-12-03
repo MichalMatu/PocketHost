@@ -10,7 +10,6 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
   for (const route of [
     'dashboard',
     'monitoring',
-    'hosting',
     'addproject',
     'sites',
     'addwebsite',
@@ -69,6 +68,7 @@ test('Test Lab never accepts path escape or arbitrary screenshot selection', () 
     'unknown-mobile.png',
     'services-mobile.png',
     'deployments-mobile.png',
+    'hosting-mobile.png',
     'dashboard-wide.png',
     '/dashboard-mobile.png',
     'dashboard-mobile.png?token=secret',
@@ -78,6 +78,7 @@ test('Test Lab never accepts path escape or arbitrary screenshot selection', () 
   }
   assert.equal(isAllowedScreenshotName(null), false);
   assert.throws(() => screenshotName('../dashboard', 'mobile'));
+  assert.throws(() => screenshotName('hosting', 'mobile'));
   assert.throws(() => screenshotName('dashboard', 'wide'));
   assert.throws(() => screenshotName('dashboard', 'mobile', 'full'));
   assert.throws(() => screenshotName('dashboard', 'mobile', 'center'));
@@ -88,7 +89,6 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
   assert.deepEqual(Object.keys(routePaths), [
     'dashboard',
     'monitoring',
-    'hosting',
     'addproject',
     'sites',
     'addwebsite',

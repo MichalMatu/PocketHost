@@ -86,6 +86,11 @@ test('browser regression accepts only pinned, explicitly allowlisted private HTT
     assert.throws(() => refreshOptions(['--base=' + base, ...args.slice(1)]));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=terminal']));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=deployments']));
+  assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=hosting']));
+  assert.deepEqual(refreshOptions([...args.slice(0, 2), '--cases=sites,projects']).selected, [
+    'sites',
+    'projects',
+  ]);
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=network,network']));
   assert.throws(() => refreshOptions([args[0], '--sha=main', args[2]]));
 });
