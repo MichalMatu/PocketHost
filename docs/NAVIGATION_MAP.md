@@ -20,11 +20,11 @@ Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes
 
 Owner-approved Hosting navigation; retain its existing scope.
 
-| Menu entry           | Route          | Responsibility                                                                       |
-| -------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| Overview             | `/hosting`     | Cross-project runtime inventory and exact project links.                        |
-| Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.    |
-| Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                |
+| Menu entry           | Route          | Responsibility                                                                                   |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| Overview             | `/hosting`     | Cross-project runtime inventory and exact project links.                                         |
+| Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.                |
+| Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                            |
 | Node.js applications | `/projects`    | Owned Node application catalog and direct creation; host diagnostics at `/projects/diagnostics`. |
 
 The original creation URLs remain valid and highlight Add project. Detail
