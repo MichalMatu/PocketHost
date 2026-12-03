@@ -1,8 +1,7 @@
 import * as React from "react"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { GitBranch, TerminalSquare } from "lucide-react"
-import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { Badge } from "@/components/ui/badge"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ControlPlanePanel } from "@/app/termux/control-plane-panel"
@@ -239,7 +238,7 @@ export default function LocalAgentPage() {
   const currentClaim = agent?.unspooledClaims
   // Manual Refresh/Retry still reads while periodic polling is paused.
   const logState = rawError ? "Read failed" : rawLoading ? "Reading" :
-    !live ? "Paused" : "Raw log"
+    !live ? "Paused" : null
 
   function refreshAgent() {
     rawManualRead.current = true
@@ -361,28 +360,22 @@ export default function LocalAgentPage() {
 
       {view === "console" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-console" className="space-y-4 md:space-y-6">
         <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex items-center gap-2"><TerminalSquare className="size-4" />
-                Raw Agent log</CardTitle>
-              <Badge variant="outline">{logState}</Badge>
-            </div>
+          <CardHeader className="max-sm:flex max-sm:flex-wrap max-sm:items-start max-sm:justify-between">
+            <CardTitle className="flex min-w-0 flex-wrap items-center gap-2"><TerminalSquare className="size-4 shrink-0" aria-hidden="true" />
+              Raw Agent log
+              {logState && <span role="status" className="text-xs font-normal text-muted-foreground">{logState}</span>}
+            </CardTitle>
+            <CardAction className="flex flex-wrap items-center justify-end gap-2">
+              <Button variant="outline" className={pageActionClass} disabled={!rawText}
+                onClick={() => void copyRawLog()}>Copy loaded log</Button>
+              <Button variant="outline" className={pageActionClass}
+                onClick={() => {
+                  setFollowTail(true)
+                  if (rawViewport.current) rawViewport.current.scrollTop = rawViewport.current.scrollHeight
+                }}>Jump to latest</Button>
+            </CardAction>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">
-                Termux svlogd/current · original lines · no filtering · updates every 5s
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="outline" disabled={!rawText}
-                  onClick={() => void copyRawLog()}>Copy loaded log</Button>
-                <Button variant="outline"
-                  onClick={() => {
-                    setFollowTail(true)
-                    if (rawViewport.current) rawViewport.current.scrollTop = rawViewport.current.scrollHeight
-                  }}>Jump to latest</Button>
-              </div>
-            </div>
             {copyStatus && <p role="status" className="text-xs text-muted-foreground">{copyStatus}</p>}
             {rawError && <div className="flex flex-wrap items-center gap-3">
               <p role="alert" className="text-sm text-muted-foreground">
