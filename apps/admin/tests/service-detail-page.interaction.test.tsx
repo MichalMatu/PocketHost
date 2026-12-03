@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -104,4 +104,23 @@ it("uses standard SSH action sizes without issuing service or profile mutations"
   expect(add.classList.contains("h-8")).toBe(true)
   expect((add as HTMLButtonElement).disabled).toBe(true)
   expect(fetchMock.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
+})
+
+it.each(["ssh", "agent"] as const)("keeps %s operation cards mounted during the initial read and failure", async scope => {
+  let finish!: (value: { ok: boolean }) => void
+  const pending = new Promise<{ ok: boolean }>(resolve => { finish = resolve })
+  const fetchMock = vi.fn(() => pending)
+  vi.stubGlobal("fetch", fetchMock)
+  render(<MemoryRouter><LocalAgentOperationsPanel refreshToken={0} scope={scope} /></MemoryRouter>)
+  const title = scope === "ssh" ? "Dedicated A8 SSH" : "Local Agent"
+  const card = screen.getByText(title).closest('[data-slot="card"]')
+  expect(card).toBeTruthy()
+  expect(screen.queryByText("Reading A8 service and task state…")).toBeNull()
+  expect(screen.getByText("Loading service status").closest('[data-slot="card"]')).toBe(card)
+  if (scope === "agent") expect(screen.getByText("Task activity").closest('[data-slot="card"]')).toBeTruthy()
+  await act(async () => { finish({ ok: false }) })
+  const error = await screen.findByRole("alert")
+  expect(error.closest('[data-slot="card"]')).toBe(card)
+  expect(screen.getByText(title).closest('[data-slot="card"]')).toBe(card)
+  expect(screen.queryByRole("button", { name: /Start|Stop|Restart/ })).toBeNull()
 })

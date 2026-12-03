@@ -1,4 +1,5 @@
 import * as React from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -67,14 +68,20 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
     } finally { setBusy(null) }
   }
 
+  const pendingContent = <div role="status" aria-busy="true">
+    <span className="sr-only">Loading service status</span>
+    <Skeleton className="h-24 animate-none" />
+  </div>
+  const feedback = error && <p role="alert" className="text-sm text-destructive">{error}</p>
+
   return <div className="space-y-4">
-    {error && <p role="alert" className="rounded-md border p-3 text-sm">{error}</p>}
-    {!data && <p role="status" className="text-sm text-muted-foreground">Reading A8 service and task state…</p>}
-    {data && <>
       <div className="grid gap-4">
         {scope === "agent" && <Card>
           <CardHeader><CardTitle className="text-base">Local Agent</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
+            {feedback}
+            {!data && !error && pendingContent}
+            {data && <>
             <p>{summary(data.agent)}</p>
             <p>Task intake: <strong>{data.intake}</strong></p>
             <p>Installed source: <code>{data.agent.sourceSha?.slice(0, 12) ?? "unverified"}</code></p>
@@ -100,11 +107,15 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
             {data.current.length > 0 && <p className="text-xs text-muted-foreground">
               Stop is disabled while local claims lack results; ongoing effects must not be interrupted.
             </p>}
+            </>}
           </CardContent>
         </Card>}
         {scope === "ssh" && <Card>
           <CardHeader><CardTitle className="text-base">Dedicated A8 SSH</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
+            {feedback}
+            {!data && !error && pendingContent}
+            {data && <>
             <p>{summary(data.ssh)}</p>
             <p>SSH address: <code>{data.ssh.address}:{data.ssh.port}</code></p>
             <p>Listener: <strong>{data.ssh.listen}</strong>
@@ -122,12 +133,16 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
                   onClick={() => void operate("ssh-stop")}>Stop SSH</Button>
               </>}
             </div>
+            </>}
           </CardContent>
         </Card>}
       </div>
       {scope === "agent" && <Card>
         <CardHeader><CardTitle className="text-base">Task activity</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
+          {!data && !error && <div role="status" aria-busy="true"><span className="sr-only">Loading task activity</span><Skeleton className="h-24 animate-none" /></div>}
+          {!data && error && <p className="text-muted-foreground">Task activity unavailable.</p>}
+          {data && <>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <p>Local claims: <strong>{data.claims ?? "unknown"}</strong></p>
             <p>Local results: <strong>{data.results ?? "unknown"}</strong></p>
@@ -156,11 +171,11 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
             Task/result transport: <a className="underline" href="https://github.com/MichalMatu/local-agent/tree/agent-control"
               target="_blank" rel="noreferrer">agent-control</a>.
           </p>
+          </>}
         </CardContent>
       </Card>}
-      <p className="text-xs text-muted-foreground">
+      {data && <p className="text-xs text-muted-foreground">
         Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected Galaxy A8 {scope === "ssh" ? "dedicated SSH service" : "Local Agent service"}.
-      </p>
-    </>}
+      </p>}
   </div>
 }
