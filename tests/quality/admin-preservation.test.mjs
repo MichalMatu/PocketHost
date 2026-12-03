@@ -111,17 +111,9 @@ test('desktop-first index preserves native pinch zoom on Android Chrome', () => 
 
 test('Services menu uses one generic registry without duplicated hosted-app navigation', () => {
   const labels = [...navigation.matchAll(/label: "([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(labels, [
-    'Overview',
-    'Hosting',
-    'Services',
-    'Local Agent',
-    'System & Tools',
-    'Automation',
-  ]);
-  assert.equal(labels.filter((name) => name === 'Services').length, 1);
-  const services =
-    navigation.split('label: "Services",')[1]?.split('label: "System & Tools",')[0] ?? '';
+  assert.deepEqual(labels, ['Overview', 'Hosting', 'Management']);
+  const services = navigation.split('label: "Management",')[1] ?? '';
+  assert.equal(services.split('title: "Services"').length - 1, 1);
   for (const dest of ['/services/runit']) {
     assert.equal(services.split('url: "' + dest + '"').length - 1, 1, dest);
     assert.ok(routes.includes('path: "' + dest + '"'), 'missing route: ' + dest);

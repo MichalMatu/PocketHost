@@ -1,4 +1,6 @@
 import * as React from "react"
+import { useSearchParams } from "react-router-dom"
+import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { GitBranch, TerminalSquare } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -10,12 +12,13 @@ import { controlPlaneSchema, type ControlPlaneDiagnostic } from "@/lib/control-p
 import { localAgentLogSchema, type LocalAgentLogData } from "@/lib/local-agent-logs-schema"
 import { formatAgentDuration, formatAgentExecutionDuration, formatAgentTime } from "@/lib/local-agent-time"
 
-type View = "overview" | "tasks" | "console" | "control" | "diagnostics"
+type View = "overview" | "tasks" | "console" | "control" | "diagnostics" | "api"
 const views: { value: View; label: string }[] = [
   { value: "overview", label: "Overview" },
   { value: "tasks", label: "Tasks & activity" },
   { value: "console", label: "Live console" },
   { value: "control", label: "Control" },
+  { value: "api", label: "API" },
   { value: "diagnostics", label: "Diagnostics" },
 ]
 const warnings: Record<string, string> = {
@@ -38,7 +41,15 @@ function Metric({ label, value, detail, embedded = false }: { label: string; val
 }
 
 export default function LocalAgentPage() {
-  const [view, setView] = React.useState<View>("overview")
+  const [params, setParams] = useSearchParams()
+  const view = views.find(item => item.value === params.get("tab"))?.value ?? "overview"
+  const setView = (next: View) => {
+    const query = new URLSearchParams(params)
+    query.set("tab", next)
+    setParams(query)
+  }
+  const apiView = view === "api"
+  const [apiRefreshToken, setApiRefreshToken] = React.useState(0)
   const [refreshToken, setRefreshToken] = React.useState(0)
   const [live, setLive] = React.useState(true)
   const [advanced, setAdvanced] = React.useState(false)
@@ -59,6 +70,7 @@ export default function LocalAgentPage() {
   const rawViewport = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
+    if (apiView) return
     const controller = new AbortController()
     void fetch("/api/v1/termux-admin?mode=control-plane-diagnostics", {
       method: "GET", credentials: "same-origin", cache: "no-store",
@@ -74,9 +86,10 @@ export default function LocalAgentPage() {
       if (!controller.signal.aborted) setPlaneLoading(false)
     })
     return () => controller.abort()
-  }, [refreshToken])
+  }, [refreshToken, apiView])
 
   React.useEffect(() => {
+    if (apiView) return
     let active: AbortController | null = null
     const readLogs = async () => {
       // Never accumulate overlapping network requests on a slow phone.
@@ -106,7 +119,7 @@ export default function LocalAgentPage() {
       if (timer !== null) window.clearInterval(timer)
       active?.abort()
     }
-  }, [refreshToken, live])
+  }, [refreshToken, live, apiView])
 
   React.useEffect(() => {
     if (view !== "console") return
@@ -241,6 +254,7 @@ export default function LocalAgentPage() {
     !live ? "Paused" : null
 
   function refreshAgent() {
+    if (apiView) { setApiRefreshToken(value => value + 1); return }
     rawManualRead.current = true
     rawCursor.current = null
     rawDecoder.current = new TextDecoder()
@@ -255,13 +269,13 @@ export default function LocalAgentPage() {
         onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
 
 
-      <Card size="sm">
+      {!apiView && <Card size="sm">
         <CardHeader>
           <CardTitle>Agent monitoring</CardTitle>
           <CardDescription><span>Read-only monitoring</span> · <span>{agentStatus}</span> · <span>{live ? "Log updates · 5s" : "Log updates paused"}</span></CardDescription>
           <CardAction><Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button></CardAction>
         </CardHeader>
-      </Card>
+      </Card>}
       {view === "overview" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-overview" className="space-y-4 md:space-y-6">
         {planeError && <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
           Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
@@ -402,6 +416,10 @@ export default function LocalAgentPage() {
 
       {view === "control" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-control" className="space-y-4 md:space-y-6">
         <LocalAgentOperationsPanel scope="agent" refreshToken={refreshToken} />
+      </section>}
+
+      {apiView && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-api" className="space-y-4 md:space-y-6">
+        <AgentApiPanel refreshToken={apiRefreshToken} />
       </section>}
 
       {view === "diagnostics" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-diagnostics" className="space-y-4 md:space-y-6">

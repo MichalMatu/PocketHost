@@ -13,7 +13,10 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBeGreaterThanOrEqual(11)
+  expect(active.length).toBe(10)
+  expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
+  expect(paths).not.toContain("/agents")
+  expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
   for (const path of ["/settings/network", "/settings/appearance"]) {
     expect(paths).not.toContain(path)
     expect(allRoutes.some(route => route.path === path)).toBe(true)
@@ -46,7 +49,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(await screen.findByText("Termux")).toBeTruthy()
   expect(screen.queryByText("File Manager")).toBeNull()
   expect(screen.getByText("Settings")).toBeTruthy()
-  expect(screen.getByText("Android & Shizuku")).toBeTruthy()
+  expect(screen.getByText("Android")).toBeTruthy()
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
   expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([

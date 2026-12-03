@@ -71,6 +71,22 @@ function mockFetch() {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe("Local Agent read-only overview", () => {
+  it("loads the API tab alone, refreshes only its capabilities and retains one navigation", async () => {
+    const capabilities = { version: 1, loginRequired: false, transport: "local-http", actions: ["package-preview"], path: "/api/v1/termux-admin", headers: {} }
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(url).toContain("mode=agent-capabilities")
+      expect(init?.method ?? "GET").toBe("GET")
+      return { ok: true, json: async () => capabilities }
+    })
+    vi.stubGlobal("fetch", fetcher)
+    render(<MemoryRouter initialEntries={["/local-agent?tab=api"]}><LocalAgentPage /></MemoryRouter>)
+    expect(await screen.findByText(/Registered actions: package-preview/)).toBeTruthy()
+    expect(screen.getAllByRole("tablist", { name: "Local Agent sections" })).toHaveLength(1)
+    expect(screen.queryByRole("button", { name: "Pause log updates" })).toBeNull()
+    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+  })
+
   it("summarizes actual local data without pretending Git publication is verified", async () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)

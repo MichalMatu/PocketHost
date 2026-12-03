@@ -14,6 +14,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
   </main>,
 }))
 import TermuxCenterPage from "@/app/termux/page"
+import LocalAgentPage from "@/app/local-agent/page"
 import { NodeBackupPanel } from "@/app/projects/node-backup-panel"
 import { PackageManager } from "@/app/termux/package-manager"
 import BackupsPage from "@/app/termux/backups-page"
@@ -58,7 +59,7 @@ const tools = {
     { id: "termux-api", purpose: "android", state: "unavailable" },
   ],
 }
-function mount(section: "packages" | "files" | "services" | "backups" | "terminal" | "agents" = "packages") {
+function mount(section: "packages" | "files" | "backups" | "terminal" | "agents" = "packages") {
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     expect(init?.method ?? "GET").toBe("GET")
     const url = String(input)
@@ -93,7 +94,7 @@ function mount(section: "packages" | "files" | "services" | "backups" | "termina
     return { ok: output !== null, json: async () => output }
   })
   vi.stubGlobal("fetch", mock)
-  render(<MemoryRouter><TermuxCenterPage section={section} /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={section === "agents" ? ["/local-agent?tab=api"] : undefined}>{section === "agents" ? <LocalAgentPage /> : <TermuxCenterPage section={section} />}</MemoryRouter>)
   return mock
 }
 afterEach(() => vi.unstubAllGlobals())
@@ -108,11 +109,11 @@ describe("H3 strict read-only contracts", () => {
   })
   it("keeps actual Termux routes and removes upstream examples", () => {
     const mainItems = navGroups.flatMap(group => group.items)
-    for (const path of ["/packages", "/services/runit", "/local-agent", "/agents"]) {
+    for (const path of ["/packages", "/services/runit", "/local-agent"]) {
       expect(mainItems.some(item => item.url === path)).toBe(true)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
-    for (const path of ["/files", "/backups", "/terminal"]) {
+    for (const path of ["/files", "/backups", "/terminal", "/agents"]) {
       expect(mainItems.some(item => item.url === path)).toBe(false)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
@@ -238,6 +239,9 @@ describe("H3 strict read-only contracts", () => {
   it("uses a standard control for copying the Agents API example", async () => {
     const calls = mount("agents")
     expect((await screen.findByRole("button", { name: "Copy example" })).classList.contains("h-8")).toBe(true)
+    expect(screen.getByRole("tab", { name: "API" }).getAttribute("aria-selected")).toBe("true")
+    await screen.findByText(/Registered actions:/)
+    expect(calls.mock.calls.every(([url]) => String(url).includes("mode=agent-capabilities"))).toBe(true)
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
@@ -338,7 +342,7 @@ describe("H3 strict read-only contracts", () => {
   })
 
   it("keeps all service destinations directly accessible without a landing route", () => {
-    const items = navGroups.find(group => group.label === "Services")?.items ?? []
+    const items = navGroups.flatMap(group => group.items).filter(item => item.url.startsWith("/services"))
     expect(items.map(item => item.url)).toEqual([
       "/services/runit",
     ])

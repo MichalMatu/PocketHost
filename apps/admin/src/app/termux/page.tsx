@@ -16,7 +16,6 @@ import type { NodeProjectController } from "@/app/projects/state/use-node-projec
 import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
 import { NodeAccessView } from "@/app/projects/views/node-access-view"
 import { NodeFeedback } from "@/app/projects/views/node-feedback"
-import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { PackageManager, WorkspaceBackupActions, ResticActions } from "@/app/termux/admin-actions"
 
 async function getData<T>(endpoint: string, parse: (value: unknown) => T, signal?: AbortSignal): Promise<T> {
@@ -30,14 +29,13 @@ async function getData<T>(endpoint: string, parse: (value: unknown) => T, signal
   return parse(await response.json() as unknown)
 }
 
-export type TermuxSection = "packages" | "files" | "backups" | "terminal" | "agents"
+export type TermuxSection = "packages" | "files" | "backups" | "terminal"
 
 const sectionTitles: Record<TermuxSection, string> = {
   packages: "Packages & Software",
   files: "File Manager",
   backups: "Backups & Recovery",
   terminal: "Terminal",
-  agents: "Agents & API",
 }
 
 export default function TermuxCenterPage({ section = "packages", nodeBackupsController }: {
@@ -100,7 +98,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           })
         } else { setSectionRefreshToken(value => value + 1); void refresh() }
       }}>
-          {section !== "agents" && <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active={"/" + section} />}
+          <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active={"/" + section} />
           {section === "packages" && <>
             <Card>
               <CardHeader>
@@ -145,9 +143,6 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
             {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
               detectionError={errors.tools} refreshToken={sectionRefreshToken} />}
-          </>}
-          {section === "agents" && <>
-            <AgentApiPanel refreshToken={sectionRefreshToken} />
           </>}
     </StandardPageLayout>
   )

@@ -1,5 +1,5 @@
 import {
-  Activity, Bot, FolderOpen, Globe2,
+  Activity, FolderOpen, Globe2,
   LayoutDashboard, ListTree, Plus,
   Settings, Smartphone, Terminal,
 } from "lucide-react"
@@ -23,28 +23,14 @@ export const navGroups = [
     ],
   },
   {
-    label: "Services",
+    label: "Management",
     items: [
-      { title: "Runit services", url: "/services/runit", icon: ListTree },
-    ],
-  },
-  {
-    label: "Local Agent",
-    items: serviceWorkspaces.filter(({ kind }) => kind === "independent")
-      .map(({ title, url, icon }) => ({ title, url, icon })),
-  },
-  {
-    label: "System & Tools",
-    items: [
-      { title: "Android & Shizuku", url: "/shizuku", icon: Smartphone },
+      { title: "Services", url: "/services/runit", icon: ListTree },
+      ...serviceWorkspaces.filter(({ kind }) => kind === "independent")
+        .map(({ title, url, icon }) => ({ title, url, icon })),
+      { title: "Android", url: "/shizuku", icon: Smartphone },
       { title: "Termux", url: "/packages", icon: Terminal },
       { title: "Settings", url: "/settings/platform", icon: Settings },
-    ],
-  },
-  {
-    label: "Automation",
-    items: [
-      { title: "Agents & API", url: "/agents", icon: Bot },
     ],
   },
 ]
