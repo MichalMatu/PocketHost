@@ -282,7 +282,7 @@ it("rejects malformed static inventory instead of treating it as empty", async (
   expect(screen.queryByText("PocketHost Demo")).toBeNull()
 })
 
-it("Hosting overview groups management and operations without duplicate instructional copy", async () => {
+it("Hosting overview groups management without duplicate navigation or instructional copy", async () => {
   setup(true)
   render(<MemoryRouter><HostingPage /></MemoryRouter>)
   await screen.findByText("Example Node")
@@ -290,9 +290,9 @@ it("Hosting overview groups management and operations without duplicate instruct
   expect(screen.getByRole("heading", { level: 2, name: "Node.js Hosting" })).toBeTruthy()
   expect(screen.getByRole("link", { name: "Manage static websites" }).getAttribute("href")).toBe("/sites")
   expect(screen.getByRole("link", { name: "Manage Node.js projects" }).getAttribute("href")).toBe("/projects")
-  expect(screen.getByRole("navigation", { name: "Hosting operations" })).toBeTruthy()
-  expect(screen.getByRole("link", { name: "Deployment history" }).getAttribute("href")).toBe("/deployments")
-  expect(screen.getByRole("link", { name: "Add project" }).getAttribute("href")).toBe("/hosting/new")
+  expect(screen.queryByRole("navigation", { name: "Hosting operations" })).toBeNull()
+  expect(screen.queryByRole("link", { name: "Deployment history" })).toBeNull()
+  expect(screen.queryByRole("link", { name: "Add project" })).toBeNull()
   expect(screen.queryByText(/Current inventory from PocketHost-owned/)).toBeNull()
 })
 

@@ -1,7 +1,7 @@
 import * as React from "react"
 import type { NodeProjectController } from "../state/use-node-project-controller"
 
-/** Catalog-only read-only information, refreshed with the workspace. */
+/** Explicit diagnostics workspace read-only information, refreshed with the workspace. */
 export function NodeHostDiagnosticsView({ controller, refreshVersion }: {
   controller: NodeProjectController; refreshVersion: number
 }) {

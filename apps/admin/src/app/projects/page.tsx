@@ -32,12 +32,17 @@ export default function ProjectsPage() {
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
   if (backups) return <Navigate to="/backups" replace />
-  const title = adding ? "Add Node.js application" : "Node.js applications"
+  const title = adding ? "Add Node.js application" : diagnostics ? "Node hosting diagnostics" : "Node.js applications"
   if (adding || !detail) return (
     <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy}>
       <NodeAccessView controller={c} showTrusted={false} />
       {adding ? <NodeCreateView controller={c} standalone onCreated={id => go("/projects/" + id)}
         onBack={() => go("/projects")} feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
+        : diagnostics ? <WorkspaceCard title="Node hosting diagnostics" action={<ProjectBack label="Applications" disabled={c.busy} onBack={() => go("/projects")} />}>
+          <NodeFeedback controller={c} showDiagnostics={false} />
+          {c.catalogState === "loading" && <HostingLoading panel />}
+          <NodeHostDiagnosticsView controller={c} refreshVersion={refreshVersion} />
+        </WorkspaceCard>
         : <Card role="region" aria-labelledby="node-catalog-heading">
           <CardHeader>
             <CardTitle><h2 id="node-catalog-heading">Node.js applications</h2></CardTitle>
@@ -49,7 +54,6 @@ export default function ProjectsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <NodeFeedback controller={c} showDiagnostics={false} />
-            <NodeHostDiagnosticsView controller={c} refreshVersion={refreshVersion} />
             <NodeCatalogView controller={c} embedded onSelect={id => go("/projects/" + id)} />
           </CardContent>
         </Card>}

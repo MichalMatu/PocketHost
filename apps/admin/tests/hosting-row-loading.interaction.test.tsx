@@ -1,5 +1,5 @@
 import * as React from "react"
-import { act, render, screen, waitFor, cleanup } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 
@@ -119,4 +119,34 @@ it("redirects legacy Node backups to one native backup card in Backups & Recover
   expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
   expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
+})
+
+it("does not read host diagnostics on the Node catalog, including Refresh", async () => {
+  const requests = vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input) !== "/api/v1/node-projects") throw new Error("Unexpected catalog request")
+    return { ok: true, status: 200, json: async () => ({ accessMode: "trusted-lan", projects: [] }) }
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter initialEntries={["/projects"]}><ProjectsPage /></MemoryRouter>)
+  await waitFor(() => expect(screen.queryByText("Loading Node.js applications…")).toBeNull())
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  await waitFor(() => expect(requests.mock.calls.length).toBeGreaterThanOrEqual(2))
+  await act(async () => {})
+  expect(requests.mock.calls.every(([url]) => String(url) === "/api/v1/node-projects")).toBe(true)
+  expect(screen.queryByLabelText("Node hosting status")).toBeNull()
+})
+
+it("retains read-only diagnostics on the explicit Node diagnostics route", async () => {
+  const requests = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    const data = url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
+      url.endsWith("/toolchain") ? { toolchain: { nodeVersion: "v22.0.0", npmVersion: "10.0.0" } } :
+      url.endsWith("/registry") ? { registries: { modules: [], services: [], projects: [] } } : null
+    return { ok: data !== null, status: data === null ? 404 : 200, json: async () => data }
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter initialEntries={["/projects/diagnostics"]}><ProjectsPage /></MemoryRouter>)
+  expect(await screen.findByText("Node: available · npm: 10.0.0")).toBeTruthy()
+  expect(await screen.findByText("Registry: 0 modules · 0 services")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Add application" })).toBeNull()
 })
