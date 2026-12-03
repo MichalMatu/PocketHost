@@ -92,7 +92,7 @@ export function BrightnessModeControl({ connected, onValuesChanged }: {
     }
   }
 
-  return <div className="space-y-2 rounded-md border bg-muted/20 p-3">
+  return <div className="space-y-2 border-t pt-3">
     <p className="text-sm font-medium">Brightness mode</p>
     <p className="min-h-5 text-sm text-muted-foreground" role="status">
       {!connected ? "Not verified · connect and authorize Shizuku to check" :
@@ -116,9 +116,8 @@ export function BrightnessModeControl({ connected, onValuesChanged }: {
       className={message.error ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
       {message.value}
     </p>}
-    <p className="text-xs text-muted-foreground">
+    {connected && <p className="text-xs text-muted-foreground">
       Switching to manual first stores 128 / 255 to avoid a black screen.
-      Changing modes requires an authorized Shizuku connection.
-    </p>
+    </p>}
   </div>
 }

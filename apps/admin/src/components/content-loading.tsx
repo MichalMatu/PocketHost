@@ -18,14 +18,14 @@ export function ContentLoading({ label, rows = 1, panel = false, className, ...p
   </div>
 }
 
-/** Reserve the same bounded list viewport for initial loading, content or failure. */
-export const inventoryViewportClass = "h-[min(65vh,32rem)] min-h-48 overflow-auto rounded-lg border"
+/** Bound real inventories without stretching an empty or failed result to the viewport. */
+export const inventoryViewportClass = "max-h-[min(65vh,32rem)] overflow-auto rounded-lg border"
 
 export function InventoryPlaceholder({ pending, unavailable }: {
   pending: boolean
   unavailable?: ReactNode
 }) {
-  return <div data-inventory-placeholder="" className={cn(inventoryViewportClass, "p-3")}>
-    {unavailable ?? (pending ? <ContentLoading rows={6} /> : null)}
+  return <div data-inventory-placeholder="" aria-busy={pending} className={cn("rounded-lg border p-3", pending && !unavailable && "min-h-36")}>
+    {unavailable ?? (pending ? <ContentLoading rows={2} /> : null)}
   </div>
 }

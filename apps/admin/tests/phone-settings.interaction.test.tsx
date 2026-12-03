@@ -133,6 +133,8 @@ describe("dedicated Phone Settings", () => {
   it("does not offer settings writes on unauthorized Shizuku", async () => {
     const calls = mount(true)
     expect(await screen.findByRole("alert")).toBeTruthy()
+    expect(screen.queryByText("No verified sample")).toBeNull()
+    expect(screen.queryByText("Bridge not verified")).toBeNull()
     const slider = screen.getByRole("slider", { name: "Set screen brightness" })
     expect(slider.hasAttribute("disabled")).toBe(true)
     expect(screen.getByRole("combobox", { name: "Set screen timeout" }).hasAttribute("disabled")).toBe(true)

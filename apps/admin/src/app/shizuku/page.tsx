@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom"
 import PhoneSettingsPage from "@/app/phone-settings/page"
 import { AppWindow } from "lucide-react"
 import { RefreshStatus } from "@/components/refresh-status"
-import { ContentLoading, InventoryPlaceholder, inventoryViewportClass } from "@/components/content-loading"
+import { InventoryPlaceholder, inventoryViewportClass } from "@/components/content-loading"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -200,7 +200,7 @@ function ShizukuInventory({ section }: { section: Section }) {
         {section === "applications" && (
           <Card>
             <CardHeader><CardTitle><h2>Apps & permissions</h2></CardTitle></CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <SearchField label="Search Android packages" placeholder="Find application or package…"
                   value={appSearch} onChange={value => { setAppSearch(value); setAppPage(0) }} />
@@ -338,13 +338,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                       {apps.truncated ? " · truncated" : ""}
                     </p>
                   </div>
-                </div> : <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(240px,340px)]">
-                  <InventoryPlaceholder pending={loading || appsLoading} unavailable={bridgeWarning} />
-                  <div className="min-w-0 space-y-3 rounded-lg border p-4">
-                    <p className="font-medium">Selected application</p>
-                    {loading || appsLoading ? <ContentLoading rows={3} /> : <p className="text-sm text-muted-foreground">No application selected.</p>}
-                  </div>
-                </div>}
+                </div> : <InventoryPlaceholder pending={loading || appsLoading} unavailable={bridgeWarning ??
+                  (!(loading || appsLoading) ? <p className="text-sm text-muted-foreground">No application inventory to display.</p> : undefined)} />}
               {apps && bridgeWarning}
             </CardContent>
           </Card>
@@ -420,7 +415,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                           </>}
                     </div>
                   )}
-                </> : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning} />}
+                </> : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning ??
+                  (!(loading || systemLoading) ? <p className="text-sm text-muted-foreground">No process inventory to display.</p> : undefined)} />}
               {system && !system.processError && bridgeWarning}
             </CardContent>
           </Card>
@@ -481,7 +477,8 @@ function ShizukuInventory({ section }: { section: Section }) {
                     </div>
                   )}
                 </>
-              ) : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning} />}
+              ) : <InventoryPlaceholder pending={loading || systemLoading} unavailable={bridgeWarning ??
+                  (!(loading || systemLoading) ? <p className="text-sm text-muted-foreground">No service inventory to display.</p> : undefined)} />}
               {system && !system.services.error && bridgeWarning}
             </CardContent></Card>
           </div>

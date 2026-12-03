@@ -1,8 +1,8 @@
 import * as React from "react"
 import { ChevronDown } from "lucide-react"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { RefreshStatus } from "@/components/refresh-status"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { AndroidActionButton } from "@/app/shizuku/android-action-button"
 import { ShizukuNavigation } from "@/app/shizuku/shizuku-page-support"
 import { BrightnessModeControl } from "./brightness-mode-control"
@@ -91,11 +91,6 @@ export default function PhoneSettingsPage() {
   const currentTimeout = system?.settings.screenTimeoutMs ?? null
   const sample = system?.observedAt
   const selectedBrightness = brightnessDraft || String(currentBrightness ?? 128)
-  const connectionLabel = loading ? "Checking Android bridge"
-    : status === null ? "Bridge not verified"
-    : !status.connected ? "Companion disconnected"
-    : !status.authorized ? "Authorization required"
-    : connected ? "Shizuku authorized" : "Settings not verified"
   const currentLabel = connected ? "Current" : "Last reported"
 
   function refreshValues() {
@@ -120,27 +115,18 @@ export default function PhoneSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2>Display & screen</h2></CardTitle>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Badge variant="outline">{connectionLabel}</Badge>
-            <Badge variant="outline">{sample
-              ? (connected ? "Checked " : "Previous sample ") + new Date(sample).toLocaleTimeString()
-              : "No verified sample"}</Badge>
-            {system?.settings.airplaneMode != null && <Badge variant="outline">
-              Airplane mode: {system.settings.airplaneMode ? "On" : "Off"}
-            </Badge>}
-          </div>
-            <CardDescription role={error ? "alert" : "status"}
-              className={error && status?.connected && status.authorized ? "min-h-5 text-destructive" : "min-h-5"}>
-              {error || (loading ? "Checking the Android connection and display settings…" :
-                "Brightness and screen timeout require a verified, authorized Android Companion.")}
-            </CardDescription>
+            <RefreshStatus pending={loading} error={Boolean(error)}>
+              {error || (loading ? "Checking display settings…" :
+                connected ? "Display settings verified" + (sample ? " · " + new Date(sample).toLocaleTimeString() : "") :
+                "Display settings unavailable.")}
+              {system?.settings.airplaneMode != null && <span className="text-xs">· Airplane mode: {system.settings.airplaneMode ? "On" : "Off"}</span>}
+            </RefreshStatus>
           </CardHeader>
           <CardContent>
-            <div className="grid items-stretch gap-4 lg:grid-cols-2">
-              <section className="flex min-w-0 flex-col gap-4">
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
                 <div className="space-y-1">
                   <h3 className="font-medium">Brightness</h3>
-                  <p className="text-xs text-muted-foreground">Adjust the stored display brightness level.</p>
                 </div>
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">{currentLabel}:{" "}
@@ -149,7 +135,7 @@ export default function PhoneSettingsPage() {
                     </span>
                   </p>
                   <label className="block text-sm" htmlFor="android-brightness">
-                    Brightness to set: <span className="font-medium tabular-nums">{selectedBrightness} / 255</span>
+                    Brightness to set: <span className="font-medium tabular-nums">{!connected && currentBrightness == null && !brightnessDraft ? "—" : selectedBrightness + " / 255"}</span>
                   </label>
                   <input id="android-brightness" aria-label="Set screen brightness"
                     type="range" min={0} max={255} step={1} value={selectedBrightness}
@@ -160,16 +146,14 @@ export default function PhoneSettingsPage() {
                       onSuccess={brightnessSaved}>Save brightness</AndroidActionButton>}
                 </div>
                 <BrightnessModeControl connected={connected} onValuesChanged={refreshValues} />
-                <p className="mt-auto text-xs text-muted-foreground">
-                  Adaptive brightness can override the stored level. The Companion reports
-                  a saved value, not measured screen luminance.
+                <p className="text-xs text-muted-foreground">
+                  Adaptive brightness can override the stored level.
                 </p>
               </section>
 
-              <section className="flex min-w-0 flex-col gap-4">
+              <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
                 <div className="space-y-1">
                   <h3 className="font-medium">Screen timeout</h3>
-                  <p className="text-xs text-muted-foreground">Choose how long the display stays on while idle.</p>
                 </div>
                 <div className="space-y-3">
                   <p className="text-sm text-muted-foreground">{currentLabel}:{" "}
@@ -191,9 +175,8 @@ export default function PhoneSettingsPage() {
                     <AndroidActionButton action="timeout" value={timeoutDraft} disabled={!connected}
                       onSuccess={timeoutSaved}>Save timeout</AndroidActionButton>}
                 </div>
-                <p className="mt-auto text-xs text-muted-foreground">
-                  Selecting a timeout does not change the phone until you choose Save timeout.
-                  Android may enforce its own limits.
+                <p className="text-xs text-muted-foreground">
+                  Changes require Save timeout; Android may enforce its own limits.
                 </p>
               </section>
             </div>
