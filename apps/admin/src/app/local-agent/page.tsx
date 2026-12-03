@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { useSearchParams } from "react-router-dom"
 import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
@@ -28,14 +29,14 @@ const warnings: Record<string, string> = {
   "execution-regression": "Execution time increased compared with earlier samples.",
 }
 
-function Metric({ label, value, detail, embedded = false }: { label: string; value: string; detail?: string; embedded?: boolean }) {
+function Metric({ label, value, detail, embedded = false, pending = false }: { label: string; value: string; detail?: string; embedded?: boolean; pending?: boolean }) {
   if (embedded) return <div className="min-w-0 space-y-1">
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className="break-words text-base font-medium">{value}</p>
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>
   return <Card className="min-w-0">
-    <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="break-words">{value}</CardTitle></CardHeader>
+    <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="break-words">{pending ? <ContentLoading rows={1} className="max-w-40" /> : value}</CardTitle></CardHeader>
     {detail && <CardContent><p className="text-xs text-muted-foreground">{detail}</p></CardContent>}
   </Card>
 }
@@ -54,6 +55,7 @@ export default function LocalAgentPage() {
   const [live, setLive] = React.useState(true)
   const [advanced, setAdvanced] = React.useState(false)
   const [logs, setLogs] = React.useState<LocalAgentLogData | null>(null)
+  const [logsLoading, setLogsLoading] = React.useState(true)
   const [plane, setPlane] = React.useState<ControlPlaneDiagnostic | null>(null)
   const [planeLoading, setPlaneLoading] = React.useState(true)
   const [planeError, setPlaneError] = React.useState(false)
@@ -107,6 +109,7 @@ export default function LocalAgentPage() {
       } catch {
         // Timing aggregates are optional. Raw console has its own log transport.
       } finally {
+        if (!controller.signal.aborted) setLogsLoading(false)
         active = null
       }
     }
@@ -243,6 +246,7 @@ export default function LocalAgentPage() {
 
   const agent = plane?.localAgent
   const latency = logs?.latency
+  const firstPlaneRead = planeLoading && !plane && !planeError
   const agentStatus = !plane ? "Not verified"
     : agent?.runit.state === "running" ? "Runit running"
     : agent?.runit.state === "stopped" ? "Runit stopped" : "Runit state unknown"
@@ -281,12 +285,12 @@ export default function LocalAgentPage() {
           Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
         </p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Metric label="Agent service" value={agentStatus}
+          <Metric pending={firstPlaneRead} label="Agent service" value={agentStatus}
             detail={agent?.runit.uptimeSeconds != null
               ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : "Uptime not available"} />
-          <Metric label="Task intake" value={intake}
+          <Metric pending={firstPlaneRead} label="Task intake" value={intake}
             detail="Marker status is not proof that Git intake is healthy" />
-          <Metric label="Local results" value={agent?.spooled == null ? "Not verified" : String(agent.spooled)}
+          <Metric pending={firstPlaneRead} label="Local results" value={agent?.spooled == null ? "Not verified" : String(agent.spooled)}
             detail={currentClaim == null ? "No claim comparison" : currentClaim + " claims without a local result"} />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
@@ -296,7 +300,7 @@ export default function LocalAgentPage() {
               <p>Last local task result: <strong>{agent?.lastResult ?? "Not verified"}</strong></p>
               <p>Result recorded: <strong>{formatAgentTime(agent?.lastResultAt)}</strong></p>
               <p>Current task: <span className="text-muted-foreground">Not reported by this API</span></p>
-              {latency?.state === "ok" && <p>Latest execution: <strong>{formatAgentExecutionDuration(latency.latestSeconds)}</strong></p>}
+              <p>Latest execution: <strong>{latency?.state === "ok" ? formatAgentExecutionDuration(latency.latestSeconds) : logsLoading ? "Reading…" : "Not available"}</strong></p>
               <p className="text-xs text-muted-foreground">
                 Results here come from the phone's local spool, not GitHub acknowledgments.
               </p>
@@ -325,9 +329,9 @@ export default function LocalAgentPage() {
 
       {view === "tasks" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-tasks" className="space-y-4 md:space-y-6">
         <div className="grid gap-4 sm:grid-cols-3">
-          <Metric label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
-          <Metric label="Local result files" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
-          <Metric label="Claims without local result"
+          <Metric pending={firstPlaneRead} label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
+          <Metric pending={firstPlaneRead} label="Local result files" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
+          <Metric pending={firstPlaneRead} label="Claims without local result"
             value={currentClaim == null ? "Unknown" : String(currentClaim)}
             detail="May include ongoing or interrupted tasks" />
         </div>
@@ -337,7 +341,7 @@ export default function LocalAgentPage() {
         <Card>
           <CardHeader><CardTitle>Task execution performance</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
-            {!latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
+            {logsLoading && !logs ? <ContentLoading label="Reading task execution history" rows={3} /> : !latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
               Timing history is not available from the installed Agent. No performance conclusion is possible.
             </p> : <>
               <div className="grid gap-4 sm:grid-cols-3">

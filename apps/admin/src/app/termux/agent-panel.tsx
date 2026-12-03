@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 type Capabilities = {
@@ -16,9 +17,11 @@ const example = [
 export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const [capabilities, setCapabilities] = React.useState<Capabilities | null>(null)
   const [error, setError] = React.useState("")
+  const [loading, setLoading] = React.useState(true)
   const [copied, setCopied] = React.useState(false)
   React.useEffect(() => {
     let mounted = true
+    setLoading(true)
     void fetch("/api/v1/termux-admin?mode=agent-capabilities", {
       credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10_000),
     }).then(async response => {
@@ -32,13 +35,15 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
       setCapabilities(value)
       setError("")
     }).catch(() => { if (mounted) { setCapabilities(null); setError("Agent API contract unavailable. Refresh to retry.") } })
+      .finally(() => { if (mounted) setLoading(false) })
     return () => { mounted = false }
   }, [refreshToken])
   return <Card>
     <CardHeader><CardTitle><h2>Local Agent & AI control API</h2></CardTitle></CardHeader>
     <CardContent className="space-y-4">
     <p className="text-xs text-muted-foreground">Typed administrative API · Termux loopback only.</p>
-    {capabilities && <div className="space-y-2">
+    {!capabilities && loading && <ContentLoading label="Reading Agent API capabilities" rows={2} />}
+    {capabilities && <div className="space-y-2" aria-busy={loading}>
       <p className="text-sm">API version: {capabilities.version} · Transport: {capabilities.transport}</p>
       <p className="text-sm">Registered actions: {capabilities.actions.join(", ")}</p>
     </div>}

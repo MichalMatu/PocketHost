@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -68,10 +68,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
     } finally { setBusy(null) }
   }
 
-  const pendingContent = <div role="status" aria-busy="true">
-    <span className="sr-only">Loading service status</span>
-    <Skeleton className="h-24 animate-none" />
-  </div>
+  const pendingContent = <ContentLoading label="Loading service status" rows={2} />
   const feedback = error && <p role="alert" className="text-sm text-destructive">{error}</p>
 
   return <div className="space-y-4">
@@ -140,7 +137,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
       {scope === "agent" && <Card>
         <CardHeader><CardTitle className="text-base">Task activity</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
-          {!data && !error && <div role="status" aria-busy="true"><span className="sr-only">Loading task activity</span><Skeleton className="h-24 animate-none" /></div>}
+          {!data && !error && <ContentLoading label="Loading task activity" rows={2} />}
           {!data && error && <p className="text-muted-foreground">Task activity unavailable.</p>}
           {data && <>
           <div className="flex flex-wrap gap-x-6 gap-y-2">

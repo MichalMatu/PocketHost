@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge"
+import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ControlPlaneDiagnostic } from "@/lib/control-plane-schema"
 import { formatAgentDuration } from "@/lib/local-agent-time"
@@ -29,6 +30,7 @@ export function ControlPlanePanel({
   </div>
   const content = <>
       {loading && <p role="status">Reading control-plane diagnostics…</p>}
+      {loading && !data && <ContentLoading rows={2} />}
       {error && <p role="alert">
         Control-plane diagnostics unavailable.{" "}
         {data ? "Last successful snapshot shown; it may be stale." : "No snapshot available."}{" "}
