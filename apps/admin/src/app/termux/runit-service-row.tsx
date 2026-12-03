@@ -62,24 +62,24 @@ export function RunitServiceRow({
       <div className="space-y-1">
         <p className="text-sm font-medium">{mode === "combined" && service.project ? service.project.name : service.name}</p>
         {mode === "combined" && service.project && <p className="text-xs text-muted-foreground">{service.name}</p>}
-        <div className="flex flex-wrap gap-2" aria-label={"Status for " + service.name}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label={"Status for " + service.name}>
           {mode === "combined" ? <Badge variant="outline">State: {service.state} · {service.enabled == null ? "Autostart unknown" :
             service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge> : <>
             <Badge variant="outline">State: {service.state}</Badge>
-            <Badge variant="outline">{service.enabled == null ? "Autostart unknown" :
-              service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge>
+            <span>{service.enabled == null ? "Autostart unknown" :
+              service.enabled ? "Autostart enabled" : "Autostart disabled"}</span>
           </>}
-          <Badge variant="outline">{isPanelService(service) ? "PocketHost-owned" :
+          <span>{isPanelService(service) ? "PocketHost-owned" :
             service.control === "standalone" ? "Standalone · attested" :
             service.control === "delegated" ? mode === "combined" && service.project ? "Project-managed · attested" : "Provisioner-owned · attested" :
             service.identity === "archive-conflict" ? "Archive conflict · blocked" :
             service.identity === "changed" ? "Identity changed · blocked" :
             service.identity === "legacy" ? "Legacy record · needs reattestation" :
-            service.identity === "unregistered" ? "Discovered · unverified" : "Protected · read-only"}</Badge>
-          {service.template && <Badge variant="outline">{service.template === "node-source-v1" ? "Node.js source · execution blocked" :
+            service.identity === "unregistered" ? "Discovered · unverified" : "Protected · read-only"}</span>
+          {service.template && <span>{service.template === "node-source-v1" ? "Node.js source · execution blocked" :
             service.template === "python-source-v1" ? "Python source · execution blocked" :
-            service.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js heartbeat"}</Badge>}
-          {mode !== "combined" && service.project && <Badge variant="outline">Node project: {service.project.name}</Badge>}
+            service.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js heartbeat"}</span>}
+          {mode !== "combined" && service.project && <span>Node project: {service.project.name}</span>}
           {healthStatus}
         </div>
       </div>

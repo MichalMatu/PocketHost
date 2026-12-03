@@ -1,6 +1,5 @@
 import * as React from "react"
 import { Link } from "react-router-dom"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -194,12 +193,12 @@ export function RunitServiceActions({
     {mode === "autostart" && services && <section className="space-y-2 border-t pt-3"
       aria-label="Runit desired state reconciliation">
       <h4 className="text-sm font-medium">Runit desired vs observed</h4>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="outline">Enabled: {autostartReview.enabled}</Badge>
-        <Badge variant="outline">Disabled: {autostartReview.disabled}</Badge>
-        <Badge variant="outline">Unknown: {autostartReview.unknown}</Badge>
-        <Badge variant="outline">Mismatched: {autostartReview.mismatch}</Badge>
-        <Badge variant="outline">Staged sources: {autostartReview.staged}</Badge>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>Enabled: {autostartReview.enabled}</span>
+        <span>Disabled: {autostartReview.disabled}</span>
+        <span>Unknown: {autostartReview.unknown}</span>
+        <span>Mismatched: {autostartReview.mismatch}</span>
+        <span>Staged sources: {autostartReview.staged}</span>
       </div>
       <p className="text-xs text-muted-foreground">
         Counts cover attested standalone workers only. Desired policy comes from the runit down
@@ -222,14 +221,14 @@ export function RunitServiceActions({
       pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} compact={mode === "combined"} />}
     {!services && !error && <p role="status" className="text-sm text-muted-foreground">Loading runit services…</p>}
     {services?.length === 0 && <p className="text-muted-foreground text-xs">No discoverable runit services.</p>}
-    {mode !== "combined" && counts && <div className="flex flex-wrap gap-2" aria-label="PocketHost service coordination summary">
-      <Badge variant="outline">PocketHost-owned: {counts.owned}</Badge>
-      <Badge variant="outline">Standalone: {counts.managed}</Badge>
-      <Badge variant="outline">Delegated: {counts.delegated}</Badge>
-      <Badge variant="outline">Protected: {counts.protected}</Badge>
-      <Badge variant="outline">Unverified: {counts.unverified}</Badge>
-      {counts.changed > 0 && <Badge variant="outline">Identity changed: {counts.changed}</Badge>}
-      {counts.conflicts > 0 && <Badge variant="outline">Archive conflicts: {counts.conflicts}</Badge>}
+    {mode !== "combined" && counts && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="PocketHost service coordination summary">
+      <span>PocketHost-owned: {counts.owned}</span>
+      <span>Standalone: {counts.managed}</span>
+      <span>Delegated: {counts.delegated}</span>
+      <span>Protected: {counts.protected}</span>
+      <span>Unverified: {counts.unverified}</span>
+      {counts.changed > 0 && <span>Identity changed: {counts.changed}</span>}
+      {counts.conflicts > 0 && <span>Archive conflicts: {counts.conflicts}</span>}
     </div>}
     {mode === "lifecycle" && services && counts?.managed === 0 && (
       <div className="space-y-2 border-t pt-3">
@@ -287,12 +286,12 @@ export function RunitServiceActions({
       <div className="divide-y">{archived.map(entry => <div className="flex flex-wrap items-center justify-between gap-2 py-2" key={entry.name}>
         <div className="space-y-1">
           <p className="text-sm font-medium">{entry.name}</p>
-          <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">{entry.template === "python-source-v1" ? "Python source" :
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            <span>{entry.template === "python-source-v1" ? "Python source" :
               entry.template === "node-source-v1" ? "Node.js source" :
-              entry.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js"}</Badge>
-            <Badge variant="outline">{entry.identity === "restorable" ? "Archived · verified" :
-              entry.identity === "conflict" ? "Archive/live conflict · blocked" : "Identity changed · blocked"}</Badge>
+              entry.template === "python-heartbeat-v1" ? "Python heartbeat" : "Node.js"}</span>
+            <span>{entry.identity === "restorable" ? "Archived · verified" :
+              entry.identity === "conflict" ? "Archive/live conflict · blocked" : "Identity changed · blocked"}</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-1">

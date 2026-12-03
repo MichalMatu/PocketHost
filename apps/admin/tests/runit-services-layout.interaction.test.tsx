@@ -60,7 +60,9 @@ describe("Runit route composition", () => {
     const name = await screen.findByText("Project")
     expect(screen.getByText("project-worker")).toBeTruthy()
     expect(screen.getByText("State: running · Autostart disabled")).toBeTruthy()
-    expect(screen.getByText("Project-managed · attested")).toBeTruthy()
+    expect(screen.getByText("Project-managed · attested").tagName).toBe("SPAN")
+    const status = screen.getByLabelText("Status for project-worker")
+    expect(status.querySelectorAll('[data-slot="badge"]')).toHaveLength(1)
     const row = name.parentElement?.parentElement
     const list = row?.parentElement
     expect(row?.classList.contains("border-b")).toBe(false)

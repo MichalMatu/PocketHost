@@ -47,10 +47,10 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
   const renderDetails = (name: string, afterRecovery: () => Promise<void>) => <>
     {recovery && recovery.name === name && <div className="space-y-2 border-t pt-3" aria-label="Reviewed recovery eligibility">
       <p className="text-sm font-medium">Recovery review: {recovery.name}</p>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="outline">Runit: {recovery.observed}</Badge>
-        <Badge variant="outline">Recovery: {recovery.action === "start" ? "eligible" : "blocked"}</Badge>
-        <Badge variant="outline">Attempts: {recovery.attempts}/{recovery.maxAttempts}</Badge>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>Runit: {recovery.observed}</span>
+        <span>Recovery: {recovery.action === "start" ? "eligible" : "blocked"}</span>
+        <span>Attempts: {recovery.attempts}/{recovery.maxAttempts}</span>
       </div>
       <p className="text-xs text-muted-foreground">
         Reason: {recovery.reason}. Application readiness remains unverified.
@@ -65,16 +65,16 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
     </div>}
     {readback && readback.name === name && <div className="space-y-2 border-t pt-3" role="status">
       <p className="text-sm font-medium">{readback.name}</p>
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="outline">Runit: {readback.observed}</Badge>
-        <Badge variant="outline">Process: {readback.process.status === "observed"
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>Runit: {readback.observed}</span>
+        <span>Process: {readback.process.status === "observed"
           ? "PID " + readback.process.pid + " · " + readback.process.uptimeSeconds + "s"
-          : readback.process.status}</Badge>
-        <Badge variant="outline">App readiness: unverified</Badge>
-        <Badge variant="outline">Worker heartbeat: {readback.heartbeat.mode === "disabled"
-          ? "off" : readback.heartbeat.status}</Badge>
-        <Badge variant="outline">Autostart: {readback.autostart === null
-          ? "unknown" : readback.autostart ? "enabled" : "disabled"}</Badge>
+          : readback.process.status}</span>
+        <span>App readiness: unverified</span>
+        <span>Worker heartbeat: {readback.heartbeat.mode === "disabled"
+          ? "off" : readback.heartbeat.status}</span>
+        <span>Autostart: {readback.autostart === null
+          ? "unknown" : readback.autostart ? "enabled" : "disabled"}</span>
       </div>
       {services?.some(service => service.name === readback.name &&
           (service.template === "heartbeat-worker-v1" || service.template === "python-heartbeat-v1")) &&
