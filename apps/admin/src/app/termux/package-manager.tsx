@@ -259,7 +259,7 @@ export function PackageManager({
         {hasInventory && visible.length === 0 && !inventoryFailed && <p className="p-3 text-sm text-muted-foreground">No matching installed packages.</p>}
       </div>}
     {installedView && <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <RefreshStatus pageRead pending={inventoryPending} error={!inventoryPending && inventoryFailed} className="text-xs">
+      <RefreshStatus pageRead pending={inventoryPending} className="text-xs">
         {feedback ? inventoryPending ? <span className="sr-only">Reading package inventory…</span> : ecosystem === "termux" ? "Termux inventory unavailable. " + (installed ? "Showing last successful result." : "Try Refresh.") : "Ecosystem metadata may be outdated." : null}
       </RefreshStatus>
       {ecosystem === "termux" && <span className="tabular-nums">{installed?.truncated ? "Partial inventory · " : ""}{summary?.updates.state === "cached-unverified" ? summary.updates.candidates.length + " cached update hints · unverified" : ""}</span>}

@@ -290,8 +290,8 @@ export default function LocalAgentPage() {
         </CardHeader>
       </Card>}
       {view === "overview" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-overview" className="space-y-4 md:space-y-6">
-        {planeError && <p role="alert" className="rounded-md border p-3 text-sm text-muted-foreground">
-          Status read failed. {plane ? "The previous local sample is shown below." : "No current status sample."}
+        {planeError && <p role="status" className="text-sm text-muted-foreground">
+          Local Agent status unavailable.{plane ? " Last sample shown." : ""}
         </p>}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <Metric pending={firstPlaneRead} label="Agent service" value={agentStatus}
@@ -309,7 +309,7 @@ export default function LocalAgentPage() {
               <p>Last local task result: <strong>{agent?.lastResult ?? "Not verified"}</strong></p>
               <p>Result recorded: <strong>{formatAgentTime(agent?.lastResultAt)}</strong></p>
               <p>Current task: <span className="text-muted-foreground">Not reported by this API</span></p>
-              <p>Latest execution: <strong>{latency?.state === "ok" ? formatAgentExecutionDuration(latency.latestSeconds) : logsLoading ? "Reading…" : "Not available"}</strong></p>
+              <p>Latest execution: <strong>{latency?.state === "ok" ? formatAgentExecutionDuration(latency.latestSeconds) : logsLoading ? "—" : "Unavailable"}</strong></p>
               <p className="text-xs text-muted-foreground">
                 Results here come from the phone's local spool, not GitHub acknowledgments.
               </p>
@@ -331,8 +331,7 @@ export default function LocalAgentPage() {
           </Card>
         </div>
         <p className="text-xs text-muted-foreground">
-          Control-plane status read {formatAgentTime(plane?.observedAt)}
-          {planeLoading ? " · refreshing" : ""}. Service running does not guarantee successful task delivery.
+          Control-plane status read {formatAgentTime(plane?.observedAt)}. Service running does not guarantee successful task delivery.
         </p>
       </section>}
 
@@ -351,7 +350,7 @@ export default function LocalAgentPage() {
           <CardHeader><CardTitle>Task execution performance</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             {logsLoading && !logs ? <ContentLoading label="Reading task execution history" rows={3} /> : !latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
-              Timing history is not available from the installed Agent. No performance conclusion is possible.
+              Task timing history unavailable.
             </p> : <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Metric embedded label="Median execution" value={formatAgentExecutionDuration(latency.medianSeconds)} />

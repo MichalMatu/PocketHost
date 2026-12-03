@@ -130,7 +130,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
         onClick={() => void run("check")}>Verify repository</Button>
 
     </div>
-    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-sm">{detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic not detected. Install it using Packages."}</p>)}
+    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-sm text-muted-foreground">{detectionError ? "Restic detection unavailable." : "Restic not detected."}</p>)}
     <div className="max-h-64 space-y-2 overflow-auto">
       {detected && records === null && !error && <ContentLoading label="Reading backup snapshots" rows={2} />}
       {records?.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b p-2">

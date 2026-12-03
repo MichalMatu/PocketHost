@@ -70,7 +70,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
       <CardDescription>Workspace only · encrypted locally. Store a separate recovery-key copy.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
-    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-muted-foreground text-sm">{detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic executable not detected. Install restic from Packages."}</p>)}
+    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-muted-foreground text-sm">{detectionError ? "Restic detection unavailable." : "Restic not detected."}</p>)}
     {detected && <>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{!status ? "Repository unverified" : status.initialized ? "Repository initialized" : "Repository not initialized"}</Badge>

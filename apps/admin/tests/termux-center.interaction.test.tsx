@@ -191,7 +191,8 @@ describe("H3 strict read-only contracts", () => {
     await act(async () => { finish({ ok: false, json: async () => ({}) }) })
     await screen.findByText("Termux inventory unavailable. Showing last successful result.")
     expect(screen.getByRole("button", { name: "curl" })).toBe(item)
-    expect(screen.getByRole("alert")).toBe(feedback)
+    expect(screen.getByRole("status")).toBe(feedback)
+    expect(feedback?.classList.contains("text-destructive")).toBe(false)
     expect(fetcher.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
   })
 

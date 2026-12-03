@@ -29,12 +29,10 @@ export function ControlPlanePanel({
     <Badge variant="outline">Protected · read-only</Badge>
   </div>
   const content = <>
-      {loading && <p role="status">Reading control-plane diagnostics…</p>}
+      {loading && <p role="status" className="sr-only">Reading control-plane diagnostics…</p>}
       {loading && !data && <ContentLoading rows={2} />}
-      {error && <p role="alert">
-        Control-plane diagnostics unavailable.{" "}
-        {data ? "Last successful snapshot shown; it may be stale." : "No snapshot available."}{" "}
-        No services were changed.
+      {error && <p role="status" className="text-sm text-muted-foreground">
+        Control-plane diagnostics unavailable.{data ? " Last sample shown." : ""}
       </p>}
       {data && <>
         <div className="grid gap-3 sm:grid-cols-2">
