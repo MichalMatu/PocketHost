@@ -46,7 +46,7 @@ export const routes: RouteObject[] = [
   { path: "/files", lazy: page(() => import("@/app/termux/files-page")) },
   { path: "/services/runit", lazy: page(() => import("@/app/services/runit-page")) },
   { path: "/services/autostart", element: <Navigate to="/settings/platform" replace /> },
-  { path: "/services/hosting", element: <Navigate to="/hosting" replace /> },
+  { path: "/services/hosting", element: <Navigate to="/sites" replace /> },
   { path: "/services/health", element: <Navigate to="/services/runit" replace /> },
   { path: "/services/cloudflare", lazy: servicePage("cloudflare") },
   { path: "/services/ssh", lazy: servicePage("ssh") },
@@ -58,7 +58,7 @@ export const routes: RouteObject[] = [
   { path: "/agents", lazy: page(() => import("@/app/termux/agents-page")) },
   // PocketHost-owned test site; opt-in DEV-only actions (no external service controls)
   { path: "/owned-site", lazy: page(() => import("@/app/owned-site/page")) },
-  { path: "/hosting", lazy: page(() => import("@/app/hosting/page")) },
+  { path: "/hosting", element: <Navigate to="/sites" replace /> },
   { path: "/hosting/new", lazy: page(() => import("@/app/hosting/add-project-page")) },
   { path: "/sites", lazy: page(() => import("@/app/sites/page")) },
   { path: "/sites/new", lazy: page(() => import("@/app/sites/page")) },

@@ -13,7 +13,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBeGreaterThanOrEqual(18)
+  expect(active.length).toBeGreaterThanOrEqual(17)
   expect(active.filter(item => item.url === "/local-agent")).toHaveLength(1)
   expect(paths).not.toContain("/services")
   expect(navGroups.some(group => /examples|framework/i.test(group.label))).toBe(false)
@@ -38,9 +38,11 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
   expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([
-    "/hosting", "/hosting/new", "/sites", "/projects",
+    "/hosting/new", "/sites", "/projects",
   ])
   expect(screen.getByText("Add project")).toBeTruthy()
+  expect(paths).not.toContain("/hosting")
+  expect(allRoutes.some(route => route.path === "/hosting")).toBe(true)
   expect(paths).not.toContain("/deployments")
   expect(screen.queryByText("Deployments")).toBeNull()
   expect(allRoutes.some(route => route.path === "/deployments")).toBe(true)
