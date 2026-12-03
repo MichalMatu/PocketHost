@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 import { isSettingsWorkspacePath, isTermuxWorkspacePath } from "@/config/management-workspaces"
+import { diagnosticServices } from "@/config/service-workspaces"
 
 import {
   Collapsible,
@@ -42,6 +43,7 @@ export function NavMain({
   const { isMobile, setOpenMobile } = useSidebar()
   const closeMobileMenu = () => { if (isMobile) setOpenMobile(false) }
   const activePage = (url: string) => location.pathname === url ||
+    (url === "/services/runit" && diagnosticServices.some(item => item.url === location.pathname)) ||
     (url === "/packages" && isTermuxWorkspacePath(location.pathname)) ||
     (url === "/settings/platform" && isSettingsWorkspacePath(location.pathname)) ||
     (url === "/hosting/new" && ["/sites/new", "/projects/new"].includes(location.pathname)) ||

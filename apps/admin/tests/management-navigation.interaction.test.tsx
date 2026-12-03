@@ -1,10 +1,14 @@
 import * as React from "react"
-import { render, screen } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation } from "react-router-dom"
 import { expect, it, vi } from "vitest"
 import { navGroups } from "@/config/navigation"
 import { routes } from "@/config/routes"
 import { CommandSearch } from "@/components/command-search"
+import { NavMain } from "@/components/nav-main"
+import { SidebarProvider } from "@/components/ui/sidebar"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ServiceNavigation } from "@/app/services/service-navigation"
 
 it("keeps product search and sidebar synchronized with every active management route", async () => {
   const active = navGroups.flatMap(group => group.items)
@@ -70,4 +74,54 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(allRoutes.some(route => route.path === "/sites/:id")).toBe(true)
   expect(screen.queryByText("Dashboard 2")).toBeNull()
   expect(screen.queryByText("Sign In 1")).toBeNull()
+})
+
+
+it("keeps exactly one sidebar section active across workspace navigation and history", async () => {
+  function Workspace() {
+    const { pathname } = useLocation()
+    return <TooltipProvider><SidebarProvider>
+      <nav aria-label="Sidebar">
+        {navGroups.map(group => <NavMain key={group.label} label={group.label} items={group.items} />)}
+      </nav>
+      {pathname.startsWith("/services/") && <ServiceNavigation active={pathname} />}
+    </SidebarProvider></TooltipProvider>
+  }
+  const router = createMemoryRouter([{ path: "*", element: <Workspace /> }], { initialEntries: ["/services/runit"] })
+  render(<RouterProvider router={router} />)
+  const sidebar = within(screen.getByRole("navigation", { name: "Sidebar" }))
+  function expectActive(name: string) {
+    const active = sidebar.getByRole("link", { name })
+    expect(active.getAttribute("aria-current")).toBe("page")
+    expect(active.hasAttribute("data-active")).toBe(true)
+    expect(sidebar.getAllByRole("link", { current: "page" })).toEqual([active])
+    expect(sidebar.getAllByRole("link").filter(link => link.hasAttribute("data-active"))).toEqual([active])
+  }
+  expectActive("Services")
+  for (const name of ["Cloudflare Tunnel", "SSH", "Mosquitto MQTT", "Runit"]) {
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Service sections" })).getByRole("link", { name }))
+    expectActive("Services")
+  }
+  await act(async () => { await router.navigate(-1) })
+  expect(router.state.location.pathname).toBe("/services/mqtt")
+  expectActive("Services")
+  await act(async () => { await router.navigate(1) })
+  expectActive("Services")
+  for (const [path, name] of [
+    ["/dashboard", "Dashboard"], ["/observability", "Monitoring"],
+    ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
+    ["/shizuku?tab=phone-settings", "Android"], ["/shizuku?tab=diagnostics", "Android"],
+    ["/packages", "Termux"], ["/files", "Termux"], ["/terminal", "Termux"], ["/backups", "Termux"],
+    ["/settings/platform", "Settings"], ["/settings/network", "Settings"], ["/settings/appearance", "Settings"],
+    ["/hosting/new", "Add project"], ["/sites/new", "Add project"], ["/projects/new", "Add project"],
+    ["/sites", "Static websites"], ["/sites/site-123", "Static websites"],
+    ["/projects", "Node.js applications"], ["/projects/node-123?tab=logs", "Node.js applications"],
+    ["/projects/backups", "Node.js applications"], ["/projects/diagnostics", "Node.js applications"],
+    ["/services/cloudflare", "Services"],
+  ]) {
+    await act(async () => { await router.navigate(path) })
+    expectActive(name)
+  }
+  await act(async () => { await router.navigate("/services/not-owned") })
+  expect(sidebar.queryByRole("link", { current: "page" })).toBeNull()
 })
