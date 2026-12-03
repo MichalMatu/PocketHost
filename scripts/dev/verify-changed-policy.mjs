@@ -36,6 +36,14 @@ const transitionReasons = [
   'Deletion needs explicit impact review: ' + transitionPaths[1],
 ];
 
+// Owner-approved 3 December cleanup, tied to the audited baseline and exact pair.
+const hostingDeletionBase = '0cd15b93628586d63e4e32336288f6919f366c99';
+const hostingDeletionPaths = [
+  'apps/admin/src/app/hosting/page.tsx',
+  'apps/admin/src/lib/use-hosting-inventory.ts',
+];
+const hostingDeletionReason = 'Deletion needs explicit impact review: ' + hostingDeletionPaths[1];
+
 function exactSet(actual, expected) {
   return (
     Array.isArray(actual) &&
@@ -50,6 +58,7 @@ export function prepareChangedVerification(
     reviewedCss = false,
     reviewedTemplateDeletion = false,
     reviewedTransitionDeletion = false,
+    reviewedHostingDeletion = false,
   } = {},
 ) {
   if (
@@ -93,6 +102,17 @@ export function prepareChangedVerification(
     exactSet(reasons, transitionReasons);
   if (transitionEligible) reasons.length = 0;
   else if (reviewedTransitionDeletion) reasons.push('Transition deletion review scope mismatch');
+  const hostingEligible =
+    reviewedHostingDeletion === true &&
+    !reviewedCss &&
+    !reviewedTemplateDeletion &&
+    !reviewedTransitionDeletion &&
+    plan.base === hostingDeletionBase &&
+    hostingDeletionPaths.every((file) => plan.changed.includes(file)) &&
+    exactSet(plan.deletedPaths, hostingDeletionPaths) &&
+    exactSet(reasons, [hostingDeletionReason]);
+  if (hostingEligible) reasons.pop();
+  else if (reviewedHostingDeletion) reasons.push('Retired Hosting deletion review scope mismatch');
   const reviewedDeletion = templateEligible || transitionEligible;
   const checks = [];
   const names = new Set();
@@ -160,6 +180,13 @@ export function prepareChangedVerification(
         },
       );
   }
+  if (
+    hostingEligible &&
+    !['changed-file format', 'admin incremental typecheck', 'node tests', 'ui tests'].every(
+      (label) => names.has(label),
+    )
+  )
+    reasons.push('Retired Hosting deletion requires complete regression mapping');
   const sorted = checks
     .map((check, index) => ({ check, index }))
     .sort(
@@ -174,6 +201,7 @@ export function prepareChangedVerification(
     checks: reasons.length ? [] : sorted,
     ...(cssEligible || reviewedDeletion ? { visualReviewRequired: true } : {}),
     ...(reviewedDeletion ? { templateBundleReviewRequired: true } : {}),
+    ...(hostingEligible && reasons.length === 0 ? { hostingDeletionReviewed: true } : {}),
   };
 }
 
@@ -199,7 +227,11 @@ const approvalLabels = new Map([
 export function selectApprovedVerification(
   checks,
   scope,
-  { visualReviewRequired = false, templateBundleReviewRequired = false } = {},
+  {
+    visualReviewRequired = false,
+    templateBundleReviewRequired = false,
+    hostingDeletionReviewed = false,
+  } = {},
 ) {
   if (
     !Array.isArray(checks) ||
@@ -209,6 +241,11 @@ export function selectApprovedVerification(
   )
     throw new Error('Invalid explicit QA scope');
   const ids = scope.split(',');
+  if (
+    hostingDeletionReviewed &&
+    !['format', 'admin-types', 'node', 'ui'].every((id) => ids.includes(id))
+  )
+    throw new Error('Reviewed Hosting deletion requires format, admin-types, node and ui QA');
   if (
     templateBundleReviewRequired &&
     !['admin-types', 'node', 'ui'].every((id) => ids.includes(id))

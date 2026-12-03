@@ -36,6 +36,8 @@ const templateFlags = argv.filter((x) => x === '--reviewed-unused-app-css-deleti
 const reviewedTemplateDeletion = templateFlags.length === 1;
 const transitionFlags = argv.filter((x) => x === '--reviewed-unused-transition-deletion');
 const reviewedTransitionDeletion = transitionFlags.length === 1;
+const hostingFlags = argv.filter((x) => x === '--reviewed-retired-hosting-deletion');
+const reviewedHostingDeletion = hostingFlags.length === 1;
 const timeoutFlag = argv.filter((x) => x.startsWith('--timeout-ms='));
 const allowed = argv.every(
   (x) =>
@@ -46,6 +48,7 @@ const allowed = argv.every(
     x === '--reviewed-index-css' ||
     x === '--reviewed-unused-app-css-deletion' ||
     x === '--reviewed-unused-transition-deletion' ||
+    x === '--reviewed-retired-hosting-deletion' ||
     x === '--execute' ||
     x.startsWith('--approved-head=') ||
     x.startsWith('--approved-checks='),
@@ -64,7 +67,8 @@ const optionsValid =
   cssFlags.length <= 1 &&
   templateFlags.length <= 1 &&
   transitionFlags.length <= 1 &&
-  cssFlags.length + templateFlags.length + transitionFlags.length <= 1 &&
+  hostingFlags.length <= 1 &&
+  cssFlags.length + templateFlags.length + transitionFlags.length + hostingFlags.length <= 1 &&
   (execute
     ? approvalFlags.length === 1 &&
       /^[0-9a-f]{40}$/.test(approvedHead ?? '') &&
@@ -150,6 +154,7 @@ if (!optionsValid) {
       reviewedCss,
       reviewedTemplateDeletion,
       reviewedTransitionDeletion,
+      reviewedHostingDeletion,
     });
     const selectedChecks =
       execute && prepared.review.length === 0
@@ -164,6 +169,7 @@ if (!optionsValid) {
       ...(prepared.templateBundleReviewRequired
         ? { bundleAcceptance: 'PENDING_BEFORE_AFTER' }
         : {}),
+      ...(prepared.hostingDeletionReviewed ? { hostingDeletionReviewed: true } : {}),
       plannedChecks: selectedChecks.map((x) => x.label),
       ...(execute ? { approvedChecks: approvedScope } : {}),
       adminLint: adminLint ? 'opt-in' : 'deferred',

@@ -371,3 +371,40 @@ test('UI batching preserves every approved file and refuses partial success', ()
   assert.throws(() => runScopedCheck({ ...check, argv: check.argv.slice(0, 4) }, () => {}));
   assert.throws(() => runScopedCheck({ ...check, argv: [...check.argv, files[0]] }, () => {}));
 });
+
+test('reviewed retired Hosting deletion admits only the audited pair and baseline', () => {
+  const page = 'apps/admin/src/app/hosting/page.tsx';
+  const hook = 'apps/admin/src/lib/use-hosting-inventory.ts';
+  const deletedPaths = [page, hook];
+  const changed = [...deletedPaths, 'apps/admin/tests/hosting-selection.interaction.test.tsx'];
+  const plan = {
+    ...planChangedChecks(changed, {}, { deletedPaths }),
+    deletedPaths,
+    base: '0cd15b93628586d63e4e32336288f6919f366c99',
+    head: 'a'.repeat(40),
+  };
+  assert.ok(prepareChangedVerification(plan).review.length);
+  const options = { reviewedHostingDeletion: true };
+  const admitted = prepareChangedVerification(plan, options);
+  assert.deepEqual(admitted.review, []);
+  assert.equal(admitted.hostingDeletionReviewed, true);
+  assert.throws(() => selectApprovedVerification(admitted.checks, 'admin-types,ui', admitted));
+  assert.equal(
+    selectApprovedVerification(admitted.checks, 'format,admin-types,node,ui', admitted).length,
+    4,
+  );
+  for (const bad of [
+    { ...plan, base: 'b'.repeat(40) },
+    { ...plan, deletedPaths: [hook] },
+    { ...plan, deletedPaths: [...deletedPaths, 'apps/admin/src/index.css'] },
+    { ...plan, review: [...plan.review, 'unrelated review'] },
+    { ...plan, commands: [] },
+  ]) {
+    const blocked = prepareChangedVerification(bad, options);
+    assert.ok(blocked.review.length);
+    assert.deepEqual(blocked.checks, []);
+  }
+  assert.ok(
+    prepareChangedVerification(plan, { ...options, reviewedCss: true }).review.length,
+  );
+});
