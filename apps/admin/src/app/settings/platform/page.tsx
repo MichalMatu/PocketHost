@@ -58,9 +58,9 @@ export default function PlatformPage() {
         <CardDescription>Local checkout only · remote connectivity and credentials not checked</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
-        <RefreshStatus pageRead pending={loading} error={!loading && !status}>
+        <RefreshStatus pageRead pending={loading}>
           {status?.git === "available" ? "Checkout " + status.checkout + " · origin " + status.origin :
-            loading ? "Reading Git status…" : "Local Git unverified"}
+            loading ? <span className="sr-only">Reading Git status…</span> : "Local Git unverified"}
         </RefreshStatus>
         {status?.head ? <p className="text-sm text-muted-foreground">Local HEAD: <code>{status.head.slice(0, 12)}</code> · {status.branch}</p> :
           loading ? <ContentLoading rows={1} className="max-w-sm" /> : null}

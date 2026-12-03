@@ -64,7 +64,9 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     expect(card.getByText(/Owner-executable bit set: 2\/3/)).toBe(original)
     expect(card.getByRole('status').getAttribute('aria-busy')).toBe('true')
     await act(async () => { finish({ ok: false }) })
-    await card.findByRole('alert')
+    const feedback = await card.findByText('Boot configuration unavailable.')
+    expect(feedback.getAttribute('role')).toBe('status')
+    expect(feedback.classList.contains('text-destructive')).toBe(false)
     expect(card.queryByText(/Owner-executable bit set/)).toBeNull()
   })
 
@@ -74,7 +76,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
       json: async () => ({ ...boot, ownerExecutableCount: 4 }),
     })))
     render(<MemoryRouter><PlatformPage /></MemoryRouter>)
-    await screen.findByText('Boot configuration unavailable. No startup capability is assumed.')
+    await screen.findByText('Boot configuration unavailable.')
     expect(screen.queryByText(/Owner-executable bit set: 4\/3/)).toBeNull()
   })
 })

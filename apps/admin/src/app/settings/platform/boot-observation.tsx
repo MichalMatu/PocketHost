@@ -71,9 +71,9 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
       <CardDescription>Android startup · read-only</CardDescription>
     </CardHeader>
     <CardContent className="space-y-2">
-    <RefreshStatus pageRead pending={loading} error={error} className="text-xs">
-      {error ? "Boot configuration unavailable. No startup capability is assumed." :
-        boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()} · read-only` : "Reading local boot configuration…"}
+    <RefreshStatus pageRead pending={loading} className="text-xs">
+      {error ? "Boot configuration unavailable." :
+        boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()} · read-only` : <span className="sr-only">Reading local boot configuration…</span>}
     </RefreshStatus>
     {!boot && loading && <ContentLoading rows={2} />}
     {boot && <div className="space-y-1 text-xs text-muted-foreground">

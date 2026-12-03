@@ -14,6 +14,7 @@ import {
 } from "@/lib/network-access-schema"
 
 const endpoint = "/api/v1/network-access"
+const readUnavailable = "LAN settings unavailable."
 
 async function getStatus(signal?: AbortSignal): Promise<NetworkAccessStatus> {
   const boundedSignal = signal
@@ -47,7 +48,7 @@ export default function NetworkAccessPage() {
         ? previous : (next.bind ?? next.interfaces[0]?.address ?? ""))
     } catch {
       if (!controller.signal.aborted)
-        setError("Cannot read LAN settings from this PocketHost session.")
+        setError(readUnavailable)
     } finally {
       if (activeRead.current === controller) { activeRead.current = null; setReading(false) }
     }
@@ -114,8 +115,8 @@ export default function NetworkAccessPage() {
               <Badge variant="secondary">{!status
                 ? "Gateway state unverified" : status.enabled ? "Home LAN enabled" : "Managed gateway off"}</Badge>
             </div>
-            <RefreshStatus pageRead={!busy} pending={reading || busy} error={Boolean(error)}>
-              {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? "Reading network interfaces…" : busy ? "Checking gateway change…" : "Network settings verified."}
+            <RefreshStatus pageRead={!busy} pending={reading || busy} error={Boolean(error && error !== readUnavailable)}>
+              {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? <span className="sr-only">Reading network interfaces…</span> : busy ? "Checking gateway change…" : "Network settings verified."}
             </RefreshStatus>
             {!status && (reading || busy) && <ContentLoading rows={1} />}
             {status?.health && (
