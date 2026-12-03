@@ -206,7 +206,10 @@ describe("H3 strict read-only contracts", () => {
   it("renders one general-purpose File Manager without a hardcoded workspace shortcut", async () => {
     const user = userEvent.setup()
     const calls = mount("files")
+    const listing = screen.getByLabelText("Files in current directory")
+    expect(listing.querySelector("[data-content-loading]")).toBeTruthy()
     await screen.findByRole("heading", { name: "Files" })
+    await waitFor(() => expect(listing.querySelector("[data-content-loading]")).toBeNull())
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/files")
     expect(screen.getAllByRole("heading", { name: "Files" })).toHaveLength(1)
     const location = screen.getByRole("combobox", { name: "Location" })
@@ -250,6 +253,8 @@ describe("H3 strict read-only contracts", () => {
 
   it("keeps system backups distinct from immutable Hosting release history", async () => {
     const calls = mount("backups")
+    expect(screen.getByRole("region", { name: "Static recovery coverage" }).querySelector("[data-content-loading]")).toBeTruthy()
+    expect(screen.getByRole("region", { name: "Node recovery coverage" }).querySelector("[data-content-loading]")).toBeTruthy()
     await screen.findByText("Project recovery coverage")
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/backups")
     expect(screen.queryByText("Backup readiness")).toBeNull()

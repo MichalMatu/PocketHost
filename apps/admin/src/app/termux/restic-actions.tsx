@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -65,7 +66,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
       <CardDescription>Workspace only · encrypted locally. Store a separate recovery-key copy.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
-    {!detected && <p role="status" className="text-muted-foreground text-sm">{detectionPending ? "Checking Restic…" : detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic executable not detected. Install restic from Packages."}</p>}
+    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-muted-foreground text-sm">{detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic executable not detected. Install restic from Packages."}</p>)}
     {detected && <>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{!status ? "Repository unverified" : status.initialized ? "Repository initialized" : "Repository not initialized"}</Badge>
@@ -80,6 +81,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
           onClick={() => void run("check")}>Check repository</Button>
       </div>
       <div className="max-h-64 space-y-2 overflow-auto">
+        {snapshots === null && !error && <ContentLoading label="Reading Restic snapshots" rows={2} />}
         {snapshots?.map(item => <div className="flex flex-wrap items-center justify-between gap-2 border-b py-2" key={item.id}>
           <div>
             <p className="text-sm">{item.time.slice(0, 19).replace("T", " ")}</p>

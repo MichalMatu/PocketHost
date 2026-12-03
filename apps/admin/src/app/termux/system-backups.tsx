@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -125,8 +126,9 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
         onClick={() => void run("check")}>Verify repository</Button>
 
     </div>
-    {!detected && <p role="status" className="text-sm">{detectionPending ? "Checking Restic…" : detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic not detected. Install it using Packages."}</p>}
+    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-sm">{detectionError ? "Restic detection unavailable. Retry Refresh." : "Restic not detected. Install it using Packages."}</p>)}
     <div className="max-h-64 space-y-2 overflow-auto">
+      {detected && records === null && !error && <ContentLoading label="Reading backup snapshots" rows={2} />}
       {records?.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b p-2">
         <div className="text-xs">
           <p>{item.time.slice(0, 19).replace("T", " ")}</p>

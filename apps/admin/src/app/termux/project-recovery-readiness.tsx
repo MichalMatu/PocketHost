@@ -1,5 +1,6 @@
 import { siteDetailPath } from "@/app/sites/site-route"
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Link } from "react-router-dom"
 import { buttonVariants } from "@/components/ui/button"
 import { RefreshStatus } from "@/components/refresh-status"
@@ -81,7 +82,7 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
       <div className="grid gap-3 lg:grid-cols-2">
         <section className="space-y-2 rounded-md border p-3" aria-label="Static recovery coverage">
           <h3 className="font-medium">Static sites</h3>
-          {!staticSites && <p className="text-xs">Not checked</p>}
+          {!staticSites && <ContentLoading label="Reading static recovery coverage" rows={2} />}
           {staticSites?.state === "unavailable" &&
             <p role="alert" className="text-xs">Inventory unavailable — backup coverage unknown.</p>}
           {staticSites?.state === "available" && <>
@@ -102,7 +103,7 @@ export function ProjectRecoveryReadiness({ refreshToken = 0 }: {
         </section>
         <section className="space-y-2 rounded-md border p-3" aria-label="Node recovery coverage">
           <h3 className="font-medium">Node projects</h3>
-          {!nodeProjects && <p className="text-xs">Not checked</p>}
+          {!nodeProjects && <ContentLoading label="Reading Node recovery coverage" rows={2} />}
           {nodeProjects?.state === "unavailable" &&
             <p role="alert" className="text-xs">Inventory unavailable — backup coverage unknown.</p>}
           {nodeProjects?.state === "available" && <>

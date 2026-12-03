@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -52,6 +53,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const currentLocation = React.useRef<{ root: Root; folder: string }>({ root: "home", folder: "" })
   const [available, setAvailable] = React.useState<{ id: Root; available: boolean }[] | null>(null)
   const [quickLocations, setQuickLocations] = React.useState<QuickLocation[]>([])
+  const [checkingLocations, setCheckingLocations] = React.useState(true)
   const [listing, setListing] = React.useState<Listing | null>(null)
   const [target, setTarget] = React.useState("")
   const [destination, setDestination] = React.useState("")
@@ -105,7 +107,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   // Only expose shortcuts that exist and can actually be browsed. Never create directories here.
   React.useEffect(() => {
     let active = true
-    void Promise.resolve().then(() => { if (active) setQuickLocations([]) })
+    void Promise.resolve().then(() => { if (active) setCheckingLocations(true) })
     void Promise.allSettled([browse("home", ""), browse("shared", "")]).then(async results => {
       const candidates = quickLocationCandidates.filter(candidate => {
         const result = results[candidate.root === "home" ? 0 : 1]
@@ -120,7 +122,10 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
           return null
         }
       }))
-      if (active) setQuickLocations(verified.filter((candidate): candidate is QuickLocation => candidate !== null))
+      if (active) {
+        setQuickLocations(verified.filter((candidate): candidate is QuickLocation => candidate !== null))
+        setCheckingLocations(false)
+      }
     })
     return () => { active = false }
   }, [refreshToken])
@@ -213,7 +218,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     {quickLocations.length > 0 && <nav aria-label="Quick locations" className="flex flex-wrap items-center justify-end gap-2">
       <span className="text-xs text-muted-foreground">Quick access</span>
       {quickLocations.map(shortcut => <Button key={shortcut.root + "/" + shortcut.path}
-        variant="outline" disabled={busy}
+        variant="outline" disabled={busy || checkingLocations}
         onClick={() => void load(shortcut.root, shortcut.path)}>
         <FolderIcon aria-hidden="true" className="mr-1 size-4" />
         {shortcut.label}
@@ -294,7 +299,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
           </DropdownMenu>}
         </div>
       })}
-      {listing === null && !error && <p role="status" className="p-3 text-sm text-muted-foreground">Loading directory…</p>}
+      {listing === null && !error && <ContentLoading label="Loading directory…" rows={3} className="p-3" />}
       {listing !== null && listing.entries.length === 0 && !error &&
         <p className="p-3 text-sm text-muted-foreground">No files in this directory.</p>}
       {listing?.truncated && <p className="p-2 text-xs">Directory listing limited to 300 entries.</p>}

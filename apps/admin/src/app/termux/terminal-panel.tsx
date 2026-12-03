@@ -1,4 +1,5 @@
 import * as React from "react"
+import { ContentLoading } from "@/components/content-loading"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
@@ -111,6 +112,7 @@ export function TermuxTerminalPanel({
           Start terminal
         </Button>}
     </div>
+    {!status && !error && !detectionError && <ContentLoading label="Checking terminal status" />}
     {running ? <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
         The terminal appears automatically while ttyd is running. Leaving this page can disconnect the single-client session.
