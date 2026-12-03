@@ -1,4 +1,5 @@
 import * as React from "react"
+import { RefreshStatus } from "@/components/refresh-status"
 import { DiagnosticSection } from "./diagnostic-section"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,7 +12,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
   React.useEffect(() => {
     const controller = new AbortController()
     void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) setLoading(true)
+      if (!controller.signal.aborted) { setLoading(true); setError(false) }
     })
     void fetch("/api/v1/termux-admin?mode=cloudflare-diagnostics", {
       method: "GET", credentials: "same-origin", cache: "no-store",
@@ -37,9 +38,11 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
       <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      {loading && <p role="status">Reading Cloudflare Tunnel diagnostics…</p>}
-      {error && <p role="alert">Cloudflare Tunnel diagnostics unavailable. No services were changed.</p>}
-      {data && !loading && <>
+      <RefreshStatus pending={loading} error={error}>
+        {error ? "Cloudflare Tunnel diagnostics unavailable. No services were changed." :
+          data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : "Reading Cloudflare Tunnel diagnostics…"}
+      </RefreshStatus>
+      {data && <>
         <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">
             {localReady ? "Local A8 connector detected · edge unverified" : "Local A8 connector not configured (optional)"}

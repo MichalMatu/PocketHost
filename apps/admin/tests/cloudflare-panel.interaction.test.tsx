@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { cloudflareTunnelSchema } from "@/lib/cloudflare-tunnel-schema"
@@ -32,6 +32,22 @@ describe("Cloudflare Tunnel protected read-only panel", () => {
     expect(screen.getByText("site.example.com").closest("details")).toBeNull()
     expect(fetcher.mock.calls[0]?.[0]).toBe("/api/v1/termux-admin?mode=cloudflare-diagnostics")
     expect(fetcher.mock.calls[0]?.[1]?.method).toBe("GET")
+  })
+  it("retains verified content during refresh and removes it after failure", async () => {
+    let finish!: (value: { ok: boolean }) => void
+    const pending = new Promise<{ ok: boolean }>(resolve => { finish = resolve })
+    const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => sample })
+      .mockReturnValueOnce(pending)
+    vi.stubGlobal("fetch", fetcher)
+    const { rerender } = render(<CloudflareTunnelPanel refreshToken={0} />)
+    const original = await screen.findByText("site.example.com")
+    rerender(<CloudflareTunnelPanel refreshToken={1} />)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    expect(screen.getByText("site.example.com")).toBe(original)
+    expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true")
+    await act(async () => { finish({ ok: false }) })
+    await screen.findByRole("alert")
+    expect(screen.queryByText("site.example.com")).toBeNull()
   })
   it("makes unavailable observations explicit", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))

@@ -1,4 +1,5 @@
 import * as React from "react"
+import { RefreshStatus } from "@/components/refresh-status"
 import { Badge } from "@/components/ui/badge"
 import { DiagnosticSection } from "./diagnostic-section"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -40,7 +41,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     void Promise.resolve().then(() => {
       if (controller.signal.aborted) return
       setLoading(true)
-      setData(null)
+      setError(false)
     })
     void fetch("/api/v1/termux-admin?mode=" + mode, {
       method: "GET", credentials: "same-origin", cache: "no-store",
@@ -62,7 +63,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     if (service !== "mosquitto") return
     const controller = new AbortController()
     void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) { setMqttBusy(true); setMqttProbe(null) }
+      if (!controller.signal.aborted) { setMqttBusy(true) }
     })
     void fetch("/api/v1/termux-admin?mode=mqtt-loopback-health", {
       method: "GET", credentials: "same-origin", cache: "no-store",
@@ -88,17 +89,19 @@ function ServiceCard({ service, title, mode, refreshToken }: {
       {service === "sshd" && <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      {loading && <p role="status">Reading {title} diagnostics…</p>}
-      {error && <p role="alert">{title} diagnostics unavailable. No service changes were made.</p>}
-      {((data && !loading) || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
-        {data && !loading && <>
+      <RefreshStatus pending={loading || mqttBusy} error={error}>
+        {error ? `${title} diagnostics unavailable. No service changes were made.` :
+          data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : `Reading ${title} diagnostics…`}
+      </RefreshStatus>
+      {(data || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
+        {data && <>
           <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state}{data.runit.uptimeSeconds !== null && " · " + data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
           {service === "sshd" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
         </>}
         {service === "mosquitto" && <div aria-label="MQTT protocol check">
           <p className="text-xs text-muted-foreground">MQTT · 127.0.0.1:1883</p>
-          <p role="status">{mqttBusy ? "Checking…" : mqttProbe?.state === "ready"
+          <p role="status" aria-busy={mqttBusy}>{mqttBusy && !mqttProbe ? "Checking…" : mqttProbe?.state === "ready"
             ? "Ready · CONNACK" : mqttProbe?.state === "not-ready"
               ? "Not ready" : "Protocol check unavailable"}</p>
           {mqttProbe && <p className="text-xs text-muted-foreground">
@@ -107,7 +110,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
           </p>}
         </div>}
       </div>}
-      {data && !loading && <>
+      {data && <>
         {data.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
         {data.process && <p className="text-xs text-muted-foreground">Start ticks: {data.process.startTicks} · ownership unverified</p>}
         <DiagnosticSection title={"Configuration · " + data.config.state}
@@ -123,7 +126,6 @@ function ServiceCard({ service, title, mode, refreshToken }: {
           {data.logs.events.length === 0 && <p className="text-xs text-muted-foreground">No recognized events.</p>}
           {data.logs.events.map((event, index) => <p key={index}>{event.kind} · {event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</p>)}
         </DiagnosticSection>
-        <p className="text-xs text-muted-foreground">Observed {new Date(data.observedAt).toLocaleString()} · read-only</p>
       </>}
     </CardContent>
   </Card>
@@ -134,7 +136,7 @@ export function ProtectedServicePanel({ service, refreshToken = 0 }: {
   service: Service; refreshToken?: number
 }) {
   const entry = PANELS.find(item => item.service === service)
-  return entry ? <ServiceCard {...entry} refreshToken={refreshToken} /> : null
+  return entry ? <ServiceCard key={entry.service} {...entry} refreshToken={refreshToken} /> : null
 }
 
 export function ProtectedServicePanels({ refreshToken = 0 }: { refreshToken?: number }) {
