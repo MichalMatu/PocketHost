@@ -56,6 +56,10 @@ describe("Network Access manual refresh", () => {
     vi.stubGlobal("fetch", fetcher)
     render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
 
+    const initialField = screen.getByRole("combobox", { name: "Phone Wi-Fi address" }) as HTMLSelectElement
+    expect(initialField.disabled).toBe(true)
+    expect(screen.getByRole("button", { name: "Enable Home LAN" }).hasAttribute("disabled")).toBe(true)
+    expect(screen.getByRole("button", { name: "Disable Home LAN" }).hasAttribute("disabled")).toBe(true)
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
@@ -63,6 +67,7 @@ describe("Network Access manual refresh", () => {
 
     await act(async () => { replies[1]({ ok: true, json: async () => live }) })
     expect(screen.getByText("Home LAN enabled")).toBeTruthy()
+    expect(screen.getByRole("combobox", { name: "Phone Wi-Fi address" })).toBe(initialField)
     expect(screen.getByRole("button", { name: "Disable Home LAN" }).hasAttribute("disabled")).toBe(false)
 
     await act(async () => { replies[0]({ ok: true, json: async () => stale }) })

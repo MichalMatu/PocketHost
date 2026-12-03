@@ -31,6 +31,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     }))
     vi.stubGlobal('fetch', fetcher)
     render(<MemoryRouter><PlatformPage /></MemoryRouter>)
+    expect(screen.getByRole('region', { name: 'Termux Boot observation' }).querySelector('[data-content-loading]')).toBeTruthy()
     expect(await screen.findByText(/Owner-executable bit set: 2\/3 local script\(s\)/))
       .toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()

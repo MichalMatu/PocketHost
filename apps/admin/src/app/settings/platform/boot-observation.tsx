@@ -1,5 +1,6 @@
 import * as React from "react"
 import { RefreshStatus } from "@/components/refresh-status"
+import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 type BootObservation = {
@@ -74,6 +75,7 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
       {error ? "Boot configuration unavailable. No startup capability is assumed." :
         boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()} · read-only` : "Reading local boot configuration…"}
     </RefreshStatus>
+    {!boot && loading && <ContentLoading rows={2} />}
     {boot && <div className="space-y-1 text-xs text-muted-foreground">
       <p>{boot.state === "scripts-present"
         ? boot.scriptCount + " local boot script(s) detected. Commands and ownership unverified."

@@ -1,4 +1,5 @@
 import { RefreshStatus } from "@/components/refresh-status"
+import { ContentLoading } from "@/components/content-loading"
 import * as React from "react"
 import { ShieldCheck } from "lucide-react"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
@@ -105,7 +106,7 @@ export default function NetworkAccessPage() {
               Admin always stays on 127.0.0.1:8787. Home LAN uses one exact private phone address and dedicated ports 18878/18879.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
               <Badge variant="outline"><ShieldCheck className="size-3" /> {!status
                 ? "LAN mode unverified"
@@ -116,9 +117,8 @@ export default function NetworkAccessPage() {
             <RefreshStatus pending={reading || busy} error={Boolean(error)}>
               {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? "Reading network interfaces…" : busy ? "Checking gateway change…" : "Network settings verified."}
             </RefreshStatus>
-            {status && (
-              <>
-                {status.health && (
+            {!status && (reading || busy) && <ContentLoading rows={1} />}
+            {status?.health && (
                   <p className="text-muted-foreground text-xs" aria-label="Owned gateway observation">
                     Owned gateway: {status.health.state}
                     {" · Recovery count: "}{status.health.recoveryCount}
@@ -130,33 +130,32 @@ export default function NetworkAccessPage() {
                 <Field>
                   <FieldLabel htmlFor="network-bind">Phone Wi-Fi address</FieldLabel>
                   <select id="network-bind" className="h-8 max-w-sm rounded-lg border border-input bg-background px-2.5 text-sm"
-                    value={bind} disabled={busy || reading || Boolean(error) || status.enabled} onChange={(event) => setBind(event.target.value)}>
-                    {status.interfaces.length === 0 && <option value="">No eligible private interface</option>}
-                    {status.interfaces.map((item) => (
+                    value={bind} disabled={busy || reading || Boolean(error) || !status || status.enabled} onChange={(event) => setBind(event.target.value)}>
+                    {!status && <option value="">{reading || busy ? "Checking interfaces…" : "Interfaces unavailable"}</option>}
+                    {status && status.interfaces.length === 0 && <option value="">No eligible private interface</option>}
+                    {status?.interfaces.map((item) => (
                       <option key={item.name + item.address} value={item.address}>{item.name} · {item.address}</option>
                     ))}
                   </select>
                 </Field>
                 <div className="flex flex-wrap gap-2">
-                  <Button className={pageActionClass} disabled={busy || reading || Boolean(error) || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
-                  <Button variant="outline" className={pageActionClass} disabled={busy || reading || Boolean(error) || !status.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
+                  <Button className={pageActionClass} disabled={busy || reading || Boolean(error) || !status || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
+                  <Button variant="outline" className={pageActionClass} disabled={busy || reading || Boolean(error) || !status?.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
                 </div>
-                {status.adminUrl && (
+                {status?.adminUrl && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span>Admin:</span>
                     <a className={buttonVariants({ variant: "link", size: "lg", className: "underline" })}
                       href={status.adminUrl} target="_blank" rel="noreferrer">{status.adminUrl}</a>
                   </div>
                 )}
-                {status.siteUrl && (
+                {status?.siteUrl && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span>Demo:</span>
                     <a className={buttonVariants({ variant: "link", size: "lg", className: "underline" })}
                       href={status.siteUrl} target="_blank" rel="noreferrer">{status.siteUrl}</a>
                   </div>
                 )}
-              </>
-            )}
             <p className="text-muted-foreground text-xs">
               Only a gateway started by this panel session can be disabled here. An older separately started gateway is not managed or stopped by these buttons.
               LAN has no login and uses unencrypted HTTP: use only on your trusted private Wi-Fi, never on guest networks or with router port forwarding.
