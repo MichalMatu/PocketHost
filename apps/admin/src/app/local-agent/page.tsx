@@ -74,8 +74,10 @@ export default function LocalAgentPage() {
 
   React.useEffect(() => {
     if (apiView) return
-    setPlaneLoading(true)
     const controller = new AbortController()
+    void Promise.resolve().then(() => {
+      if (!controller.signal.aborted) setPlaneLoading(true)
+    })
     void fetch("/api/v1/termux-admin?mode=control-plane-diagnostics", {
       method: "GET", credentials: "same-origin", cache: "no-store",
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
@@ -94,8 +96,11 @@ export default function LocalAgentPage() {
 
   React.useEffect(() => {
     if (apiView) return
-    setLogsLoading(true)
+    let disposed = false
     let active: AbortController | null = null
+    void Promise.resolve().then(() => {
+      if (!disposed) setLogsLoading(true)
+    })
     const readLogs = async () => {
       // Never accumulate overlapping network requests on a slow phone.
       if (active) return
@@ -122,6 +127,7 @@ export default function LocalAgentPage() {
       if (document.visibilityState === "visible") void readLogs()
     }, 5000) : null
     return () => {
+      disposed = true
       if (timer !== null) window.clearInterval(timer)
       active?.abort()
     }

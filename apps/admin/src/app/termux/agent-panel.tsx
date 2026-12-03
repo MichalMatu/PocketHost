@@ -23,7 +23,9 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const [copied, setCopied] = React.useState(false)
   React.useEffect(() => {
     let mounted = true
-    setLoading(true)
+    void Promise.resolve().then(() => {
+      if (mounted) setLoading(true)
+    })
     void fetch("/api/v1/termux-admin?mode=agent-capabilities", {
       credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(10_000),
     }).then(async response => {

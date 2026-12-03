@@ -122,7 +122,9 @@ export function useSystemData() {
 
   React.useEffect(() => {
     const controller = new AbortController()
-    setHistoryReading(true)
+    void Promise.resolve().then(() => {
+      if (!controller.signal.aborted) setHistoryReading(true)
+    })
     void getSavedHistory(controller.signal, historyRange).then(history => {
       if (controller.signal.aborted) return
       setHistoryState(history.state)
