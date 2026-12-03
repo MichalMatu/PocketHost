@@ -1,5 +1,12 @@
 /** Non-React Shizuku page contracts and read-only helpers. */
 export type Section = "applications" | "processes" | "services" | "shell" | "diagnostics"
+export type AndroidSection = Section | "phone-settings"
+export function androidSection(value: string | null): AndroidSection {
+  switch (value) {
+    case "processes": case "services": case "shell": case "diagnostics": case "phone-settings": return value
+    default: return "applications"
+  }
+}
 export type PackageFilter = "all" | "user" | "system"
 export const PAGE_SIZE = 80
 

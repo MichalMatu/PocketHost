@@ -37,7 +37,6 @@ export const navGroups = [
     label: "System & Tools",
     items: [
       { title: "Android & Shizuku", url: "/shizuku", icon: Smartphone },
-      { title: "Phone Settings", url: "/phone-settings", icon: Settings },
       { title: "Packages & Software", url: "/packages", icon: Package },
       { title: "File Manager", url: "/files", icon: FolderOpen },
       { title: "Terminal", url: "/terminal", icon: Terminal },

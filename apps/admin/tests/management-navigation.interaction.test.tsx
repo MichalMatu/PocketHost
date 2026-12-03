@@ -13,7 +13,9 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBeGreaterThanOrEqual(17)
+  expect(active.length).toBeGreaterThanOrEqual(16)
+  expect(paths).not.toContain("/phone-settings")
+  expect(allRoutes.some(route => route.path === "/phone-settings")).toBe(true)
   expect(active.filter(item => item.url === "/local-agent")).toHaveLength(1)
   expect(paths).not.toContain("/services")
   expect(navGroups.some(group => /examples|framework/i.test(group.label))).toBe(false)

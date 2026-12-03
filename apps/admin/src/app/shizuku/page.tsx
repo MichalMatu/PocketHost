@@ -1,4 +1,6 @@
 import * as React from "react"
+import { useSearchParams } from "react-router-dom"
+import PhoneSettingsPage from "@/app/phone-settings/page"
 import { AppWindow, ShieldCheck } from "lucide-react"
 import { RefreshStatus } from "@/components/refresh-status"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
@@ -9,7 +11,7 @@ import { RemoteShellPanel } from "./remote-shell-panel"
 import { AndroidActionButton } from "./android-action-button"
 import { ShizukuDiagnosticsPanel } from "./diagnostics-panel"
 import {
-  type Section, type PackageFilter, PAGE_SIZE, readJson, readEntryJson,
+  androidSection, type Section, type PackageFilter, PAGE_SIZE, readJson, readEntryJson,
   unavailable, processMiB,
 } from "./shizuku-page-data"
 import {
@@ -21,6 +23,12 @@ import {
 } from "@/lib/shizuku-schema"
 
 export default function ShizukuPage() {
+  const [params] = useSearchParams()
+  const section = androidSection(params.get("tab"))
+  return section === "phone-settings" ? <PhoneSettingsPage /> : <ShizukuInventory section={section} />
+}
+
+function ShizukuInventory({ section }: { section: Section }) {
   const [status, setStatus] = React.useState<ShizukuStatus | null>(null)
   const [apps, setApps] = React.useState<ShizukuApps | null>(null)
   const [system, setSystem] = React.useState<ShizukuSystem | null>(null)
@@ -32,7 +40,6 @@ export default function ShizukuPage() {
   const [systemError, setSystemError] = React.useState(false)
   const [detailError, setDetailError] = React.useState(false)
   const [refreshKey, setRefreshKey] = React.useState(0)
-  const [section, setSection] = React.useState<Section>("applications")
   const [packageFilter, setPackageFilter] = React.useState<PackageFilter>("user")
   const [appSearch, setAppSearch] = React.useState("")
   const [processSearch, setProcessSearch] = React.useState("")
@@ -193,7 +200,7 @@ export default function ShizukuPage() {
 
   return (
     <StandardPageLayout title="Android & Shizuku" onRefresh={refreshAndroid} refreshDisabled={loading}>
-        <ShizukuNavigation section={section} onChange={setSection} />
+        <ShizukuNavigation section={section} />
         {bridgeRead && (!status?.connected || !status.authorized) && <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} />}
         <div id="android-module-panel" role="tabpanel" aria-labelledby={"android-tab-" + section} className="space-y-4 md:space-y-6">
         {section === "applications" && (

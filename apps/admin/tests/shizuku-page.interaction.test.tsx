@@ -50,6 +50,29 @@ function mount(fetcher: (url: string) => Promise<unknown>) {
 afterEach(() => vi.unstubAllGlobals())
 
 describe("Android Shizuku UI response and bounded inventories", () => {
+  it("uses a single Android workspace and only mounts the selected phone settings reader", async () => {
+    const calls = mount(async url => {
+      if (url.endsWith("/status")) return status
+      if (url.endsWith("/apps")) return apps
+      if (url.endsWith("/system")) return system
+      throw new Error("Unexpected route")
+    })
+    await screen.findByText("Example 0")
+    const user = userEvent.setup()
+    const before = calls.mock.calls.filter(call => String(call[0]).endsWith("/apps")).length
+    await user.click(screen.getByRole("tab", { name: "Phone settings" }))
+    await waitFor(() => expect((screen.getByRole("slider", { name: "Set screen brightness" }) as HTMLInputElement).disabled).toBe(false))
+    expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
+    expect(screen.getAllByRole("tablist", { name: "Android modules" })).toHaveLength(1)
+    expect(screen.getByRole("tab", { name: "Phone settings" }).getAttribute("aria-selected")).toBe("true")
+    expect(screen.queryByText("Example 0")).toBeNull()
+    expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/apps"))).toHaveLength(before)
+    await user.click(screen.getByRole("tab", { name: "Android processes" }))
+    await screen.findByRole("table", { name: "Android processes" })
+    expect(screen.queryByRole("slider", { name: "Set screen brightness" })).toBeNull()
+    expect(calls.mock.calls.every(([, options]) => options?.method === "GET")).toBe(true)
+  })
+
   it("recovers from a transient first Shizuku connection read without user Refresh", async () => {
     let attempts = 0
     const calls = mount(async url => {

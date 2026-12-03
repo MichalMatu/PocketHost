@@ -4,6 +4,7 @@ import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AndroidActionButton } from "@/app/shizuku/android-action-button"
+import { ShizukuNavigation } from "@/app/shizuku/shizuku-page-support"
 import { BrightnessModeControl } from "./brightness-mode-control"
 import {
   parseShizukuStatus, parseShizukuSystem,
@@ -113,7 +114,9 @@ export default function PhoneSettingsPage() {
   }
 
   return (
-    <StandardPageLayout title="Phone Settings" onRefresh={refreshValues} refreshDisabled={loading}>
+    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshValues} refreshDisabled={loading}>
+      <ShizukuNavigation section="phone-settings" />
+      <div id="android-module-panel" role="tabpanel" aria-labelledby="android-tab-phone-settings" className="space-y-4 md:space-y-6">
         <Card>
           <CardHeader>
             <CardTitle><h2>Display & screen</h2></CardTitle>
@@ -196,6 +199,7 @@ export default function PhoneSettingsPage() {
             </div>
           </CardContent>
         </Card>
+      </div>
     </StandardPageLayout>
   )
 }

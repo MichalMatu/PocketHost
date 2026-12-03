@@ -1,4 +1,6 @@
 import { Search, ExternalLink } from "lucide-react"
+import { useEffect } from "react"
+import { useLocation, useSearchParams } from "react-router-dom"
 import { RefreshStatus } from "@/components/refresh-status"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
 import { Badge } from "@/components/ui/badge"
@@ -6,12 +8,13 @@ import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import type { ShizukuStatus } from "@/lib/shizuku-schema"
-import type { Section } from "./shizuku-page-data"
+import type { AndroidSection } from "./shizuku-page-data"
 
 const sections = [
   { value: "applications", label: "Apps & permissions" },
   { value: "processes", label: "Android processes" },
   { value: "services", label: "Android services" },
+  { value: "phone-settings", label: "Phone settings" },
   { value: "shell", label: "Android shell" },
   { value: "diagnostics", label: "Diagnostics" },
 ] as const
@@ -38,12 +41,20 @@ export function LastSample({ observedAt }: { observedAt?: string }) {
   </Badge>
 }
 
-export function ShizukuNavigation({ section, onChange }: {
-  section: Section
-  onChange: (next: Section) => void
-}) {
+export function ShizukuNavigation({ section }: { section: AndroidSection }) {
+  const location = useLocation()
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (location.state?.androidTabFocus === section)
+      document.getElementById("android-tab-" + section)?.focus()
+  }, [location.key, location.state, section])
   return <WorkspaceSectionNavigation label="Android modules" items={sections} active={section}
-    onChange={onChange} idPrefix="android-tab-" panelId="android-module-panel" />
+    onChange={next => {
+      if (next === section) return
+      const query = new URLSearchParams(params)
+      query.set("tab", next)
+      setParams(query, { state: { androidTabFocus: next } })
+    }} idPrefix="android-tab-" panelId="android-module-panel" />
 }
 
 export function ShizukuBridgeWarning({ status, reason, pending = false }: {
