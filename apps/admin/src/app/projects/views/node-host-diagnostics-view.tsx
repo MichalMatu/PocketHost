@@ -1,3 +1,4 @@
+import { usePageReadPending } from "@/contexts/page-read-context"
 import * as React from "react"
 import type { NodeProjectController } from "../state/use-node-project-controller"
 
@@ -9,6 +10,7 @@ export function NodeHostDiagnosticsView({ controller, refreshVersion }: {
     catalogState, checkTools, inspectRegistries, nodeTools, registries,
     toolchainStatus, registryStatus, toolchainError, registryError,
   } = controller
+  usePageReadPending(catalogState === "ready" && (toolchainStatus === "loading" || registryStatus === "loading"))
   React.useEffect(() => {
     if (catalogState !== "ready") return
     let active = true

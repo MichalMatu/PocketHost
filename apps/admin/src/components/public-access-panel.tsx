@@ -25,6 +25,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
 }) {
   const [publication, setPublication] = React.useState<Publication | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [mutating, setMutating] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [copyMessage, setCopyMessage] = React.useState<string | null>(null)
   const inFlight = React.useRef(false)
@@ -33,6 +34,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     if (inFlight.current) return
     inFlight.current = true
     setBusy(true)
+    setMutating(Boolean(action))
     setError(null)
     setCopyMessage(null)
     try {
@@ -53,6 +55,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     } finally {
       inFlight.current = false
       setBusy(false)
+      setMutating(false)
     }
   }, [])
   React.useEffect(() => {
@@ -104,7 +107,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
     Refresh publication
   </Button> : undefined
   if (!siteId && standalone) return <WorkspaceCard title="Public access" action={refresh}>
-    <RefreshStatus pending={busy} error={Boolean(error)}>
+    <RefreshStatus pageRead={refreshToken !== undefined && !mutating} pending={busy} error={Boolean(error)}>
       {error ?? (busy ? "Checking publication…" : !publication ? (refreshToken === undefined ? "Not checked" : "Checking publication…") : publication.state === "stopped" ? "Not published" : publication.state === "url-assigned" ? "URL assigned · public reachability unverified" : publication.state === "unknown" ? "Stop unconfirmed · new publication blocked" : publication.state)}
     </RefreshStatus>
     {active && publication?.siteId && <Link to={siteDetailPath(publication.siteId, "Public access")}
@@ -116,7 +119,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         The address can change when republished. Active release updates are public;
         unpublish before stopping or restarting the site.
       </p>
-      <RefreshStatus pending={busy} error={Boolean(error)}>
+      <RefreshStatus pageRead={refreshToken !== undefined && !mutating} pending={busy} error={Boolean(error)}>
         {error ?? (busy ? "Checking publication…" : !publication ?
           (refreshToken === undefined ? "Publication state not checked." : "Checking publication…") :
           active && !matching ? "Another site has an active publication." :

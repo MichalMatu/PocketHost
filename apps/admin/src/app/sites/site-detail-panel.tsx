@@ -1,3 +1,4 @@
+import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Activity, FolderOpen, History, Play, RotateCw, Square, Upload, FileArchive } from "lucide-react"
 
@@ -37,6 +38,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   const [health, setHealth] = React.useState<boolean | null>(null)
   const [logSnapshot, setLogSnapshot] = React.useState<{ site: FleetSite; lines: string[] | null } | null>(null)
   const currentLogs = logSnapshot?.site === site ? logSnapshot : null
+  const registerRead = usePageReadRegistration()
   React.useEffect(() => {
     const revision = ++readEpoch.current
     // Immediately invalidate stale response identities; reset displayed
@@ -185,6 +187,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   React.useEffect(() => {
     if (tab !== "Logs") return
     const controller = new AbortController()
+    const finish = registerRead?.()
     void (async () => {
       try {
         const response = await fetch(endpoint + "/" + site.id + "/logs", {
@@ -196,9 +199,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       } catch {
         if (!controller.signal.aborted) setLogSnapshot({ site, lines: null })
       }
-    })()
-    return () => controller.abort()
-  }, [site, tab])
+    })().finally(() => finish?.())
+    return () => { controller.abort(); finish?.() }
+  }, [site, tab, registerRead])
   return (
     <ProjectWorkspace label="Website sections" value={tab} defaultValue="Overview"
       onTab={value => onTab?.(value as SiteTab)}

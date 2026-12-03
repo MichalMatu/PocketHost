@@ -9,7 +9,7 @@ vi.mock("@/components/app-sidebar", () => ({
   AppSidebar: () => <nav aria-label="Sidebar">Navigation</nav>,
 }))
 vi.mock("@/components/site-header", () => ({
-  SiteHeader: () => <header>Toolbar</header>,
+  SiteHeader: ({ refreshPending }: { refreshPending?: boolean }) => <header aria-busy={Boolean(refreshPending)}>Toolbar</header>,
 }))
 vi.mock("@/components/site-footer", () => ({
   SiteFooter: () => <footer>Footer</footer>,
@@ -39,6 +39,8 @@ vi.mock("@/hooks/use-theme-manager", () => ({
 }))
 
 import { BaseLayout } from "@/components/layouts/base-layout"
+import { usePageReadPending, usePageReadRegistration } from "@/contexts/page-read-context"
+import { RefreshStatus } from "@/components/refresh-status"
 
 // Every owner-facing management page uses the compact shell, not a repeated
 // marketing-style heading. Added management routes must join this regression.
@@ -123,4 +125,44 @@ describe("PocketHost global heading density", () => {
     expect(rendered.queryByText("Footer")).toBeNull()
     rendered.unmount()
   })
+})
+
+function ReadProbe({ pending }: { pending: boolean }) {
+  usePageReadPending(pending)
+  return null
+}
+
+function CleanupProbe({ active }: { active: boolean }) {
+  const register = usePageReadRegistration()
+  React.useEffect(() => {
+    if (!active) return
+    const finish = register?.()
+    return () => { finish?.(); finish?.() }
+  }, [active, register])
+  return null
+}
+
+it("keeps the shared indicator active until every foreground read finishes", () => {
+  const view = (first: boolean, second: boolean, parent: boolean, mounted: boolean) =>
+    <MemoryRouter><BaseLayout title="Reads" onRefresh={() => {}} refreshPending={parent}>
+      <RefreshStatus pageRead pending={first}>Inventory</RefreshStatus>
+      {mounted && <ReadProbe pending={second} />}
+      <CleanupProbe active={mounted} />
+      <RefreshStatus pending>Local operation</RefreshStatus>
+    </BaseLayout></MemoryRouter>
+  const rendered = render(view(true, true, false, true))
+  const header = rendered.getByRole("banner")
+  expect(header.getAttribute("aria-busy")).toBe("true")
+  expect(rendered.getByText("Inventory").querySelector("svg")).toBeNull()
+  expect(rendered.getByText("Local operation").querySelector("svg")).not.toBeNull()
+  rendered.rerender(view(false, true, false, true))
+  expect(header.getAttribute("aria-busy")).toBe("true")
+  rendered.rerender(view(false, false, true, false))
+  expect(header.getAttribute("aria-busy")).toBe("true")
+  rendered.rerender(view(false, false, false, false))
+  expect(header.getAttribute("aria-busy")).toBe("false")
+  rendered.rerender(view(true, false, false, false))
+  expect(header.getAttribute("aria-busy")).toBe("true")
+  rendered.rerender(view(false, false, false, false))
+  expect(header.getAttribute("aria-busy")).toBe("false")
 })
