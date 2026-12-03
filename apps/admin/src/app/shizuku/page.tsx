@@ -87,7 +87,7 @@ function ShizukuInventory({ section }: { section: Section }) {
   React.useEffect(() => {
     const controller = new AbortController()
     const signal = controller.signal
-    // CPU/session status is independent of potentially slow package and process scans.
+    // Read bridge status independently of inventory scans.
     void readEntryJson("/api/v1/shizuku/status", signal, 8000)
       .then(parseShizukuStatus)
       .then(nativeStatus => {
@@ -115,10 +115,10 @@ function ShizukuInventory({ section }: { section: Section }) {
   }, [refreshKey])
 
   const connected = !loading && status?.connected === true && status.authorized === true
-  // Old inventories remain readable while refreshing but never authorize mutations.
+  // Stale inventories stay visible but never authorize writes.
   const appsVerified = connected && !appsLoading && !appsError && apps !== null
   const systemVerified = connected && !systemLoading && !systemError && system !== null
-  // Connection details live in Diagnostics; inventory feedback stays a single line.
+  // Diagnostics owns connection details; use one status line here.
   const connectionNote = connected ? "Shizuku connected · " : ""
   const disconnectedReason = !status
     ? "The panel cannot read Android bridge status. Installation cannot be determined from this browser."
@@ -154,7 +154,7 @@ function ShizukuInventory({ section }: { section: Section }) {
   const shownServices = (system?.services.names ?? []).filter(item =>
     item.toLowerCase().includes(serviceSearch.trim().toLowerCase())
   ).sort((a, b) => a.localeCompare(b))
-  // Bound DOM work on Android: never render the full 1024/1200 item inventory.
+  // Bound Android DOM work with paginated inventories.
   const visibleApps = shownApps.slice(appPage * PAGE_SIZE, (appPage + 1) * PAGE_SIZE)
   const visibleProcesses = shownProcesses.slice(processPage * PAGE_SIZE, (processPage + 1) * PAGE_SIZE)
   const visibleServices = shownServices.slice(servicePage * PAGE_SIZE, (servicePage + 1) * PAGE_SIZE)
@@ -162,8 +162,7 @@ function ShizukuInventory({ section }: { section: Section }) {
     permission.name.toLowerCase().includes(permissionSearch.trim().toLowerCase())
   )
   function refreshAfterMutation() {
-    // An acknowledged write is not a fresh inventory read. Lock controls
-    // immediately until the bridge status and snapshots have been reverified.
+    // Write acknowledgment is not readback. Lock until bridge and inventories verify.
     setLoading(true)
     setAppsLoading(false)
     setSystemLoading(false)
@@ -179,7 +178,7 @@ function ShizukuInventory({ section }: { section: Section }) {
   }
 
   function refreshAndroid() {
-    // Preserve last inventory while refreshing; actions disabled until status verifies.
+    // Retain the old inventory; lock actions until status verifies.
     setAppsError(false)
     setSystemError(false)
     detailRequest.current += 1
