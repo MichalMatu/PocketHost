@@ -254,7 +254,7 @@ export function RunitServiceActions({
         </p>}
       </div>
     )}
-    {mode === "combined" && services && services.length > 0 && counts?.managed === 0 && <p className="text-sm text-muted-foreground">No standalone services.</p>}
+    {mode === "combined" && services && services.length > 0 && registeredRows.length === 0 && <p className="text-sm text-muted-foreground">No standalone services.</p>}
     {registeredRows.length > 0 && <div className="divide-y">{registeredRows.map(serviceRow)}</div>}
     {services && protectedRows.length > 0 &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">

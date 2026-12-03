@@ -59,12 +59,11 @@ export function RunitServiceRow({
               onClick={() => void perform("disable", service)}>Disable autostart</Button>
           </> : <span className="text-xs text-muted-foreground">Not enrolled · register in Runit services first</span>
   return <div className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="space-y-1">
-        <p className="text-sm font-medium">{mode === "combined" && service.project ? service.project.name : service.name}</p>
-        {mode === "combined" && service.project && <p className="text-xs text-muted-foreground">{service.name}</p>}
+      <div className="min-w-0 space-y-1">
+        <p className="break-words text-sm font-medium" title={mode === "combined" && service.project ? service.name : undefined}>{mode === "combined" && service.project ? service.project.name : service.name}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground" aria-label={"Status for " + service.name}>
-          {mode === "combined" ? <Badge variant="outline">State: {service.state} · {service.enabled == null ? "Autostart unknown" :
-            service.enabled ? "Autostart enabled" : "Autostart disabled"}</Badge> : <>
+          {mode === "combined" ? <span>State: {service.state} · {service.enabled == null ? "Autostart unknown" :
+            service.enabled ? "Autostart enabled" : "Autostart disabled"}</span> : <>
             <Badge variant="outline">State: {service.state}</Badge>
             <span>{service.enabled == null ? "Autostart unknown" :
               service.enabled ? "Autostart enabled" : "Autostart disabled"}</span>

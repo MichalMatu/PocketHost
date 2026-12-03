@@ -60,11 +60,13 @@ describe("Runit route composition", () => {
     }) })))
     render(<MemoryRouter><RunitServicesPage /></MemoryRouter>)
     const name = await screen.findByText("Project")
-    expect(screen.getByText("project-worker")).toBeTruthy()
+    expect(screen.queryByText("project-worker")).toBeNull()
+    expect(name.getAttribute("title")).toBe("project-worker")
+    expect(screen.queryByText("No standalone services.")).toBeNull()
     expect(screen.getByText("State: running · Autostart disabled")).toBeTruthy()
     expect(screen.getByText("Project-managed · attested").tagName).toBe("SPAN")
     const status = screen.getByLabelText("Status for project-worker")
-    expect(status.querySelectorAll('[data-slot="badge"]')).toHaveLength(1)
+    expect(status.querySelectorAll('[data-slot="badge"]')).toHaveLength(0)
     const row = name.parentElement?.parentElement
     const list = row?.parentElement
     expect(row?.classList.contains("border-b")).toBe(false)
