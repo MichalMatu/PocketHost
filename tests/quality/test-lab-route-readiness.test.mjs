@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isRouteReady, routeTitles } from '../../scripts/test-lab/route-readiness.mjs';
+import {
+  fixedRouteExpectation,
+  isRouteReady,
+  routeTitles,
+} from '../../scripts/test-lab/route-readiness.mjs';
 
 function pageState(
   pathname,
@@ -76,5 +80,45 @@ test('detail readiness requires exact path, fixed tab and visible workspace pane
   assert.equal(isRouteReady(expected, context), false);
   panel.hidden = false;
   context.win.location.search = '?tab=logs';
+  assert.equal(isRouteReady(expected, context), false);
+});
+
+test('Phone settings requires the canonical Android tab, not its legacy redirect or stale panel', () => {
+  const expected = fixedRouteExpectation('phone', '/phone-settings');
+  assert.deepEqual(expected, {
+    path: '/shizuku',
+    search: '?tab=phone-settings',
+    title: 'Android & Shizuku',
+    androidSection: 'phone-settings',
+  });
+  assert.deepEqual(fixedRouteExpectation('projects', '/projects'), {
+    path: '/projects',
+    title: routeTitles.projects,
+  });
+  const context = pageState('/shizuku', { title: expected.title });
+  context.win.location.search = expected.search;
+  const attributes = {
+    'aria-selected': 'true',
+    'aria-controls': 'android-module-panel',
+  };
+  const tab = { getAttribute: (name) => attributes[name] };
+  const panel = {
+    hidden: false,
+    getAttribute: () => 'android-tab-phone-settings',
+    getClientRects: () => [{}],
+  };
+  context.doc.getElementById = (id) =>
+    id === 'android-tab-phone-settings' ? tab : id === 'android-module-panel' ? panel : null;
+  assert.equal(isRouteReady(expected, context), true);
+  context.win.location.pathname = '/phone-settings';
+  assert.equal(isRouteReady(expected, context), false);
+  context.win.location.pathname = '/shizuku';
+  context.win.location.search = '?tab=diagnostics';
+  assert.equal(isRouteReady(expected, context), false);
+  context.win.location.search = expected.search;
+  attributes['aria-selected'] = 'false';
+  assert.equal(isRouteReady(expected, context), false);
+  attributes['aria-selected'] = 'true';
+  panel.hidden = true;
   assert.equal(isRouteReady(expected, context), false);
 });

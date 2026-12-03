@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { routePaths } from './artifact-names.mjs';
 import { detailRoutes, resolveDetailRoute } from './detail-routes.mjs';
-import { isRouteReady, routeTitles } from './route-readiness.mjs';
+import { fixedRouteExpectation, isRouteReady } from './route-readiness.mjs';
 import {
   finishRefreshGeometry,
   installRefreshGeometry,
@@ -234,7 +234,7 @@ async function inspectCase(browser, config, name) {
     });
     const expected = Object.hasOwn(detailRoutes, scenario.route)
       ? await detailRoute(context, config.origin, scenario.route)
-      : { path: routePaths[scenario.route], title: routeTitles[scenario.route] ?? null };
+      : fixedRouteExpectation(scenario.route, routePaths[scenario.route]);
     await page.goto(config.origin + expected.path + (expected.search ?? ''), {
       waitUntil: 'domcontentloaded',
       timeout: 25000,
@@ -245,7 +245,14 @@ async function inspectCase(browser, config, name) {
       const before = state.requests;
       await page.getByRole('tab', { name: scenario.tab, exact: true }).click();
       await quiet(state, before);
-      await page.getByText('Android bridge unavailable', { exact: true }).waitFor();
+      const panel = page.locator('#android-module-panel');
+      await panel.getByText('Bridge API unavailable', { exact: true }).waitFor();
+      await panel
+        .getByRole('button', { name: 'Run diagnostics', exact: true })
+        .and(page.locator('button[aria-busy="false"]'))
+        .waitFor();
+      if ((await panel.getByRole('status').filter({ hasText: /^HTTP 503$/ }).count()) !== 3)
+        throw Error('Diagnostics fixture not verified');
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
     const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;

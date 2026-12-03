@@ -10,7 +10,7 @@ import { inspectPageGeometry } from './layout-geometry.mjs';
 import { inspectCompositionGeometry } from './composition-geometry.mjs';
 import { summarizeCaptureWarnings } from './capture-warnings.mjs';
 import { gallery } from './capture-gallery.mjs';
-import { isRouteReady, routeTitles } from './route-readiness.mjs';
+import { fixedRouteExpectation, isRouteReady } from './route-readiness.mjs';
 import { captureMobileNavigation } from './mobile-navigation-capture.mjs';
 import { captureCommandSearch } from './command-search-capture.mjs';
 import { installLoadingObservation, finishLoadingObservation } from './loading-observation.mjs';
@@ -238,7 +238,7 @@ async function main() {
     const catalogs = new Map();
     for (const route of config.pages) {
       const detail = Object.hasOwn(detailRoutes, route);
-      let expectedRoute = { path: routes[route], title: routeTitles[route] ?? null };
+      let expectedRoute = fixedRouteExpectation(route, routes[route]);
       if (detail) {
         const [kind] = detailRoutes[route];
         if (!catalogs.has(kind))
@@ -270,7 +270,7 @@ async function main() {
       await page.setViewportSize({ width: 1440, height: 900 });
       let status = null,
         navigationError = null;
-      let navigationMode = first || detail ? 'document' : 'spa';
+      let navigationMode = first || detail || expectedRoute.androidSection ? 'document' : 'spa';
       const priorDetail = previousDetail;
       previousDetail = null;
       let navigationReadyMs = null;
@@ -295,7 +295,7 @@ async function main() {
             .getByRole('tab', { name: expectedRoute.tab, exact: true })
             .click({ timeout: 5000 });
           await page.waitForURL(destination, { timeout: 12000 });
-        } else if (first || detail) {
+        } else if (first || detail || expectedRoute.androidSection) {
           const response = await page.goto(destination, {
             waitUntil: 'commit',
             timeout: 18000,

@@ -11,6 +11,18 @@ export const routeTitles = Object.freeze({
   addapplication: 'Add Node.js application',
 });
 
+/** Fixed route identity, including the canonical Android workspace tab. */
+export function fixedRouteExpectation(alias, path) {
+  if (alias === 'phone')
+    return {
+      path: '/shizuku',
+      search: '?tab=phone-settings',
+      title: 'Android & Shizuku',
+      androidSection: 'phone-settings',
+    };
+  return { path, title: routeTitles[alias] ?? null };
+}
+
 /** Browser-evaluable route readiness check; never reads input values or response bodies. */
 export function isRouteReady(expected, context = {}) {
   const doc = context.doc ?? globalThis.document;
@@ -32,6 +44,20 @@ export function isRouteReady(expected, context = {}) {
   if ((doc.querySelector('#root')?.textContent?.trim().length ?? 0) <= 20) return false;
   if (expected.title && doc.querySelector('h1')?.textContent?.trim() !== expected.title)
     return false;
+  if (expected.androidSection) {
+    if (win.location.search !== expected.search) return false;
+    const id = 'android-tab-' + expected.androidSection;
+    const tab = doc.getElementById(id);
+    const panel = doc.getElementById('android-module-panel');
+    if (
+      tab?.getAttribute('aria-selected') !== 'true' ||
+      tab.getAttribute('aria-controls') !== 'android-module-panel' ||
+      panel?.getAttribute('aria-labelledby') !== id ||
+      panel.hidden ||
+      !panel.getClientRects().length
+    )
+      return false;
+  }
   if (expected.tab) {
     // A detail shell/title alone is not a verified selected project workspace.
     if (pathname !== expected.path || win.location.search !== expected.search) return false;
