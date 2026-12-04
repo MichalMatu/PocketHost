@@ -7,7 +7,7 @@ purpose: Ordered post-v1 sprint backlog and completion evidence
 
 # PocketHost — post-v1 roadmap
 
-**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. No next sprint is authorized yet.
+**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog backend slice 1A closed.
 
 One sprint at a time. Preserve the v1.0.0 tag, historical evidence and approval gates. Mark a sprint complete only with exact-source QA and required guarded deployment receipts. Never replay an unknown task.
 
@@ -29,6 +29,12 @@ The owner accepted the current UX appearance and requested closure. The [current
 - [x] Final UX work package — scoped QA, build, guarded deployment, automated browser qualification and owner visual acceptance ([handoff](HANDOFF_NEXT_CHAT.md)).
 
 Complete S1–S7 implementation and receipt details remain in the [previous roadmap at the immutable source revision](https://github.com/MichalMatu/PocketHost/blob/12850e758a7f695c745ca6d1e0014ba6ee3ee1e7/docs/ROADMAP.md). See [quality evidence](QUALITY_GATES.md) and [handoff](HANDOFF_NEXT_CHAT.md) for current acceptance. Clean-device installer/updater qualification remains deferred.
+
+## Current feature — Termux capability catalog
+
+- [x] UX-LOCK: immutable accepted UX baseline and mandatory source gate ([handoff](HANDOFF_NEXT_CHAT.md)).
+- [x] 1A: fixed 14-candidate file-presence inventory, additive read-only API, exact A8 QA and guarded deployment.
+- [ ] 1B: correlate installed package versions via existing package catalog, with explicit missing/unknown states and no inferred service readiness. Review existing readiness evidence and keep runtime probes separate. No UI, package install or service mutation in this slice.
 
 ## Deferred pending next owner-authorized scope
 
