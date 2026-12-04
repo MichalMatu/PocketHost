@@ -10,7 +10,11 @@ import { execFileSync } from 'node:child_process';
 
 const file = 'apps/admin/src/app/example/panel.tsx';
 function inspect(before, after, status = 'M') {
-  return inspectUxChanges([{ file, status }], () => before, () => after);
+  return inspectUxChanges(
+    [{ file, status }],
+    () => before,
+    () => after,
+  );
 }
 
 test('accepted shared UX, CSS, assets, dependencies and feature deletions are frozen', () => {
@@ -70,9 +74,20 @@ test('new custom presentation and injection are refused', () => {
 
 test('server plugins cannot add frontend transform hooks', () => {
   const change = [{ file: 'apps/admin/plugins/example.ts', status: 'A' }];
-  assert.deepEqual(inspectUxChanges(change, () => '', () => 'export const api = true;'), []);
+  assert.deepEqual(
+    inspectUxChanges(
+      change,
+      () => '',
+      () => 'export const api = true;',
+    ),
+    [],
+  );
   assert.ok(
-    inspectUxChanges(change, () => '', () => 'const p = { transformIndexHtml() {} };').length,
+    inspectUxChanges(
+      change,
+      () => '',
+      () => 'const p = { transformIndexHtml() {} };',
+    ).length,
   );
 });
 

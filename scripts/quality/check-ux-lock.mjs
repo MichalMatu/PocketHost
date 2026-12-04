@@ -129,8 +129,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     const before = status === 'A' ? new Map() : uxSourceSignals(file, readBefore(file));
     const after = uxSourceSignals(file, readAfter(file));
     for (const [signal, count] of after) {
-      if (count > (before.get(signal) ?? 0))
-        errors.push(file + ': ' + signal.slice(0, 180));
+      if (count > (before.get(signal) ?? 0)) errors.push(file + ': ' + signal.slice(0, 180));
     }
   }
   return errors;
