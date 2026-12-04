@@ -75,7 +75,11 @@ export class TermuxTerminal {
   private remoteProfileId: string | null = null;
   private stopping: Promise<{ running: boolean; url: null }> | null = null;
 
-  constructor(private readonly plan = terminalLaunchPlan()) {}
+  private readonly plan: TerminalPlan;
+
+  constructor(plan = terminalLaunchPlan()) {
+    this.plan = plan;
+  }
 
   session(): string | null {
     return this.status().running ? this.remoteProfileId : null;
