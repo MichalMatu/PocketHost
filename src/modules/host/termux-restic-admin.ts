@@ -19,6 +19,7 @@ export interface ResticSnapshot {
   id: string;
   time: string;
   paths: string[];
+  logicalBytes?: number;
 }
 
 /**
@@ -154,7 +155,20 @@ export class ResticWorkspaceAdmin {
       )
         continue;
       if (!snapshot.paths.includes(this.files.root)) continue;
-      records.push({ id: snapshot.id, time: snapshot.time, paths: [this.files.root] });
+      if (this.backupTag === 'pockethost-node' && snapshot.paths.length !== 1) continue;
+      const summary = snapshot.summary as Record<string, unknown> | undefined;
+      const logicalBytes = summary?.total_bytes_processed;
+      records.push({
+        id: snapshot.id,
+        time: snapshot.time,
+        paths: [this.files.root],
+        ...(this.backupTag === 'pockethost-node' &&
+        typeof logicalBytes === 'number' &&
+        Number.isSafeInteger(logicalBytes) &&
+        logicalBytes >= 0
+          ? { logicalBytes }
+          : {}),
+      });
     }
     return records.sort((a, b) => b.time.localeCompare(a.time)).slice(0, MAX_SNAPSHOTS);
   }

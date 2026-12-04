@@ -165,7 +165,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
               route === "/registry" ? { registries: runtime!.registryProjection() } :
               route === "/backup" ? { backup: nodeBackup!.status(), backupsEnabled: backupEnabled } :
               route === "/backup/snapshots" ? {
-                snapshots: (await nodeBackup!.snapshots()).map(({ id, time }) => ({ id, time })),
+                snapshots: (await nodeBackup!.snapshots()).map(({ id, time, logicalBytes }) => ({ id, time, logicalBytes })),
               } :
               id && !op ? { project: host.inspect(id) } :
               id && op === "traffic" ? readNodeTraffic(runtime!, id, request.url) :
@@ -219,9 +219,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const createBackup = request.method === "POST" && route === "/backup/create"
         const restoreBackup = request.method === "POST" && route === "/backup/restore"
         const exportBackup = request.method === "POST" && route === "/backup/export"
+        const deleteBackup = request.method === "POST" && route === "/backup/delete"
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
-            !createBackup && !restoreBackup && !exportBackup) {
+            !createBackup && !restoreBackup && !exportBackup && !deleteBackup) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
           return
@@ -248,10 +249,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             return
           }
           const result = await serial(async () => {
-            if (createBackup || restoreBackup || exportBackup) {
+            if (createBackup || restoreBackup || exportBackup || deleteBackup) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
               const body = await readJson(request, 1024)
-              return runNodeBackupAction(nodeBackup!, createBackup ? "create" : restoreBackup ? "restore" : "export", body)
+              return runNodeBackupAction(nodeBackup!, createBackup ? "create" : restoreBackup ? "restore" : exportBackup ? "export" : "delete", body)
             }
             if (installDependencies) {
               if (!dependencyInstallEnabled) throw new Error("Node dependency installation disabled")

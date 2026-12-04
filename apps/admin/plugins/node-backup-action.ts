@@ -1,7 +1,7 @@
 import type { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
 
 /** One typed owner-authorized operation, under the existing Node API serialization. */
-export async function runNodeBackupAction(host: NodeProjectBackupHost, operation: "create" | "restore" | "export", body: unknown) {
+export async function runNodeBackupAction(host: NodeProjectBackupHost, operation: "create" | "restore" | "export" | "delete", body: unknown) {
   if (!body || typeof body !== "object" || Array.isArray(body))
     throw new RangeError("Invalid backup authorization")
   const input = body as Record<string, unknown>
@@ -23,6 +23,7 @@ export async function runNodeBackupAction(host: NodeProjectBackupHost, operation
     const receipt = await host.exportSnapshot(input.snapshot, true)
     return { backupExported: true, ...receipt }
   }
+  if (operation === "delete") return host.deleteSnapshot(input.snapshot, true)
   const result = await host.restoreToStaging(input.snapshot, true)
   return { restoredToStaging: true, verifiedProjects: result.verifiedProjects }
 }

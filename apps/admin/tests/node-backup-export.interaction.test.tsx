@@ -24,15 +24,16 @@ it("exports only a selected, explicitly approved Node snapshot and consumes appr
   render(<NodeBackupPanel catalogReady ownerAuthorized busy={false} autoInspect standalone
     getJson={getJson} action={fn => { void fn() }} onMessage={message} />)
   await screen.findByText("1 verified snapshot entries")
-  const button = screen.getByRole("button", { name: "Export Node snapshot" })
-  expect(button.hasAttribute("disabled")).toBe(true)
-  await user.selectOptions(screen.getByLabelText("Node snapshot"), snapshot)
-  await user.click(screen.getByLabelText("Approve Node Restic operation"))
-  expect(button.hasAttribute("disabled")).toBe(false)
+  const button = screen.getByRole("button", { name: "Actions for snapshot " + snapshot.slice(0, 12) })
   await user.click(button)
+  expect(screen.getByRole("menuitem", { name: "Export" }).getAttribute("aria-disabled")).toBe("true")
+  await user.keyboard("{Escape}")
+  await user.click(screen.getByLabelText("Approve Node Restic operation"))
+  await user.click(button)
+  await user.click(screen.getByRole("menuitem", { name: "Export" }))
   await waitFor(() => expect(message).toHaveBeenCalledWith(
     "Verified local archive saved in File Manager / Termux Home / PocketHost-Backups."))
-  expect(button.hasAttribute("disabled")).toBe(true)
+  expect((screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement).checked).toBe(false)
   expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(1)
 })
 
@@ -60,4 +61,40 @@ it("requests a native archive download instead of the bounded base64 transfer", 
   expect(clicked).toHaveBeenCalledOnce()
   expect(requests.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
   expect(await screen.findByText("Download requested for " + name)).toBeTruthy()
+})
+
+it("deletes only the confirmed snapshot and reads the remaining inventory", async () => {
+  const user = userEvent.setup()
+  const other = "d".repeat(64)
+  const time = "2026-12-04T00:00:00Z"
+  let deleted = false
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
+  const getJson = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
+    if (url.endsWith("/snapshots")) return { snapshots: deleted ? [{ id: other, time }] : [
+      { id: snapshot, time, logicalBytes: 1048576 }, { id: other, time }] }
+    if (url.endsWith("/delete")) {
+      expect(method).toBe("POST")
+      expect(body).toEqual({ approved: true, snapshot })
+      deleted = true
+      return { snapshotDeleted: true, snapshot }
+    }
+    return { backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true }
+  })
+  const message = vi.fn()
+  render(<NodeBackupPanel catalogReady ownerAuthorized busy={false} autoInspect standalone
+    getJson={getJson} action={fn => { void fn() }} onMessage={message} />)
+  await screen.findByText("2 verified snapshot entries")
+  expect(screen.getByText("1.0 MiB")).toBeTruthy()
+  const label = "Actions for snapshot " + snapshot.slice(0, 12)
+  await user.click(screen.getByRole("button", { name: label }))
+  await user.click(screen.getByRole("menuitem", { name: "Delete snapshot" }))
+  expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(0)
+  await user.click(screen.getByRole("button", { name: label }))
+  await user.click(screen.getByRole("menuitem", { name: "Delete snapshot" }))
+  await screen.findByText("1 verified snapshot entries")
+  expect(screen.queryByRole("button", { name: label })).toBeNull()
+  expect(screen.getByText(other.slice(0, 12))).toBeTruthy()
+  expect(confirm).toHaveBeenCalledTimes(2)
+  expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(1)
+  expect(message).toHaveBeenCalledWith("Node snapshot deleted.")
 })

@@ -383,7 +383,8 @@ describe("H3 strict read-only contracts", () => {
       busy: false, getJson, action: vi.fn(), onMessage: vi.fn() }
     const view = render(<NodeBackupPanel {...props} />)
     await screen.findByText("1 verified snapshot entries")
-    const select = screen.getByLabelText("Node snapshot") as HTMLSelectElement
+    const table = screen.getByRole("table", { name: "Node snapshots" })
+    const menu = screen.getByRole("button", { name: "Actions for snapshot " + snapshotId.slice(0, 12) }) as HTMLButtonElement
     const approve = screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement
     await userEvent.setup().click(approve)
     expect(approve.checked).toBe(true)
@@ -391,15 +392,15 @@ describe("H3 strict read-only contracts", () => {
     const pending = new Promise<Record<string, unknown>>((_, no) => { reject = no })
     getJson.mockImplementationOnce(() => pending)
     view.rerender(<NodeBackupPanel {...props} refreshVersion={1} />)
-    expect(screen.getByLabelText("Node snapshot")).toBe(select)
-    expect(select.options).toHaveLength(2)
-    expect(select.disabled).toBe(true)
+    expect(screen.getByRole("table", { name: "Node snapshots" })).toBe(table)
+    expect(screen.getByText(snapshotId.slice(0, 12))).toBeTruthy()
+    expect(menu.disabled).toBe(true)
     expect(approve.checked).toBe(false)
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(getJson).toHaveBeenCalledTimes(3))
     await act(async () => { reject(new Error("unavailable")); await pending.catch(() => {}) })
     await screen.findByText("Node backup inventory unavailable. Use Refresh to retry.")
-    expect(screen.queryByLabelText("Node snapshot")).toBeNull()
+    expect(screen.queryByRole("table", { name: "Node snapshots" })).toBeNull()
   })
 
   it("keeps the canonical Static catalog read-only and links to the exact owned site", async () => {

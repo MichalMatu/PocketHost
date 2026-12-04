@@ -2,9 +2,12 @@ import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { RefreshStatus } from "@/components/refresh-status"
+import { inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { MoreHorizontalIcon } from "lucide-react"
 
 const api = "/api/v1/node-projects"
-type Snapshot = { id: string; time: string }
+type Snapshot = { id: string; time: string; logicalBytes?: number }
 type BackupStatus = { initialized: boolean; repositoryPresent: boolean; keyPresent: boolean }
 type Props = {
   standalone?: boolean
@@ -24,9 +27,26 @@ function readSnapshots(value: unknown): Snapshot[] {
   if (!Array.isArray(value) || value.length > 40 || !value.every(item =>
     item && typeof item === "object" && !Array.isArray(item) &&
     typeof item.id === "string" && /^[a-f0-9]{64}$/.test(item.id) &&
-    typeof item.time === "string" && item.time.length <= 60))
+    typeof item.time === "string" && item.time.length <= 60 &&
+    (item.logicalBytes === undefined || (typeof item.logicalBytes === "number" &&
+      Number.isSafeInteger(item.logicalBytes) && item.logicalBytes >= 0))))
     throw new Error("Invalid Node Restic snapshot inventory")
   return value as Snapshot[]
+}
+
+function logicalSize(bytes?: number): string {
+  if (bytes === undefined) return "—"
+  if (bytes < 1024) return bytes + " B"
+  if (bytes < 1024 ** 2) return (bytes / 1024).toFixed(1) + " KiB"
+  if (bytes < 1024 ** 3) return (bytes / 1024 ** 2).toFixed(1) + " MiB"
+  return (bytes / 1024 ** 3).toFixed(1) + " GiB"
+}
+
+function snapshotDate(time: string): string {
+  const date = new Date(time)
+  return Number.isNaN(date.getTime()) ? time : date.toLocaleString(undefined, {
+    dateStyle: "short", timeStyle: "short",
+  })
 }
 
 export function NodeBackupPanel(props: Props) {
@@ -46,7 +66,8 @@ function NodeBackupSession({
   const [backupsEnabled, setBackupsEnabled] = React.useState(false)
   const [backupApproved, setBackupApproved] = React.useState(false)
   const [backupSnapshots, setBackupSnapshots] = React.useState<Snapshot[]>([])
-  const [selectedSnapshot, setSelectedSnapshot] = React.useState("")
+  const [activeMenu, setActiveMenu] = React.useState<string | null>(null)
+  const [inventoryUnknown, setInventoryUnknown] = React.useState(false)
   const ownerSessionVersion = React.useRef(0)
 
   const activeSession = React.useRef(true)
@@ -60,7 +81,7 @@ function NodeBackupSession({
 
   const repositoryReady = backupStatus?.initialized === true &&
     backupStatus.repositoryPresent && backupStatus.keyPresent
-  const canMutate = catalogReady && ownerAuthorized && repositoryReady && backupsEnabled && !autoPending && !autoReadError
+  const canMutate = catalogReady && ownerAuthorized && repositoryReady && backupsEnabled && !autoPending && !autoReadError && !inventoryUnknown
 
   const guardedGetJson = React.useCallback<Props["getJson"]>(async (url, method, body) => {
     if (!activeSession.current) throw new Error("Owner session changed. Inspect backups again.")
@@ -90,7 +111,8 @@ function NodeBackupSession({
     setBackupsEnabled(false)
     setBackupApproved(false)
     setBackupSnapshots([])
-    setSelectedSnapshot("")
+    setActiveMenu(null)
+    setInventoryUnknown(false)
     const report = await readStatus()
     setBackupStatus(report.status)
     setBackupsEnabled(report.enabled)
@@ -104,9 +126,10 @@ function NodeBackupSession({
       if (!current) return
       setAutoReading(true)
       setAutoReadError(null)
+      setInventoryUnknown(false)
       // Keep the previous display only; approval and mutation eligibility are revoked.
       setBackupApproved(false)
-      setSelectedSnapshot("")
+      setActiveMenu(null)
       const report = await readStatus()
       if (!current) return
       const ready = report.status.initialized && report.status.repositoryPresent && report.status.keyPresent
@@ -128,6 +151,53 @@ function NodeBackupSession({
     })
     return () => { current = false }
   }, [autoInspect, catalogReady, ownerAuthorized, refreshVersion, readStatus, guardedGetJson])
+
+  const snapshotAction = (operation: "export" | "restore" | "delete", item: Snapshot) => {
+    if (busy || !canMutate || !backupSnapshots.some(snapshot => snapshot.id === item.id)) return
+    if (operation === "delete") {
+      const warning = backupSnapshots.length === 1 ? " This is the last listed snapshot." : ""
+      if (!window.confirm("Permanently delete Node snapshot " + item.id.slice(0, 12) +
+        " (" + snapshotDate(item.time) + ")? Unused repository data will be pruned." + warning)) return
+    } else if (!backupApproved) return
+    setBackupApproved(false)
+    setActiveMenu(null)
+    action(async () => {
+      const snapshot = item.id
+      if (operation === "delete") {
+        // A failed prune or lost response may follow a completed forget. Require a fresh read.
+        setInventoryUnknown(true)
+        const receipt = await guardedGetJson(api + "/backup/delete", "POST", { approved: true, snapshot })
+        if (receipt.snapshotDeleted !== true || receipt.snapshot !== snapshot)
+          throw new Error("Deletion unconfirmed. Refresh snapshots before retrying.")
+        const inventory = readSnapshots((await guardedGetJson(api + "/backup/snapshots")).snapshots)
+        if (inventory.some(entry => entry.id === snapshot))
+          throw new Error("Snapshot still listed. Refresh before retrying.")
+        setBackupSnapshots(inventory)
+        setInventoryUnknown(false)
+        onMessage("Node snapshot deleted.")
+      } else if (operation === "restore") {
+        const result = await guardedGetJson(api + "/backup/restore", "POST", { approved: true, snapshot })
+        if (result.restoredToStaging !== true ||
+            typeof result.verifiedProjects !== "number" ||
+            !Number.isSafeInteger(result.verifiedProjects) ||
+            result.verifiedProjects < 1 || result.verifiedProjects > 8)
+          throw new Error("Staging restore unconfirmed. Inspect before retrying.")
+        onMessage("Verified " + result.verifiedProjects +
+          " projects in private restore staging; no live data replaced.")
+      } else {
+        const receipt = await guardedGetJson(api + "/backup/export", "POST", { approved: true, snapshot })
+        if (receipt.backupExported !== true || receipt.snapshot !== snapshot ||
+            typeof receipt.copiedSnapshot !== "string" || !/^[a-f0-9]{64}$/.test(receipt.copiedSnapshot) ||
+            typeof receipt.name !== "string" || typeof receipt.sha256 !== "string" ||
+            !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
+            !/^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(receipt.name) ||
+            !receipt.name.endsWith("-" + receipt.sha256 + ".tar") ||
+            typeof receipt.bytes !== "number" || !Number.isSafeInteger(receipt.bytes) || receipt.bytes <= 0)
+          throw new Error("Export result unconfirmed. Inspect File Manager before retrying.")
+        onMessage("Verified local archive saved in File Manager / Termux Home / PocketHost-Backups.")
+      }
+    })
+  }
 
   const content = <>
       <p className="text-xs text-muted-foreground">
@@ -156,17 +226,18 @@ function NodeBackupSession({
           {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady}
             onClick={() => action(async () => {
               setBackupSnapshots([])
-              setSelectedSnapshot("")
+              setActiveMenu(null)
               setBackupApproved(false)
               const response = await guardedGetJson(api + "/backup/snapshots")
               setBackupSnapshots(readSnapshots(response.snapshots))
+              setInventoryUnknown(false)
               onMessage("Owned Node snapshots refreshed.")
             })}>List Node snapshots</Button>}
           <Button disabled={busy || !canMutate || !backupApproved}
             onClick={() => action(async () => {
               setBackupApproved(false)
               setBackupSnapshots([])
-              setSelectedSnapshot("")
+              setActiveMenu(null)
               const result = await guardedGetJson(api + "/backup/create", "POST", { approved: true })
               if (result.backupCreated !== true || typeof result.snapshot !== "string" ||
                   !/^[a-f0-9]{64}$/.test(result.snapshot))
@@ -176,53 +247,54 @@ function NodeBackupSession({
               if (!snapshots.some(item => item.id === result.snapshot))
                 throw new Error("Snapshot not found. Inspect before retrying.")
               setBackupSnapshots(snapshots)
-              setSelectedSnapshot(result.snapshot)
+              setInventoryUnknown(false)
               onMessage("Verified encrypted Node backup " + result.snapshot.slice(0, 12) + ".")
             })}>Create Node backup</Button>
         </div>
         {autoInspect && repositoryReady && ownerAuthorized && !autoReadError &&
           <p role="status" className="text-sm text-muted-foreground">{backupSnapshots.length} {autoPending ? "previous" : "verified"} snapshot entries</p>}
-        <label className="grid gap-1 text-sm">Node snapshot
-          <select aria-label="Node snapshot" className="w-full rounded-md border bg-background p-2"
-            disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady || autoPending || Boolean(autoReadError)} value={selectedSnapshot}
-            onChange={event => setSelectedSnapshot(event.target.value)}>
-            <option value="">Select a verified snapshot</option>
-            {backupSnapshots.map(item => <option key={item.id} value={item.id}>
-              {item.time} · {item.id.slice(0, 12)}
-            </option>)}
-          </select>
-        </label>
-        <Button variant="outline" disabled={busy || !canMutate || !backupApproved ||
-            !backupSnapshots.some(item => item.id === selectedSnapshot)}
-          onClick={() => action(async () => {
-            const snapshot = selectedSnapshot
-            setBackupApproved(false)
-            setSelectedSnapshot("")
-            const result = await guardedGetJson(api + "/backup/restore", "POST", { approved: true, snapshot })
-            if (result.restoredToStaging !== true ||
-                typeof result.verifiedProjects !== "number" ||
-                !Number.isSafeInteger(result.verifiedProjects) ||
-                result.verifiedProjects < 1 || result.verifiedProjects > 8)
-              throw new Error("Staging restore unconfirmed. Inspect before retrying.")
-            onMessage("Verified " + result.verifiedProjects +
-              " projects in private restore staging; no live data replaced.")
-          })}>Restore Node snapshot to staging</Button>
-        <Button variant="outline" disabled={busy || !canMutate || !backupApproved ||
-            !backupSnapshots.some(item => item.id === selectedSnapshot)}
-          onClick={() => action(async () => {
-            const snapshot = selectedSnapshot
-            setBackupApproved(false)
-            const receipt = await guardedGetJson(api + "/backup/export", "POST", { approved: true, snapshot })
-            if (receipt.backupExported !== true || receipt.snapshot !== snapshot ||
-                typeof receipt.copiedSnapshot !== "string" || !/^[a-f0-9]{64}$/.test(receipt.copiedSnapshot) ||
-                typeof receipt.name !== "string" || typeof receipt.sha256 !== "string" ||
-                !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
-                !/^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(receipt.name) ||
-                !receipt.name.endsWith("-" + receipt.sha256 + ".tar") ||
-                typeof receipt.bytes !== "number" || !Number.isSafeInteger(receipt.bytes) || receipt.bytes <= 0)
-              throw new Error("Export result unconfirmed. Inspect File Manager before retrying.")
-            onMessage("Verified local archive saved in File Manager / Termux Home / PocketHost-Backups.")
-          })}>Export Node snapshot</Button>
+        {repositoryReady && ownerAuthorized && <>
+          {inventoryUnknown && <p role="status" className="text-sm text-muted-foreground">
+            Snapshot inventory unconfirmed. Refresh before further operations.
+          </p>}
+          <div className="max-h-96 overflow-auto rounded-md border">
+            <table aria-label="Node snapshots" className="w-full text-sm">
+              <thead className={inventoryTableHeadClass}>
+                <tr>
+                  <th scope="col" className={inventoryTableCellClass}>Snapshot</th>
+                  <th scope="col" className={inventoryTableCellClass} title="Logical data size, not disk usage">Data size</th>
+                  <th scope="col" className={inventoryTableCellClass}><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {backupSnapshots.map(item => <tr key={item.id} className="border-b last:border-b-0">
+                  <td className="px-3 py-2">
+                    <div className="break-words" title={item.time}>{snapshotDate(item.time)}</div>
+                    <div className="text-xs text-muted-foreground">{item.id.slice(0, 12)}</div>
+                  </td>
+                  <td className="px-3 py-2">{logicalSize(item.logicalBytes)}</td>
+                  <td className="px-2 py-1 text-right">
+                    <DropdownMenu open={activeMenu === item.id && !autoPending && !busy}
+                      onOpenChange={open => setActiveMenu(open ? item.id : null)}>
+                      <DropdownMenuTrigger type="button" disabled={busy || !canMutate}
+                        aria-label={"Actions for snapshot " + item.id.slice(0, 12)}
+                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+                        <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem disabled={!backupApproved} onClick={() => snapshotAction("export", item)}>Export</DropdownMenuItem>
+                        <DropdownMenuItem disabled={!backupApproved} onClick={() => snapshotAction("restore", item)}>Restore to staging</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onClick={() => snapshotAction("delete", item)}>Delete snapshot</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </tr>)}
+              </tbody>
+            </table>
+            {!backupSnapshots.length && <p className="p-3 text-sm text-muted-foreground">No listed Node snapshots.</p>}
+          </div>
+        </>}
         {!backupsEnabled && <p className="text-xs text-muted-foreground">
           Node backup mutations require a separate enabled DEV feature flag.
         </p>}

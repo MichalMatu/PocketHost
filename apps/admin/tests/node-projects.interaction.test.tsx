@@ -244,7 +244,7 @@ it("M3 browser creates and stages a real API-backed Node source candidate withou
   await user.click(screen.getByRole("button", { name: "Inspect Node backups" }))
   await screen.findByText(/Restic: not ready\. Mutations: disabled\./)
   expect(screen.getByRole("button", { name: "Create Node backup" }).hasAttribute("disabled")).toBe(true)
-  expect(screen.getByRole("button", { name: "Restore Node snapshot to staging" }).hasAttribute("disabled")).toBe(true)
+  expect(screen.queryByRole("table", { name: "Node snapshots" })).toBeNull()
 
   expect(screen.getByRole("button", { name: "Deploy selected release" }).hasAttribute("disabled")).toBe(true)
   await user.click(screen.getByRole("button", { name: "Check live readiness" }))

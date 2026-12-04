@@ -293,3 +293,40 @@ test('2A atomic publication preserves a colliding destination', { skip: !native 
   assert.deepEqual(readdirSync(options.exportRoot), [path.basename(existing)]);
   assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
 });
+
+test('Node deletion requires explicit approval and an exact owned snapshot', async (t) => {
+  const { options, state } = fixture(t);
+  const host = new NodeProjectBackupHost(options.sourceRoot, state, options.exportRoot);
+  const refuse = async () => {
+    throw Error('Native command must not run');
+  };
+  await assert.rejects(host.deleteSnapshot(snapshot, false, refuse), /approval/);
+  await assert.rejects(host.deleteSnapshot('../invalid', true, refuse), /Invalid/);
+  writeFileSync(path.join(options.sourceRoot, '.node-ports.lock'), 'fixture');
+  await assert.rejects(host.deleteSnapshot(snapshot, true, refuse), /EEXIST/);
+  assert.equal(upstreamTimeoutMs('/api/v1/node-projects/backup/delete', 'POST'), 690000);
+});
+
+test('native explicit deletion prunes only the chosen synthetic Node snapshot', { skip: !native }, async (t) => {
+  const { state, options, restic } = fixture(t);
+  const host = new NodeProjectBackupHost(options.sourceRoot, state, options.exportRoot);
+  await restic(options.repository, ['init']);
+  const file = path.join(options.sourceRoot, 'fixture.txt');
+  writeFileSync(file, 'first');
+  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
+  const first = (await host.snapshots())[0];
+  writeFileSync(file, 'second');
+  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
+  const before = await host.snapshots();
+  assert.equal(before.length, 2);
+  const other = before.find((item) => item.id !== first.id);
+  await assert.rejects(host.deleteSnapshot('f'.repeat(64), true), /Unknown/);
+  const archive = await host.exportSnapshot(first.id, true);
+  const result = await runNodeBackupAction(host, 'delete', { approved: true, snapshot: first.id });
+  assert.deepEqual(result, { snapshotDeleted: true, snapshot: first.id });
+  assert.deepEqual((await host.snapshots()).map((item) => item.id), [other.id]);
+  assert.equal(await backupFileSha256(path.join(options.exportRoot, archive.name)), archive.sha256);
+  await host.check();
+  assert.equal(readFileSync(file, 'utf8'), 'second');
+  assert.equal(existsSync(path.join(options.sourceRoot, '.node-ports.lock')), false);
+});

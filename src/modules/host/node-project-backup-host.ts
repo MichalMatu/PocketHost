@@ -150,6 +150,22 @@ export class NodeProjectBackupHost {
   async exportSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
     if (approved !== true) throw new Error('Explicit Node export approval required');
     if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new RangeError('Invalid Node snapshot');
+    return this.withSnapshotLock(() => this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run));
+  }
+
+  async deleteSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
+    if (approved !== true) throw new Error('Explicit Node deletion approval required');
+    if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new RangeError('Invalid Node snapshot');
+    return this.withSnapshotLock(async () => {
+      await this.restic.forget(snapshot, run);
+      const remaining = await this.restic.snapshots(run);
+      if (remaining.some((item) => item.id === snapshot))
+        throw new Error('Snapshot deletion unconfirmed; refresh inventory before retrying');
+      return { snapshotDeleted: true as const, snapshot };
+    });
+  }
+
+  private async withSnapshotLock<T>(operation: () => Promise<T>): Promise<T> {
     const root = lstatSync(this.root);
     if (
       !root.isDirectory() ||
@@ -160,7 +176,7 @@ export class NodeProjectBackupHost {
     const lock = path.join(this.root, '.node-ports.lock');
     const fd = openSync(lock, 'wx', 0o600);
     try {
-      return await this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run);
+      return await operation();
     } finally {
       try {
         releaseRecoveryLock(fd, lock);
