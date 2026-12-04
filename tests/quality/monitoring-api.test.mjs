@@ -83,7 +83,7 @@ test('observability API keeps history per adapter and skips packages in monitori
           processes: [{ pid: 41, startTicks: '420', cpuPercent: 0, uptimeSeconds: 496 }],
         };
       },
-      readPackageInventory() {
+      async readPackageInventory() {
         packageCalls++;
         return { state: 'ok', installed: [], updates: { state: 'cached-unverified' } };
       },

@@ -1,4 +1,4 @@
-import { execFile, spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFileSync, readdirSync } from 'node:fs';
 import os from 'node:os';
@@ -274,20 +274,14 @@ export function readProcessInventory(
 }
 
 /** Fixed executable/argument pairs only; no shell or caller-controlled commands. */
-export function readFixedCommand(
-  binary: string,
-  args: string[],
-  run: typeof spawnSync = spawnSync,
-): string | null {
+export async function readFixedCommand(binary: string, args: string[]): Promise<string | null> {
   try {
-    const result = run(binary, args, {
+    const result = await execFileAsync(binary, args, {
       shell: false,
       encoding: 'utf8',
       timeout: 1800,
       maxBuffer: 65536,
-      stdio: ['ignore', 'pipe', 'ignore'],
     });
-    if (result.status !== 0 || result.error || typeof result.stdout !== 'string') return null;
     return result.stdout.slice(0, 65536);
   } catch {
     return null;
@@ -354,34 +348,54 @@ export function parsePipInstalled(raw: string, limit = 8): PackageEntry[] {
   }
 }
 
-export function readPackageInventory(
-  command: (binary: string, args: string[]) => string | null = readFixedCommand,
+export async function readPackageInventory(
+  command: (
+    binary: string,
+    args: string[],
+  ) => string | null | Promise<string | null> = readFixedCommand,
   now = new Date().toISOString(),
-): PackageInventory {
+): Promise<PackageInventory> {
+  // At most three independent command chains; avoid concurrent invocations of the same runtime.
+  // Never block the panel event loop while a local package CLI responds.
+  const [node, pythonTools, termuxTools] = await Promise.all([
+    (async () => {
+      const version = (await command(`${TERMUX_BIN}/npm`, ['--version']))?.trim();
+      const modules = await command(`${TERMUX_BIN}/npm`, ['ls', '--global', '--depth=0', '--json']);
+      return { version, modules };
+    })(),
+    (async () => {
+      const version = (await command(`${TERMUX_BIN}/python3`, ['--version']))?.trim();
+      const modules = await command(`${TERMUX_BIN}/python3`, [
+        '-m',
+        'pip',
+        'list',
+        '--disable-pip-version-check',
+        '--format=json',
+      ]);
+      return { version, modules };
+    })(),
+    (async () => {
+      const raw = await command(`${TERMUX_BIN}/dpkg-query`, [
+        '-W',
+        '-f=${binary:Package}\\t${Version}\\n',
+      ]);
+      // Cached upgrade hints only; no index refresh or network operation.
+      const cached = await command(`${TERMUX_BIN}/apt`, ['list', '--upgradable']);
+      return { raw, cached };
+    })(),
+  ]);
   const installed: PackageEntry[] = [{ ecosystem: 'node', name: 'node', version: process.version }];
-  const npm = command(`${TERMUX_BIN}/npm`, ['--version'])?.trim();
-  const python = command(`${TERMUX_BIN}/python3`, ['--version'])?.trim();
+  const npm = node.version;
+  const python = pythonTools.version;
   if (npm && /^\d+(?:\.\d+){1,3}$/.test(npm))
     installed.push({ ecosystem: 'node', name: 'npm', version: npm });
   if (python && /^Python \d+\.\d+(?:\.\d+)?$/.test(python))
     installed.push({ ecosystem: 'python', name: 'python', version: python.slice(7) });
-  const raw = command(`${TERMUX_BIN}/dpkg-query`, ['-W', '-f=${binary:Package}\\t${Version}\\n']);
+  const { raw, cached } = termuxTools;
   const termux = raw === null ? [] : parseInstalledPackages(raw, 28);
-  const npmModules = parseNpmGlobals(
-    command(`${TERMUX_BIN}/npm`, ['ls', '--global', '--depth=0', '--json']) ?? '',
-  );
-  const pipModules = parsePipInstalled(
-    command(`${TERMUX_BIN}/python3`, [
-      '-m',
-      'pip',
-      'list',
-      '--disable-pip-version-check',
-      '--format=json',
-    ]) ?? '',
-  );
+  const npmModules = parseNpmGlobals(node.modules ?? '');
+  const pipModules = parsePipInstalled(pythonTools.modules ?? '');
   installed.push(...termux, ...npmModules, ...pipModules);
-  // Never refresh apt indexes or use network. Cached upgrade hints are not authoritative.
-  const cached = command(`${TERMUX_BIN}/apt`, ['list', '--upgradable']);
   const candidates = (cached ?? '')
     .split('\n')
     .slice(0, 128)

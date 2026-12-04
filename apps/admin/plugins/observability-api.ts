@@ -52,20 +52,18 @@ export function observabilityApi(probes: ObservationProbes = {
           return
         }
         try {
-          const [host, metrics, processes] = await Promise.all([
+          const [host, metrics, processes, packageInventory] = await Promise.all([
             Promise.resolve(probes.readHostSnapshot()),
             probes.readHostMetrics(),
             scope === "monitoring" && probes.readSampledProcessInventory
               ? probes.readSampledProcessInventory()
               : Promise.resolve(probes.readProcessInventory()),
+            scope === "monitoring" ? Promise.resolve(null) : probes.readPackageInventory(),
           ])
           const observedAt = new Date().toISOString()
-          // Monitoring has no package list. Avoid five synchronous local CLI probes
-          // on this route; full inventory remains available to Packages and Services.
-          const packages = scope === "monitoring"
-            ? { state: "unavailable" as const, observedAt, installed: [], truncated: false,
-              updates: { state: "unknown" as const, candidates: [] } }
-            : probes.readPackageInventory()
+          // Monitoring has no package list; the full route keeps the existing inventory.
+          const packages = packageInventory ?? { state: "unavailable" as const, observedAt,
+            installed: [], truncated: false, updates: { state: "unknown" as const, candidates: [] } }
           // M0: global O1 is product-neutral; P4 events remain accessible
           // only through an explicit, scoped GET-only endpoint.
           const diagnostics = { state: "unavailable" as const, events: [] }

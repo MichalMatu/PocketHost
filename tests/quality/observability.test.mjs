@@ -135,10 +135,10 @@ test('partial process view marks only own process as self, never grants foreign 
     'permission-denied',
   );
 });
-test('package inventory uses fixed commands, marks update cache as unverified', () => {
+test('package inventory uses fixed commands, marks update cache as unverified', async () => {
   assert.equal(parseInstalledPackages('safe\t1.2.3\n../evil\t1.0\n').length, 1);
   const calls = [];
-  const data = readPackageInventory((binary, args) => {
+  const data = await readPackageInventory((binary, args) => {
     calls.push([binary, args]);
     if (binary.endsWith('dpkg-query')) return 'curl\t8.0\n';
     if (binary.endsWith('/apt')) return 'Listing...\ncurl/stable 8.1 arm64 [upgradable from: 8.0]';
@@ -159,6 +159,29 @@ test('package inventory uses fixed commands, marks update cache as unverified', 
     ),
   );
 });
+test('slow npm observations do not block other package probes and partial evidence is preserved', async () => {
+  let completeNpm;
+  const calls = [];
+  const result = readPackageInventory(async (binary, args) => {
+    calls.push([binary, args]);
+    if (binary.endsWith('/npm') && args[0] === '--version')
+      return new Promise((resolve) => (completeNpm = resolve));
+    if (binary.endsWith('dpkg-query')) return 'curl\t8.0\n';
+    if (binary.endsWith('/python3') && args[0] === '--version') return 'Python 3.12.2';
+    return null;
+  }, time);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.filter(([binary]) => binary.endsWith('/npm')).length, 1);
+  assert.ok(calls.some(([binary]) => binary.endsWith('/apt')));
+  assert.ok(calls.some(([binary, args]) => binary.endsWith('/python3') && args[0] === '-m'));
+  completeNpm('10.9.0');
+  const data = await result;
+  assert.equal(data.state, 'ok');
+  assert.equal(data.updates.state, 'unknown');
+  assert.ok(data.installed.some((entry) => entry.name === 'curl'));
+  assert.ok(data.installed.some((entry) => entry.name === 'npm'));
+});
+
 test('aggregation retains only bounded history, synthetic values never replace unavailable', () => {
   const h = new ObservabilityHistory();
   const sample = {
