@@ -7,7 +7,7 @@ purpose: Ordered post-v1 sprint backlog and completion evidence
 
 # PocketHost — post-v1 roadmap
 
-**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog backend slices 1A–1B closed.
+**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog slices 1A–1C closed scoped.
 
 One sprint at a time. Preserve the v1.0.0 tag, historical evidence and approval gates. Mark a sprint complete only with exact-source QA and required guarded deployment receipts. Never replay an unknown task.
 
@@ -36,12 +36,12 @@ Complete S1–S7 implementation and receipt details remain in the [previous road
 - [x] 1A: fixed 14-candidate file-presence inventory, additive read-only API, exact A8 QA and guarded deployment.
 - [x] 1B: package version correlation; exact A8 QA 13/13, owner SSH guarded Fast Flow PASS and independent A8 live acceptance at `cc388258`. Read-only API, no readiness inference, installation or new UI. See [handoff](HANDOFF_NEXT_CHAT.md).
 
-### 1C — scoped integration presentation (next)
+### 1C — scoped integration presentation (CLOSED_SCOPED)
 
 - Existing `/packages` workspace only: a compact read-only integration card alongside the existing software inventory, not another package manager, tab or navigation entry. Show the fixed integration name, executable evidence and correlated installed version; no duplicate general package table or install controls.
 - Consume `/api/v1/termux-tools/capabilities/packages` via the route-owned bounded GET and existing header Refresh. Keep a last successful result during refresh/failure, distinguish not-detected, not-recorded, unavailable and unknown, and never label a detected executable or installed package as a ready service. Cloudcmd has no Termux package mapping.
 - Feature-local parser and component in `apps/admin/src/app/termux/`; preserve existing package actions, backup/terminal reads and shared UI. No new dependencies, global styles or API mutations. Existing gateway default budget is five seconds; verify actual LAN GET contract before UI acceptance.
-- Acceptance: mapped A8 package interaction tests (successful/invalid/unavailable/404 response, stale sample, refresh and section isolation), scoped lint/types/budgets, UX-LOCK, exact admin build and read-only Mac Test Lab before/after at 390/768/1440 including delayed refresh. No real install or unrelated service changes. 1B live gate is satisfied; capture the baseline before implementing 1C.
+- Acceptance: mapped A8 package interaction tests (successful/invalid/unavailable/404 response, stale sample, refresh and section isolation), scoped lint/types/budgets, UX-LOCK, exact admin build and read-only Mac Test Lab before/after at 390/768/1440 including delayed refresh. No real install or unrelated service changes. Completed at live `fb73fe7`: scoped A8 QA, build, guarded deployment, before/after 3/3, delayed refresh 3/3 (700ms, 0px). See handoff for receipts, transient network/API failures and unqualified cases. No runtime changes needed for tooling/docs.
 
 ## Deferred pending next owner-authorized scope
 
