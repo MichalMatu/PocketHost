@@ -23,6 +23,10 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 **Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
 
+## Functional audit follow-up
+
+A1–A3 evaluations are closed within their recorded scopes. A3 terminal stop completion deployed at live `05e04b0`; A1 automatic lock recovery and A2 administrative queue splitting are deferred after isolated evidence and value/complexity review. A2 synthetic contention and FIFO/refusal recovery reproduced on A8, with no runtime change. A4–A7 remain conditional debt or separately gated scope. The accepted private-LAN MVP remains unchanged; no new whole-product acceptance or actual backup/recovery qualification is claimed. See [handoff](HANDOFF_NEXT_CHAT.md) and [roadmap](ROADMAP.md). Optional 2B is the next concrete feature only if removable media is present and needed; no mandatory expansion.
+
 ## After v1
 
 1. **Repository cleanup and handoff:** maintain a small current documentation tree and unmodified Git ancestry. No production service changes for docs-only maintenance.

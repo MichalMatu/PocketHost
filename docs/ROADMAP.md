@@ -57,7 +57,9 @@ Owner direction (2026-12-04): one coherent task per chat, then a checkpoint/hand
 
 - [x] A1 interrupted-operation recovery evaluation — CLOSED_SCOPED: three A8 preflight/isolated flock qualifications PASS; no existing stale lock. Automatic recovery implementation DEFERRED because shared native child lifetimes and partial-state reconciliation are not qualified. Retain current markers. [Evidence and manual reconciliation boundaries](HANDOFF_NEXT_CHAT.md#a1--node-interrupted-operation-recovery-evaluation-closed_scoped-implementation-deferred).
 - [x] A3 — terminal stop completion, CLOSED_SCOPED at live `05e04b0`: bounded exit and loopback release verification, retained ownership on uncertain stop, scoped QA/build/UX-LOCK/deployment/readback PASS. Isolated child tests only; native ttyd/SSH lifecycle not newly exercised. [Evidence](HANDOFF_NEXT_CHAT.md#a3--terminal-stop-completion-closed_scoped).
-- [ ] A2 — next independent task: isolated queue-contention evaluation; implementation only for demonstrated MVP value, no real backup or package operations.
+- [x] A2 — queue-contention evaluation, CLOSED_SCOPED; implementation DEFERRED. A8 preflight and isolated real-adapter fixture PASS: four POSTs blocked during a synthetic 268ms hold, concurrent GET 200, FIFO/refusal recovery intact. Zero real backup or mutation operations. Full-scope backup conflicts and cross-operation dependencies make a general split unjustified for MVP without observed need. Live remains `05e04b0`. [Evidence and limitations](HANDOFF_NEXT_CHAT.md#a2--administrative-queue-contention-closed_scoped-implementation-deferred).
+
+**Recommendation:** retain the accepted MVP; A1–A7 follow-up complete within recorded scope, no mandatory runtime change. Next optional concrete feature: 2B only when removable storage is present and needed, with separate physical-write approval. Otherwise stop adding scope; reopen A2 only on measured user impact.
 
 ## Deferred pending next owner-authorized scope
 
