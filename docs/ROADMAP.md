@@ -7,7 +7,7 @@ purpose: Ordered post-v1 sprint backlog and completion evidence
 
 # PocketHost — post-v1 roadmap
 
-**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog slices 1A–1C closed scoped.
+**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog slices 1A–1D closed scoped.
 
 One sprint at a time. Preserve the v1.0.0 tag, historical evidence and approval gates. Mark a sprint complete only with exact-source QA and required guarded deployment receipts. Never replay an unknown task.
 
@@ -49,7 +49,7 @@ Owner direction (2026-12-04): one coherent task per chat, then a checkpoint/hand
 
 - [x] 2A — simple local backup export MVP, CLOSED_SCOPED: encrypted Node snapshot TAR in `~/PocketHost-Backups`, File Manager streaming download, Node snapshot table/menu, usable trusted-LAN controls and stable Full Termux card. Final live `367e4a1`; scoped QA/build/deploy and Mac 6/6 PASS. [Usage and limits](P1_OFF_DEVICE_RESTIC_PLAN.md), [receipts](HANDOFF_NEXT_CHAT.md). No real-data export/restore or off-device acceptance. Owner accepted latest Backups panel appearance on 2026-12-04.
 - [ ] 2B — optional removable storage destination (separate chat): microSD/USB if present and writable; reuse the same export artifact, no new backup engine. Physical write/copy/restore acceptance requires distinct approval.
-- [ ] 1D — integration readiness (recommended next MVP task, separate chat; awaiting owner selection): the catalog intentionally says “Service readiness unverified”; executable detection and package metadata are not service health. Define evidence per integration, reuse existing service/health adapters, distinguish not applicable, unknown, not configured, stopped and healthy only when observed. Backend first, bounded read-only probes, no service starts/installs, no global UI changes. Extend the existing catalog only; qualify exact-source QA and UX-LOCK. Python/PHP hosting and other real service integrations remain independent tasks. Do not silently drop this work or treat 1A–1C closure as completion of service readiness.
+- [x] 1D — integration readiness, CLOSED_SCOPED: existing Packages catalog shows bounded read-only adapter evidence, not inferred service health. Exact live `d67f8d5`; scoped QA, build, guarded deployment and UX-LOCK PASS. Mac 3/3 before/after and 3/3 delayed refresh at the UI source `bf83f33`; backend-only correction qualified separately. Final concurrent sample: 5 Healthy / 3 Unknown, 8/8 independent ready, zero Not ready. Telemetry contention remains a separate performance concern; other unimplemented integrations remain Unknown. No service starts/installs, new security or global UX changes. [Evidence and limits](HANDOFF_NEXT_CHAT.md).
 
 ## Deferred pending next owner-authorized scope
 
