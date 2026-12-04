@@ -43,7 +43,8 @@ it("requests a native archive download instead of the bounded base64 transfer", 
     expect(new URL(this.href).searchParams.get("path")).toBe("PocketHost-Backups/" + name)
     expect(this.download).toBe(name)
   })
-  const requests = vi.fn(async (url: string, _opts?: RequestInit) => {
+  const requests = vi.fn(async (url: string, opts?: RequestInit) => {
+    expect(opts?.method).not.toBe("POST")
     if (url.includes("mode=file-roots")) return { ok: true, json: async () => ({ roots: [{ id: "home", available: true }] }) }
     const folder = new URL(url, "http://localhost").searchParams.get("path")
     const entries = folder === "PocketHost-Backups"
