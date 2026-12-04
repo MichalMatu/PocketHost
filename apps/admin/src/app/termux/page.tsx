@@ -60,7 +60,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
         ? getData("/api/v1/termux-tools", parseH3Tools, signal)
         : Promise.resolve(null),
       section === "packages"
-        ? getData("/api/v1/termux-tools/capabilities/packages", parseCapabilityReport, signal)
+        ? getData("/api/v1/termux-admin?mode=capability-catalog", parseCapabilityReport, signal)
         : Promise.resolve(null),
     ])
     if (signal?.aborted) return

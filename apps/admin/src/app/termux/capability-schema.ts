@@ -11,7 +11,7 @@ const capabilitySchema = z.object({
   packageCandidate: z.string().nullable(),
   purpose: z.enum(["hosting", "database", "network", "files", "linux", "backup", "terminal", "android"]),
   state: z.enum(["detected", "not-detected", "unavailable"]),
-  readiness: z.literal("unverified"),
+  readiness: z.enum(["unknown", "not-applicable", "not-configured", "stopped", "running", "configured", "healthy", "not-ready", "mixed"]),
   packageCandidates: z.array(packageName).max(2),
   packageState: z.enum(["installed", "not-recorded", "unknown", "not-applicable"]),
   installedPackages: z.array(z.object({
@@ -23,7 +23,7 @@ const capabilitySchema = z.object({
 const reportSchema = z.object({
   version: z.literal(1),
   mode: z.literal("read-only"),
-  evidence: z.literal("file-presence-and-dpkg-status"),
+  evidence: z.literal("file-presence-dpkg-and-readiness"),
   packageEvidence: z.enum(["available", "unavailable"]),
   capabilities: z.array(capabilitySchema).length(capabilityIds.length),
 }).strict()

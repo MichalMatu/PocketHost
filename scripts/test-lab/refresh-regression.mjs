@@ -18,7 +18,8 @@ const screens = [
 ];
 const shizukuApi = /^\/api\/v1\/shizuku\/(?:status|apps|system)$/;
 const projectApi = /^\/api\/v1\/(?:sites|node-projects)(?:\/[^/]+(?:\/[^/]+)?)?$/;
-const catalogPath = '/api/v1/termux-tools/capabilities/packages';
+const catalogPath = '/api/v1/termux-admin?mode=capability-catalog';
+const isCatalog = (url) => url.pathname + url.search === catalogPath;
 const cases = Object.freeze({
   packages: {
     route: 'packages',
@@ -187,7 +188,7 @@ async function inspectCase(browser, config, name) {
       if (method !== 'GET' || !scenario.api.test(url.pathname)) return route.continue();
       state.active++;
       state.requests++;
-      if (url.pathname === catalogPath) state.catalogRequests++;
+      if (isCatalog(url)) state.catalogRequests++;
       state.activity = Date.now();
       try {
         if (state.requests > 160) throw Error('Read count cap');
@@ -200,7 +201,7 @@ async function inspectCase(browser, config, name) {
             return await route.abort();
           }
           state.replayed++;
-          if (url.pathname === catalogPath) state.catalogReplayed++;
+          if (isCatalog(url)) state.catalogReplayed++;
           return await route.fulfill(recorded);
         }
         let recorded;
@@ -215,7 +216,7 @@ async function inspectCase(browser, config, name) {
           };
         } else {
           const response = await route.fetch({ timeout: 18000, maxRedirects: 0 });
-          if (url.pathname === catalogPath) state.catalogHttp = response.status();
+          if (isCatalog(url)) state.catalogHttp = response.status();
           const body = await response.body();
           if (body.length > 2 * 1024 * 1024 || state.bytes + body.length > 16 * 1024 * 1024) {
             await response.dispose();

@@ -61,10 +61,10 @@ const tools = {
   ],
 }
 const catalog = {
-  version: 1, mode: "read-only", evidence: "file-presence-and-dpkg-status",
+  version: 1, mode: "read-only", evidence: "file-presence-dpkg-and-readiness",
   packageEvidence: "available",
   capabilities: capabilityIds.map(id => ({
-    id, purpose: "hosting", readiness: "unverified",
+    id, purpose: "hosting", readiness: id === "nodejs" ? "healthy" : id === "restic" ? "configured" : id === "ttyd" ? "stopped" : id === "cloudflared" ? "running" : "unknown",
     state: id === "nodejs" ? "detected" : "not-detected",
     packageCandidate: id === "cloudcmd" ? null : id,
     packageCandidates: id === "nodejs" ? ["nodejs", "nodejs-lts"] : id === "cloudcmd" ? [] : [id],
@@ -72,7 +72,7 @@ const catalog = {
     installedPackages: id === "nodejs" ? [{ name: "nodejs-lts", version: "24.22.3" }] : [],
   })),
 }
-const catalogPath = "/api/v1/termux-tools/capabilities/packages"
+const catalogPath = "/api/v1/termux-admin?mode=capability-catalog"
 function mount(section: "packages" | "files" | "backups" | "terminal" | "agents" = "packages", readCatalog: () => Promise<unknown> = async () => catalog) {
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     expect(init?.method ?? "GET").toBe("GET")
@@ -163,11 +163,16 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.some(call => String(call[0]) === "/api/v1/sites")).toBe(false)
   })
 
-  it("shows package evidence without claiming service readiness", async () => {
+  it("shows observed readiness separately from executable and package evidence", async () => {
     const calls = mount("packages")
     expect(await screen.findByText("nodejs-lts · 24.22.3")).toBeTruthy()
     expect(screen.getByRole("table", { name: "Integration catalog" }).querySelectorAll("tbody tr")).toHaveLength(14)
-    expect(screen.getByText("Service readiness unverified")).toBeTruthy()
+    expect(screen.getByRole("columnheader", { name: "Readiness" })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /Node.js.*Healthy/ })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /Restic.*Configured/ })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /Cloudflared.*Running/ })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /ttyd.*Stopped/ })).toBeTruthy()
+    expect(screen.getByRole("row", { name: /PostgreSQL.*Unknown/ })).toBeTruthy()
     expect(screen.getByText("Not mapped")).toBeTruthy()
     expect(calls.mock.calls.filter(([url]) => url === catalogPath)).toHaveLength(1)
   })
@@ -188,9 +193,11 @@ describe("H3 strict read-only contracts", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }))
     await screen.findByText("Reading catalog…")
     expect(screen.getByText("nodejs-lts · 24.22.3")).toBe(row)
+    expect(screen.getByText("Healthy")).toBeTruthy()
     await act(async () => { finish(null) })
     expect(await screen.findByText("Last successful sample · refresh failed")).toBeTruthy()
     expect(screen.getByText("nodejs-lts · 24.22.3")).toBe(row)
+    expect(screen.getByText("Healthy")).toBeTruthy()
   })
 
   it("does not claim absence when the catalog is unavailable", async () => {

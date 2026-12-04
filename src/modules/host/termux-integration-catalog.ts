@@ -51,8 +51,7 @@ async function nodeReadiness(sources: CatalogSources): Promise<IntegrationReadin
   );
   if (results.includes('not-ready')) return 'not-ready';
   if (results.includes('unknown')) return 'unknown';
-  if (results.includes('healthy'))
-    return results.includes('stopped') ? 'mixed' : 'healthy';
+  if (results.includes('healthy')) return results.includes('stopped') ? 'mixed' : 'healthy';
   return results.includes('stopped') ? 'stopped' : 'not-configured';
 }
 

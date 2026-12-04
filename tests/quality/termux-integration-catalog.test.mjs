@@ -38,7 +38,17 @@ test('readiness only claims observed adapter scope, not executable or package he
   assert.equal(result.restic, 'configured');
   assert.equal(result.ttyd, 'stopped');
   assert.equal(result['proot-distro'], 'not-applicable');
-  for (const id of ['python', 'php', 'php-fpm', 'postgresql', 'redis', 'nginx', 'syncthing', 'cloudcmd', 'termux-api'])
+  for (const id of [
+    'python',
+    'php',
+    'php-fpm',
+    'postgresql',
+    'redis',
+    'nginx',
+    'syncthing',
+    'cloudcmd',
+    'termux-api',
+  ])
     assert.equal(result[id], 'unknown');
   assert.ok((await packages()).capabilities.every((item) => item.readiness === 'unverified'));
 });
@@ -66,9 +76,17 @@ test('Node aggregation distinguishes missing, stopped, mixed, not ready and unkn
 test('failed observations stay local and process running is not service health', async () => {
   const result = await states(
     fixture([], {
-      nodeProjectsForRunit: { list: () => { throw Error('unavailable'); } },
+      nodeProjectsForRunit: {
+        list: () => {
+          throw Error('unavailable');
+        },
+      },
       cloudflare: { inspect: () => ({ runit: { state: 'running', error: null }, process: {} }) },
-      restic: { inspectConfiguration: () => { throw Error('unavailable'); } },
+      restic: {
+        inspectConfiguration: () => {
+          throw Error('unavailable');
+        },
+      },
       nodeBackup: { inspectConfiguration: () => 'not-configured' },
       terminal: { status: () => ({ running: true }) },
     }),
@@ -78,9 +96,13 @@ test('failed observations stay local and process running is not service health',
   assert.equal(result.restic, 'unknown');
   assert.equal(result.ttyd, 'running');
   assert.equal(
-    (await states(fixture([], {
-      cloudflare: { inspect: () => ({ runit: { state: 'running' }, process: null }) },
-    }))).cloudflared,
+    (
+      await states(
+        fixture([], {
+          cloudflare: { inspect: () => ({ runit: { state: 'running' }, process: null }) },
+        }),
+      )
+    ).cloudflared,
     'unknown',
   );
 });
