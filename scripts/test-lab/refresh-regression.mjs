@@ -310,20 +310,25 @@ async function inspectCase(browser, config, name) {
       const unknown = state.unknown - before.unknown;
       const writes = state.writes - before.writes;
       const errors = state.errors - before.errors;
-      const catalogStable = !scenario.catalog || (
-        state.catalogReplayed > before.catalogReplayed &&
-        (await catalogTable.innerText()) === catalogBefore
-      );
+      const catalogStable =
+        !scenario.catalog ||
+        (state.catalogReplayed > before.catalogReplayed &&
+          (await catalogTable.innerText()) === catalogBefore);
       rows.push({
         case: name,
         viewport: viewport.name,
         source: fixtureSource,
         status:
-          settled && catalogStable && errors === 0 && qualifiesRefresh(geometry, replayed, unknown, writes)
+          settled &&
+          catalogStable &&
+          errors === 0 &&
+          qualifiesRefresh(geometry, replayed, unknown, writes)
             ? 'PASS'
             : 'REVIEW',
         settled,
-        ...(scenario.catalog ? { catalogStable, catalogReplayed: state.catalogReplayed - before.catalogReplayed } : {}),
+        ...(scenario.catalog
+          ? { catalogStable, catalogReplayed: state.catalogReplayed - before.catalogReplayed }
+          : {}),
         replayed,
         unknown,
         writes,
@@ -337,16 +342,18 @@ async function inspectCase(browser, config, name) {
       case: name,
       status: 'UNQUALIFIED',
       reason: 'Baseline or browser unavailable',
-      ...(scenario.catalog ? {
-        stage,
-        catalogHttp: state.catalogHttp,
-        catalogRequests: state.catalogRequests,
-        snapshotCount: snapshots.size,
-        requests: state.requests,
-        unknown: state.unknown,
-        writes: state.writes,
-        errors: state.errors,
-      } : {}),
+      ...(scenario.catalog
+        ? {
+            stage,
+            catalogHttp: state.catalogHttp,
+            catalogRequests: state.catalogRequests,
+            snapshotCount: snapshots.size,
+            requests: state.requests,
+            unknown: state.unknown,
+            writes: state.writes,
+            errors: state.errors,
+          }
+        : {}),
     });
   } finally {
     for (const value of snapshots.values()) await value.response?.dispose();
