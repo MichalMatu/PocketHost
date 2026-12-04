@@ -45,7 +45,7 @@ export function terminalLaunchPlan(): TerminalPlan {
   };
 }
 function portOpen(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const socket = createConnection({ host: '127.0.0.1', port });
     let finished = false;
     const complete = (open: boolean) => {
@@ -55,8 +55,17 @@ function portOpen(port: number): Promise<boolean> {
       resolve(open);
     };
     socket.once('connect', () => complete(true));
-    socket.once('error', () => complete(false));
-    socket.setTimeout(400, () => complete(false));
+    const unverified = () => {
+      if (finished) return;
+      finished = true;
+      socket.destroy();
+      reject(new Error('Terminal loopback port state unverified'));
+    };
+    socket.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ECONNREFUSED') complete(false);
+      else unverified();
+    });
+    socket.setTimeout(400, unverified);
   });
 }
 /** Manually launched one-client ttyd; no daemon, PID adoption or autostart. */
@@ -64,7 +73,9 @@ export class TermuxTerminal {
   private child: ChildProcess | null = null;
   private started: Promise<{ running: boolean; url: string | null }> | null = null;
   private remoteProfileId: string | null = null;
-  private readonly plan = terminalLaunchPlan();
+  private stopping: Promise<{ running: boolean; url: null }> | null = null;
+
+  constructor(private readonly plan = terminalLaunchPlan()) {}
 
   session(): string | null {
     return this.status().running ? this.remoteProfileId : null;
@@ -75,6 +86,7 @@ export class TermuxTerminal {
     return { running, url: running ? this.plan.url : null };
   }
   async start(): Promise<{ running: boolean; url: string | null }> {
+    if (this.stopping) throw new Error('Terminal is stopping');
     if (this.status().running) return this.status();
     if (this.started) return this.started;
     this.started = this.startOnce();
@@ -91,7 +103,7 @@ export class TermuxTerminal {
     username: string;
     port: number;
   }): Promise<{ running: boolean; url: string | null }> {
-    if (this.status().running || this.started)
+    if (this.status().running || this.started || this.stopping)
       throw new Error('Terminal is already running; stop it before connecting');
     const args = [
       ...this.plan.args.slice(0, -2),
@@ -127,20 +139,49 @@ export class TermuxTerminal {
     }).catch(() => false);
     if (!ready) throw new Error('ttyd executable is missing or could not start');
     this.child = child;
-    for (let count = 0; count < 22; count++) {
-      if (child.exitCode !== null || child.signalCode !== null) break;
-      if (await portOpen(this.plan.port)) return this.status();
-      await new Promise((resolve) => setTimeout(resolve, 150));
+    try {
+      for (let count = 0; count < 22; count++) {
+        if (child.exitCode !== null || child.signalCode !== null) break;
+        if ((await portOpen(this.plan.port)) && this.status().running) return this.status();
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      throw new Error('ttyd failed to bind its dedicated loopback port');
+    } catch (error) {
+      // Retain the owned child if startup cleanup cannot be verified.
+      await this.stopOnce();
+      throw error;
     }
-    // Only terminate a process we started and still hold.
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-    this.child = null;
-    throw new Error('ttyd failed to bind its dedicated loopback port');
   }
-  stop(): { running: boolean; url: null } {
+  async stop(): Promise<{ running: boolean; url: null }> {
+    if (this.started) throw new Error('Terminal is starting');
+    if (this.stopping) return this.stopping;
+    this.stopping = this.stopOnce();
+    try {
+      return await this.stopping;
+    } finally {
+      this.stopping = null;
+    }
+  }
+
+  private async stopOnce(): Promise<{ running: boolean; url: null }> {
     const child = this.child;
-    if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
-    this.child = null;
+    if (child) {
+      // Only signal the child we launched. Never signal a listener discovered on the port.
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+      const deadline = performance.now() + 4000;
+      while (performance.now() < deadline) {
+        if (
+          (child.exitCode !== null || child.signalCode !== null) &&
+          !(await portOpen(this.plan.port))
+        ) {
+          this.child = null;
+          this.remoteProfileId = null;
+          return { running: false, url: null };
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error('Terminal stop unconfirmed; refresh before retrying');
+    }
     this.remoteProfileId = null;
     return { running: false, url: null };
   }

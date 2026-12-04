@@ -53,7 +53,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
   }
   if (input.action === "terminal") {
     if (input.name === "start") return { terminal: await terminal.start() }
-    if (input.name === "stop") return { terminal: terminal.stop() }
+    if (input.name === "stop") return { terminal: await terminal.stop() }
     throw new RangeError("Invalid terminal action")
   }
   const filePayload = {
