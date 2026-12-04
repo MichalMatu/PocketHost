@@ -120,12 +120,13 @@ export async function selectUnreservedNodePort(
   }
   throw new Error('No unreserved loopback Node port');
 }
-/** Readiness must attest this release, not foreign HTTP 200. */
-export function probeOwnedNodeReadiness(
+/** A missing HTTP observation is unknown, not an observed negative response. */
+export function observeOwnedNodeReadiness(
   port: number,
   nonce: string,
-  timeoutMs = 1500,
-): Promise<boolean> {
+  timeoutMs: number,
+  idleMs = timeoutMs,
+): Promise<boolean | null> {
   if (!Number.isSafeInteger(port) || port < 1024 || port > 65535 || !/^[a-f0-9]{48}$/.test(nonce))
     throw new RangeError('Unsafe Node readiness probe');
   return new Promise((resolve) => {
@@ -134,7 +135,7 @@ export function probeOwnedNodeReadiness(
         hostname: '127.0.0.1',
         port,
         path: '/__pockethost/ready',
-        timeout: 600,
+        timeout: idleMs,
         signal: AbortSignal.timeout(timeoutMs),
         agent: false,
       },
@@ -144,8 +145,16 @@ export function probeOwnedNodeReadiness(
       },
     );
     request.on('timeout', () => request.destroy());
-    request.on('error', () => resolve(false));
+    request.on('error', () => resolve(null));
   });
+}
+/** Lifecycle admission still requires a positive response within its existing budget. */
+export function probeOwnedNodeReadiness(
+  port: number,
+  nonce: string,
+  timeoutMs = 1500,
+): Promise<boolean> {
+  return observeOwnedNodeReadiness(port, nonce, timeoutMs, 600).then((ready) => ready === true);
 }
 /** Bounded local HTTP observation. Never forwards admin headers or exposes HTML execution. */
 export function readBoundedNodePreview(port: number): Promise<string> {

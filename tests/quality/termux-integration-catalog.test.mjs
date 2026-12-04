@@ -8,6 +8,11 @@ import { readTermuxCapabilityPackages } from '../../src/modules/host/termux-tool
 import { ResticWorkspaceAdmin } from '../../src/modules/host/termux-restic-admin.ts';
 import { WorkspaceFiles } from '../../src/modules/host/termux-admin.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
+import { createServer } from 'node:http';
+import {
+  observeOwnedNodeReadiness,
+  probeOwnedNodeReadiness,
+} from '../../src/modules/host/node-runit-probes.ts';
 
 const packages = () =>
   readTermuxCapabilityPackages(
@@ -66,6 +71,7 @@ test('Node aggregation distinguishes missing, stopped, mixed, not ready and unkn
     [[ready, missing], 'healthy'],
     [[ready, stopped], 'mixed'],
     [[ready, unknown], 'unknown'],
+    [[ready, { state: 'running', ready: null }], 'unknown'],
     [[ready, { state: 'running', ready: false }], 'not-ready'],
     [Array(9).fill(ready), 'unknown'],
   ]) {
@@ -150,4 +156,32 @@ test('Node catalog shares one finite observation deadline and expired health ski
     release: null,
     ready: null,
   });
+});
+
+test('readiness distinguishes a positive, negative and missing HTTP observation', async (t) => {
+  const nonce = 'c'.repeat(48);
+  let mode = 'positive';
+  const server = createServer((_req, res) => {
+    if (mode === 'silent') return;
+    if (mode === 'negative') {
+      res.writeHead(503);
+      res.end();
+      return;
+    }
+    res.writeHead(200, { 'X-PocketHost-Ready': nonce });
+    res.end();
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  const port = server.address().port;
+  assert.equal(await observeOwnedNodeReadiness(port, nonce, 1500), true);
+  assert.equal(await observeOwnedNodeReadiness(port, 'd'.repeat(48), 1500), false);
+  mode = 'negative';
+  assert.equal(await observeOwnedNodeReadiness(port, nonce, 1500), false);
+  mode = 'silent';
+  assert.equal(await observeOwnedNodeReadiness(port, nonce, 100), null);
+  assert.equal(await probeOwnedNodeReadiness(port, nonce, 100), false);
 });

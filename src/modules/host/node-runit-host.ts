@@ -51,6 +51,7 @@ import {
   portFree,
   selectUnreservedNodePort,
   probeOwnedNodeReadiness,
+  observeOwnedNodeReadiness,
   readBoundedNodePreview,
 } from './node-runit-probes.ts';
 export {
@@ -999,7 +1000,7 @@ export class NodeRunitHost {
     }
     const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
     if (timeout <= 0) return { state: 'unknown', release, ready: null };
-    const ready = await probeOwnedNodeReadiness(state.port, state.readinessNonce, timeout);
+    const ready = await observeOwnedNodeReadiness(state.port, state.readinessNonce, timeout);
     if (performance.now() >= deadline) return { state: 'unknown', release, ready: null };
     const current = this.record(id);
     const after = this.observe(id, release, deadline);
