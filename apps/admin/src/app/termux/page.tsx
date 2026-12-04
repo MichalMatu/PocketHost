@@ -15,6 +15,8 @@ import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
 import { NodeAccessView } from "@/app/projects/views/node-access-view"
 import { NodeFeedback } from "@/app/projects/views/node-feedback"
 import { PackageManager, WorkspaceBackupActions, ResticActions } from "@/app/termux/admin-actions"
+import { CapabilityCatalog } from "./capability-catalog"
+import { parseCapabilityReport, type CapabilityReport } from "./capability-schema"
 
 async function getData<T>(endpoint: string, parse: (value: unknown) => T, signal?: AbortSignal): Promise<T> {
   const requestSignal = signal
@@ -43,26 +45,32 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
   const [tools, setTools] = React.useState<H3Tools | null>(null)
+  const [capabilities, setCapabilities] = React.useState<CapabilityReport | null>(null)
   const [reading, setReading] = React.useState(section === "packages")
-  const [errors, setErrors] = React.useState({ snapshot: false, tools: false })
+  const [errors, setErrors] = React.useState({ snapshot: false, tools: false, capabilities: false })
   const [sectionRefreshToken, setSectionRefreshToken] = React.useState(0)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
     setReading(true)
-    const [observed, optional] = await Promise.allSettled([
+    const [observed, optional, catalog] = await Promise.allSettled([
       section === "packages"
         ? getData("/api/v1/observability", parseObservabilitySnapshot, signal)
         : Promise.resolve(null),
       (section === "backups" || (section === "terminal" && !sshView))
         ? getData("/api/v1/termux-tools", parseH3Tools, signal)
         : Promise.resolve(null),
+      section === "packages"
+        ? getData("/api/v1/termux-tools/capabilities/packages", parseCapabilityReport, signal)
+        : Promise.resolve(null),
     ])
     if (signal?.aborted) return
     setSnapshot(previous => observed.status === "fulfilled" ? observed.value : previous)
     setTools(optional.status === "fulfilled" ? optional.value : null)
+    setCapabilities(previous => catalog.status === "fulfilled" ? catalog.value : previous)
     setErrors({
       snapshot: observed.status === "rejected",
       tools: optional.status === "rejected",
+      capabilities: catalog.status === "rejected",
     })
     setReading(false)
   }, [section, sshView])
@@ -102,6 +110,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />
               </CardContent>
             </Card>
+            <CapabilityCatalog report={capabilities} reading={reading} failed={errors.capabilities} />
           </>}
 
           {section === "files" && <>

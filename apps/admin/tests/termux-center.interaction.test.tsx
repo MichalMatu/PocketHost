@@ -17,6 +17,7 @@ import TermuxCenterPage from "@/app/termux/page"
 import LocalAgentPage from "@/app/local-agent/page"
 import { NodeBackupPanel } from "@/app/projects/node-backup-panel"
 import { PackageManager } from "@/app/termux/package-manager"
+import { capabilityIds, parseCapabilityReport } from "@/app/termux/capability-schema"
 import BackupsPage from "@/app/termux/backups-page"
 import SitesPage from "@/app/sites/page"
 
@@ -59,10 +60,27 @@ const tools = {
     { id: "termux-api", purpose: "android", state: "unavailable" },
   ],
 }
-function mount(section: "packages" | "files" | "backups" | "terminal" | "agents" = "packages") {
+const catalog = {
+  version: 1, mode: "read-only", evidence: "file-presence-and-dpkg-status",
+  packageEvidence: "available",
+  capabilities: capabilityIds.map(id => ({
+    id, purpose: "hosting", readiness: "unverified",
+    state: id === "nodejs" ? "detected" : "not-detected",
+    packageCandidate: id === "cloudcmd" ? null : id,
+    packageCandidates: id === "nodejs" ? ["nodejs", "nodejs-lts"] : id === "cloudcmd" ? [] : [id],
+    packageState: id === "nodejs" ? "installed" : id === "cloudcmd" ? "not-applicable" : "not-recorded",
+    installedPackages: id === "nodejs" ? [{ name: "nodejs-lts", version: "24.22.3" }] : [],
+  })),
+}
+const catalogPath = "/api/v1/termux-tools/capabilities/packages"
+function mount(section: "packages" | "files" | "backups" | "terminal" | "agents" = "packages", readCatalog: () => Promise<unknown> = async () => catalog) {
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     expect(init?.method ?? "GET").toBe("GET")
     const url = String(input)
+    if (url === catalogPath) {
+      const value = await readCatalog()
+      return { ok: value !== null, json: async () => value }
+    }
     const output = url.includes("mode=packages") ? { packages: [
         { name: "curl", version: "8.0" },
       ], truncated: false } :
@@ -143,6 +161,48 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.queryByText("Device uptime")).toBeNull()
     expect(screen.queryByText("Full Termux file manager")).toBeNull()
     expect(calls.mock.calls.some(call => String(call[0]) === "/api/v1/sites")).toBe(false)
+  })
+
+  it("shows package evidence without claiming service readiness", async () => {
+    const calls = mount("packages")
+    expect(await screen.findByText("nodejs-lts · 24.22.3")).toBeTruthy()
+    expect(screen.getByRole("table", { name: "Integration catalog" }).querySelectorAll("tbody tr")).toHaveLength(14)
+    expect(screen.getByText("Service readiness unverified")).toBeTruthy()
+    expect(screen.getByText("Not mapped")).toBeTruthy()
+    expect(calls.mock.calls.filter(([url]) => url === catalogPath)).toHaveLength(1)
+  })
+
+  it("rejects inconsistent and duplicate evidence", () => {
+    expect(parseCapabilityReport(catalog).capabilities).toHaveLength(14)
+    expect(() => parseCapabilityReport({ ...catalog, capabilities: Array(14).fill(catalog.capabilities[0]) })).toThrow()
+    expect(() => parseCapabilityReport({ ...catalog, packageEvidence: "unavailable" })).toThrow()
+    expect(() => parseCapabilityReport({ ...catalog, capabilities: catalog.capabilities.map(row => ({ ...row, readiness: "ready" })) })).toThrow()
+  })
+
+  it("keeps last catalog rows during refresh and a failed read", async () => {
+    let finish!: (value: unknown) => void
+    const pending = new Promise<unknown>(resolve => { finish = resolve })
+    const read = vi.fn().mockResolvedValueOnce(catalog).mockReturnValueOnce(pending)
+    mount("packages", read)
+    const row = await screen.findByText("nodejs-lts · 24.22.3")
+    await userEvent.setup().click(screen.getByRole("button", { name: "Refresh" }))
+    await screen.findByText("Reading catalog…")
+    expect(screen.getByText("nodejs-lts · 24.22.3")).toBe(row)
+    await act(async () => { finish(null) })
+    expect(await screen.findByText("Last successful sample · refresh failed")).toBeTruthy()
+    expect(screen.getByText("nodejs-lts · 24.22.3")).toBe(row)
+  })
+
+  it("does not claim absence when the catalog is unavailable", async () => {
+    mount("packages", async () => null)
+    expect(await screen.findByText("Catalog unavailable")).toBeTruthy()
+    expect(screen.queryByText("Not detected")).toBeNull()
+  })
+
+  it("does not query the integration catalog from Files", async () => {
+    const calls = mount("files")
+    await screen.findByRole("heading", { name: "Files" })
+    expect(calls.mock.calls.some(([url]) => url === catalogPath)).toBe(false)
   })
 
   it("uses standard package selection and sorting targets without changing packages", async () => {
