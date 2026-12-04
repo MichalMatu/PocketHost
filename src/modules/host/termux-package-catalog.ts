@@ -59,3 +59,45 @@ export async function searchAvailableTermuxPackages(
     truncated: packages.length > MAX_AVAILABLE,
   };
 }
+
+export type TermuxInstalledPackageEvidence = {
+  state: 'available' | 'unavailable';
+  packages: InstalledTermuxPackage[];
+};
+
+/** A complete, status-aware local dpkg read. No apt refresh or executable version probes. */
+export async function readInstalledTermuxPackageEvidence(
+  run: Exec = executeFixed,
+): Promise<TermuxInstalledPackageEvidence> {
+  const unavailable: TermuxInstalledPackageEvidence = { state: 'unavailable', packages: [] };
+  const outputLimit = 185000;
+  try {
+    const result = await run(
+      path.join(BIN, 'dpkg-query'),
+      ['-W', '-f=${binary:Package}\\t${db:Status-Status}\\t${Version}\\n'],
+      { timeout: 3000, maxBuffer: 192000, outputLimit },
+    );
+    // executeFixed clips combined output at outputLimit. Never infer absence
+    // from a clipped, partial, malformed or failed query.
+    if (result.exit !== 0 || result.output.length >= outputLimit) return unavailable;
+    const rows = result.output.split('\n').filter((line) => line.length > 0);
+    if (!rows.length || rows.length > MAX_INSTALLED) return unavailable;
+    const packages: InstalledTermuxPackage[] = [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const match =
+        /^([a-z0-9][a-z0-9+.-]{0,80}(?::[a-z0-9-]{1,24})?)\t(not-installed|config-files|half-installed|unpacked|half-configured|triggers-awaited|triggers-pending|installed)\t([a-zA-Z0-9.+:~_-]{0,96})$/.exec(
+          row,
+        );
+      if (!match || seen.has(match[1]!)) return unavailable;
+      seen.add(match[1]!);
+      if (match[2] === 'installed') {
+        if (!match[3]) return unavailable;
+        packages.push({ name: match[1]!, version: match[3] });
+      }
+    }
+    return { state: 'available', packages };
+  } catch {
+    return unavailable;
+  }
+}

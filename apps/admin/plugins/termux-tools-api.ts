@@ -1,6 +1,7 @@
 import type { Plugin } from "vite"
 import {
   readTermuxCapabilityInventory,
+  readTermuxCapabilityPackages,
   readTermuxToolInventory,
 } from "../../../src/modules/host/termux-tool-inventory.ts"
 
@@ -8,6 +9,7 @@ import {
 export function termuxToolsApi(
   readInventory: typeof readTermuxToolInventory = readTermuxToolInventory,
   readCapabilities: typeof readTermuxCapabilityInventory = readTermuxCapabilityInventory,
+  readCapabilityPackages: typeof readTermuxCapabilityPackages = readTermuxCapabilityPackages,
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -15,7 +17,7 @@ export function termuxToolsApi(
     name: "pockethost-h3-read-only-tool-inventory",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/api/v1/termux-tools", (request, response) => {
+      server.middlewares.use("/api/v1/termux-tools", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")
         response.setHeader("Content-Security-Policy", "default-src 'none'")
@@ -29,7 +31,7 @@ export function termuxToolsApi(
           return
         }
         const route = request.url?.split("?")[0]
-        if (route !== "/" && route !== "/capabilities") {
+        if (route !== "/" && route !== "/capabilities" && route !== "/capabilities/packages") {
           response.statusCode = 404
           response.end("{}")
           return
@@ -40,7 +42,14 @@ export function termuxToolsApi(
           response.end("{}")
           return
         }
-        response.end(JSON.stringify(route === "/capabilities" ? readCapabilities() : readInventory()))
+        try {
+          const result = route === "/capabilities/packages" ? await readCapabilityPackages()
+            : route === "/capabilities" ? readCapabilities() : readInventory()
+          response.end(JSON.stringify(result))
+        } catch {
+          response.statusCode = 503
+          response.end(JSON.stringify({ error: "inventory-unavailable" }))
+        }
       })
     },
   }

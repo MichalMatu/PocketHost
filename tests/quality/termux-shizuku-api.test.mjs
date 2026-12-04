@@ -4,7 +4,10 @@ import { shizukuCompanionApi } from '../../apps/admin/plugins/shizuku-companion-
 import { remoteShellApi } from '../../apps/admin/plugins/remote-shell-api.ts';
 import { androidActionApi } from '../../apps/admin/plugins/android-action-api.ts';
 import { termuxToolsApi } from '../../apps/admin/plugins/termux-tools-api.ts';
-import { readTermuxCapabilityInventory } from '../../src/modules/host/termux-tool-inventory.ts';
+import {
+  readTermuxCapabilityInventory,
+  readTermuxCapabilityPackages,
+} from '../../src/modules/host/termux-tool-inventory.ts';
 
 function fixture(plugin) {
   const handlers = new Map();
@@ -102,6 +105,36 @@ test('capabilities are an independent GET-only fixed inventory', async () => {
   assert.equal((await api.request(route, { url: '/capabilities/other' })).status, 404);
   assert.equal(calls, 0);
   assert.deepEqual((await api.request(route, { url: '/capabilities' })).body, report);
+  assert.equal(calls, 1);
+});
+
+test('capability package metadata is separate, GET-only, and handles unavailable reads', async () => {
+  let calls = 0;
+  const report = await readTermuxCapabilityPackages(
+    async () => ({ state: 'unavailable', packages: [] }),
+    () => 'detected',
+  );
+  const api = fixture(
+    termuxToolsApi(
+      () => ({ version: 1, mode: 'read-only', tools: [] }),
+      () => readTermuxCapabilityInventory(() => 'detected'),
+      async () => {
+        calls++;
+        return report;
+      },
+    ),
+  );
+  const route = '/api/v1/termux-tools';
+  const url = '/capabilities/packages';
+  assert.equal((await api.request(route, { method: 'POST', url })).status, 405);
+  assert.equal((await api.request(route, { url, headers: { host: 'foreign.test' } })).status, 403);
+  assert.equal(calls, 0);
+  assert.deepEqual((await api.request(route, { url })).body, report);
+  assert.equal(calls, 1);
+  assert.equal(
+    (await api.request(route, { url: '/capabilities' })).body.evidence,
+    'file-presence-only',
+  );
   assert.equal(calls, 1);
 });
 

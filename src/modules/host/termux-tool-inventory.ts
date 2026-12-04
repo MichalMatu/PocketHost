@@ -1,5 +1,6 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
+import { readInstalledTermuxPackageEvidence } from './termux-package-catalog.ts';
 
 const TERMUX_BIN = '/data/data/com.termux/files/usr/bin';
 
@@ -77,5 +78,42 @@ export function readTermuxCapabilityInventory(
       state: probe(executable),
       readiness: 'unverified' as const,
     })),
+  };
+}
+
+/** Correlate file presence with package metadata without claiming service health. */
+export async function readTermuxCapabilityPackages(
+  readPackages: typeof readInstalledTermuxPackageEvidence = readInstalledTermuxPackageEvidence,
+  probe: (fixedExecutable: string) => ToolState = fixedProbe,
+) {
+  const inventory = readTermuxCapabilityInventory(probe);
+  const evidence = await readPackages();
+  return {
+    ...inventory,
+    evidence: 'file-presence-and-dpkg-status' as const,
+    packageEvidence: evidence.state,
+    capabilities: inventory.capabilities.map((item) => {
+      const candidates =
+        item.id === 'nodejs'
+          ? ['nodejs', 'nodejs-lts']
+          : item.packageCandidate
+            ? [item.packageCandidate]
+            : [];
+      const installed = evidence.packages.filter((entry) =>
+        candidates.includes(entry.name.split(':')[0]!),
+      );
+      return {
+        ...item,
+        packageCandidates: candidates,
+        packageState: !candidates.length
+          ? 'not-applicable'
+          : evidence.state !== 'available'
+            ? 'unknown'
+            : installed.length
+              ? 'installed'
+              : 'not-recorded',
+        installedPackages: evidence.state === 'available' ? installed : [],
+      };
+    }),
   };
 }
