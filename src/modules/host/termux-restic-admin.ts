@@ -163,10 +163,18 @@ export class ResticWorkspaceAdmin {
     if (this.backupTag !== 'pockethost-node') throw new Error('Node repository required');
     if (!SNAPSHOT_ID.test(id)) throw new RangeError('Invalid Restic snapshot ID');
     const { repository, passwordFile } = this.prepare();
-    if (!this.isInitialized(repository) || !(await this.snapshots(run)).some(item => item.id === id))
+    if (
+      !this.isInitialized(repository) ||
+      !(await this.snapshots(run)).some((item) => item.id === id)
+    )
       throw new Error('Unknown owned Node snapshot');
     return exportNodeResticSnapshot({
-      repository, passwordFile, exportRoot, snapshot: id, sourceRoot: this.files.root, run,
+      repository,
+      passwordFile,
+      exportRoot,
+      snapshot: id,
+      sourceRoot: this.files.root,
+      run,
     });
   }
 
@@ -236,7 +244,10 @@ export class ResticWorkspaceAdmin {
         '--exclude',
         path.join(os.homedir(), '.local/state/pockethost/node-restic/export-staging'),
         '--exclude',
-        path.relative(TERMUX_FILES, path.join(os.homedir(), '.local/state/pockethost/node-restic/export-staging')),
+        path.relative(
+          TERMUX_FILES,
+          path.join(os.homedir(), '.local/state/pockethost/node-restic/export-staging'),
+        ),
         '--',
         ...roots.map((root) => path.basename(root)),
       ],

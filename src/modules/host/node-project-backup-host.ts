@@ -151,15 +151,22 @@ export class NodeProjectBackupHost {
     if (approved !== true) throw new Error('Explicit Node export approval required');
     if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new RangeError('Invalid Node snapshot');
     const root = lstatSync(this.root);
-    if (!root.isDirectory() || root.isSymbolicLink() ||
-        (process.getuid && root.uid !== process.getuid()))
+    if (
+      !root.isDirectory() ||
+      root.isSymbolicLink() ||
+      (process.getuid && root.uid !== process.getuid())
+    )
       throw new Error('Unverified Node project root');
     const lock = path.join(this.root, '.node-ports.lock');
     const fd = openSync(lock, 'wx', 0o600);
     try {
       return await this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run);
     } finally {
-      try { releaseRecoveryLock(fd, lock); } finally { closeSync(fd); }
+      try {
+        releaseRecoveryLock(fd, lock);
+      } finally {
+        closeSync(fd);
+      }
     }
   }
 

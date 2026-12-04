@@ -1,7 +1,15 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  createReadStream, existsSync, lstatSync, linkSync, mkdirSync, mkdtempSync,
-  readdirSync, rmSync, statfsSync, writeFileSync,
+  createReadStream,
+  existsSync,
+  lstatSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statfsSync,
+  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 import { executeFixed, type Exec } from './termux-admin.ts';
@@ -24,8 +32,11 @@ export interface BackupExportReceipt {
 function ownedDirectory(dir: string, create = false): void {
   if (create && !existsSync(dir)) mkdirSync(dir, { mode: 0o700 });
   const stat = lstatSync(dir);
-  if (!stat.isDirectory() || stat.isSymbolicLink() ||
-      (process.getuid && stat.uid !== process.getuid()))
+  if (
+    !stat.isDirectory() ||
+    stat.isSymbolicLink() ||
+    (process.getuid && stat.uid !== process.getuid())
+  )
     throw new Error('Unverified backup directory');
 }
 
@@ -65,10 +76,16 @@ function snapshotRecord(output: string, expectedId?: string) {
   const data: unknown = JSON.parse(output.trim());
   if (!Array.isArray(data) || data.length !== 1) throw new Error('Snapshot not uniquely verified');
   const record = data[0] as Record<string, unknown> | null;
-  if (!record || typeof record.id !== 'string' || !ID.test(record.id) ||
-      (expectedId !== undefined && record.id !== expectedId) ||
-      typeof record.tree !== 'string' || !ID.test(record.tree) ||
-      !Array.isArray(record.paths) || !record.paths.every(p => typeof p === 'string'))
+  if (
+    !record ||
+    typeof record.id !== 'string' ||
+    !ID.test(record.id) ||
+    (expectedId !== undefined && record.id !== expectedId) ||
+    typeof record.tree !== 'string' ||
+    !ID.test(record.tree) ||
+    !Array.isArray(record.paths) ||
+    !record.paths.every((p) => typeof p === 'string')
+  )
     throw new Error('Invalid snapshot metadata');
   return { id: record.id, tree: record.tree, paths: record.paths as string[] };
 }
@@ -89,25 +106,40 @@ export async function exportNodeResticSnapshot(options: {
   const state = path.dirname(repository);
   ownedDirectory(state);
   ownedDirectory(path.dirname(exportRoot));
-  if (path.basename(repository) !== 'repo' || passwordFile !== path.join(state, 'password') ||
-      path.basename(exportRoot) !== BACKUP_EXPORT_FOLDER ||
-      path.relative(state, exportRoot).split(path.sep)[0] !== '..' ||
-      path.relative(exportRoot, state).split(path.sep)[0] !== '..')
+  if (
+    path.basename(repository) !== 'repo' ||
+    passwordFile !== path.join(state, 'password') ||
+    path.basename(exportRoot) !== BACKUP_EXPORT_FOLDER ||
+    path.relative(state, exportRoot).split(path.sep)[0] !== '..' ||
+    path.relative(exportRoot, state).split(path.sep)[0] !== '..'
+  )
     throw new Error('Unsafe backup export scope');
   const key = lstatSync(passwordFile);
-  if (!key.isFile() || key.isSymbolicLink() || key.nlink !== 1 ||
-      (key.mode & 0o077) !== 0 || (process.getuid && key.uid !== process.getuid()))
+  if (
+    !key.isFile() ||
+    key.isSymbolicLink() ||
+    key.nlink !== 1 ||
+    (key.mode & 0o077) !== 0 ||
+    (process.getuid && key.uid !== process.getuid())
+  )
     throw new Error('Unverified recovery key');
   const source = inventory(repository);
-  if (source.files.some(file => file.relative.startsWith('locks/')))
+  if (source.files.some((file) => file.relative.startsWith('locks/')))
     throw new Error('Restic repository busy');
-  if (!source.files.some(file => file.relative === 'config')) throw new Error('Repository not initialized');
-  const free = options.freeBytes ?? (dir => {
-    const stat = statfsSync(dir);
-    return stat.bavail * stat.bsize;
-  });
+  if (!source.files.some((file) => file.relative === 'config'))
+    throw new Error('Repository not initialized');
+  const free =
+    options.freeBytes ??
+    ((dir) => {
+      const stat = statfsSync(dir);
+      return stat.bavail * stat.bsize;
+    });
   const needed = source.bytes * 2 + source.count * 4096 + RESERVE;
-  if (!Number.isSafeInteger(needed) || free(state) < needed || free(path.dirname(exportRoot)) < needed)
+  if (
+    !Number.isSafeInteger(needed) ||
+    free(state) < needed ||
+    free(path.dirname(exportRoot)) < needed
+  )
     throw new Error('Insufficient backup export space');
   const stageRoot = path.join(state, 'export-staging');
   ownedDirectory(stageRoot, true);
@@ -126,7 +158,10 @@ export async function exportNodeResticSnapshot(options: {
     const timeout = end - Date.now();
     if (timeout <= 0) throw new Error('Backup export time budget exceeded');
     const result = await run(BIN + binary, args, {
-      timeout, maxBuffer: 192000, outputLimit: 170000, env,
+      timeout,
+      maxBuffer: 192000,
+      outputLimit: 170000,
+      env,
       ...(cwd === undefined ? {} : { cwd }),
     });
     if (result.exit !== 0) throw new Error('Backup export command failed');
@@ -134,12 +169,22 @@ export async function exportNodeResticSnapshot(options: {
   }
   const restic = (repo: string, args: string[]) => command('restic', ['-r', repo, ...args]);
   try {
-    const original = snapshotRecord(await restic(repository, ['snapshots', '--json', snapshot]), snapshot);
+    const original = snapshotRecord(
+      await restic(repository, ['snapshots', '--json', snapshot]),
+      snapshot,
+    );
     if (original.paths.length !== 1 || original.paths[0] !== sourceRoot)
       throw new Error('Snapshot is outside Node backup scope');
     await restic(dest, ['init']);
     // Restic holds its own repository locks during copy, preventing concurrent prune.
-    await restic(dest, ['copy', '--from-repo', repository, '--from-password-file', passwordFile, snapshot]);
+    await restic(dest, [
+      'copy',
+      '--from-repo',
+      repository,
+      '--from-password-file',
+      passwordFile,
+      snapshot,
+    ]);
     const copied = snapshotRecord(await restic(dest, ['snapshots', '--json']));
     if (copied.tree !== original.tree || copied.paths.join('\0') !== original.paths.join('\0'))
       throw new Error('Copied snapshot mismatch');
@@ -150,10 +195,22 @@ export async function exportNodeResticSnapshot(options: {
       if (Date.now() >= end) throw new Error('Backup export time budget exceeded');
       entries.push({ ...file, sha256: await backupFileSha256(path.join(dest, file.relative)) });
     }
-    writeFileSync(path.join(stage, 'manifest.json'), JSON.stringify({
-      version: 1, scope: 'pockethost-node', sourceSnapshot: original.id,
-      copiedSnapshot: copied.id, tree: copied.tree, files: entries,
-    }, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    writeFileSync(
+      path.join(stage, 'manifest.json'),
+      JSON.stringify(
+        {
+          version: 1,
+          scope: 'pockethost-node',
+          sourceSnapshot: original.id,
+          copiedSnapshot: copied.id,
+          tree: copied.tree,
+          files: entries,
+        },
+        null,
+        2,
+      ) + '\n',
+      { flag: 'wx', mode: 0o600 },
+    );
     // The archive contains only the new encrypted repository and manifest, never the password.
     writeFileSync(archive, '', { flag: 'wx', mode: 0o600 });
     await command('tar', ['-cf', archive, '-C', stage, 'repo', 'manifest.json']);
@@ -162,7 +219,8 @@ export async function exportNodeResticSnapshot(options: {
     const bytes = lstatSync(archive).size;
     if (bytes <= 0 || Date.now() >= end) throw new Error('Incomplete backup archive');
     ownedDirectory(exportRoot, true);
-    if ((lstatSync(exportRoot).mode & 0o077) !== 0) throw new Error('Backup export directory must be private');
+    if ((lstatSync(exportRoot).mode & 0o077) !== 0)
+      throw new Error('Backup export directory must be private');
     const name = 'node-backup-' + randomUUID() + '-' + sha256 + '.tar';
     // Same-filesystem hard-link publishes complete verified bytes without replacing anything.
     linkSync(archive, path.join(exportRoot, name));

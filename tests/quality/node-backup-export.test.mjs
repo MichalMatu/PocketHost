@@ -3,13 +3,23 @@ import test from 'node:test';
 import { randomBytes } from 'node:crypto';
 import { createServer, get } from 'node:http';
 import {
-  chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
-  rmSync, symlinkSync, writeFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  BACKUP_EXPORT_FOLDER, BACKUP_EXPORT_NAME, backupFileSha256, exportNodeResticSnapshot,
+  BACKUP_EXPORT_FOLDER,
+  BACKUP_EXPORT_NAME,
+  backupFileSha256,
+  exportNodeResticSnapshot,
 } from '../../src/modules/host/node-backup-export.ts';
 import { executeFixed } from '../../src/modules/host/termux-admin.ts';
 import { NodeProjectBackupHost } from '../../src/modules/host/node-project-backup-host.ts';
@@ -34,11 +44,20 @@ function fixture(t) {
   mkdirSync(sourceRoot, { mode: 0o700 });
   writeFileSync(passwordFile, randomBytes(48).toString('hex'), { mode: 0o600 });
   const options = { repository, passwordFile, exportRoot, sourceRoot, snapshot };
-  const command = (binary, args) => executeFixed(BIN + binary, args, {
-    timeout: 120000, maxBuffer: 192000, outputLimit: 170000, cwd: home,
-    env: { ...process.env, RESTIC_PASSWORD: undefined, RESTIC_PASSWORD_COMMAND: undefined,
-      RESTIC_REPOSITORY: undefined, RESTIC_PASSWORD_FILE: passwordFile },
-  });
+  const command = (binary, args) =>
+    executeFixed(BIN + binary, args, {
+      timeout: 120000,
+      maxBuffer: 192000,
+      outputLimit: 170000,
+      cwd: home,
+      env: {
+        ...process.env,
+        RESTIC_PASSWORD: undefined,
+        RESTIC_PASSWORD_COMMAND: undefined,
+        RESTIC_REPOSITORY: undefined,
+        RESTIC_PASSWORD_FILE: passwordFile,
+      },
+    });
   const restic = (repo, args) => command('restic', ['-r', repo, ...args]);
   return { home, state, options, command, restic };
 }
@@ -46,40 +65,57 @@ function fixture(t) {
 async function download(t, fileRoots, relative) {
   let middleware;
   termuxAdminApi({ fileRoots }).configureServer({
-    middlewares: { use(_route, callback) { middleware = callback; } },
+    middlewares: {
+      use(_route, callback) {
+        middleware = callback;
+      },
+    },
   });
   const server = createServer((req, res) => void middleware(req, res));
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
   return new Promise((resolve, reject) => {
-    const req = get({
-      hostname: '127.0.0.1', port: server.address().port,
-      path: '/?mode=backup-download&path=' + encodeURIComponent(relative),
-      headers: { Host: '127.0.0.1:8787' },
-    }, res => {
-      const chunks = [];
-      res.on('data', chunk => chunks.push(chunk));
-      res.on('end', () => resolve({
-        status: res.statusCode, headers: res.headers, bytes: Buffer.concat(chunks),
-      }));
-      res.on('error', reject);
-    });
+    const req = get(
+      {
+        hostname: '127.0.0.1',
+        port: server.address().port,
+        path: '/?mode=backup-download&path=' + encodeURIComponent(relative),
+        headers: { Host: '127.0.0.1:8787' },
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () =>
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            bytes: Buffer.concat(chunks),
+          }),
+        );
+        res.on('error', reject);
+      },
+    );
     req.on('error', reject);
     req.setTimeout(30000, () => req.destroy(new Error('Fixture download timeout')));
   });
 }
 
-test('2A rejects unapproved, invalid, foreign, linked and insufficient-space exports before writes', async t => {
+test('2A rejects unapproved, invalid, foreign, linked and insufficient-space exports before writes', async (t) => {
   const { home, options, state } = fixture(t);
   const host = new NodeProjectBackupHost(options.sourceRoot, state, options.exportRoot);
   await assert.rejects(host.exportSnapshot(snapshot, false), /approval/);
   await assert.rejects(host.exportSnapshot('../escape', true), /Invalid/);
   writeFileSync(path.join(options.sourceRoot, '.node-ports.lock'), 'fixture');
   await assert.rejects(host.exportSnapshot(snapshot, true), /EEXIST/);
-  const fake = async () => { throw Error('Native command must not run'); };
+  const fake = async () => {
+    throw Error('Native command must not run');
+  };
   mkdirSync(options.repository, { mode: 0o700 });
   writeFileSync(path.join(options.repository, 'config'), 'fixture', { mode: 0o600 });
-  await assert.rejects(exportNodeResticSnapshot({ ...options, run: fake, freeBytes: () => 0 }), /Insufficient/);
+  await assert.rejects(
+    exportNodeResticSnapshot({ ...options, run: fake, freeBytes: () => 0 }),
+    /Insufficient/,
+  );
   symlinkSync(options.passwordFile, path.join(options.repository, 'linked'));
   await assert.rejects(exportNodeResticSnapshot({ ...options, run: fake }), /Unverified/);
   assert.equal(existsSync(options.exportRoot), false);
@@ -90,77 +126,127 @@ test('2A rejects unapproved, invalid, foreign, linked and insufficient-space exp
 
 test('2A owner action requires exact explicit snapshot approval and returns bounded receipt', async () => {
   const calls = [];
-  const host = { exportSnapshot(id, approved) {
-    calls.push({ id, approved });
-    return { name: 'fixture.tar', bytes: 42, sha256: 'b'.repeat(64), snapshot: id, copiedSnapshot: 'c'.repeat(64) };
-  } };
-  for (const body of [null, {}, { approved: false, snapshot }, { approved: true, snapshot: '../x' },
-    { approved: true, snapshot, destination: '/tmp' }])
+  const host = {
+    exportSnapshot(id, approved) {
+      calls.push({ id, approved });
+      return {
+        name: 'fixture.tar',
+        bytes: 42,
+        sha256: 'b'.repeat(64),
+        snapshot: id,
+        copiedSnapshot: 'c'.repeat(64),
+      };
+    },
+  };
+  for (const body of [
+    null,
+    {},
+    { approved: false, snapshot },
+    { approved: true, snapshot: '../x' },
+    { approved: true, snapshot, destination: '/tmp' },
+  ])
     await assert.rejects(runNodeBackupAction(host, 'export', body), /authorization/);
   assert.equal(calls.length, 0);
-  assert.equal((await runNodeBackupAction(host, 'export', { approved: true, snapshot })).backupExported, true);
+  assert.equal(
+    (await runNodeBackupAction(host, 'export', { approved: true, snapshot })).backupExported,
+    true,
+  );
   assert.deepEqual(calls, [{ id: snapshot, approved: true }]);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/backup/export', 'POST'), 610000);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/backup/other', 'POST'), 30000);
 });
 
-test('2A native Restic archive restores synthetic bytes and streams above the existing 2 MiB limit', { skip: !native }, async t => {
-  const { home, state, options, command, restic } = fixture(t);
-  const data = randomBytes(3 * 1024 * 1024);
-  writeFileSync(path.join(options.sourceRoot, 'fixture.bin'), data);
-  await restic(options.repository, ['init']);
-  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
-  const original = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output)[0];
-  const receipt = await exportNodeResticSnapshot({ ...options, snapshot: original.id });
-  assert.equal(receipt.snapshot, original.id);
-  assert.match(receipt.name, BACKUP_EXPORT_NAME);
-  assert.ok(receipt.bytes > 2 * 1024 * 1024);
-  assert.ok(receipt.name.endsWith('-' + receipt.sha256 + '.tar'));
-  const archive = path.join(options.exportRoot, receipt.name);
-  assert.equal(await backupFileSha256(archive), receipt.sha256);
-  assert.deepEqual(readdirSync(options.exportRoot), [receipt.name]);
-  assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
-  const extracted = path.join(home, 'extracted');
-  mkdirSync(extracted, { mode: 0o700 });
-  await command('tar', ['-xf', archive, '-C', extracted]);
-  assert.deepEqual(readdirSync(extracted).sort(), ['manifest.json', 'repo']);
-  const manifest = JSON.parse(readFileSync(path.join(extracted, 'manifest.json'), 'utf8'));
-  assert.equal(manifest.scope, 'pockethost-node');
-  assert.equal(manifest.tree, original.tree);
-  assert.equal(manifest.copiedSnapshot, receipt.copiedSnapshot);
-  for (const entry of manifest.files)
-    assert.equal(await backupFileSha256(path.join(extracted, 'repo', entry.relative)), entry.sha256);
-  await restic(path.join(extracted, 'repo'), ['check', '--read-data']);
-  const restore = path.join(home, 'restore');
-  await restic(path.join(extracted, 'repo'), ['restore', receipt.copiedSnapshot, '--target', restore]);
-  const recovered = path.join(restore, path.basename(options.sourceRoot), 'fixture.bin');
-  assert.deepEqual(readFileSync(recovered), data);
-  const files = new TermuxFileRoots({ home, prefix: home, shared: home });
-  const relative = BACKUP_EXPORT_FOLDER + '/' + receipt.name;
-  assert.throws(() => files.export('home', relative), /Transfer limit/);
-  const streamed = await download(t, files, relative);
-  assert.equal(streamed.status, 200);
-  assert.equal(streamed.headers['content-disposition'], 'attachment; filename="' + receipt.name + '"');
-  assert.equal(Number(streamed.headers['content-length']), receipt.bytes);
-  assert.deepEqual(streamed.bytes, readFileSync(archive));
-  assert.equal((await download(t, files, '../password')).status, 409);
-  chmodSync(archive, 0o644);
-  assert.throws(() => files.openBackupArchive(relative), /Unverified/);
-  chmodSync(archive, 0o600);
-  const bytes = readFileSync(archive);
-  bytes[1024] ^= 1;
-  writeFileSync(archive, bytes);
-  assert.notEqual(await backupFileSha256(archive), receipt.sha256);
-  const after = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output);
-  assert.deepEqual(after.map(item => item.id), [original.id]);
-});
+test(
+  '2A native Restic archive restores synthetic bytes and streams above the existing 2 MiB limit',
+  { skip: !native },
+  async (t) => {
+    const { home, state, options, command, restic } = fixture(t);
+    const data = randomBytes(3 * 1024 * 1024);
+    writeFileSync(path.join(options.sourceRoot, 'fixture.bin'), data);
+    await restic(options.repository, ['init']);
+    await restic(options.repository, [
+      'backup',
+      '--tag',
+      'pockethost-node',
+      '--',
+      path.basename(options.sourceRoot),
+    ]);
+    const original = JSON.parse(
+      (await restic(options.repository, ['snapshots', '--json'])).output,
+    )[0];
+    const receipt = await exportNodeResticSnapshot({ ...options, snapshot: original.id });
+    assert.equal(receipt.snapshot, original.id);
+    assert.match(receipt.name, BACKUP_EXPORT_NAME);
+    assert.ok(receipt.bytes > 2 * 1024 * 1024);
+    assert.ok(receipt.name.endsWith('-' + receipt.sha256 + '.tar'));
+    const archive = path.join(options.exportRoot, receipt.name);
+    assert.equal(await backupFileSha256(archive), receipt.sha256);
+    assert.deepEqual(readdirSync(options.exportRoot), [receipt.name]);
+    assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
+    const extracted = path.join(home, 'extracted');
+    mkdirSync(extracted, { mode: 0o700 });
+    await command('tar', ['-xf', archive, '-C', extracted]);
+    assert.deepEqual(readdirSync(extracted).sort(), ['manifest.json', 'repo']);
+    const manifest = JSON.parse(readFileSync(path.join(extracted, 'manifest.json'), 'utf8'));
+    assert.equal(manifest.scope, 'pockethost-node');
+    assert.equal(manifest.tree, original.tree);
+    assert.equal(manifest.copiedSnapshot, receipt.copiedSnapshot);
+    for (const entry of manifest.files)
+      assert.equal(
+        await backupFileSha256(path.join(extracted, 'repo', entry.relative)),
+        entry.sha256,
+      );
+    await restic(path.join(extracted, 'repo'), ['check', '--read-data']);
+    const restore = path.join(home, 'restore');
+    await restic(path.join(extracted, 'repo'), [
+      'restore',
+      receipt.copiedSnapshot,
+      '--target',
+      restore,
+    ]);
+    const recovered = path.join(restore, path.basename(options.sourceRoot), 'fixture.bin');
+    assert.deepEqual(readFileSync(recovered), data);
+    const files = new TermuxFileRoots({ home, prefix: home, shared: home });
+    const relative = BACKUP_EXPORT_FOLDER + '/' + receipt.name;
+    assert.throws(() => files.export('home', relative), /Transfer limit/);
+    const streamed = await download(t, files, relative);
+    assert.equal(streamed.status, 200);
+    assert.equal(
+      streamed.headers['content-disposition'],
+      'attachment; filename="' + receipt.name + '"',
+    );
+    assert.equal(Number(streamed.headers['content-length']), receipt.bytes);
+    assert.deepEqual(streamed.bytes, readFileSync(archive));
+    assert.equal((await download(t, files, '../password')).status, 409);
+    chmodSync(archive, 0o644);
+    assert.throws(() => files.openBackupArchive(relative), /Unverified/);
+    chmodSync(archive, 0o600);
+    const bytes = readFileSync(archive);
+    bytes[1024] ^= 1;
+    writeFileSync(archive, bytes);
+    assert.notEqual(await backupFileSha256(archive), receipt.sha256);
+    const after = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output);
+    assert.deepEqual(
+      after.map((item) => item.id),
+      [original.id],
+    );
+  },
+);
 
-test('2A partial archive failure does not publish an artifact', { skip: !native }, async t => {
+test('2A partial archive failure does not publish an artifact', { skip: !native }, async (t) => {
   const { state, options, restic } = fixture(t);
   writeFileSync(path.join(options.sourceRoot, 'fixture.txt'), 'synthetic');
   await restic(options.repository, ['init']);
-  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
-  const original = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output)[0];
+  await restic(options.repository, [
+    'backup',
+    '--tag',
+    'pockethost-node',
+    '--',
+    path.basename(options.sourceRoot),
+  ]);
+  const original = JSON.parse(
+    (await restic(options.repository, ['snapshots', '--json'])).output,
+  )[0];
   const run = async (binary, args, opts) => {
     if (binary === BIN + 'tar' && args[0] === '-cf') {
       writeFileSync(args[1], 'incomplete');
@@ -168,7 +254,10 @@ test('2A partial archive failure does not publish an artifact', { skip: !native 
     }
     return executeFixed(binary, args, opts);
   };
-  await assert.rejects(exportNodeResticSnapshot({ ...options, snapshot: original.id, run }), /partial write/);
+  await assert.rejects(
+    exportNodeResticSnapshot({ ...options, snapshot: original.id, run }),
+    /partial write/,
+  );
   assert.equal(existsSync(options.exportRoot), false);
   assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
 });
