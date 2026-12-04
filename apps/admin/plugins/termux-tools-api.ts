@@ -1,8 +1,14 @@
 import type { Plugin } from "vite"
-import { readTermuxToolInventory } from "../../../src/modules/host/termux-tool-inventory.ts"
+import {
+  readTermuxCapabilityInventory,
+  readTermuxToolInventory,
+} from "../../../src/modules/host/termux-tool-inventory.ts"
 
 /** H3: bounded read-only tool availability; never executes or installs tools. */
-export function termuxToolsApi(readInventory: typeof readTermuxToolInventory = readTermuxToolInventory): Plugin {
+export function termuxToolsApi(
+  readInventory: typeof readTermuxToolInventory = readTermuxToolInventory,
+  readCapabilities: typeof readTermuxCapabilityInventory = readTermuxCapabilityInventory,
+): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
   return {
@@ -22,7 +28,8 @@ export function termuxToolsApi(readInventory: typeof readTermuxToolInventory = r
           response.end(JSON.stringify({ error: "forbidden" }))
           return
         }
-        if (request.url?.split("?")[0] !== "/") {
+        const route = request.url?.split("?")[0]
+        if (route !== "/" && route !== "/capabilities") {
           response.statusCode = 404
           response.end("{}")
           return
@@ -33,7 +40,7 @@ export function termuxToolsApi(readInventory: typeof readTermuxToolInventory = r
           response.end("{}")
           return
         }
-        response.end(JSON.stringify(readInventory()))
+        response.end(JSON.stringify(route === "/capabilities" ? readCapabilities() : readInventory()))
       })
     },
   }

@@ -4,6 +4,7 @@ import { shizukuCompanionApi } from '../../apps/admin/plugins/shizuku-companion-
 import { remoteShellApi } from '../../apps/admin/plugins/remote-shell-api.ts';
 import { androidActionApi } from '../../apps/admin/plugins/android-action-api.ts';
 import { termuxToolsApi } from '../../apps/admin/plugins/termux-tools-api.ts';
+import { readTermuxCapabilityInventory } from '../../src/modules/host/termux-tool-inventory.ts';
 
 function fixture(plugin) {
   const handlers = new Map();
@@ -72,6 +73,35 @@ test('tool adapter preserves read-only routes without executing tools', async ()
     mode: 'read-only',
     tools: [],
   });
+  assert.equal(calls, 1);
+});
+
+test('capabilities are an independent GET-only fixed inventory', async () => {
+  let calls = 0;
+  const report = readTermuxCapabilityInventory(() => 'not-detected');
+  const api = fixture(
+    termuxToolsApi(
+      () => ({ version: 1, mode: 'read-only', tools: [] }),
+      () => {
+        calls++;
+        return report;
+      },
+    ),
+  );
+  const route = '/api/v1/termux-tools';
+  assert.equal((await api.request(route, { method: 'POST', url: '/capabilities' })).status, 405);
+  assert.equal(
+    (
+      await api.request(route, {
+        url: '/capabilities',
+        socket: { remoteAddress: '192.0.2.1' },
+      })
+    ).status,
+    403,
+  );
+  assert.equal((await api.request(route, { url: '/capabilities/other' })).status, 404);
+  assert.equal(calls, 0);
+  assert.deepEqual((await api.request(route, { url: '/capabilities' })).body, report);
   assert.equal(calls, 1);
 });
 
