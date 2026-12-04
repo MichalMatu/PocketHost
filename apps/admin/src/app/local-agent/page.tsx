@@ -51,6 +51,7 @@ export default function LocalAgentPage() {
     setParams(query)
   }
   const apiView = view === "api"
+  const summaryView = view === "overview" || view === "tasks"
   const [apiRefreshToken, setApiRefreshToken] = React.useState(0)
   const [refreshToken, setRefreshToken] = React.useState(0)
   const [live, setLive] = React.useState(true)
@@ -95,7 +96,7 @@ export default function LocalAgentPage() {
   }, [refreshToken, apiView])
 
   React.useEffect(() => {
-    if (apiView) return
+    if (!summaryView) return
     let disposed = false
     let active: AbortController | null = null
     void Promise.resolve().then(() => {
@@ -131,7 +132,7 @@ export default function LocalAgentPage() {
       if (timer !== null) window.clearInterval(timer)
       active?.abort()
     }
-  }, [refreshToken, live, apiView])
+  }, [refreshToken, live, summaryView])
 
   React.useEffect(() => {
     if (view !== "console") return
@@ -277,7 +278,7 @@ export default function LocalAgentPage() {
     setRefreshToken(value => value + 1)
   }
 
-  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={!apiView && (planeLoading || logsLoading)}>
+  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={!apiView && (planeLoading || (summaryView && logsLoading))}>
       <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
         onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
 

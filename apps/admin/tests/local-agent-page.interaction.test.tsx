@@ -504,6 +504,33 @@ describe("Local Agent read-only overview", () => {
     expect(fetcher.mock.calls.every(call => call[1]?.method === "GET")).toBe(true)
   })
 
+  it("reads summaries only for Overview and Tasks while preserving raw console polling", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] })
+    const fetcher = mockFetch()
+    vi.stubGlobal("fetch", fetcher)
+    const summaries = () => fetcher.mock.calls.filter(([url]) => url.includes("mode=local-agent-logs")).length
+    const rawReads = () => fetcher.mock.calls.filter(([url]) => url.includes("mode=local-agent-raw-log")).length
+    render(<MemoryRouter initialEntries={["/local-agent?tab=diagnostics"]}><LocalAgentPage /></MemoryRouter>)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(summaries()).toBe(0)
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }))
+    await waitFor(() => expect(summaries()).toBe(1))
+    fireEvent.click(screen.getByRole("tab", { name: "Tasks & activity" }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(summaries()).toBe(2)
+    fireEvent.click(screen.getByRole("tab", { name: "Live console" }))
+    await waitFor(() => expect(rawReads()).toBe(1))
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    expect(rawReads()).toBe(2)
+    expect(summaries()).toBe(2)
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+    await waitFor(() => expect(rawReads()).toBe(3))
+    expect(summaries()).toBe(2)
+    fireEvent.click(screen.getByRole("tab", { name: "Overview" }))
+    await waitFor(() => expect(summaries()).toBe(3))
+  })
+
   it("refreshes both read-only sources and hides advanced details until requested", async () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)
