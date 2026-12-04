@@ -70,6 +70,7 @@ case "${1:-}" in
         case "$("$PREFIX/bin/cat" "$node_mode_file")" in
           trusted-lan)
             export POCKETHOST_NODE_ACCESS_MODE=trusted-lan
+            export POCKETHOST_ENABLE_NODE_BACKUPS_DEV=1
             export POCKETHOST_ENABLE_NODE_HOSTING_DEV=1
             export POCKETHOST_ENABLE_NODE_RUNTIME_DEV=1
             export POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV=1

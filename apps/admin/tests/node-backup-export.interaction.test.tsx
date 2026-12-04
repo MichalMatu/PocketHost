@@ -9,7 +9,7 @@ const sha = "b".repeat(64)
 const name = "node-backup-01234567-89ab-cdef-0123-456789abcdef-" + sha + ".tar"
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
-it("exports only a selected, explicitly approved Node snapshot and consumes approval", async () => {
+it("exports the chosen Node snapshot directly from its action menu", async () => {
   const user = userEvent.setup()
   const message = vi.fn()
   const getJson = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
@@ -25,16 +25,12 @@ it("exports only a selected, explicitly approved Node snapshot and consumes appr
     getJson={getJson} action={fn => { void fn() }} onMessage={message} />)
   await screen.findByText("1 verified snapshot entries")
   const button = screen.getByRole("button", { name: "Actions for snapshot " + snapshot.slice(0, 12) })
-  await user.click(button)
-  expect((await screen.findByRole("menuitem", { name: "Export" })).getAttribute("aria-disabled")).toBe("true")
-  await user.keyboard("{Escape}")
-  await waitFor(() => expect(button.getAttribute("aria-expanded")).toBe("false"))
-  await user.click(screen.getByLabelText("Approve Node Restic operation"))
+  expect(screen.queryByLabelText("Approve Node Restic operation")).toBeNull()
+  expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(0)
   await user.click(button)
   await user.click(await screen.findByRole("menuitem", { name: "Export" }))
   await waitFor(() => expect(message).toHaveBeenCalledWith(
     "Verified local archive saved in File Manager / Termux Home / PocketHost-Backups."))
-  expect((screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement).checked).toBe(false)
   expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(1)
 })
 

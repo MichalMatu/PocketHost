@@ -51,7 +51,7 @@ function snapshotDate(time: string): string {
 
 export function NodeBackupPanel(props: Props) {
   // Catalog or owner changes invalidate the entire inspected session, including
-  // approval and selected snapshots, even when the caller does not remount us.
+  // verified snapshot inventory, even when the caller does not remount us.
   return <NodeBackupSession key={String(props.catalogReady) + ":" + String(props.ownerAuthorized)} {...props} />
 }
 
@@ -64,7 +64,6 @@ function NodeBackupSession({
   const [autoReadError, setAutoReadError] = React.useState<string | null>(null)
   const [backupStatus, setBackupStatus] = React.useState<BackupStatus | null>(null)
   const [backupsEnabled, setBackupsEnabled] = React.useState(false)
-  const [backupApproved, setBackupApproved] = React.useState(false)
   const [backupSnapshots, setBackupSnapshots] = React.useState<Snapshot[]>([])
   const [inventoryUnknown, setInventoryUnknown] = React.useState(false)
   const ownerSessionVersion = React.useRef(0)
@@ -108,7 +107,6 @@ function NodeBackupSession({
   const inspect = React.useCallback(async () => {
     setBackupStatus(null)
     setBackupsEnabled(false)
-    setBackupApproved(false)
     setBackupSnapshots([])
     setInventoryUnknown(false)
     const report = await readStatus()
@@ -125,8 +123,7 @@ function NodeBackupSession({
       setAutoReading(true)
       setAutoReadError(null)
       setInventoryUnknown(false)
-      // Keep the previous display only; approval and mutation eligibility are revoked.
-      setBackupApproved(false)
+      // Keep the previous display only; mutation eligibility is paused.
       const report = await readStatus()
       if (!current) return
       const ready = report.status.initialized && report.status.repositoryPresent && report.status.keyPresent
@@ -155,8 +152,7 @@ function NodeBackupSession({
       const warning = backupSnapshots.length === 1 ? " This is the last listed snapshot." : ""
       if (!window.confirm("Permanently delete Node snapshot " + item.id.slice(0, 12) +
         " (" + snapshotDate(item.time) + ")? Unused repository data will be pruned." + warning)) return
-    } else if (!backupApproved) return
-    setBackupApproved(false)
+    }
     action(async () => {
       const snapshot = item.id
       if (operation === "delete") {
@@ -212,25 +208,17 @@ function NodeBackupSession({
         </p>}
       </div>
       {backupStatus && <>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-          <input type="checkbox" className="size-4 shrink-0" aria-label="Approve Node Restic operation"
-            disabled={busy || !canMutate}
-            checked={backupApproved && !autoPending} onChange={event => setBackupApproved(event.target.checked)} />
-          I authorize one backup, local export or staging-only restore of my PocketHost Node project data.
-        </label>
         <div className="flex flex-wrap gap-2">
           {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady}
             onClick={() => action(async () => {
               setBackupSnapshots([])
-              setBackupApproved(false)
               const response = await guardedGetJson(api + "/backup/snapshots")
               setBackupSnapshots(readSnapshots(response.snapshots))
               setInventoryUnknown(false)
               onMessage("Owned Node snapshots refreshed.")
             })}>List Node snapshots</Button>}
-          <Button disabled={busy || !canMutate || !backupApproved}
+          <Button disabled={busy || !canMutate}
             onClick={() => action(async () => {
-              setBackupApproved(false)
               setBackupSnapshots([])
               const result = await guardedGetJson(api + "/backup/create", "POST", { approved: true })
               if (result.backupCreated !== true || typeof result.snapshot !== "string" ||
@@ -275,8 +263,8 @@ function NodeBackupSession({
                         <MoreHorizontalIcon className="size-4" aria-hidden="true" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem disabled={busy || !canMutate || !backupApproved} onClick={() => snapshotAction("export", item)}>Export</DropdownMenuItem>
-                        <DropdownMenuItem disabled={busy || !canMutate || !backupApproved} onClick={() => snapshotAction("restore", item)}>Restore to staging</DropdownMenuItem>
+                        <DropdownMenuItem disabled={busy || !canMutate} onClick={() => snapshotAction("export", item)}>Export</DropdownMenuItem>
+                        <DropdownMenuItem disabled={busy || !canMutate} onClick={() => snapshotAction("restore", item)}>Restore to staging</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem variant="destructive" disabled={busy || !canMutate} onClick={() => snapshotAction("delete", item)}>Delete snapshot</DropdownMenuItem>
                       </DropdownMenuContent>
@@ -292,7 +280,7 @@ function NodeBackupSession({
           Node backup mutations require a separate enabled DEV feature flag.
         </p>}
         <p className="text-xs text-muted-foreground">
-          Local Node backup only, not a full Termux or off-device backup. Use the owner token only on trusted LAN.
+          Local Node backup only, not a full Termux or off-device backup.
         </p>
       </>}
   </>

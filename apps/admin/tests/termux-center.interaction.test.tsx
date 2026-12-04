@@ -364,17 +364,16 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.some(([url]) => String(url).startsWith("/api/v1/sites"))).toBe(false)
     expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
     expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
-    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
-    const user = userEvent.setup()
-    await user.click(screen.getByLabelText("Approve Node Restic operation"))
+    expect(screen.queryByLabelText("Approve Node Restic operation")).toBeNull()
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(false)
+    const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
     await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/backup/snapshots"))).toHaveLength(2))
-    expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(false))
     expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
   })
 
-  it("retains the backup inventory during refresh but revokes approval and clears failed reads", async () => {
+  it("retains the backup inventory during refresh but pauses operations and clears failed reads", async () => {
     const snapshotId = "a".repeat(64)
     const report = { backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true }
     const getJson = vi.fn(async (url: string): Promise<Record<string, unknown>> =>
@@ -385,9 +384,8 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("1 verified snapshot entries")
     const table = screen.getByRole("table", { name: "Node snapshots" })
     const menuLabel = "Actions for snapshot " + snapshotId.slice(0, 12)
-    const approve = screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement
-    await userEvent.setup().click(approve)
-    expect(approve.checked).toBe(true)
+    expect(screen.queryByLabelText("Approve Node Restic operation")).toBeNull()
+    expect((screen.getByRole("button", { name: menuLabel }) as HTMLButtonElement).disabled).toBe(false)
     let reject!: (error: Error) => void
     const pending = new Promise<Record<string, unknown>>((_, no) => { reject = no })
     getJson.mockImplementationOnce(() => pending)
@@ -395,7 +393,6 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.getByRole("table", { name: "Node snapshots" })).toBe(table)
     expect(screen.getByText(snapshotId.slice(0, 12))).toBeTruthy()
     expect((screen.getByRole("button", { name: menuLabel }) as HTMLButtonElement).disabled).toBe(true)
-    expect(approve.checked).toBe(false)
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(getJson).toHaveBeenCalledTimes(3))
     await act(async () => { reject(new Error("unavailable")); await pending.catch(() => {}) })
