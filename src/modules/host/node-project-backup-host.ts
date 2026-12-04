@@ -150,7 +150,9 @@ export class NodeProjectBackupHost {
   async exportSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
     if (approved !== true) throw new Error('Explicit Node export approval required');
     if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new RangeError('Invalid Node snapshot');
-    return this.withSnapshotLock(() => this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run));
+    return this.withSnapshotLock(() =>
+      this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run),
+    );
   }
 
   async deleteSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
