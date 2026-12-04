@@ -384,7 +384,7 @@ describe("H3 strict read-only contracts", () => {
     const view = render(<NodeBackupPanel {...props} />)
     await screen.findByText("1 verified snapshot entries")
     const table = screen.getByRole("table", { name: "Node snapshots" })
-    const menu = screen.getByRole("button", { name: "Actions for snapshot " + snapshotId.slice(0, 12) }) as HTMLButtonElement
+    const menuLabel = "Actions for snapshot " + snapshotId.slice(0, 12)
     const approve = screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement
     await userEvent.setup().click(approve)
     expect(approve.checked).toBe(true)
@@ -394,7 +394,7 @@ describe("H3 strict read-only contracts", () => {
     view.rerender(<NodeBackupPanel {...props} refreshVersion={1} />)
     expect(screen.getByRole("table", { name: "Node snapshots" })).toBe(table)
     expect(screen.getByText(snapshotId.slice(0, 12))).toBeTruthy()
-    expect(menu.disabled).toBe(true)
+    expect((screen.getByRole("button", { name: menuLabel }) as HTMLButtonElement).disabled).toBe(true)
     expect(approve.checked).toBe(false)
     expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(true)
     await waitFor(() => expect(getJson).toHaveBeenCalledTimes(3))

@@ -66,7 +66,6 @@ function NodeBackupSession({
   const [backupsEnabled, setBackupsEnabled] = React.useState(false)
   const [backupApproved, setBackupApproved] = React.useState(false)
   const [backupSnapshots, setBackupSnapshots] = React.useState<Snapshot[]>([])
-  const [activeMenu, setActiveMenu] = React.useState<string | null>(null)
   const [inventoryUnknown, setInventoryUnknown] = React.useState(false)
   const ownerSessionVersion = React.useRef(0)
 
@@ -111,7 +110,6 @@ function NodeBackupSession({
     setBackupsEnabled(false)
     setBackupApproved(false)
     setBackupSnapshots([])
-    setActiveMenu(null)
     setInventoryUnknown(false)
     const report = await readStatus()
     setBackupStatus(report.status)
@@ -129,7 +127,6 @@ function NodeBackupSession({
       setInventoryUnknown(false)
       // Keep the previous display only; approval and mutation eligibility are revoked.
       setBackupApproved(false)
-      setActiveMenu(null)
       const report = await readStatus()
       if (!current) return
       const ready = report.status.initialized && report.status.repositoryPresent && report.status.keyPresent
@@ -160,7 +157,6 @@ function NodeBackupSession({
         " (" + snapshotDate(item.time) + ")? Unused repository data will be pruned." + warning)) return
     } else if (!backupApproved) return
     setBackupApproved(false)
-    setActiveMenu(null)
     action(async () => {
       const snapshot = item.id
       if (operation === "delete") {
@@ -226,7 +222,6 @@ function NodeBackupSession({
           {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady}
             onClick={() => action(async () => {
               setBackupSnapshots([])
-              setActiveMenu(null)
               setBackupApproved(false)
               const response = await guardedGetJson(api + "/backup/snapshots")
               setBackupSnapshots(readSnapshots(response.snapshots))
@@ -237,7 +232,6 @@ function NodeBackupSession({
             onClick={() => action(async () => {
               setBackupApproved(false)
               setBackupSnapshots([])
-              setActiveMenu(null)
               const result = await guardedGetJson(api + "/backup/create", "POST", { approved: true })
               if (result.backupCreated !== true || typeof result.snapshot !== "string" ||
                   !/^[a-f0-9]{64}$/.test(result.snapshot))
@@ -274,18 +268,17 @@ function NodeBackupSession({
                   </td>
                   <td className="px-3 py-2">{logicalSize(item.logicalBytes)}</td>
                   <td className="px-2 py-1 text-right">
-                    <DropdownMenu open={activeMenu === item.id && !autoPending && !busy}
-                      onOpenChange={open => setActiveMenu(open ? item.id : null)}>
+                    <DropdownMenu key={refreshVersion}>
                       <DropdownMenuTrigger type="button" disabled={busy || !canMutate}
                         aria-label={"Actions for snapshot " + item.id.slice(0, 12)}
                         className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
                         <MoreHorizontalIcon className="size-4" aria-hidden="true" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem disabled={!backupApproved} onClick={() => snapshotAction("export", item)}>Export</DropdownMenuItem>
-                        <DropdownMenuItem disabled={!backupApproved} onClick={() => snapshotAction("restore", item)}>Restore to staging</DropdownMenuItem>
+                        <DropdownMenuItem disabled={busy || !canMutate || !backupApproved} onClick={() => snapshotAction("export", item)}>Export</DropdownMenuItem>
+                        <DropdownMenuItem disabled={busy || !canMutate || !backupApproved} onClick={() => snapshotAction("restore", item)}>Restore to staging</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => snapshotAction("delete", item)}>Delete snapshot</DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" disabled={busy || !canMutate} onClick={() => snapshotAction("delete", item)}>Delete snapshot</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>
