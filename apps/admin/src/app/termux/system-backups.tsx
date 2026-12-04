@@ -1,8 +1,9 @@
-import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
-import { ContentLoading } from "@/components/content-loading"
+import { RefreshStatus } from "@/components/refresh-status"
+import { inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { MoreHorizontalIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 const API = "/api/v1/termux-admin"
 type Scope = "home" | "prefix" | "all"
@@ -20,41 +21,58 @@ async function post<T>(input: object): Promise<T> {
   if (!response.ok) throw new Error("Restic command failed or was refused")
   return response.json() as Promise<T>
 }
+async function readStatus(): Promise<ResticState> {
+  const { restic } = await get<{ restic: ResticState }>("?mode=restic-status")
+  if (!restic || typeof restic.initialized !== "boolean" ||
+      typeof restic.repositoryPresent !== "boolean" || typeof restic.keyPresent !== "boolean" ||
+      (restic.initialized && (!restic.repositoryPresent || !restic.keyPresent)))
+    throw new Error("Unverified Restic state")
+  return restic
+}
+async function readSnapshots(scope: Scope): Promise<Snapshot[]> {
+  const response = await get<{ snapshots: Snapshot[] }>("?mode=system-snapshots&scope=" + scope)
+  if (!Array.isArray(response.snapshots) || response.snapshots.length > 40 ||
+      !response.snapshots.every(item => item && /^[a-f0-9]{64}$/.test(item.id) &&
+        typeof item.time === "string" && item.time.length <= 60))
+    throw new Error("Untrusted Restic snapshot inventory")
+  return response.snapshots
+}
+function snapshotDate(time: string): string {
+  const date = new Date(time)
+  return Number.isNaN(date.getTime()) ? time : date.toLocaleString(undefined, {
+    dateStyle: "short", timeStyle: "short",
+  })
+}
 export function FullTermuxBackups({ detected, detectionPending = false, detectionError = false, refreshToken = 0 }: { detected: boolean; detectionPending?: boolean; detectionError?: boolean; refreshToken?: number }) {
-  const [scope, setScope] = React.useState<Scope>("home")
+  const [{ scope, revision }, setSelection] = React.useState<{ scope: Scope; revision: number }>({ scope: "home", revision: 0 })
+  const readKey = scope + ":" + revision + ":" + refreshToken
+  const [completedKey, setCompletedKey] = React.useState<string | null>(null)
+  const pending = detected && completedKey !== readKey
   const [status, setStatus] = React.useState<ResticState | null>(null)
-  const [records, setRecords] = React.useState<Snapshot[] | null>(null)
+  const [inventory, setInventory] = React.useState<{ scope: Scope; records: Snapshot[] } | null>(null)
+  const records = detected && inventory?.scope === scope ? inventory.records : null
   const [busy, setBusy] = React.useState(false)
-  const registerRead = usePageReadRegistration()
+  const inFlight = React.useRef(false)
   const [message, setMessage] = React.useState("")
   const [error, setError] = React.useState("")
+  const canMutate = detected && !pending && !busy && status !== null && records !== null && !error
+  const repositoryReady = status?.initialized === true && status.repositoryPresent && status.keyPresent
   const run = async (name: "backup" | "check" | "restore" | "forget", id?: string) => {
-    if (busy || !detected || !status || !!error) return
+    if (inFlight.current || !canMutate || (name !== "backup" && !repositoryReady)) return
+    if ((name === "restore" || name === "forget") && !records?.some(item => item.id === id)) return
     const prompt = name === "backup" ? "Create a local encrypted Restic backup of Termux " + scope + "?" :
       name === "restore" ? "Restore the selected snapshot into an isolated directory, without replacing running files?" :
-      name === "forget" ? "Permanently forget and prune this selected backup?" :
+      name === "forget" ? "Permanently delete snapshot " + id?.slice(0, 12) + " (" + scope + ")? Unused repository data will be pruned." +
+        (records?.length === 1 ? " This is the last listed snapshot for this scope." : "") :
       "Run the full Restic integrity check?"
     if (!window.confirm(prompt)) return
+    inFlight.current = true
     setBusy(true); setMessage(""); setError("")
     try {
-      const listing = async () => {
-        const response = await get<{ snapshots: Snapshot[] }>("?mode=system-snapshots&scope=" + scope)
-        if (!Array.isArray(response.snapshots) || response.snapshots.length > 40 ||
-            !response.snapshots.every(item =>
-              /^[a-f0-9]{64}$/.test(item.id) &&
-              typeof item.time === "string" && item.time.length <= 60))
-          throw new Error("Untrusted Restic snapshot inventory")
-        return response.snapshots
-      }
-      // Check the selected scope directly rather than trusting potentially
-      // stale React state. A newly initialized repository starts empty.
-      const currentStatus = name === "backup" || name === "forget"
-        ? await get<{ restic: ResticState }>("?mode=restic-status")
-        : null
-      const before = name === "backup" || name === "forget"
-        ? currentStatus?.restic.initialized ? await listing() : []
-        : null
-      if (name === "forget" && (!id || !before?.some(item => item.id === id)))
+      // Re-read exact scope for destructive and restore operations, not a stale UI row.
+      const currentStatus = name !== "check" ? await readStatus() : null
+      const before = currentStatus ? currentStatus.initialized ? await readSnapshots(scope) : [] : null
+      if ((name === "forget" || name === "restore") && (!id || !before?.some(item => item.id === id)))
         throw new Error("Selected backup no longer exists")
       const receipt = await post<{ result?: { exit?: number; restoredTo?: string } }>({
         action: "restic-system", name, root: scope, path: id,
@@ -67,11 +85,9 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
       } else if (receipt.result?.exit !== 0) {
         throw new Error("Restic completion receipt unverified")
       }
-      const restic = await get<{ restic: ResticState }>("?mode=restic-status")
-      if (!restic.restic?.initialized || !restic.restic.repositoryPresent ||
-          !restic.restic.keyPresent)
-        throw new Error("Restic repository status unverified")
-      const after = await listing()
+      const restic = await readStatus()
+      if (!restic.initialized) throw new Error("Restic repository status unverified")
+      const after = await readSnapshots(scope)
       if (name === "backup" &&
           !after.some(item => !before?.some(previous => previous.id === item.id)))
         throw new Error("New snapshot was not observed")
@@ -79,34 +95,43 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
         throw new Error("Forgotten snapshot still present")
       if (name === "restore" && (!id || !after.some(item => item.id === id)))
         throw new Error("Restored snapshot is no longer in selected scope")
-      setStatus(restic.restic)
-      setRecords(after)
+      setStatus(restic)
+      setInventory({ scope, records: after })
       setMessage(name === "restore"
         ? "Restic restored to isolated staging (host verified). Running files were not replaced."
         : name === "backup" ? "New encrypted backup confirmed in snapshot inventory."
         : name === "forget" ? "Snapshot removal confirmed in inventory."
         : "Restic repository integrity check completed successfully.")
     } catch {
-      setStatus(null); setRecords(null)
+      setStatus(null); setInventory(null)
       setError("Backup operation result unconfirmed. Refresh and inspect snapshots before retrying; no automatic retry.")
-    } finally { setBusy(false) }
+    } finally {
+      inFlight.current = false
+      setBusy(false)
+    }
   }
   React.useEffect(() => {
-    if (!detected) return
     let active = true
-    const finish = registerRead?.()
-    void get<{ restic: ResticState }>("?mode=restic-status").then(async result => {
+    if (!detected) {
+      // Detection loss invalidates prior verification even if the scope has not changed.
+      void Promise.resolve().then(() => { if (active) setCompletedKey(null) })
+      return () => { active = false }
+    }
+    if (busy || !pending) return
+    void readStatus().then(async current => {
       if (!active) return
-      setStatus(result.restic)
-      if (!result.restic.initialized) { setRecords([]); setError(""); return }
-      const listing = await get<{ snapshots: Snapshot[] }>("?mode=system-snapshots&scope=" + scope)
-      if (!Array.isArray(listing.snapshots) || listing.snapshots.length > 40 ||
-        !listing.snapshots.every(item => /^[a-f0-9]{64}$/.test(item.id))) throw new Error("Invalid backup records")
-      if (active) { setRecords(listing.snapshots); setError("") }
-    }).catch(() => { if (active) { setStatus(null); setRecords(null); setError("Restic inventory unavailable. Refresh before using backup controls.") } })
-      .finally(() => finish?.())
-    return () => { active = false; finish?.() }
-  }, [detected, refreshToken, scope, registerRead])
+      const snapshots = current.initialized ? await readSnapshots(scope) : []
+      if (!active) return
+      setStatus(current)
+      setInventory({ scope, records: snapshots })
+      setError("")
+    }).catch(() => {
+      if (!active) return
+      setStatus(null); setInventory(null)
+      setError("Restic inventory unavailable. Refresh before using backup controls.")
+    }).finally(() => { if (active) setCompletedKey(readKey) })
+    return () => { active = false }
+  }, [detected, busy, pending, readKey, scope])
   return <Card>
     <CardHeader>
       <CardTitle><h2>Full Termux backups with Restic</h2></CardTitle>
@@ -116,38 +141,67 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
     <div className="flex flex-wrap items-center gap-2">
       <label htmlFor="h34-restic-scope" className="text-sm">Backup scope</label>
       <select id="h34-restic-scope" aria-label="Termux backup scope" value={scope}
-        className="rounded-md border bg-background p-2" disabled={busy}
-        onChange={event => { setScope(event.target.value as Scope); setRecords(null) }}>
+        className="w-full max-w-full rounded-md border bg-background p-2 sm:w-80" disabled={busy}
+        onChange={event => {
+          if (inFlight.current) return
+          const next = event.target.value as Scope
+          setSelection(current => ({ scope: next, revision: current.revision + 1 }))
+          setMessage(""); setError("")
+        }}>
         <option value="home">HOME · projects and settings</option>
         <option value="prefix">PREFIX · installed Termux programs</option>
         <option value="all">HOME + PREFIX · full Termux</option>
       </select>
-      <Badge variant="outline">{!status ? "Repository unverified" : status.initialized ? "Encrypted repository ready" : "Not initialized"}</Badge>
     </div>
+    <RefreshStatus pending={pending || detectionPending} pageRead>
+      {!detected ? detectionPending ? "Checking Restic…" : detectionError ? "Restic detection unavailable." : "Restic not detected." :
+        !status ? pending ? "Checking repository…" : "Repository unverified" :
+        repositoryReady ? "Encrypted repository ready" : "Not initialized"}
+    </RefreshStatus>
     <div className="flex flex-wrap gap-2">
-      <Button disabled={busy || !detected || !status || !!error} onClick={() => void run("backup")}>Create full backup</Button>
-      <Button variant="outline" disabled={busy || !detected || !status?.initialized || !!error}
+      <Button disabled={!canMutate} onClick={() => void run("backup")}>Create full backup</Button>
+      <Button variant="outline" disabled={!canMutate || !repositoryReady}
         onClick={() => void run("check")}>Verify repository</Button>
 
     </div>
-    {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-sm text-muted-foreground">{detectionError ? "Restic detection unavailable." : "Restic not detected."}</p>)}
-    <div className="max-h-64 space-y-2 overflow-auto">
-      {detected && records === null && !error && <ContentLoading label="Reading backup snapshots" rows={2} />}
-      {records?.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b p-2">
-        <div className="text-xs">
-          <p>{item.time.slice(0, 19).replace("T", " ")}</p>
-          <p className="font-mono text-muted-foreground">{item.id.slice(0, 18)}…</p>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          <Button variant="outline" disabled={busy} onClick={() => void run("restore", item.id)}>Restore to staging</Button>
-          <Button variant="outline" disabled={busy} onClick={() => void run("forget", item.id)}>Forget</Button>
-        </div>
-      </div>)}
-      {records?.length === 0 && <p className="text-sm text-muted-foreground">No snapshots for this scope.</p>}
+    <div role="region" aria-label="Termux snapshot inventory" aria-busy={pending}
+      className="h-36 overflow-auto rounded-md border">
+      <table aria-label="Termux snapshots" className="w-full text-sm">
+        <thead className={inventoryTableHeadClass}>
+          <tr>
+            <th scope="col" className={inventoryTableCellClass}>Snapshot</th>
+            <th scope="col" className={inventoryTableCellClass}><span className="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {records?.map(item => <tr key={item.id} className="border-b last:border-b-0">
+            <td className="px-3 py-2">
+              <div className="break-words" title={item.time}>{snapshotDate(item.time)}</div>
+              <div className="text-xs text-muted-foreground">{item.id.slice(0, 12)}</div>
+            </td>
+            <td className="px-2 py-1 text-right">
+              <DropdownMenu key={readKey}>
+                <DropdownMenuTrigger type="button" disabled={!canMutate || !repositoryReady}
+                  aria-label={"Actions for Termux snapshot " + item.id.slice(0, 12)}
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+                  <MoreHorizontalIcon className="size-4" aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem disabled={!canMutate || !repositoryReady} onClick={() => void run("restore", item.id)}>Restore to staging</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" disabled={!canMutate || !repositoryReady} onClick={() => void run("forget", item.id)}>Delete snapshot</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+      {pending && !records?.length ? <p className="p-3 text-sm text-muted-foreground">Reading backup snapshots…</p> :
+        error ? <p role="alert" className="p-3 text-sm text-destructive">{error}</p> :
+        records?.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No snapshots for this scope.</p> : null}
     </div>
     {busy && <p role="status">Restic command running…</p>}
     {message && <p role="status" className="text-sm">{message}</p>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </CardContent>
   </Card>
 }

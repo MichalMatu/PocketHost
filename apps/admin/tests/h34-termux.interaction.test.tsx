@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
@@ -390,6 +390,91 @@ describe("Termux filesystem and administration", () => {
       action: "restic-system", name: "backup", root: "home",
     })
   })
+  it("keeps the snapshot viewport stable and rejects stale scope reads", async () => {
+    const user = userEvent.setup()
+    const time = "2026-11-16T10:00:00.000Z"
+    const home = { id: "a".repeat(64), time, paths: ["home"] }
+    const prefix = { id: "b".repeat(64), time, paths: ["prefix"] }
+    const all = { id: "c".repeat(64), time, paths: ["all"] }
+    let finishPrefix!: (value: { snapshots: typeof prefix[] }) => void
+    let finishAll!: (value: { snapshots: typeof all[] }) => void
+    const prefixRead = new Promise<{ snapshots: typeof prefix[] }>(resolve => { finishPrefix = resolve })
+    const allRead = new Promise<{ snapshots: typeof all[] }>(resolve => { finishAll = resolve })
+    const calls = vi.fn(async (url: string, options?: RequestInit) => {
+      expect(options?.method ?? "GET").toBe("GET")
+      return { ok: true, json: async () => url.includes("scope=prefix") ? prefixRead :
+        url.includes("scope=all") ? allRead :
+        url.includes("scope=home") ? { snapshots: [home] } :
+        { restic: { initialized: true, repositoryPresent: true, keyPresent: true } } }
+    })
+    vi.stubGlobal("fetch", calls)
+    render(<FullTermuxBackups detected />)
+    const homeLabel = "Actions for Termux snapshot " + home.id.slice(0, 12)
+    await screen.findByRole("button", { name: homeLabel })
+    const viewport = screen.getByRole("region", { name: "Termux snapshot inventory" })
+    const select = screen.getByLabelText("Termux backup scope") as HTMLSelectElement
+    const layout = viewport.className
+    const width = select.className
+    expect(viewport.getAttribute("aria-busy")).toBe("false")
+    await user.selectOptions(select, "prefix")
+    await waitFor(() => expect(calls.mock.calls.some(call => call[0].includes("scope=prefix"))).toBe(true))
+    expect(screen.getByRole("region", { name: "Termux snapshot inventory" })).toBe(viewport)
+    expect(viewport.className).toBe(layout)
+    expect(select.className).toBe(width)
+    expect(viewport.getAttribute("aria-busy")).toBe("true")
+    expect(screen.queryByRole("button", { name: homeLabel })).toBeNull()
+    expect(screen.getByRole("button", { name: "Create full backup" }).hasAttribute("disabled")).toBe(true)
+    await user.selectOptions(select, "all")
+    await waitFor(() => expect(calls.mock.calls.some(call => call[0].includes("scope=all"))).toBe(true))
+    await act(async () => { finishAll({ snapshots: [all] }); await allRead })
+    await screen.findByRole("button", { name: "Actions for Termux snapshot " + all.id.slice(0, 12) })
+    await act(async () => { finishPrefix({ snapshots: [prefix] }); await prefixRead })
+    expect(screen.queryByText(prefix.id.slice(0, 12))).toBeNull()
+    expect(viewport.getAttribute("aria-busy")).toBe("false")
+    expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
+  })
+
+  it("keeps same-scope rows during refresh and deletes only a confirmed current snapshot", async () => {
+    const user = userEvent.setup()
+    const item = { id: "a".repeat(64), time: "2026-11-16T10:00:00.000Z", paths: ["home"] }
+    let deleted = false
+    let delayed = false
+    let deliver!: (value: { snapshots: typeof item[] }) => void
+    const pending = new Promise<{ snapshots: typeof item[] }>(resolve => { deliver = resolve })
+    const calls = vi.fn(async (url: string, options?: RequestInit) => {
+      if (options?.method === "POST") {
+        expect(JSON.parse(String(options.body))).toEqual({ action: "restic-system", name: "forget", root: "home", path: item.id })
+        deleted = true
+        return { ok: true, json: async () => ({ result: { exit: 0 } }) }
+      }
+      return { ok: true, json: async () => url.includes("system-snapshots") ?
+        delayed ? pending : { snapshots: deleted ? [] : [item] } :
+        { restic: { initialized: true, repositoryPresent: true, keyPresent: true } } }
+    })
+    vi.stubGlobal("fetch", calls)
+    vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
+    const view = render(<FullTermuxBackups detected />)
+    const label = "Actions for Termux snapshot " + item.id.slice(0, 12)
+    await screen.findByRole("button", { name: label })
+    delayed = true
+    view.rerender(<FullTermuxBackups detected refreshToken={1} />)
+    expect(screen.getByRole("button", { name: label }).hasAttribute("disabled")).toBe(true)
+    expect(screen.getByRole("button", { name: "Verify repository" }).hasAttribute("disabled")).toBe(true)
+    delayed = false
+    await act(async () => { deliver({ snapshots: [item] }); await pending })
+    await waitFor(() => expect(screen.getByRole("button", { name: label }).hasAttribute("disabled")).toBe(false))
+    await user.click(screen.getByRole("button", { name: label }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+    expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
+    await waitFor(() => expect(screen.getByRole("button", { name: label }).getAttribute("aria-expanded")).toBe("false"))
+    await user.click(screen.getByRole("button", { name: label }))
+    await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+    await screen.findByText("Snapshot removal confirmed in inventory.")
+    expect(screen.queryByRole("button", { name: label })).toBeNull()
+    expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
+    expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining("last listed snapshot"))
+  })
+
   it("exposes copyable typed Local Agent contract without requiring login", async () => {
     const calls = vi.fn(async (url: string) => ({
       ok: url.includes("agent-capabilities"), json: async () => ({
