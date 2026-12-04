@@ -55,6 +55,9 @@ Owner direction (2026-12-04): one coherent task per chat, then a checkpoint/hand
 
 - [x] Cross-module MVP functional audit — CLOSED_SCOPED at `90ab735` / live `e147d95`. Read-only preflight and metadata inventory: 9/10 HTTP 200, optional Shizuku unavailable. No new runtime changes. Findings A1–A7 and evidence boundaries in [handoff](HANDOFF_NEXT_CHAT.md#cross-module-mvp-functional-audit--closed_scoped-read-only). Recommended next independent slice: A1 Node interrupted-operation recovery; A3 terminal stop completion next; A2 queue contention only after fixture reproduction. Retain the current integration scope and UX.
 
+- [x] A1 interrupted-operation recovery evaluation — CLOSED_SCOPED: three A8 preflight/isolated flock qualifications PASS; no existing stale lock. Automatic recovery implementation DEFERRED because shared native child lifetimes and partial-state reconciliation are not qualified. Retain current markers. [Evidence and manual reconciliation boundaries](HANDOFF_NEXT_CHAT.md#a1--node-interrupted-operation-recovery-evaluation-closed_scoped-implementation-deferred).
+- [ ] A3 — terminal stop completion, next independent task under owner-authorized autonomous MVP scope.
+
 ## Deferred pending next owner-authorized scope
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
