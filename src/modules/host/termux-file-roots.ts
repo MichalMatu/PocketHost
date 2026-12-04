@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   closeSync,
   constants,
+  createReadStream,
+  fstatSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -19,6 +21,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { BACKUP_EXPORT_FOLDER, BACKUP_EXPORT_NAME } from './node-backup-export.ts';
 
 export type FileRoot = 'home' | 'prefix' | 'shared';
 export type FileMutation =
@@ -159,6 +162,29 @@ export class TermuxFileRoots {
       closeSync(fd);
     }
   }
+  openBackupArchive(relative: string) {
+    const parts = this.parts(relative);
+    if (parts.length !== 2 || parts[0] !== BACKUP_EXPORT_FOLDER ||
+        !BACKUP_EXPORT_NAME.test(parts[1]!))
+      throw new RangeError('Invalid backup archive path');
+    const target = this.locate('home', relative);
+    const folder = lstatSync(path.dirname(target));
+    if ((folder.mode & 0o077) !== 0 ||
+        (process.getuid && folder.uid !== process.getuid()))
+      throw new Error('Unverified backup export directory');
+    const fd = openSync(target, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const stat = fstatSync(fd);
+      if (!stat.isFile() || stat.size <= 0 || stat.nlink !== 1 ||
+          (stat.mode & 0o077) !== 0 || (process.getuid && stat.uid !== process.getuid()))
+        throw new Error('Unverified backup archive');
+      return { name: parts[1]!, bytes: stat.size, stream: createReadStream(target, { fd, autoClose: true }) };
+    } catch (error) {
+      closeSync(fd);
+      throw error;
+    }
+  }
+
   private inspectTree(source: string): void {
     const pending: Array<{ at: string; depth: number }> = [{ at: source, depth: 0 }];
     let files = 0;

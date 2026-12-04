@@ -7,6 +7,7 @@ import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
+import { runNodeBackupAction } from "./node-backup-action.ts"
 import { NodeProjectDataScope, reviewNodeDataOfflinePrerequisites } from "../../../src/modules/host/node-project-data-scope.ts"
 import { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -217,9 +218,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const executeBuild = request.method === "POST" && !!id && op === "build"
         const createBackup = request.method === "POST" && route === "/backup/create"
         const restoreBackup = request.method === "POST" && route === "/backup/restore"
+        const exportBackup = request.method === "POST" && route === "/backup/export"
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
-            !createBackup && !restoreBackup) {
+            !createBackup && !restoreBackup && !exportBackup) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
           return
@@ -246,34 +248,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             return
           }
           const result = await serial(async () => {
-            if (createBackup || restoreBackup) {
+            if (createBackup || restoreBackup || exportBackup) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
-              const requestBody = await readJson(request, 1024)
-              if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody))
-                throw new RangeError("Invalid backup authorization")
-              const input = requestBody as Record<string, unknown>
-              if (createBackup) {
-                if (Object.keys(input).join(",") !== "approved" || input.approved !== true)
-                  throw new RangeError("Explicit scoped backup authorization required")
-                const previous = nodeBackup!.status().initialized
-                  ? await nodeBackup!.snapshots() : []
-                await nodeBackup!.backup(true)
-                // Verify one new owned snapshot; repository initialization is not
-                // evidence that this specific backup completed.
-                const observed = await nodeBackup!.snapshots()
-                const added = observed.filter((item) =>
-                  !previous.some((old) => old.id === item.id))
-                if (added.length !== 1) throw new Error("New Node snapshot not confirmed")
-                return { backupCreated: true, snapshot: added[0]!.id,
-                  backup: nodeBackup!.status() }
-              }
-              if (Object.keys(input).sort().join(",") !== "approved,snapshot" ||
-                  input.approved !== true || typeof input.snapshot !== "string" ||
-                  !/^[a-f0-9]{64}$/.test(input.snapshot))
-                throw new RangeError("Explicit snapshot restore authorization required")
-              const result = await nodeBackup!.restoreToStaging(input.snapshot, true)
-              // Return a count, never the private Android filesystem path.
-              return { restoredToStaging: true, verifiedProjects: result.verifiedProjects }
+              const body = await readJson(request, 1024)
+              return runNodeBackupAction(nodeBackup!, createBackup ? "create" : restoreBackup ? "restore" : "export", body)
             }
             if (installDependencies) {
               if (!dependencyInstallEnabled) throw new Error("Node dependency installation disabled")

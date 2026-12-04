@@ -189,6 +189,15 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const exportFile = async (name: string) => {
     setBusy(true); setError("")
     try {
+      if (root === "home" && folder === "PocketHost-Backups" &&
+          /^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(name)) {
+        const link = document.createElement("a")
+        link.href = api + "?mode=backup-download&path=" + encodeURIComponent(combine(name))
+        link.download = name
+        link.click()
+        setNotice("Download requested for " + name)
+        return
+      }
       const result = await operate<{ name: string; base64: string }>({ name: "export", root, path: combine(name) })
       const binary = atob(result.base64)
       const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))

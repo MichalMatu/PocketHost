@@ -150,7 +150,7 @@ function NodeBackupSession({
           <input type="checkbox" className="size-4 shrink-0" aria-label="Approve Node Restic operation"
             disabled={busy || !canMutate}
             checked={backupApproved && !autoPending} onChange={event => setBackupApproved(event.target.checked)} />
-          I authorize one backup or staging-only restore of my PocketHost Node project data.
+          I authorize one backup, local export or staging-only restore of my PocketHost Node project data.
         </label>
         <div className="flex flex-wrap gap-2">
           {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady}
@@ -182,7 +182,7 @@ function NodeBackupSession({
         </div>
         {autoInspect && repositoryReady && ownerAuthorized && !autoReadError &&
           <p role="status" className="text-sm text-muted-foreground">{backupSnapshots.length} {autoPending ? "previous" : "verified"} snapshot entries</p>}
-        <label className="grid gap-1 text-sm">Staging restore snapshot
+        <label className="grid gap-1 text-sm">Node snapshot
           <select aria-label="Staging restore snapshot" className="w-full rounded-md border bg-background p-2"
             disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady || autoPending || Boolean(autoReadError)} value={selectedSnapshot}
             onChange={event => setSelectedSnapshot(event.target.value)}>
@@ -207,6 +207,20 @@ function NodeBackupSession({
             onMessage("Verified " + result.verifiedProjects +
               " projects in private restore staging; no live data replaced.")
           })}>Restore Node snapshot to staging</Button>
+        <Button variant="outline" disabled={busy || !canMutate || !backupApproved ||
+            !backupSnapshots.some(item => item.id === selectedSnapshot)}
+          onClick={() => action(async () => {
+            const snapshot = selectedSnapshot
+            setBackupApproved(false)
+            const receipt = await guardedGetJson(api + "/backup/export", "POST", { approved: true, snapshot })
+            if (receipt.backupExported !== true || receipt.snapshot !== snapshot ||
+                typeof receipt.name !== "string" || typeof receipt.sha256 !== "string" ||
+                !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
+                !receipt.name.endsWith("-" + receipt.sha256 + ".tar") ||
+                typeof receipt.bytes !== "number" || !Number.isSafeInteger(receipt.bytes) || receipt.bytes <= 0)
+              throw new Error("Export result unconfirmed. Inspect File Manager before retrying.")
+            onMessage("Verified local archive in File Manager / Termux Home / PocketHost-Backups: " + receipt.name)
+          })}>Export Node snapshot</Button>
         {!backupsEnabled && <p className="text-xs text-muted-foreground">
           Node backup mutations require a separate enabled DEV feature flag.
         </p>}

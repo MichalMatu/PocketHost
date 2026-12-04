@@ -4,6 +4,8 @@ import path from 'node:path';
 import { NodeProjectHost, type NodeProjectSummary } from './node-project-host.ts';
 import { WorkspaceFiles, type Exec, executeFixed } from './termux-admin.ts';
 import { ResticWorkspaceAdmin } from './termux-restic-admin.ts';
+import { BACKUP_EXPORT_FOLDER } from './node-backup-export.ts';
+import { releaseRecoveryLock } from './termux-file-attestation.ts';
 
 /**
  * M2 scoped, independent encrypted Restic repository for PocketHost-created
@@ -17,12 +19,15 @@ export class NodeProjectBackupHost {
   private readonly root: string;
   private readonly projects: NodeProjectHost;
   private readonly restic: ResticWorkspaceAdmin;
+  private readonly exportRoot: string;
 
   constructor(
     root = path.join(os.homedir(), 'PocketHost-NodeProjects'),
     state = path.join(os.homedir(), '.local', 'state', 'pockethost', 'node-restic'),
+    exportRoot = path.join(os.homedir(), BACKUP_EXPORT_FOLDER),
   ) {
     this.root = root;
+    this.exportRoot = exportRoot;
     this.projects = new NodeProjectHost(root);
     this.restic = new ResticWorkspaceAdmin(new WorkspaceFiles(root), state, 'pockethost-node');
   }
@@ -142,6 +147,22 @@ export class NodeProjectBackupHost {
       rmSync(lock);
     }
   }
+  async exportSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
+    if (approved !== true) throw new Error('Explicit Node export approval required');
+    if (!/^[a-f0-9]{64}$/.test(snapshot)) throw new RangeError('Invalid Node snapshot');
+    const root = lstatSync(this.root);
+    if (!root.isDirectory() || root.isSymbolicLink() ||
+        (process.getuid && root.uid !== process.getuid()))
+      throw new Error('Unverified Node project root');
+    const lock = path.join(this.root, '.node-ports.lock');
+    const fd = openSync(lock, 'wx', 0o600);
+    try {
+      return await this.restic.exportNodeSnapshot(snapshot, this.exportRoot, run);
+    } finally {
+      try { releaseRecoveryLock(fd, lock); } finally { closeSync(fd); }
+    }
+  }
+
   async snapshots(run: Exec = executeFixed) {
     return this.restic.snapshots(run);
   }

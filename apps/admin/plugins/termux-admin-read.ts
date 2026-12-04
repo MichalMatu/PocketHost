@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
+import { pipeline } from "node:stream/promises"
 import type { TermuxAdminContext } from "./termux-admin-context.ts"
 import { inspectLocalGitWorkspace } from "../../../src/modules/host/git-workspace-inspection.ts"
 import { inspectTermuxBoot } from "../../../src/modules/host/termux-boot-inspection.ts"
@@ -14,6 +15,16 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
   try {
     const url = new URL(request.url ?? "/", "http://localhost")
     const mode = url.searchParams.get("mode")
+    if (mode === "backup-download") {
+      if (url.searchParams.size !== 2 || !url.searchParams.has("path"))
+        throw new RangeError("Invalid backup download query")
+      const archive = fileRoots.openBackupArchive(url.searchParams.get("path") ?? "")
+      response.setHeader("Content-Type", "application/octet-stream")
+      response.setHeader("Content-Disposition", 'attachment; filename="' + archive.name + '"')
+      response.setHeader("Content-Length", archive.bytes)
+      await pipeline(archive.stream, response)
+      return
+    }
     // Exact svlogd bytes, streamed incrementally to the trusted LAN UI.
     // This is not the classified/sanitized diagnostic endpoint.
     if (mode === "local-agent-raw-log") {
@@ -124,6 +135,10 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
     if (!result) { response.statusCode = 400; response.end('{"error":"unknown-query"}'); return }
     response.end(JSON.stringify(result))
   } catch {
+    if (response.headersSent || response.destroyed) { response.destroy(); return }
+    response.removeHeader("Content-Length")
+    response.removeHeader("Content-Disposition")
+    response.setHeader("Content-Type", "application/json; charset=utf-8")
     response.statusCode = 409
     response.end('{"error":"unavailable"}')
   }

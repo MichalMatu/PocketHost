@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { BACKUP_EXPORT_FOLDER, exportNodeResticSnapshot } from './node-backup-export.ts';
 import { existsSync, lstatSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -158,6 +159,17 @@ export class ResticWorkspaceAdmin {
     return records.sort((a, b) => b.time.localeCompare(a.time)).slice(0, MAX_SNAPSHOTS);
   }
 
+  async exportNodeSnapshot(id: string, exportRoot: string, run: Exec = executeFixed) {
+    if (this.backupTag !== 'pockethost-node') throw new Error('Node repository required');
+    if (!SNAPSHOT_ID.test(id)) throw new RangeError('Invalid Restic snapshot ID');
+    const { repository, passwordFile } = this.prepare();
+    if (!this.isInitialized(repository) || !(await this.snapshots(run)).some(item => item.id === id))
+      throw new Error('Unknown owned Node snapshot');
+    return exportNodeResticSnapshot({
+      repository, passwordFile, exportRoot, snapshot: id, sourceRoot: this.files.root, run,
+    });
+  }
+
   async check(run: Exec = executeFixed): Promise<HostCommandResult> {
     const { repository } = this.prepare();
     if (!this.isInitialized(repository)) throw new Error('Restic repository not initialized');
@@ -217,6 +229,14 @@ export class ResticWorkspaceAdmin {
         this.state,
         '--exclude',
         path.relative(TERMUX_FILES, this.state),
+        '--exclude',
+        path.join(os.homedir(), BACKUP_EXPORT_FOLDER),
+        '--exclude',
+        path.relative(TERMUX_FILES, path.join(os.homedir(), BACKUP_EXPORT_FOLDER)),
+        '--exclude',
+        path.join(os.homedir(), '.local/state/pockethost/node-restic/export-staging'),
+        '--exclude',
+        path.relative(TERMUX_FILES, path.join(os.homedir(), '.local/state/pockethost/node-restic/export-staging')),
         '--',
         ...roots.map((root) => path.basename(root)),
       ],
