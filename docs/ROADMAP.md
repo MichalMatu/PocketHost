@@ -43,6 +43,14 @@ Complete S1–S7 implementation and receipt details remain in the [previous road
 - Feature-local parser and component in `apps/admin/src/app/termux/`; preserve existing package actions, backup/terminal reads and shared UI. No new dependencies, global styles or API mutations. Existing gateway default budget is five seconds; verify actual LAN GET contract before UI acceptance.
 - Acceptance: mapped A8 package interaction tests (successful/invalid/unavailable/404 response, stale sample, refresh and section isolation), scoped lint/types/budgets, UX-LOCK, exact admin build and read-only Mac Test Lab before/after at 390/768/1440 including delayed refresh. No real install or unrelated service changes. Completed at live `fb73fe7`: scoped A8 QA, build, guarded deployment, before/after 3/3, delayed refresh 3/3 (700ms, 0px). See handoff for receipts, transient network/API failures and unqualified cases. No runtime changes needed for tooling/docs.
 
+## Next work packages — one task per chat
+
+Owner direction (2026-12-04): one coherent task per chat, then a checkpoint/handoff with exact source/live SHAs, receipts, limitations and the next task. Do not mix feature work packages or start the next one in the closing chat.
+
+- [ ] 2A — simple local backup export MVP (next chat): see [backup MVP plan](P1_OFF_DEVICE_RESTIC_PLAN.md). Reuse existing encrypted Restic and File Manager; a dedicated Termux backup directory and one downloadable archive. No new cloud service or automatic schedule.
+- [ ] 2B — optional removable storage destination (separate chat): microSD/USB if present and writable; reuse the same export artifact, no new backup engine. Physical write/copy/restore acceptance requires distinct approval.
+- [ ] 1D — integration readiness (separate later chat): the catalog intentionally says “Service readiness unverified”; executable detection and package metadata are not service health. Define evidence per integration, reuse existing service/health adapters, distinguish not applicable, unknown, not configured, stopped and healthy only when observed. Backend first, bounded read-only probes, no service starts/installs, no global UI changes. Extend the existing catalog only; qualify exact-source QA and UX-LOCK. Python/PHP hosting and other real service integrations remain independent tasks. Do not silently drop this work or treat 1A–1C closure as completion of service readiness.
+
 ## Deferred pending next owner-authorized scope
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).

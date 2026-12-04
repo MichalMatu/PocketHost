@@ -1,11 +1,22 @@
 ---
 status: design-only
 owner: core
-last_reviewed: 2026-11-18
+last_reviewed: 2026-12-04
 purpose: P1 off-device protection cutline, not approval to copy data
 ---
 
-# P1 — Off-device Node Restic protection (design only)
+# P1 — Restic backup export and off-device protection (design only)
+
+## 2A — owner-selected local export MVP (next chat)
+
+Owner wants a simple backup in a dedicated Termux backup directory, available for manual download through the existing File Manager, preferably as one file. Optional microSD/USB disk destination is a separate 2B task. No cloud, network upload, scheduler or competing backup engine. Local export is not disaster recovery until a separate copy and restore are verified.
+
+- Audit existing Restic workspace/system/Node repositories, snapshot scope, File Manager roots and download contract. Reuse existing implementations; explicitly identify what the selected backup includes and excludes. Do not silently claim whole-device coverage.
+- Proposed implementation (verify against current source): one archive of a consistent encrypted Restic repository in a dedicated owned export directory, with a small manifest/checksum receipt. Keep recovery password separate from archive and GitHub/task outputs; reuse existing repository and key handling. No arbitrary paths, nested repository copies, concurrent mutation, overwrite, automatic prune or partial artifact publication. Check free space and publish only verified complete artifacts; existing File Manager should expose only the intended export root through its established path checks. Exact directory and archive format are design choices for 2A, not yet implemented.
+- Acceptance: synthetic isolated archive/export/import fixture, checksum and corruption/partial-write/insufficient-space tests, confirm existing File Manager download with synthetic data, staging-only restoration verification, scoped A8 QA, mandatory UX-LOCK and guarded DEV deployment if runtime changes. No real backup creation, download to another host, external media write or restore of user data without distinct consent. Keep existing service state unchanged.
+- 2B (later): inspect available removable media read-only, choose an explicitly approved writable destination, reuse one-file artifact, handle absent media and insufficient space. No transfer or physical acceptance before specific approval.
+- One task per chat; close 2A with a handoff before 2B or 1D readiness work. No implementation started in this closeout.
+
 
 ## Verified baseline
 
@@ -31,4 +42,4 @@ purpose: P1 off-device protection cutline, not approval to copy data
 
 Approve the destination (e.g. removable offline media or a named authenticated remote target), storage/credential custody, whether network access is permitted, and one exact copy-plus-restore acceptance scope. Reboot, WAN, SSH, and physical recovery operations each require their own authorization.
 
-**Status: DESIGN COMPLETE / IMPLEMENTATION HOLD / OFF-DEVICE COPY NOT PERFORMED.** Hosting P0 functional acceptance and QA remain deferred independently.
+**Status: 2A LOCAL EXPORT MVP PLANNED / OFF-DEVICE COPY NOT PERFORMED.** Hosting P0 functional acceptance and QA remain deferred independently.
