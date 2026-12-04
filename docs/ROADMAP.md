@@ -61,6 +61,42 @@ Owner direction (2026-12-04): one coherent task per chat, then a checkpoint/hand
 
 **Recommendation:** retain the accepted MVP; A1–A7 follow-up complete within recorded scope, no mandatory runtime change. Next optional concrete feature: 2B only when removable storage is present and needed, with separate physical-write approval. Otherwise stop adding scope; reopen A2 only on measured user impact.
 
+## Current owner-authorized work — Stabilization & Clean Baseline
+
+Owner direction (2026-12-05): gradually close existing functionality, simplify code and reduce measured resource use before expanding the product. The previously accepted private-LAN MVP and UX-LOCK remain intact. This is a new bounded stabilization scope, not approval for deferred feature sprints or physical/destructive operations.
+
+### C0 — source/evidence inventory (initial pass complete; action-level qualification continues in C2)
+
+Reviewed exact source `b71490550d888565cbe1eb746bc936c54e5bad60` (complete Git tree, 688 blobs; 18 admin plugin files, 87 host module files, 123 files under admin app). Cross-checked current handoff, historical checkpoints, architecture, navigation, module map, backup plan and quality records. Inspected route registration, Vite composition, Termux read/action dispatch, Node API/data snapshot implementation and UI, Local Agent read effects, file roots and integration catalog. Counts are directory inventory, not proof of reachability or functionality. Last A8 live evidence remains the A2 preflight/fixture recorded in the handoff; no new device task or full action-by-action source audit in this docs-only pass.
+
+| Existing surface | Classification and closeout requirement |
+| --- | --- |
+| Dashboard / Monitoring | Existing bounded observations; measure idle/visible-page CPU, RSS, disk writes, process and CLI counts in C1. No extra collectors. |
+| Static websites / creation / releases | Prior owned lifecycle and isolated ZIP round-trip PASS; browser upload and complete current interaction coverage not established. Reuse disposable fixtures; no customer project mutation. |
+| Node projects / source / build / lifecycle | Prior managed lifecycle PASS; A1 interruption recovery deferred, not implemented. Inspect current lifecycle and retained-data contracts; no automatic unlock or live crash test. |
+| Node persistent data / SQLite | **Concrete partial implementation:** `NodeProjectDataSnapshots` implements bounded offline snapshot creation and staging restore, but `node-project-api.ts` returns `snapshotCreationEnabled: false`; `node-data-panel.tsx` only lists/verifies. Release Restic excludes mutable DB/uploads. Review existing offline proof, shared lifecycle serialization, consistency, bounded storage and UI contract before enabling any action. Reuse existing code, no second backup engine. SQLite is intentionally read-only, not an unfinished SQL editor. |
+| Traffic Analytics | Collector/isolated fixture PASS; latest documented existing-project live snapshots missing. Read current observations first; verify normal-start adoption or disposable owned fixture without restarting existing applications. |
+| Backups | Local source export and synthetic native checks qualified; actual current real-data export/restore and full-system recovery not certified. Staging-only scope; physical/real-data actions separately approved. |
+| Terminal / SSH | A3 exact-source QA/deploy PASS; native ttyd browser stop/reopen on latest runtime not qualified. Check with disposable/owner-approved session, preserve independent SSH. |
+| Runit / health / autostart | Fixed owned worker lifecycle previously PASS. Dynamic inventory is not ownership; reboot qualification absent. Keep existing protected services; physical reboot separately approved. |
+| Local Agent / Agents | Existing logs, control, API and diagnostics. Source candidate: summary GET runs every 5s on non-API tabs while raw console separately reads every 5s; both gate visible document and overlapping requests. Determine actual consumers and measure before narrowing reads; preserve full raw log fidelity, UX-LOCK and independent agent. |
+| Packages / integrations | Fixed inventory and bounded readiness qualified; unsupported adapters intentionally Unknown, not installed services. No installation to fill catalog. |
+| Files | Basic bounded CRUD and transfer implemented, general transfer 2 MiB / text 1 MiB by design; check real MVP need before broadening; backup download is separate streaming route. |
+| Android / Shizuku | Optional bridge previously HTTP 503; verify current state and distinguish missing companion from product defect. No permission grants/device changes without scope. |
+| Cloudflare / MQTT / network / settings | Keep existing scoped contracts and protected services. No new public routing, tunnel or auth changes. |
+| Installation / updater | Standalone source tests exist; clean-device installation/update and physical reboot not qualified. Do not equate source QA with device acceptance. |
+
+### Execution order
+
+- [x] C0 initial source/evidence inventory (this section). Record remaining action-level mapping as part of each C2 slice, not a second broad audit.
+- [ ] **C1 next — A8 read-only resource baseline:** fresh exact main/live/ownership and pending-task check; sample existing panel/runtime processes and available CPU/RSS/PSS, disk/history sizes and bounded HTTP timings. Separate idle from active UI where observable; report unavailable metrics rather than inventing them. Inspect polling and CLI call sites; avoid high-rate sampling, installations, workload restarts and duplicated scans. Record measured candidates, not speculative optimizations.
+- [ ] C2 — close one existing functional gap per chat, prioritized by user impact and evidence. First candidates: persistent Node data snapshot contract, live traffic collection, terminal/SSH latest lifecycle, Local Agent functional/read ownership. Distinguish broken, partial, intentional limitation, verified and unverified; reuse existing tests and qualify only changed or missing scope. No real-data writes or physical operations without distinct approval.
+- [ ] C3 — remove demonstrably unreachable/duplicated code and redundant operations only after reference and behavior checks. Legacy compatibility routes are not dead merely because they are absent from sidebar. Pinned large host classes shrink only through coherent responsibility extraction. Preserve dependency/UX-LOCK restrictions.
+- [ ] C4 — measured lightweight runtime feasibility; retain runit and existing per-site lifecycle. Built frontend + independent common API composition must preserve same-origin API, ttyd WebSocket, SPA fallback, ownership, shutdown and rollback before any runtime switch. No speculative cache or scheduler.
+- [ ] C5 — clean baseline: one final relevant aggregate QA/build, exact live receipt, reconcile current docs against immutable historical evidence; explicit pending clean-install/reboot/real-data boundaries before stable release/tag. No release claim until gates pass.
+
+For each slice: one coherent change, exact-SHA targeted A8 QA, guarded deployment only if runtime changed, readback and handoff. Docs-only changes do not require QA/build/restart. Unknown results HOLD. Keep S8–S12 and CF2–CF5 deferred, and keep UX-LOCK, trusted LAN, protected services and independent Local Agent unchanged.
+
 ## Deferred pending next owner-authorized scope
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
