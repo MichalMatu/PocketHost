@@ -9,7 +9,7 @@ purpose: P1 off-device protection cutline, not approval to copy data
 
 ## 2A — local export MVP (CLOSED_SCOPED)
 
-Owner-selected simple local export is implemented and deployed at `367e4a1`. No new service, cloud, schedule or backup engine.
+Owner-selected simple local export is implemented and deployed at `367e4a1`; owner accepted the Backups panel appearance on 2026-12-04. No new service, cloud, schedule or backup engine.
 
 ### Use
 
