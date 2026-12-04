@@ -18,7 +18,13 @@ const screens = [
 ];
 const shizukuApi = /^\/api\/v1\/shizuku\/(?:status|apps|system)$/;
 const projectApi = /^\/api\/v1\/(?:sites|node-projects)(?:\/[^/]+(?:\/[^/]+)?)?$/;
+const catalogPath = '/api/v1/termux-tools/capabilities/packages';
 const cases = Object.freeze({
+  packages: {
+    route: 'packages',
+    catalog: true,
+    api: /^\/api\/v1\/(?:observability|termux-admin|termux-tools\/capabilities\/packages)\/?$/,
+  },
   'shizuku-error': {
     route: 'shizuku',
     tab: 'Diagnostics',
@@ -155,6 +161,7 @@ async function inspectCase(browser, config, name) {
     activity: Date.now(),
     requests: 0,
     replayed: 0,
+    catalogReplayed: 0,
     unknown: 0,
     writes: 0,
     bytes: 0,
@@ -189,6 +196,7 @@ async function inspectCase(browser, config, name) {
             return await route.abort();
           }
           state.replayed++;
+          if (url.pathname === catalogPath) state.catalogReplayed++;
           return await route.fulfill(recorded);
         }
         let recorded;
@@ -253,6 +261,15 @@ async function inspectCase(browser, config, name) {
       if ((await failedProbes.count()) !== 3) throw Error('Diagnostics fixture not verified');
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
+    const catalogTable = page.getByRole('table', { name: 'Integration catalog', exact: true });
+    if (scenario.catalog) {
+      await catalogTable.getByText('Detected', { exact: true }).first().waitFor();
+      if (
+        (await catalogTable.locator('tbody tr').count()) !== 14 ||
+        !snapshots.has(config.origin + catalogPath)
+      )
+        throw Error('Catalog baseline unavailable');
+    }
     const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;
     if (invalidBaseline) throw Error('Baseline unavailable');
     const source = scenario.failure ? '503-fixture' : 'recorded-get';
@@ -262,6 +279,7 @@ async function inspectCase(browser, config, name) {
       await sleep(350);
       const action = page.getByRole('button', { name: scenario.button ?? 'Refresh', exact: true });
       await action.scrollIntoViewIfNeeded();
+      const catalogBefore = scenario.catalog ? await catalogTable.innerText() : null;
       await page.evaluate(installRefreshGeometry);
       const before = { ...state };
       state.phase = 'replay';
@@ -278,15 +296,20 @@ async function inspectCase(browser, config, name) {
       const unknown = state.unknown - before.unknown;
       const writes = state.writes - before.writes;
       const errors = state.errors - before.errors;
+      const catalogStable = !scenario.catalog || (
+        state.catalogReplayed > before.catalogReplayed &&
+        (await catalogTable.innerText()) === catalogBefore
+      );
       rows.push({
         case: name,
         viewport: viewport.name,
         source: fixtureSource,
         status:
-          settled && errors === 0 && qualifiesRefresh(geometry, replayed, unknown, writes)
+          settled && catalogStable && errors === 0 && qualifiesRefresh(geometry, replayed, unknown, writes)
             ? 'PASS'
             : 'REVIEW',
         settled,
+        ...(scenario.catalog ? { catalogStable, catalogReplayed: state.catalogReplayed - before.catalogReplayed } : {}),
         replayed,
         unknown,
         writes,
