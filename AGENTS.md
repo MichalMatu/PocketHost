@@ -9,6 +9,24 @@ or redaction, access-control UI and security audits belong to a **separate
 future sprint**. Do not make them a prerequisite for finishing the requested
 Local Agent UI or divert the current functional sprint into security.
 
+**P0 owner reaffirmation — MVP first (2026-12-04):** Complete the requested
+functional MVP on the existing trusted private LAN before any dedicated security
+iteration. Do not introduce new passwords, codes, tokens, authorization
+checkboxes, access-control flows, redundant confirmations, feature gates,
+security audits or defensive architecture as unsolicited MVP scope. Do not
+fragment one coherent feature into security-related sub-sprints, duplicate
+already-passed QA, or add complexity for hypothetical future requirements.
+Use the simplest working implementation, reuse existing components and contracts,
+and test the actual configured A8 panel rather than only enabled mock fixtures.
+When an existing gate blocks an expressly requested MVP feature, resolve that
+specific blocker within the owner's authorization; do not design a new
+authorization mechanism. Security hardening is a separate final iteration,
+started only on explicit owner direction. This prioritization does not authorize
+public exposure, unrequested data deletion, disclosure of secrets, modification
+of protected services, bypassing deployment/UX-LOCK gates or silently weakening
+existing access policy. Keep only necessary operation-specific confirmations
+for irreversible user actions, not a second blanket authorization checkbox.
+
 **Live Agent Console acceptance:** show the real source log as-is, just like
 `tail -f` on MacBook: full original lines with original timestamps/order,
 without semantic rewrites, SHA-only entries, character-count stand-ins,
