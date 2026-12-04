@@ -121,7 +121,11 @@ export async function selectUnreservedNodePort(
   throw new Error('No unreserved loopback Node port');
 }
 /** Readiness must attest this release, not foreign HTTP 200. */
-export function probeOwnedNodeReadiness(port: number, nonce: string): Promise<boolean> {
+export function probeOwnedNodeReadiness(
+  port: number,
+  nonce: string,
+  timeoutMs = 1500,
+): Promise<boolean> {
   if (!Number.isSafeInteger(port) || port < 1024 || port > 65535 || !/^[a-f0-9]{48}$/.test(nonce))
     throw new RangeError('Unsafe Node readiness probe');
   return new Promise((resolve) => {
@@ -131,7 +135,7 @@ export function probeOwnedNodeReadiness(port: number, nonce: string): Promise<bo
         port,
         path: '/__pockethost/ready',
         timeout: 600,
-        signal: AbortSignal.timeout(1500),
+        signal: AbortSignal.timeout(timeoutMs),
         agent: false,
       },
       (response) => {

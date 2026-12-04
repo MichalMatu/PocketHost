@@ -135,12 +135,17 @@ export class NodeRunitHost {
     if (!this.admin.isRegistered(unit))
       throw new Error('Node unit is not in verified runit registry');
   }
-  private unitState(id: string): 'running' | 'down' | 'unknown' {
+  private unitState(
+    id: string,
+    deadline = Infinity,
+  ): 'running' | 'down' | 'unknown' {
     const { service } = this.context(id);
+    const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
+    if (timeout <= 0) return 'unknown';
     const result = spawnSync(PREFIX + '/bin/sv', ['status', service], {
       shell: false,
       encoding: 'utf8',
-      timeout: 1500,
+      timeout,
       maxBuffer: 2048,
     });
     if (result.error || result.status !== 0) return 'unknown';
@@ -148,14 +153,16 @@ export class NodeRunitHost {
     if (result.stdout.startsWith('run:')) return 'running';
     return 'unknown';
   }
-  private observe(id: string, release: string): ProcessProof | 'down' | 'unknown' {
+  private observe(id: string, release: string, deadline = Infinity): ProcessProof | 'down' | 'unknown' {
     const { service } = this.context(id);
-    const running = this.unitState(id);
+    const running = this.unitState(id, deadline);
     if (running !== 'running') return running === 'down' ? 'down' : 'unknown';
+    const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
+    if (timeout <= 0) return 'unknown';
     const result = spawnSync(PREFIX + '/bin/sv', ['status', service], {
       shell: false,
       encoding: 'utf8',
-      timeout: 1500,
+      timeout,
       maxBuffer: 2048,
     });
     if (result.error || result.status !== 0) return 'unknown';
@@ -960,18 +967,19 @@ export class NodeRunitHost {
     });
   }
   /** Current loopback readiness of the *same* verified process and release. */
-  async health(id: string): Promise<{
+  async health(id: string, deadline = Infinity): Promise<{
     state: 'not-provisioned' | 'stopped' | 'running' | 'unknown';
     release: string | null;
     ready: boolean | null;
   }> {
+    if (performance.now() >= deadline) return { state: 'unknown', release: null, ready: null };
     const state = this.record(id);
     if (!state) return { state: 'not-provisioned', release: null, ready: null };
     const release = state.activeRelease;
     if (!release || state.desired !== 'running') {
-      return { state: this.unitState(id) === 'down' ? 'stopped' : 'unknown', release, ready: null };
+      return { state: this.unitState(id, deadline) === 'down' ? 'stopped' : 'unknown', release, ready: null };
     }
-    const before = this.observe(id, release);
+    const before = this.observe(id, release, deadline);
     if (before === 'down') return { state: 'stopped', release, ready: null };
     if (
       before === 'unknown' ||
@@ -981,10 +989,14 @@ export class NodeRunitHost {
     ) {
       return { state: 'unknown', release, ready: null };
     }
-    const ready = await probeOwnedNodeReadiness(state.port, state.readinessNonce);
+    const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
+    if (timeout <= 0) return { state: 'unknown', release, ready: null };
+    const ready = await probeOwnedNodeReadiness(state.port, state.readinessNonce, timeout);
+    if (performance.now() >= deadline) return { state: 'unknown', release, ready: null };
     const current = this.record(id);
-    const after = this.observe(id, release);
+    const after = this.observe(id, release, deadline);
     if (
+      performance.now() >= deadline ||
       !current ||
       current.activeRelease !== release ||
       current.readinessNonce !== state.readinessNonce ||

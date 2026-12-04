@@ -7,6 +7,7 @@ import { readTermuxIntegrationCatalog } from '../../src/modules/host/termux-inte
 import { readTermuxCapabilityPackages } from '../../src/modules/host/termux-tool-inventory.ts';
 import { ResticWorkspaceAdmin } from '../../src/modules/host/termux-restic-admin.ts';
 import { WorkspaceFiles } from '../../src/modules/host/termux-admin.ts';
+import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 
 const packages = () =>
   readTermuxCapabilityPackages(
@@ -126,4 +127,27 @@ test('Restic configuration read never creates directories or reads key contents'
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('Node catalog shares one finite observation deadline and expired health skips project reads', async () => {
+  const deadlines = [];
+  const result = await states(
+    fixture([{}, {}], {
+      nodeRuntimeForRunit: {
+        health: async (_id, deadline) => {
+          deadlines.push(deadline);
+          assert.ok(deadline > performance.now() && deadline <= performance.now() + 4000);
+          return { state: 'running', ready: true };
+        },
+      },
+    }),
+  );
+  assert.equal(result.nodejs, 'healthy');
+  assert.equal(deadlines.length, 2);
+  assert.equal(deadlines[0], deadlines[1]);
+  assert.deepEqual(await new NodeRunitHost().health('invalid', performance.now() - 1), {
+    state: 'unknown',
+    release: null,
+    ready: null,
+  });
 });

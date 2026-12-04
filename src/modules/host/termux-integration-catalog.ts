@@ -38,18 +38,21 @@ async function observe(probe: () => IntegrationReadiness | Promise<IntegrationRe
 async function nodeReadiness(sources: CatalogSources): Promise<IntegrationReadiness> {
   const projects = sources.nodeProjectsForRunit.list();
   if (projects.length > 8) return 'unknown';
-  const results = await Promise.all(
-    projects.map(({ id }) =>
-      observe(async () => {
-        const health = await sources.nodeRuntimeForRunit.health(id);
-        if (health.state === 'not-provisioned') return 'not-configured';
-        if (health.state === 'stopped') return 'stopped';
-        if (health.state !== 'running' || health.ready === null) return 'unknown';
-        return health.ready ? 'healthy' : 'not-ready';
-      }),
-    ),
-  );
-  if (results.includes('not-ready')) return 'not-ready';
+  const deadline = performance.now() + 4000;
+  const results: IntegrationReadiness[] = [];
+  for (const { id } of projects) {
+    if (performance.now() >= deadline) return 'unknown';
+    const result = await observe(async () => {
+      const health = await sources.nodeRuntimeForRunit.health(id, deadline);
+      if (health.state === 'not-provisioned') return 'not-configured';
+      if (health.state === 'stopped') return 'stopped';
+      if (health.state !== 'running' || health.ready === null) return 'unknown';
+      return health.ready ? 'healthy' : 'not-ready';
+    });
+    if (result === 'not-ready') return result;
+    if (performance.now() >= deadline) return 'unknown';
+    results.push(result);
+  }
   if (results.includes('unknown')) return 'unknown';
   if (results.includes('healthy')) return results.includes('stopped') ? 'mixed' : 'healthy';
   return results.includes('stopped') ? 'stopped' : 'not-configured';
@@ -62,9 +65,8 @@ export async function readTermuxIntegrationCatalog(
   nodeEnabled = process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' &&
     process.env.POCKETHOST_ENABLE_NODE_HOSTING_DEV === '1',
 ) {
-  const [inventory, nodejs, cloudflared, restic, nodeBackup, ttyd] = await Promise.all([
+  const [inventory, cloudflared, restic, nodeBackup, ttyd, nodejs] = await Promise.all([
     readPackages(),
-    observe(() => (nodeEnabled ? nodeReadiness(sources) : 'unknown')),
     observe(() => {
       const tunnel = sources.cloudflare.inspect();
       if (tunnel.runit.state === 'stopped') return 'stopped';
@@ -75,6 +77,7 @@ export async function readTermuxIntegrationCatalog(
     observe(() => sources.restic.inspectConfiguration()),
     observe(() => sources.nodeBackup.inspectConfiguration()),
     observe(() => (sources.terminal.status().running ? 'running' : 'stopped')),
+    observe(() => (nodeEnabled ? nodeReadiness(sources) : 'unknown')),
   ]);
   const backupReadiness =
     restic === 'configured' || nodeBackup === 'configured'
