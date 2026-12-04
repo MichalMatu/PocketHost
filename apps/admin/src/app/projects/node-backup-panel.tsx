@@ -183,7 +183,7 @@ function NodeBackupSession({
         {autoInspect && repositoryReady && ownerAuthorized && !autoReadError &&
           <p role="status" className="text-sm text-muted-foreground">{backupSnapshots.length} {autoPending ? "previous" : "verified"} snapshot entries</p>}
         <label className="grid gap-1 text-sm">Node snapshot
-          <select aria-label="Staging restore snapshot" className="w-full rounded-md border bg-background p-2"
+          <select aria-label="Node snapshot" className="w-full rounded-md border bg-background p-2"
             disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady || autoPending || Boolean(autoReadError)} value={selectedSnapshot}
             onChange={event => setSelectedSnapshot(event.target.value)}>
             <option value="">Select a verified snapshot</option>
@@ -216,10 +216,11 @@ function NodeBackupSession({
             if (receipt.backupExported !== true || receipt.snapshot !== snapshot ||
                 typeof receipt.name !== "string" || typeof receipt.sha256 !== "string" ||
                 !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
+                !/^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(receipt.name) ||
                 !receipt.name.endsWith("-" + receipt.sha256 + ".tar") ||
                 typeof receipt.bytes !== "number" || !Number.isSafeInteger(receipt.bytes) || receipt.bytes <= 0)
               throw new Error("Export result unconfirmed. Inspect File Manager before retrying.")
-            onMessage("Verified local archive in File Manager / Termux Home / PocketHost-Backups: " + receipt.name)
+            onMessage("Verified local archive saved in File Manager / Termux Home / PocketHost-Backups.")
           })}>Export Node snapshot</Button>
         {!backupsEnabled && <p className="text-xs text-muted-foreground">
           Node backup mutations require a separate enabled DEV feature flag.

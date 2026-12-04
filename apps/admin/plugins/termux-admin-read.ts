@@ -136,8 +136,8 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
     response.end(JSON.stringify(result))
   } catch {
     if (response.headersSent || response.destroyed) { response.destroy(); return }
-    response.removeHeader("Content-Length")
-    response.removeHeader("Content-Disposition")
+    response.removeHeader?.("Content-Length")
+    response.removeHeader?.("Content-Disposition")
     response.setHeader("Content-Type", "application/json; charset=utf-8")
     response.statusCode = 409
     response.end('{"error":"unavailable"}')

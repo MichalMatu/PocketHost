@@ -383,7 +383,7 @@ describe("H3 strict read-only contracts", () => {
       busy: false, getJson, action: vi.fn(), onMessage: vi.fn() }
     const view = render(<NodeBackupPanel {...props} />)
     await screen.findByText("1 verified snapshot entries")
-    const select = screen.getByLabelText("Staging restore snapshot") as HTMLSelectElement
+    const select = screen.getByLabelText("Node snapshot") as HTMLSelectElement
     const approve = screen.getByLabelText("Approve Node Restic operation") as HTMLInputElement
     await userEvent.setup().click(approve)
     expect(approve.checked).toBe(true)
@@ -391,7 +391,7 @@ describe("H3 strict read-only contracts", () => {
     const pending = new Promise<Record<string, unknown>>((_, no) => { reject = no })
     getJson.mockImplementationOnce(() => pending)
     view.rerender(<NodeBackupPanel {...props} refreshVersion={1} />)
-    expect(screen.getByLabelText("Staging restore snapshot")).toBe(select)
+    expect(screen.getByLabelText("Node snapshot")).toBe(select)
     expect(select.options).toHaveLength(2)
     expect(select.disabled).toBe(true)
     expect(approve.checked).toBe(false)
@@ -399,7 +399,7 @@ describe("H3 strict read-only contracts", () => {
     await waitFor(() => expect(getJson).toHaveBeenCalledTimes(3))
     await act(async () => { reject(new Error("unavailable")); await pending.catch(() => {}) })
     await screen.findByText("Node backup inventory unavailable. Use Refresh to retry.")
-    expect(screen.queryByLabelText("Staging restore snapshot")).toBeNull()
+    expect(screen.queryByLabelText("Node snapshot")).toBeNull()
   })
 
   it("keeps the canonical Static catalog read-only and links to the exact owned site", async () => {
