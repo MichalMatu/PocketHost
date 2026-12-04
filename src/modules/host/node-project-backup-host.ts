@@ -34,6 +34,9 @@ export class NodeProjectBackupHost {
   status(): { initialized: boolean; repositoryPresent: boolean; keyPresent: boolean } {
     return this.restic.status();
   }
+  inspectConfiguration(): ReturnType<ResticWorkspaceAdmin['inspectConfiguration']> {
+    return this.restic.inspectConfiguration();
+  }
   private inspectScope(root: string, projects: readonly NodeProjectSummary[]): void {
     if (projects.length === 0) {
       throw new Error('At least one explicitly created PocketHost Node project is required');

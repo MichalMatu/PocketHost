@@ -8,6 +8,8 @@ import { listInstalledTermuxPackages, searchAvailableTermuxPackages } from "../.
 import { nodeHostingUnitName } from "../../../src/shared/node-hosting-projection.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
 import { OWNER_AGENT_CAPABILITIES } from "../../../src/modules/host/termux-agent-contract.ts"
+import { readTermuxIntegrationCatalog } from "../../../src/modules/host/termux-integration-catalog.ts"
+import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
 
 /** Existing read projections and exact raw log bytes; no mutation dispatch. */
 export async function readTermuxAdmin(request: IncomingMessage, response: ServerResponse, context: TermuxAdminContext) {
@@ -47,7 +49,9 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       response.end(chunk.bytes)
       return
     }
-    const result = mode === "files" ? { files: files.list(url.searchParams.get("path") ?? "") } :
+    const result = mode === "capability-catalog" && url.searchParams.size === 1 ?
+      await readTermuxIntegrationCatalog({ ...context, nodeBackup: new NodeProjectBackupHost() }) :
+      mode === "files" ? { files: files.list(url.searchParams.get("path") ?? "") } :
       mode === "snapshots" ? { snapshots: backups.list() } :
       mode === "services" ? (() => {
         const inventory = services.list()

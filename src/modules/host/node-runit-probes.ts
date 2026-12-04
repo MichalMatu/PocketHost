@@ -131,6 +131,7 @@ export function probeOwnedNodeReadiness(port: number, nonce: string): Promise<bo
         port,
         path: '/__pockethost/ready',
         timeout: 600,
+        signal: AbortSignal.timeout(1500),
         agent: false,
       },
       (response) => {

@@ -340,6 +340,41 @@ export class ResticWorkspaceAdmin {
     return this.restic(['forget', '--prune', id], run, 600000);
   }
 
+  /** Read configuration evidence without prepare(), workspace creation or Restic execution. */
+  inspectConfiguration(): 'configured' | 'not-configured' | 'unknown' {
+    const read = (file: string) => {
+      try {
+        return lstatSync(file);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      }
+    };
+    try {
+      const state = read(this.state);
+      if (!state) return 'not-configured';
+      if (!state.isDirectory() || state.isSymbolicLink()) return 'unknown';
+      const repository = path.join(this.state, 'repo');
+      const repo = read(repository);
+      const key = read(path.join(this.state, 'password'));
+      if (!repo && !key) return 'not-configured';
+      if (
+        !repo?.isDirectory() ||
+        repo.isSymbolicLink() ||
+        !key?.isFile() ||
+        key.isSymbolicLink() ||
+        key.size < 32 ||
+        key.size > 200 ||
+        (key.mode & 0o077) !== 0
+      )
+        return 'unknown';
+      const config = read(path.join(repository, 'config'));
+      return config?.isFile() && !config.isSymbolicLink() ? 'configured' : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+
   /** Summary only; encrypted repository key is never returned in the API. */
   status(): { initialized: boolean; repositoryPresent: boolean; keyPresent: boolean } {
     const repository = path.join(this.state, 'repo');
