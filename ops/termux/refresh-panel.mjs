@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { classifyUiChanges } from '../../scripts/dev/ui-sync-policy.mjs';
+import { assertUxLock } from '../../scripts/quality/check-ux-lock.mjs';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -435,6 +436,7 @@ async function refresh(target) {
     'Live worktree changed before refresh',
   );
   git(root, 'merge-base', '--is-ancestor', oldSha, target);
+  assertUxLock(root, target);
   if (oldSha === target) {
     return { status: 'CURRENT', sha: oldSha, owned: before.pid };
   }

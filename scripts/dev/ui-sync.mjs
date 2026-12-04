@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { classifyUiChanges, isPocketHostOrigin, procStartTicks } from './ui-sync-policy.mjs';
+import { assertUxLock } from '../quality/check-ux-lock.mjs';
 
 const root = fs.realpathSync(process.cwd());
 const args = process.argv.slice(2);
@@ -116,6 +117,7 @@ function sync() {
   if (!/^[0-9a-f]{40}$/.test(target)) throw new Error('Invalid upstream SHA');
   if (before === target) return { state: 'CURRENT', sha: before };
   git('merge-base', '--is-ancestor', before, target);
+  assertUxLock(root, target);
   const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', before, target], {
     cwd: root,
     encoding: 'utf8',

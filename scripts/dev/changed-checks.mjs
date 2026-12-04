@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { needsChangedTestDependencies, planChangedChecks } from './changed-checks-policy.mjs';
+import { assertUxLock } from '../quality/check-ux-lock.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const flags = process.argv.slice(2);
@@ -146,6 +147,7 @@ function main() {
   const head = git('rev-parse', 'HEAD').trim();
   git('rev-parse', '--verify', base + '^{commit}');
   git('merge-base', '--is-ancestor', base, head);
+  assertUxLock(root, head);
   const paths = git('diff', '--name-only', '--no-renames', '--diff-filter=ACDMRT', '-z', base, head)
     .split('\0')
     .filter(Boolean);

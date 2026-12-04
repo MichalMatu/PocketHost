@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import {
+  assertUxLock,
+  inspectUxChanges,
+  uxPathPolicy,
+} from '../../scripts/quality/check-ux-lock.mjs';
+import { execFileSync } from 'node:child_process';
+
+const file = 'apps/admin/src/app/example/panel.tsx';
+function inspect(before, after, status = 'M') {
+  return inspectUxChanges([{ file, status }], () => before, () => after);
+}
+
+test('accepted shared UX, CSS, assets, dependencies and feature deletions are frozen', () => {
+  for (const target of [
+    'apps/admin/src/index.css',
+    'apps/admin/src/components/ui/button.tsx',
+    'apps/admin/src/components/layouts/base-layout.tsx',
+    'apps/admin/src/config/navigation.ts',
+    'apps/admin/src/contexts/page-read-context.ts',
+    'apps/admin/src/lib/request.ts',
+    'apps/admin/src/app/example/new.css',
+    'apps/admin/plugins/style.css',
+    'apps/admin/public/external.html',
+    'apps/admin/package.json',
+    'apps/admin/package-lock.json',
+    'package.json',
+    'package-lock.json',
+    'src/ui/example.ts',
+  ])
+    assert.ok(uxPathPolicy(target, 'M'), target);
+  assert.ok(uxPathPolicy(file, 'D'));
+  assert.ok(uxPathPolicy(file, 'T'));
+  assert.equal(uxPathPolicy(file, 'A'), null);
+  assert.equal(uxPathPolicy('apps/admin/plugins/example.ts', 'A'), null);
+  assert.equal(uxPathPolicy('apps/admin/tests/example.test.tsx', 'A'), null);
+  assert.equal(uxPathPolicy('src/modules/host/example.ts', 'A'), null);
+});
+
+test('native feature markup and ordinary utility classes are permitted', () => {
+  assert.deepEqual(inspect('', '<Card><Button className="gap-2">Start</Button></Card>', 'A'), []);
+  assert.deepEqual(inspect('', 'const message = "Success!";', 'A'), []);
+});
+
+test('new custom presentation and injection are refused', () => {
+  for (const source of [
+    '<div style={{ color: "red" }} />',
+    '<div className="p-[13px]" />',
+    '<div className="p-2!" />',
+    '<div className="[&>span]:hidden" />',
+    '<div className="bg-(--custom)" />',
+    '<style>{css}</style>',
+    '<link rel="stylesheet" href="external.css" />',
+    '<iframe src="http://example.test" />',
+    '<div dangerouslySetInnerHTML={{ __html: html }} />',
+    'const p = { style: { color: "red" } };',
+    'document.body.style.color = "red";',
+    'document["adoptedStyleSheets"] = sheets;',
+    'document.createElement("style");',
+    'el.setAttribute("style", css);',
+    'import "./other.css";',
+    'import styled from "styled-components";',
+    'import("https://example.test/ui.js");',
+    '<div className={`p-${size}`} />',
+  ])
+    assert.ok(inspect('', source, 'A').length > 0, source);
+});
+
+test('server plugins cannot add frontend transform hooks', () => {
+  const change = [{ file: 'apps/admin/plugins/example.ts', status: 'A' }];
+  assert.deepEqual(inspectUxChanges(change, () => '', () => 'export const api = true;'), []);
+  assert.ok(
+    inspectUxChanges(change, () => '', () => 'const p = { transformIndexHtml() {} };').length,
+  );
+});
+
+test('legacy exact occurrences are retained but not increased or modified', () => {
+  const old = '<div className="p-[13px]" style={{ color: "red" }} />';
+  assert.deepEqual(inspect(old, old), []);
+  assert.ok(inspect(old, '<div className="p-[15px]" style={{ color: "red" }} />').length);
+  assert.ok(inspect(old, '<div className="p-[13px]" style={{ color: "blue" }} />').length);
+  assert.ok(inspect(old, '<>' + old + old + '</>').length);
+  assert.deepEqual(inspect(old, '<Card />'), []);
+});
+
+test('exact current source satisfies immutable baseline; all normal entrypoints call the guard', () => {
+  const root = new URL('../../', import.meta.url);
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+  assert.equal(assertUxLock(root.pathname, head).status, 'PASS');
+  for (const entry of [
+    'scripts/dev/changed-checks.mjs',
+    'scripts/dev/ui-sync.mjs',
+    'ops/termux/fast-flow.mjs',
+    'ops/termux/refresh-panel.mjs',
+  ])
+    assert.match(readFileSync(new URL(entry, root), 'utf8'), /assertUxLock\(/, entry);
+});

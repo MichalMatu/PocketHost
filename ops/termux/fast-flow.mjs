@@ -10,6 +10,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertUxLock } from '../../scripts/quality/check-ux-lock.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const ORIGIN = 'https://github.com/MichalMatu/PocketHost.git';
@@ -193,6 +194,8 @@ async function fastFlow(options) {
     if (ancestor.error || ancestor.status !== 0)
       throw Error('Pinned target is not a descendant of current panel');
 
+    report.stage = 'ux-lock';
+    report.uxLock = assertUxLock(QA, options.target);
     report.timingsMs.prerequisites = Date.now() - started;
     report.stage = 'owner-preflight';
     const pre = invoke(process.execPath, [RELEASE_SCRIPT, '--preflight'], live, 60000);

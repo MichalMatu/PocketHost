@@ -1,0 +1,197 @@
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
+
+// The accepted UX closeout. Never advance this implicitly to the last commit.
+export const UX_BASELINE = '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7';
+const sha = /^[0-9a-f]{40}$/;
+const feature = /^apps\/admin\/src\/app\/.+\.(?:ts|tsx|js|jsx)$/;
+const plugin = /^apps\/admin\/plugins\/.+\.ts$/;
+
+export function uxPathPolicy(file, status) {
+  if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
+    return 'frozen dependency or shared UI';
+  if (!file.startsWith('apps/admin/')) return null;
+  if (file.startsWith('apps/admin/tests/') || plugin.test(file)) return null;
+  if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
+  if (!['A', 'M'].includes(status)) return 'feature deletion, rename or type change';
+  return null;
+}
+
+// Count exact occurrences of risky constructs. An accepted legacy occurrence
+// may remain; it cannot be altered or multiplied by a feature change.
+export function uxSourceSignals(file, source) {
+  const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+  if (ast.parseDiagnostics.length) throw Error('Cannot parse UX source: ' + file);
+  const signals = new Map();
+  function add(kind, detail) {
+    const key = kind + ': ' + detail;
+    signals.set(key, (signals.get(key) ?? 0) + 1);
+  }
+  const riskyTag = /^(?:style|link|iframe|object|embed|script)$/i;
+  const riskyProperty =
+    /^(?:style|cssText|adoptedStyleSheets|insertRule|replaceSync|innerHTML|outerHTML|insertAdjacentHTML)$/;
+  const cssImport =
+    /(?:\.(?:css|scss|sass|less|styl)(?:[?#].*)?$|^https?:\/\/|^(?:styled-components|@emotion\/|@mui\/|antd(?:\/|$)|@chakra-ui\/))/i;
+  function visit(node) {
+    if (ts.isJsxAttribute(node)) {
+      const name = node.name.getText(ast);
+      if (['style', 'dangerouslySetInnerHTML'].includes(name))
+        add('inline style or raw HTML', node.getText(ast));
+      if (
+        name === 'className' &&
+        node.initializer &&
+        ts.isJsxExpression(node.initializer) &&
+        node.initializer.expression &&
+        ts.isTemplateExpression(node.initializer.expression)
+      )
+        add('computed class template', node.initializer.expression.getText(ast));
+    }
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      if (riskyTag.test(node.tagName.getText(ast)))
+        add('embedded markup or stylesheet', node.getText(ast));
+    }
+    if (ts.isPropertyAssignment(node) && node.name.getText(ast).replace(/['"]/g, '') === 'style')
+      add('style object', node.getText(ast));
+    if (ts.isPropertyAccessExpression(node) && riskyProperty.test(node.name.text))
+      add('DOM styling or markup access', node.getText(ast));
+    if (
+      ts.isElementAccessExpression(node) &&
+      node.argumentExpression &&
+      ts.isStringLiteralLike(node.argumentExpression) &&
+      riskyProperty.test(node.argumentExpression.text)
+    )
+      add('DOM styling or markup access', node.getText(ast));
+    if (ts.isCallExpression(node)) {
+      const method = node.expression.getText(ast).split('.').at(-1);
+      const arg = node.arguments[0];
+      if (
+        arg &&
+        ts.isStringLiteralLike(arg) &&
+        ((method === 'createElement' && riskyTag.test(arg.text)) ||
+          (method === 'setAttribute' && /^(?:style|class)$/i.test(arg.text)) ||
+          ((method === 'require' || node.expression.kind === ts.SyntaxKind.ImportKeyword) &&
+            cssImport.test(arg.text)))
+      )
+        add('runtime style or markup injection', node.getText(ast));
+    }
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteralLike(node.moduleSpecifier) &&
+      cssImport.test(node.moduleSpecifier.text)
+    )
+      add('stylesheet or foreign UI import', node.moduleSpecifier.text);
+    if (
+      ts.isStringLiteralLike(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node)
+    ) {
+      for (const token of node.text.split(/\s+/)) {
+        const classContext =
+          ts.isJsxAttribute(node.parent) && node.parent.name.getText(ast) === 'className';
+        if (
+          (/(?:^|:)![-\w]|[-\w\])%]!$/.test(token) &&
+            (classContext || token.includes('-') || token.includes(':'))) ||
+          /(?:^|:)-?[a-z][\w-]*-\[|(?:^|:)\[[^\s]+\]:/.test(token) ||
+          /(?:^|:)-?[a-z][\w-]*-\(--/.test(token)
+        )
+          add('custom Tailwind override', token);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(ast);
+  return signals;
+}
+
+export function inspectUxChanges(changes, readBefore, readAfter) {
+  const errors = [];
+  for (const { file, status } of changes) {
+    const reason = uxPathPolicy(file, status);
+    if (reason) {
+      errors.push(file + ': ' + reason);
+      continue;
+    }
+    if (plugin.test(file)) {
+      if (status === 'D') continue;
+      const previous = status === 'A' ? '' : readBefore(file);
+      const next = readAfter(file);
+      // Backend plugins may add API middleware, not frontend transformation hooks.
+      const hooks = /\b(?:transformIndexHtml|handleHotUpdate|hotUpdate)\b/g;
+      if ([...next.matchAll(hooks)].length > [...previous.matchAll(hooks)].length)
+        errors.push(file + ': new Vite frontend transformation hook');
+      continue;
+    }
+    if (!feature.test(file)) continue;
+    const before = status === 'A' ? new Map() : uxSourceSignals(file, readBefore(file));
+    const after = uxSourceSignals(file, readAfter(file));
+    for (const [signal, count] of after) {
+      if (count > (before.get(signal) ?? 0))
+        errors.push(file + ': ' + signal.slice(0, 180));
+    }
+  }
+  return errors;
+}
+
+function git(root, args) {
+  const out = spawnSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 20000,
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (out.error || out.status !== 0) throw Error('UX-LOCK Git read failed: ' + args[0]);
+  return out.stdout;
+}
+
+export function assertUxLock(root, target) {
+  if (!sha.test(target ?? '')) throw Error('UX-LOCK requires an exact target SHA');
+  git(root, ['merge-base', '--is-ancestor', UX_BASELINE, target]);
+  const fields = git(root, [
+    'diff',
+    '--name-status',
+    '--no-renames',
+    '-z',
+    UX_BASELINE,
+    target,
+    '--',
+    'apps/admin',
+    'src/ui',
+    'package.json',
+    'package-lock.json',
+  ]).split('\0');
+  if (fields.pop() !== '' || fields.length % 2 !== 0)
+    throw Error('UX-LOCK invalid Git change inventory');
+  const changes = [];
+  for (let i = 0; i < fields.length; i += 2) {
+    const [status, file] = fields.slice(i, i + 2);
+    if (!/^[ACDMRTUXB]$/.test(status) || !file) throw Error('UX-LOCK unknown Git change');
+    changes.push({ status, file });
+  }
+  const errors = inspectUxChanges(
+    changes,
+    (file) => git(root, ['show', UX_BASELINE + ':' + file]),
+    (file) => {
+      const entry = git(root, ['ls-tree', '-z', target, '--', file]);
+      if (!/^100(?:644|755) blob [0-9a-f]{40}\t/.test(entry))
+        throw Error('UX-LOCK refuses non-regular feature file: ' + file);
+      return git(root, ['show', target + ':' + file]);
+    },
+  );
+  if (errors.length) throw Error('UX-LOCK HOLD: ' + errors.slice(0, 12).join('; '));
+  return { status: 'PASS', baseline: UX_BASELINE, target, checkedPaths: changes.length };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    const target = process.argv[2] ?? git(root, ['rev-parse', 'HEAD']).trim();
+    console.log(JSON.stringify(assertUxLock(root, target)));
+  } catch (error) {
+    console.error(String(error.message));
+    process.exitCode = 2;
+  }
+}

@@ -11,6 +11,10 @@ The owner granted standing approval for necessary **non-destructive** PocketHost
 
 The private `MichalMatu/local-agent:agent-control` transport is described in [Local Agent Termux](LOCAL_AGENT_TERMUX.md). All project code execution and source/UI QA run **only on the paired Samsung A8**, except the documented narrow, read-only Mac `scripts/test-lab` browser/GET scope. No Codex, Work, GitHub Actions or scheduled tasks.
 
+## UX-LOCK after accepted closeout
+
+The immutable accepted UX baseline and mandatory source gate are defined in [root AGENTS](../AGENTS.md). `scripts/quality/check-ux-lock.mjs` runs in changed-source planning and the normal deployment/sync entrypoints before changes to the live checkout. An older live script does not contain this guard until normal guarded synchronization; do not invoke it directly or use HMR as a bypass. No pre-existing CSS review flag waives the lock. Feature-local UI uses accepted component patterns: native cards/actions, one canonical screen/tab and one header Refresh. Before/after read-only Mac Test Lab for affected routes at 390/768/1440, with delayed-read checks when loading is touched; no new overflow, overlaps, unlabeled controls, console/request errors or loading movement. Do not open a redesign sprint for unrelated observations. The lock is source policy, not a security sandbox. Any foundation/dependency exception is an independent owner decision with new acceptance evidence. Tooling-only UX-LOCK qualification requires A8 QA, not a panel restart.
+
 ## When runtime code changes again
 
 1. Fetch fresh `main`, ensure a clean isolated A8 QA checkout, confirm the actual deployed SHA, panel ownership, PID/start ticks, LAN HTTP, protected-service state and rollback eligibility. Never trust a historic live SHA.

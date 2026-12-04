@@ -186,9 +186,13 @@ export function planChangedChecks(
       // Explicitly reviewed startup policy; fixture HTTP test also checks shell syntax.
       node.add('tests/quality/node-access-removal.test.mjs');
       structure = true;
-    } else if (file === 'ops/termux/fast-flow.mjs') {
-      // The only reviewed DEV orchestration script. Other ops remain manual-review only.
-      node.add('tests/quality/dev-fast-flow.test.mjs');
+    } else if (file === 'ops/termux/fast-flow.mjs' || file === 'ops/termux/refresh-panel.mjs') {
+      // Exact reviewed orchestration entrypoints; other ops remain manual-review only.
+      node.add(
+        file.endsWith('fast-flow.mjs')
+          ? 'tests/quality/dev-fast-flow.test.mjs'
+          : 'tests/quality/panel-refresh-preflight.test.mjs',
+      );
       rootLint.push(file);
       structure = true;
     } else if (file.startsWith('apps/admin/src/') || file.startsWith('apps/admin/public/')) {
@@ -209,6 +213,10 @@ export function planChangedChecks(
     )
       node.add('tests/quality/admin-preservation.test.mjs');
     if (file.startsWith('scripts/dev/ui-sync')) node.add('tests/quality/dev-ui-sync.test.mjs');
+    if (file === 'scripts/quality/check-ux-lock.mjs') {
+      node.add('tests/quality/ux-lock.test.mjs');
+      node.add('tests/quality/code-budgets.test.mjs');
+    }
     if (file.startsWith('scripts/dev/changed-checks'))
       node.add('tests/quality/dev-changed-checks.test.mjs');
     if (file === 'scripts/quality/check-docs.mjs')
