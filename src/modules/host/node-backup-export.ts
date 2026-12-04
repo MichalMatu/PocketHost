@@ -99,6 +99,8 @@ export async function exportNodeResticSnapshot(options: {
       (key.mode & 0o077) !== 0 || (process.getuid && key.uid !== process.getuid()))
     throw new Error('Unverified recovery key');
   const source = inventory(repository);
+  if (source.files.some(file => file.relative.startsWith('locks/')))
+    throw new Error('Restic repository busy');
   if (!source.files.some(file => file.relative === 'config')) throw new Error('Repository not initialized');
   const free = options.freeBytes ?? (dir => {
     const stat = statfsSync(dir);

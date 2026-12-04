@@ -214,6 +214,7 @@ function NodeBackupSession({
             setBackupApproved(false)
             const receipt = await guardedGetJson(api + "/backup/export", "POST", { approved: true, snapshot })
             if (receipt.backupExported !== true || receipt.snapshot !== snapshot ||
+                typeof receipt.copiedSnapshot !== "string" || !/^[a-f0-9]{64}$/.test(receipt.copiedSnapshot) ||
                 typeof receipt.name !== "string" || typeof receipt.sha256 !== "string" ||
                 !/^[a-f0-9]{64}$/.test(receipt.sha256) ||
                 !/^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(receipt.name) ||

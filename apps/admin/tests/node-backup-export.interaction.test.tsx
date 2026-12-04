@@ -17,7 +17,7 @@ it("exports only a selected, explicitly approved Node snapshot and consumes appr
     if (url.endsWith("/export")) {
       expect(method).toBe("POST")
       expect(body).toEqual({ approved: true, snapshot })
-      return { backupExported: true, snapshot, name, sha256: sha, bytes: 3297280 }
+      return { backupExported: true, snapshot, copiedSnapshot: "c".repeat(64), name, sha256: sha, bytes: 3297280 }
     }
     return { backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true }
   })

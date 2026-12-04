@@ -35,7 +35,7 @@ function fixture(t) {
   writeFileSync(passwordFile, randomBytes(48).toString('hex'), { mode: 0o600 });
   const options = { repository, passwordFile, exportRoot, sourceRoot, snapshot };
   const command = (binary, args) => executeFixed(BIN + binary, args, {
-    timeout: 120000, maxBuffer: 192000, outputLimit: 170000,
+    timeout: 120000, maxBuffer: 192000, outputLimit: 170000, cwd: home,
     env: { ...process.env, RESTIC_PASSWORD: undefined, RESTIC_PASSWORD_COMMAND: undefined,
       RESTIC_REPOSITORY: undefined, RESTIC_PASSWORD_FILE: passwordFile },
   });
@@ -109,7 +109,7 @@ test('2A native Restic archive restores synthetic bytes and streams above the ex
   const data = randomBytes(3 * 1024 * 1024);
   writeFileSync(path.join(options.sourceRoot, 'fixture.bin'), data);
   await restic(options.repository, ['init']);
-  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', options.sourceRoot]);
+  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
   const original = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output)[0];
   const receipt = await exportNodeResticSnapshot({ ...options, snapshot: original.id });
   assert.equal(receipt.snapshot, original.id);
@@ -133,7 +133,7 @@ test('2A native Restic archive restores synthetic bytes and streams above the ex
   await restic(path.join(extracted, 'repo'), ['check', '--read-data']);
   const restore = path.join(home, 'restore');
   await restic(path.join(extracted, 'repo'), ['restore', receipt.copiedSnapshot, '--target', restore]);
-  const recovered = path.join(restore, options.sourceRoot.slice(1), 'fixture.bin');
+  const recovered = path.join(restore, path.basename(options.sourceRoot), 'fixture.bin');
   assert.deepEqual(readFileSync(recovered), data);
   const files = new TermuxFileRoots({ home, prefix: home, shared: home });
   const relative = BACKUP_EXPORT_FOLDER + '/' + receipt.name;
@@ -159,7 +159,7 @@ test('2A partial archive failure does not publish an artifact', { skip: !native 
   const { state, options, restic } = fixture(t);
   writeFileSync(path.join(options.sourceRoot, 'fixture.txt'), 'synthetic');
   await restic(options.repository, ['init']);
-  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', options.sourceRoot]);
+  await restic(options.repository, ['backup', '--tag', 'pockethost-node', '--', path.basename(options.sourceRoot)]);
   const original = JSON.parse((await restic(options.repository, ['snapshots', '--json'])).output)[0];
   const run = async (binary, args, opts) => {
     if (binary === BIN + 'tar' && args[0] === '-cf') {
