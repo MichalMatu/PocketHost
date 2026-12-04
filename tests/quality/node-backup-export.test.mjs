@@ -29,7 +29,7 @@ import { termuxAdminApi } from '../../apps/admin/plugins/termux-admin-api.ts';
 import { upstreamTimeoutMs } from '../../src/modules/host/lan-gateway.mjs';
 
 const BIN = '/data/data/com.termux/files/usr/bin/';
-const native = existsSync(BIN + 'restic') && existsSync(BIN + 'tar');
+const native = existsSync(BIN + 'restic') && existsSync(BIN + 'tar') && existsSync(BIN + 'mv');
 const snapshot = 'a'.repeat(64);
 
 function fixture(t) {
@@ -259,5 +259,37 @@ test('2A partial archive failure does not publish an artifact', { skip: !native 
     /partial write/,
   );
   assert.equal(existsSync(options.exportRoot), false);
+  assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
+});
+
+test('2A atomic publication preserves a colliding destination', { skip: !native }, async (t) => {
+  const { state, options, restic } = fixture(t);
+  writeFileSync(path.join(options.sourceRoot, 'fixture.txt'), 'synthetic');
+  await restic(options.repository, ['init']);
+  await restic(options.repository, [
+    'backup',
+    '--tag',
+    'pockethost-node',
+    '--',
+    path.basename(options.sourceRoot),
+  ]);
+  const original = JSON.parse(
+    (await restic(options.repository, ['snapshots', '--json'])).output,
+  )[0];
+  let existing;
+  const run = async (binary, args, opts) => {
+    if (binary === BIN + 'mv') {
+      assert.deepEqual(args.slice(0, 3), ['--no-clobber', '--no-target-directory', '--no-copy']);
+      existing = args[4];
+      writeFileSync(existing, 'existing fixture', { flag: 'wx', mode: 0o600 });
+    }
+    return executeFixed(binary, args, opts);
+  };
+  await assert.rejects(
+    exportNodeResticSnapshot({ ...options, snapshot: original.id, run }),
+    /publication refused/,
+  );
+  assert.equal(readFileSync(existing, 'utf8'), 'existing fixture');
+  assert.deepEqual(readdirSync(options.exportRoot), [path.basename(existing)]);
   assert.deepEqual(readdirSync(path.join(state, 'export-staging')), []);
 });

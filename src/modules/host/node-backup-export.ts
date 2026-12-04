@@ -3,7 +3,6 @@ import {
   createReadStream,
   existsSync,
   lstatSync,
-  linkSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -216,14 +215,29 @@ export async function exportNodeResticSnapshot(options: {
     await command('tar', ['-cf', archive, '-C', stage, 'repo', 'manifest.json']);
     await command('tar', ['-df', archive, '-C', stage]);
     const sha256 = await backupFileSha256(archive);
-    const bytes = lstatSync(archive).size;
+    const before = lstatSync(archive);
+    const bytes = before.size;
     if (bytes <= 0 || Date.now() >= end) throw new Error('Incomplete backup archive');
     ownedDirectory(exportRoot, true);
     if ((lstatSync(exportRoot).mode & 0o077) !== 0)
       throw new Error('Backup export directory must be private');
     const name = 'node-backup-' + randomUUID() + '-' + sha256 + '.tar';
-    // Same-filesystem hard-link publishes complete verified bytes without replacing anything.
-    linkSync(archive, path.join(exportRoot, name));
+    const published = path.join(exportRoot, name);
+    // Android denies hard links. Native mv must neither overwrite nor fall back to copying.
+    // GNU mv can return success for a skipped collision: attest the actual moved inode.
+    await command('mv', ['--no-clobber', '--no-target-directory', '--no-copy', archive, published]);
+    if (existsSync(archive)) throw new Error('Backup archive publication refused');
+    const after = lstatSync(published);
+    if (
+      !after.isFile() ||
+      after.isSymbolicLink() ||
+      before.dev !== after.dev ||
+      before.ino !== after.ino ||
+      before.size !== after.size ||
+      before.mode !== after.mode ||
+      after.nlink !== 1
+    )
+      throw new Error('Backup archive publication unverified');
     return { name, bytes, sha256, snapshot: original.id, copiedSnapshot: copied.id };
   } finally {
     rmSync(stage, { recursive: true, force: true });
