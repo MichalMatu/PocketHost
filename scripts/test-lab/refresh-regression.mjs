@@ -162,6 +162,8 @@ async function inspectCase(browser, config, name) {
     requests: 0,
     replayed: 0,
     catalogReplayed: 0,
+    catalogHttp: null,
+    catalogRequests: 0,
     unknown: 0,
     writes: 0,
     bytes: 0,
@@ -169,6 +171,7 @@ async function inspectCase(browser, config, name) {
   };
   const snapshots = new Map();
   const rows = [];
+  let stage = 'interception';
   try {
     await context.route('**/*', async (route) => {
       const request = route.request();
@@ -184,6 +187,7 @@ async function inspectCase(browser, config, name) {
       if (method !== 'GET' || !scenario.api.test(url.pathname)) return route.continue();
       state.active++;
       state.requests++;
+      if (url.pathname === catalogPath) state.catalogRequests++;
       state.activity = Date.now();
       try {
         if (state.requests > 160) throw Error('Read count cap');
@@ -211,6 +215,7 @@ async function inspectCase(browser, config, name) {
           };
         } else {
           const response = await route.fetch({ timeout: 18000, maxRedirects: 0 });
+          if (url.pathname === catalogPath) state.catalogHttp = response.status();
           const body = await response.body();
           if (body.length > 2 * 1024 * 1024 || state.bytes + body.length > 16 * 1024 * 1024) {
             await response.dispose();
@@ -236,6 +241,7 @@ async function inspectCase(browser, config, name) {
         state.activity = Date.now();
       }
     });
+    stage = 'navigation';
     const page = await context.newPage();
     page.on('pageerror', () => {
       state.errors++;
@@ -247,8 +253,11 @@ async function inspectCase(browser, config, name) {
       waitUntil: 'domcontentloaded',
       timeout: 25000,
     });
+    stage = 'route-readiness';
     await page.waitForFunction(isRouteReady, expected, { timeout: 18000 });
+    stage = 'initial-read-settle';
     await quiet(state, 0);
+    stage = 'route-specific-baseline';
     if (scenario.tab) {
       const before = state.requests;
       await page.getByRole('tab', { name: scenario.tab, exact: true }).click();
@@ -263,18 +272,22 @@ async function inspectCase(browser, config, name) {
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
     const catalogTable = page.getByRole('table', { name: 'Integration catalog', exact: true });
     if (scenario.catalog) {
-      await catalogTable.getByText('Detected', { exact: true }).first().waitFor();
+      stage = 'catalog-detected-row';
+      await catalogTable.getByText('Detected', { exact: true }).first().waitFor({ timeout: 15000 });
+      stage = 'catalog-snapshot';
       if (
         (await catalogTable.locator('tbody tr').count()) !== 14 ||
         !snapshots.has(config.origin + catalogPath)
       )
         throw Error('Catalog baseline unavailable');
     }
+    stage = 'baseline-validation';
     const invalidBaseline = state.unknown || state.writes || state.errors || !snapshots.size;
     if (invalidBaseline) throw Error('Baseline unavailable');
     const source = scenario.failure ? '503-fixture' : 'recorded-get';
     const fixtureSource = scenario.traffic ? 'chart-fixture' : source;
     for (const viewport of screens) {
+      stage = 'refresh-' + viewport.name;
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       await sleep(350);
       const action = page.getByRole('button', { name: scenario.button ?? 'Refresh', exact: true });
@@ -319,7 +332,21 @@ async function inspectCase(browser, config, name) {
     }
   } catch {
     // No URLs, payloads, private text, screenshots or raw exceptions in receipts.
-    rows.push({ case: name, status: 'UNQUALIFIED', reason: 'Baseline or browser unavailable' });
+    rows.push({
+      case: name,
+      status: 'UNQUALIFIED',
+      reason: 'Baseline or browser unavailable',
+      ...(scenario.catalog ? {
+        stage,
+        catalogHttp: state.catalogHttp,
+        catalogRequests: state.catalogRequests,
+        snapshotCount: snapshots.size,
+        requests: state.requests,
+        unknown: state.unknown,
+        writes: state.writes,
+        errors: state.errors,
+      } : {}),
+    });
   } finally {
     for (const value of snapshots.values()) await value.response?.dispose();
     await context.close();
