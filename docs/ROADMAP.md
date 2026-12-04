@@ -34,7 +34,7 @@ Complete S1–S7 implementation and receipt details remain in the [previous road
 
 - [x] UX-LOCK: immutable accepted UX baseline and mandatory source gate ([handoff](HANDOFF_NEXT_CHAT.md)).
 - [x] 1A: fixed 14-candidate file-presence inventory, additive read-only API, exact A8 QA and guarded deployment.
-- [ ] 1B: correlate installed package versions via existing package catalog, with explicit missing/unknown states and no inferred service readiness. Review existing readiness evidence and keep runtime probes separate. No UI, package install or service mutation in this slice.
+- [ ] 1B: package version correlation implemented and exact A8 QA PASS 13/13; guarded deployment deferred after interrupted owner terminal session and successful recovery of 1A. See [handoff](HANDOFF_NEXT_CHAT.md). No readiness inference, package installation or new UI. Next: plan minimal integration in existing Packages workspace; separate runtime readiness evidence. Do not claim deployed or complete.
 
 ## Deferred pending next owner-authorized scope
 
