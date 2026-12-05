@@ -31,7 +31,7 @@ export function FileListRows({ entries, folder, target, busy, activeMenu, select
             setActiveMenu(item.name)
           }}>
           {canSelectCopy(item) && <Button type="button" size="icon-lg" variant="ghost"
-            aria-label={"Select " + item.name + " for copy"} aria-pressed={selected.includes(item.name)}
+            aria-label={"Select " + item.name + " for copy or ZIP"} aria-pressed={selected.includes(item.name)}
             disabled={busy || (!selected.includes(item.name) && selected.length >= maxCopyCount)}
             onClick={() => onSelect(item.name)}>
             {selected.includes(item.name) ? <SquareCheckIcon aria-hidden="true" /> : <SquareIcon aria-hidden="true" />}

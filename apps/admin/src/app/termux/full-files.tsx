@@ -15,8 +15,8 @@ import { ZipPreview, type ZipPreviewRequest } from "./zip-preview"
 import { canPreviewZip } from "./zip-inventory"
 import { buildCopyPlan, canSelectCopy, copyFiles, maxCopyCount, type FileEntry } from "./file-copy"
 
-type Root = "home" | "prefix" | "shared"
-type Listing = { path: string; entries: FileEntry[]; truncated: boolean }
+import { api, browse, operate, exportSingleFile, type Root, type Listing } from "./file-transport"
+import { createSelectedZip, downloadZip } from "./zip-create"
 type QuickLocation = { label: string; root: Root; path: string }
 const locationLabels: Record<Root, string> = {
   home: "Termux Home",
@@ -28,26 +28,6 @@ const quickLocationCandidates: QuickLocation[] = [
   { label: "Downloads", root: "shared", path: "Download" },
   { label: "Documents", root: "shared", path: "Documents" },
 ]
-const api = "/api/v1/termux-admin"
-const headers = { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" }
-async function browse(root: Root, folder: string): Promise<Listing> {
-  const response = await fetch(api + "?mode=browse-root&root=" + root + "&path=" + encodeURIComponent(folder),
-    { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10_000) })
-  if (!response.ok) throw new Error("Directory cannot be inspected")
-  const data = await response.json() as Listing
-  if (!Array.isArray(data.entries) || data.entries.length > 300 ||
-    !data.entries.every(item => typeof item.name === "string" && typeof item.bytes === "number" &&
-      ["file", "directory", "link", "other"].includes(item.kind)))
-    throw new Error("Invalid file listing")
-  return data
-}
-async function operate<T>(payload: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(api, {
-    method: "POST", headers, credentials: "same-origin", body: JSON.stringify({ action: "full-file", ...payload }), signal,
-  })
-  if (!response.ok) throw new Error("Filesystem operation refused")
-  return response.json() as Promise<T>
-}
 export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number }) {
   const [root, setRoot] = React.useState<Root>("home")
   const [folder, setFolder] = React.useState("")
@@ -63,8 +43,10 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const [editing, setEditing] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const uploadJob = React.useRef<UploadJob | null>(null)
+  const zipJob = React.useRef<UploadJob | null>(null)
+  React.useLayoutEffect(() => () => { if (zipJob.current) zipJob.current.stopped = true }, [refreshToken])
   const listingEpoch = React.useRef(0)
-  const [batchActive, setBatchActive] = React.useState<"import" | "copy" | null>(null)
+  const [batchActive, setBatchActive] = React.useState<"import" | "copy" | "zip" | null>(null)
   const [batchStopping, setBatchStopping] = React.useState(false)
   React.useLayoutEffect(() => () => {
     if (uploadJob.current) {
@@ -297,27 +279,36 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
       if (!job.detached) { setSelection(null); setBusy(false); setBatchActive(null); setBatchStopping(false) }
     }
   }
+  const zipSelected = async () => {
+    if (busy || uploadJob.current || !listing || !selectedNames.length) return
+    const location = currentLocation.current
+    const job: UploadJob = { stopped: false, detached: false }
+    uploadJob.current = job; zipJob.current = job
+    listingEpoch.current++
+    setBusy(true); setNotice(""); setError(""); setBatchActive("zip"); setBatchStopping(false)
+    try {
+      const bytes = await createSelectedZip(location.folder, listing.entries, selectedNames, job,
+        () => browse(location.root, location.folder),
+        item => operate({ name: "export", root: location.root, path: item.path }, AbortSignal.timeout(10_000)))
+      if (!job.detached && !job.stopped && bytes) {
+        downloadZip(bytes)
+        setNotice("ZIP download requested for " + selectedNames.length + " files.")
+      } else if (!job.detached) setNotice("ZIP creation stopped. No archive downloaded.")
+    } catch (e) {
+      if (!job.detached) {
+        if (job.stopped) setNotice("ZIP creation stopped. No archive downloaded.")
+        else setError(e instanceof Error ? e.message : "Cannot create ZIP.")
+      }
+    } finally {
+      zipJob.current = null; uploadJob.current = null
+      listingEpoch.current++
+      if (!job.detached) { setBusy(false); setBatchActive(null); setBatchStopping(false) }
+    }
+  }
   const exportFile = async (name: string) => {
     setBusy(true); setError("")
-    try {
-      if (root === "home" && folder === "PocketHost-Backups" &&
-          /^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(name)) {
-        const link = document.createElement("a")
-        link.href = api + "?mode=backup-download&path=" + encodeURIComponent(combine(name))
-        link.download = name
-        link.click()
-        setNotice("Download requested for " + name)
-        return
-      }
-      const result = await operate<{ name: string; base64: string }>({ name: "export", root, path: combine(name) })
-      const binary = atob(result.base64)
-      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
-      const link = document.createElement("a")
-      const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }))
-      try { link.href = url; link.download = result.name; link.click() }
-      finally { URL.revokeObjectURL(url) }
-      setNotice("Exported " + result.name)
-    } catch { setError("Cannot export this file.") }
+    try { setNotice(await exportSingleFile(root, folder, name)) }
+    catch { setError("Cannot export this file.") }
     finally { setBusy(false) }
   }
   const crumbs = folder.split("/").filter(Boolean)
@@ -405,7 +396,8 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
         if (uploadJob.current) uploadJob.current.stopped = true
         setBatchStopping(true)
       }}>{batchActive === "import" ? (batchStopping ? "Stopping import…" : "Stop import") :
-        (batchStopping ? "Stopping copy…" : "Stop copy")}</Button>}
+        batchActive === "copy" ? (batchStopping ? "Stopping copy…" : "Stop copy") :
+        (batchStopping ? "Stopping ZIP…" : "Stop ZIP")}</Button>}
       <Button variant="outline" disabled={!target || busy} onClick={() => {
         setPendingTransfer(null); setEditing(true)
       }}>New / Edit text file</Button>
@@ -416,6 +408,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
         value={copyDestination} onChange={event => setSelection({ ...currentSelection, destination: event.target.value })} />
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy || !copyDestination.trim()} onClick={() => void copySelected()}>Copy selected files</Button>
+        <Button variant="outline" disabled={busy} onClick={() => void zipSelected()}>Download ZIP</Button>
         <Button variant="outline" disabled={busy} onClick={() => setSelection(null)}>Clear selection</Button>
       </div>
     </div>}

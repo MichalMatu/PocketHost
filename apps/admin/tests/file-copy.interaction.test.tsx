@@ -39,8 +39,8 @@ function fixture(options: { collision?: boolean; changedSource?: boolean; failAt
 
 async function prepareCopy(names = ["a.txt", "b.txt"]) {
   const user = userEvent.setup()
-  await screen.findByRole("button", { name: "Select a.txt for copy" })
-  for (const name of names) await user.click(screen.getByRole("button", { name: "Select " + name + " for copy" }))
+  await screen.findByRole("button", { name: "Select a.txt for copy or ZIP" })
+  for (const name of names) await user.click(screen.getByRole("button", { name: "Select " + name + " for copy or ZIP" }))
   await user.type(screen.getByLabelText("Copy destination directory"), "archive")
   await user.click(screen.getByRole("button", { name: "Copy selected files" }))
   const dialog = await screen.findByRole("dialog", { name: "Copy selected files" })
@@ -52,9 +52,9 @@ describe("File Manager selected-file copy", () => {
     const f = fixture()
     render(<TermuxFileExplorer />)
     const { user, dialog } = await prepareCopy()
-    expect(screen.queryByRole("button", { name: "Select archive for copy" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Select link for copy" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Select large.bin for copy" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Select archive for copy or ZIP" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Select link for copy or ZIP" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Select large.bin for copy or ZIP" })).toBeNull()
     expect(f.posts).toHaveLength(0)
     await user.click(within(dialog).getByRole("button", { name: "Copy files" }))
     await screen.findByText("Copied 2/2 files to archive: a.txt, b.txt")
@@ -85,7 +85,7 @@ describe("File Manager selected-file copy", () => {
     view.rerender(<TermuxFileExplorer refreshToken={1} />)
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     expect(screen.queryByLabelText("Copy destination directory")).toBeNull()
-    expect(screen.getByRole("button", { name: "Select a.txt for copy" }).getAttribute("aria-pressed")).toBe("false")
+    expect(screen.getByRole("button", { name: "Select a.txt for copy or ZIP" }).getAttribute("aria-pressed")).toBe("false")
     expect(f.posts).toHaveLength(0)
   })
 
