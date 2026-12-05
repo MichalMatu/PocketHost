@@ -86,6 +86,18 @@ switches for absent settings.
 
 S4E3 strengthens the browser import/budget gate using the existing TypeScript parser: static imports, re-exports, literal dynamic imports, import types and CommonJS require are inspected; computed module imports are refused. Server adapters remain outside browser scope. This source check does not establish full transitive dependency or runtime process isolation. The historical documentation-only checkpoint did not establish runtime process isolation.
 
+## Cloudflare account integration (CF3)
+
+The feature-local account card uses the existing typed Termux admin API and
+Cloudflare host context. Local configuration status reads do not access the
+network. Explicit test/save actions list accounts, account-scoped zones and
+non-deleted tunnels over fixed Cloudflare HTTPS GET endpoints; save revalidates
+the selection. Local removal does not mutate Cloudflare. The token stays in
+host-side private storage outside File Manager roots, not in account API
+responses. This is a trusted-LAN feature, not same-UID isolation. No new daemon,
+cache or polling; existing Quick Tunnel session ownership is independent.
+See [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) for evidence boundaries.
+
 ## Static public publication (CF1 extension)
 
 The Vite-only `site-fleet-api.ts` adapter uses the typed `DetachedQuickTunnelRegistry` client. The private local IPC in `quick-tunnel-control.mjs` connects to one detached `quick-tunnel-worker.mjs` process. The worker owns the in-memory `QuickTunnelRegistry`, per-site loopback origins and Cloudflare children; the panel does not own their lifetime. Only explicit Publish launches a worker. GET reads and panel startup do not publish or recreate URLs. Up to eight distinct static site identities share one registry; writes are serialized and a lost mutation receipt is never automatically replayed. Keep the existing local protocol compatible across panel deploys. This is temporary session ownership, not persistent desired-state enrollment, automatic crash recovery or another process supervisor. Real two-site panel restart and HTTPS continuity passed at `cbb16b7`; worker failure/reboot recovery and eight-tunnel physical endurance are unqualified. See [current handoff](HANDOFF_NEXT_CHAT.md) and [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md).

@@ -9,7 +9,8 @@ purpose: Incremental public publishing for owned hosting projects
 
 The initial single-site CF1 was accepted within its recorded scope. The owner
 has approved a static-only CF1 extension with independent publications and
-compact status polling. CF2–CF5 and S8–S12 remain deferred. No real application
+compact status polling. CF3 is deployed with scoped mock QA and local readback;
+real account acceptance remains pending. CF2, CF4–CF5 and S8–S12 remain deferred. No real application
 publication, package change or existing tunnel shutdown is implied by coding
 or QA.
 
@@ -17,9 +18,30 @@ or QA.
 | ----- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------- |
 | CF1   | Quick Tunnel without account, one static site, temporary HTTPS URL | Low                  | Closed — scoped implementation and DEV acceptance |
 | CF2   | Owned runit enrollment, lifecycle and reconnect/readback           | Low–medium           | Deferred                                          |
-| CF3   | Cloudflare account setup and scoped API integration                | Medium               | Deferred                                          |
+| CF3   | Cloudflare account setup and scoped API integration                | Medium               | Deployed — real account acceptance pending        |
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
+
+## CF3 — deployed scoped, real account acceptance pending
+
+Owner-approved account setup is available under Services → Cloudflare at live
+`efc6d16ddc477b1615dddebbc8bc3ed90b106bab`. The existing account card supports explicit
+Test connection, account/domain selection, Save, and confirmed local Remove.
+Only fixed Cloudflare API GET requests list accounts, zones and non-deleted
+tunnels; there is no remote creation, deletion, DNS change or Node publishing.
+Page entry and Refresh read local configuration only. Tokens are masked,
+stored in a mode-0600 file in a private sibling of Termux HOME/PREFIX, and
+not returned by the account API. This is not isolation from other same-UID
+programs or encryption at rest; use the trusted private LAN and a scoped token.
+
+[Focused A8 QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-account-qa-efc6d16-20261205-v1.json) PASS (format, structure, boundaries, root/admin
+types, three Node and two UI files, code budgets); [guarded deployment and local
+readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-deploy-efc6d16-20261205-v1.json) PASS, UX-LOCK 84 paths, protected services unchanged,
+live source exact, no repeated tests. Local account is unconfigured.
+No actual Cloudflare API call, real token, visual browser acceptance,
+full regression or admin lint qualified. Eight mapped regression files were
+deferred by focused QA. Real account verification requires separate owner
+approval/use of a read-scoped token. CF4 and CF5 remain separate scope gates.
 
 ## CF1 multi-site MVP — accepted within recorded scope
 

@@ -94,7 +94,7 @@ Reviewed exact source `b71490550d888565cbe1eb746bc936c54e5bad60` (complete Git t
 - **C3/C4 — parked until owner review.** No cleanup-by-deletion, dependency pruning, large-class restructuring, Vite replacement, telemetry-storage redesign, watchdog changes or additional profiling. Node mutable-data snapshot creation/restore activation and other known partial/unqualified functions remain intact, documented for the owner's review; do not extend or remove them now.
 - [x] **C5 — usable owner review baseline, CLOSED_SCOPED / STOP.** Exact live `046491e`, healthy owned panel, protected services unchanged, changed-scope QA and UX-LOCK PASS. Existing C0/C1 and accepted historical evidence retained. No further autonomous tasks; owner hands-on review next. No claim of new full browser qualification, clean installation, reboot, off-device or production certification.
 
-Keep UX-LOCK, trusted LAN, protected services and independent Local Agent unchanged. Preserve historical evidence and deferred S8–S12 / CF2–CF5. No real-data or physical operations. No repeated measurement or QA loops, no scope expansion. Unknown results HOLD for owner review; docs-only changes need no QA/build/restart.
+Keep UX-LOCK, trusted LAN, protected services and independent Local Agent unchanged. Preserve historical evidence and deferred S8–S12 / CF2, CF4–CF5. No real-data or physical operations. No repeated measurement or QA loops, no scope expansion. Unknown results HOLD for owner review; docs-only changes need no QA/build/restart.
 
 ## Deferred pending next owner-authorized scope
 
@@ -105,7 +105,8 @@ Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEA
 - [ ] S10 — Monitoring and optional notifications.
 - [ ] S11 — GitHub Auto Deploy (gated).
 - [ ] S12 — Python/PHP Hosting (gated).
-- [ ] CF2–CF5 — [Cloudflare publishing](CLOUDFLARE_ROADMAP.md), with independent approval gates.
+- [x] CF3 — account setup deployed with scoped mock QA and local readback; real account acceptance pending.
+- [ ] CF2, CF4–CF5 — [Cloudflare publishing](CLOUDFLARE_ROADMAP.md), with independent approval gates.
 
 ## Deferred / separate owner scope
 
