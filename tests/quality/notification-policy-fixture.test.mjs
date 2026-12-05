@@ -22,8 +22,9 @@ function fixturePolicy(simulatedReceipt) {
     const at = Date.parse(event.timestamp);
     if (at > now || now - at >= maxAge) return 'stale';
     const entries = ledger.get(channel);
-    for (const [key, attemptedAt] of entries)
+    for (const [key, attemptedAt] of entries) {
       if (now - attemptedAt >= maxAge) entries.delete(key);
+    }
     const key = JSON.stringify([event.instanceId, event.code, at]);
     if (entries.has(key)) return 'duplicate';
     if ([...entries.values()].filter((time) => now - time < minute).length >= maxAttempts)
@@ -37,11 +38,9 @@ function fixturePolicy(simulatedReceipt) {
         instanceId: event.instanceId,
         timestamp: new Date(at).toISOString(),
       });
-      return result === 'accepted'
-        ? 'fixture-accepted'
-        : result === 'rejected'
-          ? 'fixture-rejected'
-          : 'fixture-unconfirmed';
+      if (result === 'accepted') return 'fixture-accepted';
+      if (result === 'rejected') return 'fixture-rejected';
+      return 'fixture-unconfirmed';
     } catch {
       return 'fixture-unconfirmed';
     }
