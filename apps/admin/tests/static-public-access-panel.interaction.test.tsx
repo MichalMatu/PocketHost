@@ -82,7 +82,7 @@ it("bounds polling if startup never settles and does not issue another write", a
   })
   vi.stubGlobal("fetch", requests)
   await act(async () => { render(site()) })
-  for (let i = 0; i < 31; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  for (let i = 0; i < 76; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
   expect(screen.getByRole("alert").textContent).toContain("Publication status not confirmed")
   const count = requests.mock.calls.length
   await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
@@ -173,4 +173,14 @@ it("checks again using the existing page refresh, not an extra refresh button", 
   view.rerender(site(true, 1))
   await waitFor(() => expect(requests).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
+})
+
+it.each([
+  ["public-https-verified", "Public HTTPS verified"],
+  ["public-https-unconfirmed", "URL assigned · public HTTPS not confirmed"],
+])("distinguishes confirmed and unconfirmed public reachability", async (reason, label) => {
+  vi.stubGlobal("fetch", vi.fn(async () => reply({ ...assigned, reason })))
+  render(site())
+  await screen.findByText(label)
+  expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
 })

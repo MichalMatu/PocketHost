@@ -67,6 +67,16 @@ function launchConnector(port) {
   }
 }
 
+async function probePublicHttps(url, signal) {
+  const response = await fetch(url, {
+    method: 'HEAD',
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
+  });
+  return response.status === 200;
+}
+
 function closeOrigin(server) {
   server.close();
   server.closeAllConnections();
@@ -74,7 +84,7 @@ function closeOrigin(server) {
 
 /**
  * In-memory CF1 session. No automatic restart or adoption after panel exit.
- * URL assignment is not proof of an active Cloudflare edge or public HTTP.
+ * URL assignment alone is not public readiness; a bounded HEAD verifies reachability.
  * The caller must explicitly choose an owned site; a fake child is used in QA.
  */
 export class QuickTunnelSession {
@@ -85,13 +95,27 @@ export class QuickTunnelSession {
     resolveSite = lookupHostedSite,
     openOrigin = startPublicStaticOrigin,
     launch = launchConnector,
+    probeHttps = probePublicHttps,
     startupMs = 20000,
+    readinessMs = 45000,
+    readinessIntervalMs = 1000,
     stopMs = 5000,
   } = {}) {
     if (!Number.isSafeInteger(startupMs) || startupMs < 1 || startupMs > 25000)
       throw new RangeError('Invalid startup deadline');
     if (!Number.isSafeInteger(stopMs) || stopMs < 1 || stopMs > 10000)
       throw new RangeError('Invalid stop deadline');
+    if (!Number.isSafeInteger(readinessMs) || readinessMs < 1 || readinessMs > 45000)
+      throw new RangeError('Invalid public readiness deadline');
+    if (
+      !Number.isSafeInteger(readinessIntervalMs) ||
+      readinessIntervalMs < 1 ||
+      readinessIntervalMs > 5000
+    )
+      throw new RangeError('Invalid public readiness interval');
+    this.probeHttps = probeHttps;
+    this.readinessMs = readinessMs;
+    this.readinessIntervalMs = readinessIntervalMs;
     this.resolveSite = resolveSite;
     this.openOrigin = openOrigin;
     this.launch = launch;
@@ -109,6 +133,7 @@ export class QuickTunnelSession {
 
   #finish(session, state, reason) {
     clearTimeout(session.timer);
+    session.readinessAbort?.abort();
     if (session.origin) closeOrigin(session.origin);
     session.origin = null;
     this.#state(session, state, reason);
@@ -121,6 +146,7 @@ export class QuickTunnelSession {
     session.stopping = true;
     session.reason = reason;
     clearTimeout(session.timer);
+    session.readinessAbort?.abort();
     if (session.origin) closeOrigin(session.origin);
     session.origin = null;
     this.#state(session, 'stopping', reason);
@@ -140,6 +166,55 @@ export class QuickTunnelSession {
     session.timer.unref();
   }
 
+  #verifyReadiness(session, url) {
+    clearTimeout(session.timer);
+    const controller = new AbortController();
+    session.readinessAbort = controller;
+    const deadline = Date.now() + this.readinessMs;
+    const current = () =>
+      this.#session === session && !session.stopping && !controller.signal.aborted;
+    const finish = (verified) => {
+      if (!current()) return;
+      clearTimeout(session.timer);
+      controller.abort();
+      this.#state(
+        session,
+        'url-assigned',
+        verified ? 'public-https-verified' : 'public-https-unconfirmed',
+        url,
+      );
+    };
+    // A DNS/edge delay is not a connector failure. Retain the assigned URL if
+    // the bounded check expires; never kill or restart a healthy sibling.
+    session.timer = setTimeout(() => finish(false), this.readinessMs);
+    session.timer.unref();
+    const attempt = async () => {
+      if (!current()) return;
+      let verified = false;
+      try {
+        verified = await this.probeHttps(url, controller.signal);
+      } catch {
+        // DNS propagation and edge startup can temporarily fail.
+      }
+      if (!current()) return;
+      if (verified) {
+        finish(true);
+      } else {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) finish(false);
+        else {
+          const delay = setTimeout(
+            () => void attempt(),
+            Math.min(this.readinessIntervalMs, remaining),
+          );
+          delay.unref();
+          controller.signal.addEventListener('abort', () => clearTimeout(delay), { once: true });
+        }
+      }
+    };
+    void attempt();
+  }
+
   async start(siteId) {
     if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
     if (this.#session) throw new Error('An owned Quick Tunnel session already exists');
@@ -149,6 +224,7 @@ export class QuickTunnelSession {
       origin: null,
       child: null,
       timer: undefined,
+      readinessAbort: null,
       stopping: false,
       reason: null,
       done: null,
@@ -184,9 +260,13 @@ export class QuickTunnelSession {
           for (const part of String(chunk).split(/(\n)/)) {
             if (part === '\n') {
               const url = discard ? null : quickTunnelUrl(line);
-              if (url && !session.stopping && this.#last.state === 'starting') {
-                clearTimeout(session.timer);
-                this.#state(session, 'url-assigned', null, url);
+              if (
+                url &&
+                !session.stopping &&
+                !session.readinessAbort &&
+                this.#last.state === 'starting'
+              ) {
+                this.#verifyReadiness(session, url);
               }
               line = '';
               discard = false;

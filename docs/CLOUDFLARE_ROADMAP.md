@@ -23,9 +23,12 @@ or QA.
 
 ## CF1 multi-site MVP — functional correction in progress
 
-**Owner functional acceptance: FAIL (5 December).** Both Orbit and Between
+**Owner functional acceptance: initially FAIL (5 December); live read-only diagnostic PASS.** Both Orbit and Between
 show distinct assigned URLs; Orbit opens over HTTPS while Between returns
-Chrome DNS_PROBE_FINISHED_NXDOMAIN. The cause is not yet established. Prior
+Chrome DNS_PROBE_FINISHED_NXDOMAIN. [A8 diagnostic](https://github.com/MichalMatu/local-agent/commit/ee8d2e3259be89676ccdec768bdda08e2565d4ea)
+subsequently observed two independent connectors/configs/origins, both local
+and public HTTPS HEAD 200 and DNS resolved. No session changed. This supports
+a transient readiness delay but does not establish its exact cause. Prior
 fixture QA and deployed limit readback do not prove two publicly reachable
 sites. First inspect existing exact-owned sessions, loopback origins,
 connector processes and DNS/HTTPS read-only; do not restart, unpublish,
@@ -41,7 +44,7 @@ Owner acceptance requires two distinct reachable sites and independent stop.
   workspace lists all current publications. The legacy summary reports an
   active or uncertain session if any exists.
 - Poll the selected visible publication or Cloudflare overview once per second
-  while starting/stopping, for at most 30 seconds; stop after a settled result,
+  while starting/stopping, for at most 75 seconds; stop after a settled result,
   read failure or leaving the view. No automatic mutation, permanent polling
   or background restart.
 - Compact Public access card with status, address, copy/open and Unpublish;

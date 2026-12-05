@@ -11,7 +11,10 @@ function statusLabel(item: StaticPublication): string {
   switch (item.state) {
     case "starting": return "Starting…"
     case "stopping": return "Stopping…"
-    case "url-assigned": return "URL assigned · public reachability not verified"
+    case "url-assigned":
+      return item.reason === "public-https-verified" ? "Public HTTPS verified" :
+        item.reason === "public-https-unconfirmed" ? "URL assigned · public HTTPS not confirmed" :
+          "URL assigned · public reachability not verified"
     case "failed": return "Publication failed"
     case "unknown": return "Stop unconfirmed · publication blocked"
     default: return "Not published"

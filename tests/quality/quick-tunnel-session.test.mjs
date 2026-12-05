@@ -12,7 +12,15 @@ const id = 'site-' + 'a'.repeat(32);
 const other = 'site-' + 'b'.repeat(32);
 const url = 'https://demo-one.trycloudflare.com';
 
-function fixture({ startupMs = 1000, stopMs = 100, acknowledgeStop = true, siteId = id } = {}) {
+function fixture({
+  startupMs = 1000,
+  stopMs = 100,
+  acknowledgeStop = true,
+  siteId = id,
+  probeHttps = async () => true,
+  readinessMs = 1000,
+  readinessIntervalMs = 5,
+} = {}) {
   const child = new EventEmitter();
   Object.assign(child, {
     pid: 42,
@@ -45,6 +53,9 @@ function fixture({ startupMs = 1000, stopMs = 100, acknowledgeStop = true, siteI
       calls.push('launch');
       return child;
     },
+    probeHttps,
+    readinessMs,
+    readinessIntervalMs,
     startupMs,
     stopMs,
   });
@@ -81,7 +92,13 @@ test('explicit publication assigns a URL, excludes other sites and stops only it
   child.stderr.write('| https://demo-');
   assert.equal(manager.status().state, 'starting');
   child.stderr.write('one.trycloudflare.com |\n');
-  assert.deepEqual(manager.status(), { siteId: id, state: 'url-assigned', reason: null, url });
+  await Promise.resolve();
+  assert.deepEqual(manager.status(), {
+    siteId: id,
+    state: 'url-assigned',
+    reason: 'public-https-verified',
+    url,
+  });
   child.stdout.write('https://another.trycloudflare.com\n');
   assert.equal(manager.status().url, url);
   assert.equal((await manager.stop(id)).state, 'stopped');
@@ -151,6 +168,7 @@ test('eight independent publications isolate addresses and child stops', async (
   for (let i = 0; i < 8; i++) {
     fixtures[i].child.stdout.write('https://demo-' + i + '.trycloudflare.com\n');
   }
+  await Promise.resolve();
   assert.equal(registry.statuses().length, 8);
   assert.equal(registry.status(ids[4]).url, 'https://demo-4.trycloudflare.com');
   await assert.rejects(registry.start(ids[8]), /limit reached/);
@@ -187,4 +205,87 @@ test('uncertain stop retains its slot without blocking unrelated publications', 
   assert.equal(registry.status().state, 'unknown');
   fixtures[0].child.emit('close');
   assert.equal(registry.status().state, 'stopped');
+});
+
+test('DNS delay does not expose a premature URL or disturb the other publication', async () => {
+  let attempts = 0;
+  let complete;
+  const delayed = fixture({
+    siteId: other,
+    probeHttps: async () => {
+      attempts++;
+      if (attempts === 1) throw Object.assign(new Error('DNS not ready'), { code: 'ENOTFOUND' });
+      await new Promise((resolve) => {
+        complete = resolve;
+      });
+      return true;
+    },
+  });
+  const healthy = fixture();
+  const registry = new QuickTunnelRegistry({
+    createSession: (() => {
+      const sessions = [healthy.manager, delayed.manager];
+      return () => sessions.shift();
+    })(),
+  });
+  await registry.start(id);
+  await registry.start(other);
+  healthy.child.stdout.write(url + '\n');
+  delayed.child.stdout.write('https://demo-two.trycloudflare.com\n');
+  await Promise.resolve();
+  assert.equal(registry.status(id).reason, 'public-https-verified');
+  assert.equal(registry.status(other).state, 'starting');
+  assert.equal(registry.status(other).url, null);
+  for (let i = 0; i < 50 && !complete; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(typeof complete, 'function');
+  complete();
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(registry.status(other).reason, 'public-https-verified');
+  assert.equal(registry.status(id).url, url);
+  await registry.stop(other);
+  assert.equal(registry.status(id).state, 'url-assigned');
+  assert.deepEqual(healthy.calls, ['launch']);
+  await registry.stop(id);
+});
+
+test('readiness deadline keeps an unconfirmed address without killing its connector', async () => {
+  const { manager, child, calls } = fixture({
+    probeHttps: async () => false,
+    readinessMs: 20,
+  });
+  await manager.start(id);
+  child.stdout.write(url + '\n');
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.deepEqual(manager.status(), {
+    siteId: id,
+    state: 'url-assigned',
+    reason: 'public-https-unconfirmed',
+    url,
+  });
+  assert.deepEqual(calls, ['launch']);
+  await manager.stop(id);
+});
+
+test('stopping a site aborts its pending public readiness check', async () => {
+  let signal;
+  let complete;
+  const { manager, child } = fixture({
+    probeHttps: (_url, currentSignal) => {
+      signal = currentSignal;
+      return new Promise((resolve) => {
+        complete = resolve;
+      });
+    },
+  });
+  await manager.start(id);
+  child.stdout.write(url + '\n');
+  await manager.stop(id);
+  assert.equal(signal.aborted, true);
+  complete(true);
+  await Promise.resolve();
+  assert.equal(manager.status().state, 'stopped');
+  assert.equal(manager.status().url, null);
 });

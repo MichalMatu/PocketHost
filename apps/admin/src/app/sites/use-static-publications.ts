@@ -22,7 +22,7 @@ export type StaticPublication = PublicationFields & { siteName?: string | null }
 type Snapshot = { publications: StaticPublication[]; limit: number }
 type Action = "publish-public" | "unpublish-public"
 const intervalMs = 1000
-const deadlineMs = 30000
+const deadlineMs = 75000
 
 export const isActivePublication = (item: StaticPublication) =>
   item.state !== "stopped" && item.state !== "failed"
