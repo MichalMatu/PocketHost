@@ -133,6 +133,7 @@ export class QuickTunnelSession {
 
   #finish(session, state, reason) {
     clearTimeout(session.timer);
+    clearTimeout(session.readinessRetry);
     session.readinessAbort?.abort();
     if (session.origin) closeOrigin(session.origin);
     session.origin = null;
@@ -146,6 +147,7 @@ export class QuickTunnelSession {
     session.stopping = true;
     session.reason = reason;
     clearTimeout(session.timer);
+    clearTimeout(session.readinessRetry);
     session.readinessAbort?.abort();
     if (session.origin) closeOrigin(session.origin);
     session.origin = null;
@@ -176,6 +178,7 @@ export class QuickTunnelSession {
     const finish = (verified) => {
       if (!current()) return;
       clearTimeout(session.timer);
+      clearTimeout(session.readinessRetry);
       controller.abort();
       this.#state(
         session,
@@ -203,12 +206,11 @@ export class QuickTunnelSession {
         const remaining = deadline - Date.now();
         if (remaining <= 0) finish(false);
         else {
-          const delay = setTimeout(
+          session.readinessRetry = setTimeout(
             () => void attempt(),
             Math.min(this.readinessIntervalMs, remaining),
           );
-          delay.unref();
-          controller.signal.addEventListener('abort', () => clearTimeout(delay), { once: true });
+          session.readinessRetry.unref();
         }
       }
     };
@@ -225,6 +227,7 @@ export class QuickTunnelSession {
       child: null,
       timer: undefined,
       readinessAbort: null,
+      readinessRetry: undefined,
       stopping: false,
       reason: null,
       done: null,
