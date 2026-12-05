@@ -200,7 +200,8 @@ test('Node data API requires approval for checked capture and detached restore',
         assert.equal(created.body.files, 1);
         assert.notEqual(created.body.snapshot, snapshot);
         const snapshots = new NodeProjectDataSnapshots();
-        assert.equal(snapshots.verifySnapshot(project.id, created.body.snapshot).integrity, 'verified');
+        const verified = snapshots.verifySnapshot(project.id, created.body.snapshot);
+        assert.equal(verified.integrity, 'verified');
         assert.equal(readFileSync(data, 'utf8'), 'new live bytes');
         assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
       } finally {
