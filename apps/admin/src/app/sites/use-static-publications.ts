@@ -32,28 +32,38 @@ const isTransition = (item: StaticPublication) =>
 export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean) {
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)
   const [busy, setBusy] = React.useState(false)
+  const [foregroundPending, setForegroundPending] = React.useState(false)
   const [action, setAction] = React.useState<Action | null>(null)
   const [error, setError] = React.useState<string | null>(null)
-  const inFlight = React.useRef(false)
+  const inFlight = React.useRef<{ controller: AbortController; polling: boolean } | null>(null)
   const deadline = React.useRef<number | null>(null)
 
-  const read = React.useCallback(async (nextAction?: Action) => {
-    if (inFlight.current || (nextAction && !siteId)) return
-    inFlight.current = true
+  const read = React.useCallback(async (nextAction?: Action, polling = false) => {
+    if (nextAction && !siteId) return
+    if (inFlight.current) {
+      // A foreground request may supersede a silent GET, never another write.
+      if (polling || !inFlight.current.polling) return
+      inFlight.current.controller.abort()
+    }
+    const controller = new AbortController()
+    inFlight.current = { controller, polling }
+    const current = () => inFlight.current?.controller === controller
     setBusy(true)
+    setForegroundPending(!polling && !nextAction)
     setAction(nextAction ?? null)
-    setError(null)
+    if (!polling) setError(null)
     try {
       const route = siteId ? siteId + "/" + (nextAction ?? "publication") : "publications"
       const response = await fetch("/api/v1/sites/" + route, {
         method: nextAction ? "POST" : "GET",
         credentials: "same-origin",
         cache: "no-store",
-        signal: AbortSignal.timeout(nextAction ? 25000 : 10000),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(nextAction ? 25000 : 10000)]),
         ...(nextAction ? { headers: { "X-PocketHost-Intent": "public-static" } } : {}),
       })
       if (!response.ok) throw new Error("unavailable")
       const data: unknown = await response.json()
+      if (!current()) return
       if (siteId) {
         const item = siteSchema.parse(data).publication
         if (item.siteId !== siteId) throw new Error("mismatched publication")
@@ -62,11 +72,14 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setSnapshot(overviewSchema.parse(data))
       }
     } catch {
-      setError("Publication state unavailable. Refresh before another action.")
+      if (current()) setError("Publication state unavailable. Refresh before another action.")
     } finally {
-      inFlight.current = false
-      setBusy(false)
-      setAction(null)
+      if (current()) {
+        inFlight.current = null
+        setBusy(false)
+        setForegroundPending(false)
+        setAction(null)
+      }
     }
   }, [siteId])
 
@@ -95,11 +108,11 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
       if (deadline.current !== null && Date.now() >= deadline.current) {
         setError("Publication status not confirmed. Refresh to check again.")
       } else {
-        void read()
+        void read(undefined, true)
       }
     }, Math.min(intervalMs, remaining))
     return () => window.clearTimeout(timer)
   }, [snapshot, transitioning, visible, busy, error, read])
 
-  return { snapshot, busy, action, error, transitioning, read }
+  return { snapshot, foregroundPending, action, error, read }
 }

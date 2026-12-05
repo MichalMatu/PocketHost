@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { RefreshStatus } from "@/components/refresh-status"
+import { usePageReadPending } from "@/contexts/page-read-context"
 import { siteDetailPath } from "./site-route"
 import { isActivePublication, useStaticPublications, type StaticPublication } from "./use-static-publications"
 
@@ -27,7 +28,9 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   refreshToken?: number; visible?: boolean
 }) {
   const navigate = useNavigate()
-  const { snapshot, busy, action, error, transitioning, read } = useStaticPublications(siteId, refreshToken, visible)
+  const { snapshot, foregroundPending, action, error, read } = useStaticPublications(siteId, refreshToken, visible)
+  usePageReadPending(visible && foregroundPending)
+  const blocked = foregroundPending || action !== null
   const item = snapshot?.publications[0]
   const active = item ? isActivePublication(item) : false
   const url = error ? null : item?.url
@@ -71,7 +74,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   if (!siteId) {
     const count = snapshot?.publications.filter(isActivePublication).length ?? 0
     return <WorkspaceCard title="Public access">
-      <RefreshStatus pageRead={!transitioning} pending={busy || (transitioning && !error)} error={Boolean(error)}>
+      <RefreshStatus pageRead pending={false} error={Boolean(error)}>
         {error ?? (snapshot ? count + " of " + snapshot.limit + " active publications" : "Checking publication…")}
       </RefreshStatus>
       {!error && snapshot && snapshot.publications.length > 0 && <div className="divide-y">
@@ -89,10 +92,10 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   }
 
   return <WorkspaceCard title="Public access · Quick Tunnel" description="Temporary public HTTPS address.">
-    <RefreshStatus pageRead={!action && !transitioning} pending={busy || (transitioning && !error)} error={Boolean(error)}>
+    {(error || action || !item || item.state !== "stopped") && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
       {error ?? (action === "publish-public" ? "Starting…" : action === "unpublish-public" ? "Stopping…" :
         item ? statusLabel(item) : "Checking publication…")}
-    </RefreshStatus>
+    </RefreshStatus>}
     {url && <>
       <div className="flex items-center gap-2 rounded-md border p-2">
         <span ref={addressRef} className="min-w-0 flex-1 break-all">{url}</span>
@@ -105,14 +108,14 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
         Open public site <ExternalLink aria-hidden="true" />
       </a>}
       {!active && action !== "publish-public" && <Button
-        disabled={busy || disabled || !running || !item || Boolean(error)}
+        disabled={blocked || disabled || !running || !item || Boolean(error)}
         onClick={() => {
           if (window.confirm("Publish the active release of " + (siteName ?? "this site") +
             " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public."))
             void read("publish-public")
         }}>Publish to Internet</Button>}
       {(active || action === "publish-public") && <Button variant="outline"
-        disabled={busy || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
+        disabled={blocked || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
         onClick={() => void read("unpublish-public")}>Unpublish</Button>}
     </div>
     {active && <p className="text-xs text-muted-foreground">Unpublish before stopping or restarting the site.</p>}

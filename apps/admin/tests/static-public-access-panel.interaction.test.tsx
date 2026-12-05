@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, expect, it, vi } from "vitest"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
+import { PageReadContext } from "@/contexts/page-read-context"
 
 const id = "site-" + "a".repeat(32)
 const other = "site-" + "b".repeat(32)
@@ -42,7 +43,8 @@ it("polls only the selected site after explicit publish, then stops at the assig
   const confirm = vi.fn(() => true)
   vi.stubGlobal("confirm", confirm)
   await act(async () => { render(site()) })
-  expect(screen.getByText("Not published")).toBeTruthy()
+  expect(screen.queryByText("Not published")).toBeNull()
+  expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(false)
   expect(requests).toHaveBeenCalledTimes(1)
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" })) })
   expect(confirm).toHaveBeenCalledTimes(1)
@@ -97,7 +99,8 @@ it("unpublishes only the selected site and hides obsolete actions", async () => 
   await screen.findByRole("link", { name: "Open public site" })
   expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "Unpublish" }))
-  await screen.findByText("Not published")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(screen.queryByText("Not published")).toBeNull()
   expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull()
   expect(requests.mock.calls.filter(call => call[1].method === "POST").map(call => call[0])).toEqual([
     "/api/v1/sites/" + id + "/unpublish-public",
@@ -169,7 +172,8 @@ it("checks again using the existing page refresh, not an extra refresh button", 
   const requests = vi.fn(async () => reply(stopped))
   vi.stubGlobal("fetch", requests)
   const view = render(site())
-  await screen.findByText("Not published")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(screen.queryByText("Not published")).toBeNull()
   view.rerender(site(true, 1))
   await waitFor(() => expect(requests).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
@@ -183,4 +187,36 @@ it.each([
   render(site())
   await screen.findByText(label)
   expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
+})
+
+it("keeps polling silent and lets Unpublish supersede a pending GET", async () => {
+  vi.useFakeTimers()
+  let completePoll: ((value: ReturnType<typeof reply>) => void) | undefined
+  let pollSignal: AbortSignal | undefined
+  const requests = vi.fn(async (_path: string, init: RequestInit) => {
+    if (init.method === "POST") return reply(stopped)
+    if (requests.mock.calls.length === 1) return reply(starting)
+    pollSignal = init.signal ?? undefined
+    return new Promise<ReturnType<typeof reply>>(resolve => { completePoll = resolve })
+  })
+  const unregister = vi.fn()
+  const register = vi.fn(() => unregister)
+  vi.stubGlobal("fetch", requests)
+  await act(async () => { render(<PageReadContext.Provider value={register}>{site()}</PageReadContext.Provider>) })
+  const button = screen.getByRole("button", { name: "Unpublish" }) as HTMLButtonElement
+  expect(button.disabled).toBe(false)
+  const foregroundReads = register.mock.calls.length
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(typeof completePoll).toBe("function")
+  expect(button.disabled).toBe(false)
+  expect(register).toHaveBeenCalledTimes(foregroundReads)
+  expect(screen.getByText("Starting…").closest("[data-refresh-status]")?.getAttribute("aria-busy")).toBe("false")
+  expect(document.querySelector("[data-refresh-status] .motion-safe\\:animate-spin")).toBeNull()
+  await act(async () => { fireEvent.click(button) })
+  expect(pollSignal?.aborted).toBe(true)
+  expect(screen.queryByText("Not published")).toBeNull()
+  expect(screen.getByRole("button", { name: "Publish to Internet" })).toBeTruthy()
+  await act(async () => { completePoll?.(reply(assigned)) })
+  expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull()
+  expect(requests.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET", "POST"])
 })
