@@ -143,7 +143,7 @@ function closeOrigin(server) {
 }
 
 /**
- * In-memory CF1 session. No automatic restart or adoption after panel exit.
+ * In-memory CF1 session owned by the independent publication worker.
  * URL assignment alone is not public readiness; a bounded HEAD verifies reachability.
  * The caller must explicitly choose an owned site; a fake child is used in QA.
  */
@@ -430,3 +430,5 @@ export class QuickTunnelRegistry {
     return this.status(siteId);
   }
 }
+
+export { DetachedQuickTunnelRegistry } from './quick-tunnel-control.mjs';

@@ -10,6 +10,7 @@ import { ownedSiteFleetApi } from '../../apps/admin/plugins/site-fleet-api.ts';
 import { networkAccessApi } from '../../apps/admin/plugins/network-access-api.ts';
 import { createLanControl } from '../../src/modules/host/lan-control.mjs';
 import { SiteFleetHost } from '../../src/modules/host/site-fleet-host.ts';
+import { QuickTunnelRegistry } from '../../src/modules/host/quick-tunnel-session.mjs';
 
 async function withApi(plugin, route, run) {
   let handler;
@@ -118,6 +119,7 @@ test('static API creates, publishes, rolls back and removes only a temporary fix
   const plugin = ownedSiteFleetApi(
     () => fleet,
     (event) => events.push(event),
+    () => new QuickTunnelRegistry(),
   );
   const intent = {
     origin: 'http://127.0.0.1:8787',

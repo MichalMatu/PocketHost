@@ -1,5 +1,5 @@
 import type { Plugin } from "vite"
-import { QuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
+import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
 import { SITE_LIMIT, SiteFleetHost } from "../../../src/modules/host/site-fleet-host.ts"
 import { decodeSiteFolder, decodeSiteZip, MAX_UPLOAD_BYTES } from "../../../src/modules/sites/site-bundle.ts"
@@ -16,7 +16,7 @@ class ActivePublicationConflict extends Error {}
 export function ownedSiteFleetApi(
   createFleet: () => SiteFleetHost = () => new SiteFleetHost(),
   reportEvent: typeof reportDashboardOwnedEvent = reportDashboardOwnedEvent,
-  createPublication: () => QuickTunnelRegistryController = () => new QuickTunnelRegistry({ limit: SITE_LIMIT }),
+  createPublication: () => QuickTunnelRegistryController = () => new DetachedQuickTunnelRegistry(),
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -45,12 +45,7 @@ export function ownedSiteFleetApi(
         process.env.POCKETHOST_ENABLE_USER_SITES_DEV === "1"
       const fleet = enabled ? createFleet() : null
       const publication = fleet ? createPublication() : null
-      server.httpServer?.once("close", () => {
-        for (const current of publication?.statuses() ?? []) {
-          if (current.siteId && !["stopped", "failed"].includes(current.state))
-            void publication?.stop(current.siteId).catch(() => undefined)
-        }
-      })
+      // Panel exit does not own or stop the detached publication worker.
       let writes: Promise<void> = Promise.resolve()
       function serialize<T>(fn: () => Promise<T>): Promise<T> {
         const result = writes.then(fn, fn)
@@ -80,26 +75,32 @@ export function ownedSiteFleetApi(
           return
         }
         const route = request.url?.split("?")[0] ?? ""
-        if (publication && route === "/publication" && request.method === "GET") {
-          response.end(JSON.stringify({ publication: publication.status() }))
-          return
-        }
-        const publicRead = /^\/(site-[a-f0-9]{32})\/publication$/.exec(route)
-        if (publication && request.method === "GET" && publicRead && request.url === route) {
-          response.end(JSON.stringify({ publication: publication.status(publicRead[1]!) }))
-          return
-        }
-        if (publication && request.method === "GET" && route === "/publications" && request.url === route) {
-          const publications = publication.statuses().filter(item => item.state !== "stopped").map(item => {
-            let siteName: string | null = null
-            try {
-              if (item.siteId) siteName = fleet.inspect(item.siteId).name
-            } catch {
-              // An uncertain connector must remain visible even if inventory is unavailable.
-            }
-            return { ...item, siteName }
-          })
-          response.end(JSON.stringify({ publications, limit: SITE_LIMIT }))
+        try {
+          if (publication && route === "/publication" && request.method === "GET") {
+            response.end(JSON.stringify({ publication: await publication.status() }))
+            return
+          }
+          const publicRead = /^\/(site-[a-f0-9]{32})\/publication$/.exec(route)
+          if (publication && request.method === "GET" && publicRead && request.url === route) {
+            response.end(JSON.stringify({ publication: await publication.status(publicRead[1]!) }))
+            return
+          }
+          if (publication && request.method === "GET" && route === "/publications" && request.url === route) {
+            const publications = (await publication.statuses()).filter(item => item.state !== "stopped").map(item => {
+              let siteName: string | null = null
+              try {
+                if (item.siteId) siteName = fleet.inspect(item.siteId).name
+              } catch {
+                // An uncertain connector must remain visible even if inventory is unavailable.
+              }
+              return { ...item, siteName }
+            })
+            response.end(JSON.stringify({ publications, limit: SITE_LIMIT }))
+            return
+          }
+        } catch {
+          response.statusCode = 503
+          response.end(JSON.stringify({ error: "publication-state-unavailable" }))
           return
         }
         const publicAction = /^\/(site-[a-f0-9]{32})\/(publish-public|unpublish-public)$/.exec(route)
@@ -194,7 +195,8 @@ export function ownedSiteFleetApi(
         }
         try {
           const result = await serialize(async () => {
-            const current = id ? publication?.status(id) : null
+            const current = id && (remove || action === "stop" || action === "restart")
+              ? await publication?.status(id) : null
             if (current?.siteId === id && current && !["stopped", "failed"].includes(current.state) &&
                 (remove || action === "stop" || action === "restart"))
               throw new ActivePublicationConflict("Unpublish before stopping or replacing the site process")
