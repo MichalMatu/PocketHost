@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
+import { startPublicationWorker } from '../../src/modules/host/quick-tunnel-worker.mjs';
 import {
   QuickTunnelSession,
   QuickTunnelRegistry,
@@ -376,6 +377,13 @@ test('DNS resolution alone never verifies HTTPS; non-200 or failed TLS remains u
   );
 });
 
+test('worker refuses startup without a private control identity', async () => {
+  await assert.rejects(
+    startPublicationWorker(new QuickTunnelRegistry(), null),
+    /Missing publication control/,
+  );
+});
+
 test('detached registry survives the launching panel process and keeps two origins independent', async (t) => {
   const marker = randomUUID();
   const control = { socketPath: '\0pockethost-test-' + marker, secret: marker };
@@ -394,12 +402,16 @@ test('detached registry survives the launching panel process and keeps two origi
     '../../src/modules/host/quick-tunnel-session.mjs',
     import.meta.url,
   ).href;
+  const workerModule = new URL(
+    '../../src/modules/host/quick-tunnel-worker.mjs',
+    import.meta.url,
+  ).href;
   // No cloudflared or public DNS: only synthetic child streams and local HTTP.
   const worker = [
     "import { EventEmitter } from 'node:events';",
     "import { PassThrough } from 'node:stream';",
     'import { QuickTunnelRegistry, QuickTunnelSession } from ' + JSON.stringify(sessionModule) + ';',
-    'import { serveQuickTunnelRegistry } from ' + JSON.stringify(controlModule) + ';',
+    'import { startPublicationWorker } from ' + JSON.stringify(workerModule) + ';',
     'const control = ' + JSON.stringify(control) + ';',
     'let sequence = 0;',
     'const registry = new QuickTunnelRegistry({ createSession: () => {',
@@ -416,7 +428,7 @@ test('detached registry survives the launching panel process and keeps two origi
     '    probeHttps: async () => true,',
     '  });',
     '} });',
-    'const server = await serveQuickTunnelRegistry(registry, control);',
+    'const server = await startPublicationWorker(registry, control);',
     'process.once("SIGTERM", async () => {',
     '  await Promise.allSettled(registry.statuses().filter(s => s.state !== "stopped" && s.state !== "failed").map(s => registry.stop(s.siteId)));',
     '  server.close(); process.exit(0);',
