@@ -137,7 +137,7 @@ it("rejects empty starter HTML locally before a create request", async () => {
   act(() => {
     hook.result.current.setName("New static site")
     hook.result.current.chooseSource("starter")
-    hook.result.current.setInitialHtml("   ")
+    hook.result.current.editStarterFile("index.html", "   ")
   })
   await act(async () => {
     await hook.result.current.createSite({
@@ -163,15 +163,17 @@ it("uses two explicit starter files without creating on selection, and restores 
     hook.result.current.chooseSource("starter")
     hook.result.current.chooseStarter("html-css")
   })
-  expect(hook.result.current.initialHtml).toContain('href="style.css"')
+  expect(hook.result.current.starterFiles.find(file => file.name === "index.html")?.content).toContain('href="style.css"')
   expect(fetcher).not.toHaveBeenCalled()
+  act(() => hook.result.current.editStarterFile("style.css", "body { color: red; }"))
   const submit = { preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLFormElement>
   await act(async () => { await hook.result.current.createSite(submit) })
   const payload = JSON.parse(String(fetcher.mock.calls[0][1]?.body))
   expect(payload.files.map((file: { name: string }) => file.name)).toEqual(["index.html", "style.css"])
-  expect(atob(payload.files[1].base64)).toContain("body {")
+  expect(atob(payload.files[1].base64)).toBe("body { color: red; }")
   act(() => { hook.result.current.chooseStarter("html") })
-  expect(hook.result.current.initialHtml).toContain("<style>")
+  expect(hook.result.current.starterFiles.map(file => file.name)).toEqual(["index.html"])
+  expect(hook.result.current.starterFiles[0].content).not.toContain("style.css")
   act(() => { hook.result.current.chooseSource("empty") })
   expect(fetcher).toHaveBeenCalledTimes(1)
 })
@@ -191,5 +193,55 @@ it.each(["zip", "folder"] as const)("refuses a %s source without selected files 
     await hook.result.current.createSite({ preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLFormElement>)
   })
   expect(hook.result.current.inputError).toBe(source === "zip" ? "Choose a ZIP file." : "Choose a folder.")
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+it("posts edited HTML, CSS and JavaScript as three separate starter files", async () => {
+  const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => ({ ok: false, status: 400 }))
+  vi.stubGlobal("fetch", fetcher)
+  const hook = renderHook(() => useOwnedSiteCreation({
+    sitesCount: 0, loading: false, error: null, setSites: vi.fn(), setError: vi.fn(),
+  }))
+  act(() => {
+    hook.result.current.setName("Interactive site")
+    hook.result.current.chooseSource("starter")
+    hook.result.current.chooseStarter("html-css-js")
+  })
+  expect(hook.result.current.starterFiles.map(file => file.name)).toEqual(["index.html", "style.css", "script.js"])
+  expect(hook.result.current.starterFiles[0].content).toContain('src="script.js"')
+  expect(hook.result.current.starterFiles[2].content).toContain("addEventListener")
+  act(() => {
+    hook.result.current.editStarterFile("style.css", "body { color: blue; }")
+    hook.result.current.editStarterFile("script.js", 'console.log("Edited")')
+  })
+  expect(fetcher).not.toHaveBeenCalled()
+  await act(async () => {
+    await hook.result.current.createSite({ preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLFormElement>)
+  })
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  const payload = JSON.parse(String(fetcher.mock.calls[0][1]?.body))
+  expect(payload.files.map((file: { name: string }) => file.name)).toEqual(["index.html", "style.css", "script.js"])
+  expect(atob(payload.files[1].base64)).toBe("body { color: blue; }")
+  expect(atob(payload.files[2].base64)).toBe('console.log("Edited")')
+  act(() => hook.result.current.chooseStarter("html"))
+  expect(hook.result.current.starterFiles.map(file => file.name)).toEqual(["index.html"])
+})
+
+it("validates the byte limit for edited sidecar files before writing", async () => {
+  const fetcher = vi.fn()
+  vi.stubGlobal("fetch", fetcher)
+  const hook = renderHook(() => useOwnedSiteCreation({
+    sitesCount: 0, loading: false, error: null, setSites: vi.fn(), setError: vi.fn(),
+  }))
+  act(() => {
+    hook.result.current.setName("Interactive site")
+    hook.result.current.chooseSource("starter")
+    hook.result.current.chooseStarter("html-css-js")
+  })
+  act(() => hook.result.current.editStarterFile("script.js", "x".repeat(32 * 1024 + 1)))
+  await act(async () => {
+    await hook.result.current.createSite({ preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLFormElement>)
+  })
+  expect(hook.result.current.inputError).toContain("script.js is larger than 32 KiB")
   expect(fetcher).not.toHaveBeenCalled()
 })

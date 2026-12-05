@@ -3,7 +3,7 @@ import { FolderOpen } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { CodeTextarea } from "@/components/project-code-textarea"
+import { SiteStarterEditor } from "./site-starter-editor"
 import type { useOwnedSiteCreation } from "./use-owned-site-creation"
 
 type Props = {
@@ -19,7 +19,7 @@ type Props = {
 export function SiteCreationForm({ creation, sitesCount, loading, error, back, feedback }: Props) {
   const {
     name, setName, initialZip, setInitialZip, initialFolder, setInitialFolder,
-    source, chooseSource, sourceReady, initialHtml, setInitialHtml, starterKind, chooseStarter,
+    source, chooseSource, sourceReady, starterKind, starterFiles, chooseStarter, editStarterFile,
     initialZipInput, initialFolderInput, clearInitialZip, clearInitialFolder,
     creating, inputError, setInputError,
     setNotice, createSite,
@@ -34,7 +34,11 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
       <CardHeader>
         <CardTitle><h2>New hosted site</h2></CardTitle>
         {back && <CardAction>{back}</CardAction>}
-        <CardDescription>HTML, CSS and JavaScript.</CardDescription>
+        <CardDescription>
+          HTML, CSS and JavaScript{!error && <> · <span role={loading ? "status" : undefined}>
+            {loading ? "Reading owned site inventory…" : sitesCount === 0 ? "No static sites yet." : sitesCount + " of 8 sites"}
+          </span></>}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {feedback}
@@ -105,49 +109,15 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
                 }}>Clear selected import</Button>
             </div>
           )}
-          {source === "starter" && <div className="space-y-2">
-            <label className="grid gap-1 text-sm">Template
-              <select className="rounded-md border bg-background p-2"
-                disabled={creating || loading} value={starterKind}
-                onChange={event => chooseStarter(event.target.value === "html-css" ? "html-css" : "html")}>
-                <option value="html">Single HTML file</option>
-                <option value="html-css">HTML + CSS files</option>
-              </select>
-            </label>
-            {starterKind === "html-css" && <p className="text-xs text-muted-foreground">
-              Includes index.html and style.css. Changing the template resets the sample HTML.
-            </p>}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="initial-owned-site-html" className="text-xs font-medium">
-                Initial HTML
-              </label>
-              <Button type="button" variant="outline" size="sm"
-                disabled={creating || loading}
-                onClick={() => {
-                  chooseStarter(starterKind)
-                }}>
-                Reset sample HTML
-              </Button>
-            </div>
-            <CodeTextarea id="initial-owned-site-html" rows={9}
-              spellCheck={false}
-              disabled={creating || loading}
-              value={initialHtml}
-              onChange={event => {
-                setInitialHtml(event.currentTarget.value)
-                setInputError(null)
-              }} />
-            <p className="text-xs text-muted-foreground">
-              UTF-8 HTML, maximum 32 KiB. Your changes are included in the first immutable release.
-            </p>
-          </div>}
+          {source === "starter" && <SiteStarterEditor kind={starterKind} files={starterFiles}
+            onKind={chooseStarter} onEdit={editStarterFile} disabled={creating || loading} />}
           {inputError && <p role="alert" className="text-destructive text-sm">{inputError}</p>}
           <div className="flex justify-end border-t pt-3">
             <Button type="submit" className="w-full sm:w-auto"
               disabled={creating || loading || error !== null || sitesCount >= 8 || name.trim().length < 2 || !sourceReady}>
               <FolderOpen /> {source === "zip" ? "Create and import ZIP" :
                 source === "folder" ? "Create and import folder" :
-                source === "starter" ? "Create with starter HTML" : "Create site"}
+                source === "starter" ? "Create with template" : "Create site"}
             </Button>
           </div>
         </form>

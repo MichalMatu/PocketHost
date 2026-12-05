@@ -2,9 +2,10 @@ import * as React from "react"
 import type { FleetSite } from "@/lib/site-fleet-schema"
 import { verifyCreatedSiteReadback } from "./verify-created-site"
 import {
-  endpoint, starterHtml, multiFileStarterHtml, starterCss, maxStarterHtml, encodeBase64, mutate, encodeStaticFolder,
+  endpoint, mutate, encodeStaticFolder,
   StaticSiteInputRejected, validateStaticZipSelection, inspectInitialStaticZip,
 } from "./site-client"
+import { createStarterFiles, encodeStarterFiles, type StarterKind, type StarterFilename } from "./site-starter"
 
 type SiteSource = "zip" | "folder" | "starter" | "empty"
 
@@ -26,11 +27,18 @@ export function useOwnedSiteCreation({
   const [initialZip, setInitialZip] = React.useState<File | null>(null)
   const [initialFolder, setInitialFolder] = React.useState<File[]>([])
   const [source, setSource] = React.useState<SiteSource>("empty")
-  const [initialHtml, setInitialHtml] = React.useState(starterHtml)
-  const [starterKind, setStarterKind] = React.useState<"html" | "html-css">("html")
-  const chooseStarter = (kind: "html" | "html-css") => {
-    setStarterKind(kind)
-    setInitialHtml(kind === "html-css" ? multiFileStarterHtml : starterHtml)
+  const [starter, setStarter] = React.useState(() => ({ kind: "html" as StarterKind, files: createStarterFiles("html") }))
+  const chooseStarter = (kind: StarterKind) => {
+    if (createInFlight.current || loading) return
+    setStarter({ kind, files: createStarterFiles(kind) })
+    setInputError(null)
+  }
+  const editStarterFile = (name: StarterFilename, content: string) => {
+    if (createInFlight.current || loading) return
+    setStarter(current => ({
+      ...current,
+      files: current.files.map(file => file.name === name ? { ...file, content } : file),
+    }))
     setInputError(null)
   }
   const initialZipInput = React.useRef<HTMLInputElement>(null)
@@ -67,17 +75,14 @@ export function useOwnedSiteCreation({
     }
     const firstRelease = source === "zip" ? initialZip : null
     const firstFolder = source === "folder" ? initialFolder : []
-    const starter = source === "starter"
+    const useStarter = source === "starter"
     const hasFirstFiles = source !== "empty"
-    if (starter) {
-      const htmlBytes = new TextEncoder().encode(initialHtml)
-      if (!initialHtml.trim()) {
-        setInputError("Initial index.html cannot be empty.")
-        setNotice(null)
-        return
-      }
-      if (htmlBytes.length > maxStarterHtml) {
-        setInputError("Initial HTML is larger than 32 KiB. Use ZIP or folder import instead.")
+    let starterPayload: string | null = null
+    if (useStarter) {
+      try {
+        starterPayload = encodeStarterFiles(starter.files)
+      } catch (cause) {
+        setInputError(cause instanceof StaticSiteInputRejected ? cause.message : "Could not prepare starter files.")
         setNotice(null)
         return
       }
@@ -106,11 +111,6 @@ export function useOwnedSiteCreation({
       let created: FleetSite
       try {
         const folderPayload = firstFolder.length ? await encodeStaticFolder(firstFolder) : null
-        const starterPayload = starter ? JSON.stringify({ files: [{
-          name: "index.html", base64: encodeBase64(new TextEncoder().encode(initialHtml)),
-        }, ...(starterKind === "html-css" ? [{
-          name: "style.css", base64: encodeBase64(new TextEncoder().encode(starterCss)),
-        }] : [])] }) : null
         const importEndpoint = endpoint + "/import?name=" + encodeURIComponent(name.trim())
         created = firstRelease
           ? await mutate(importEndpoint, "POST", firstRelease, "application/zip")
@@ -137,8 +137,7 @@ export function useOwnedSiteCreation({
         setInitialZip(null)
         setInitialFolder([])
         setSource("empty")
-        setInitialHtml(starterHtml)
-        setStarterKind("html")
+        setStarter({ kind: "html", files: createStarterFiles("html") })
         if (initialZipInput.current) initialZipInput.current.value = ""
         if (initialFolderInput.current) initialFolderInput.current.value = ""
         const success = hasFirstFiles
@@ -162,7 +161,7 @@ export function useOwnedSiteCreation({
 
   return {
     name, setName, initialZip, setInitialZip, initialFolder, setInitialFolder,
-    source, chooseSource, sourceReady, initialHtml, setInitialHtml, starterKind, chooseStarter,
+    source, chooseSource, sourceReady, starterKind: starter.kind, starterFiles: starter.files, chooseStarter, editStarterFile,
     initialZipInput, initialFolderInput, clearInitialZip, clearInitialFolder,
     creating, inputError, setInputError, notice, setNotice, createSite,
   }

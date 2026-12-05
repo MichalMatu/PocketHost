@@ -14,12 +14,6 @@ export function SiteCreationWorkspace({ inventory, creation }: {
 
   return <SiteCreationForm creation={creation} sitesCount={sites.length} loading={loading} error={error}
     back={<Link to="/sites" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Websites</Link>}
-    feedback={<div className="min-h-5 space-y-1">
-        {loading && <p role="status" className="text-sm text-muted-foreground">Reading owned site inventory…</p>}
-        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        {notice && !creating && !error && <p role="status" className="text-sm">{notice}</p>}
-        {!loading && !error && <p className="text-muted-foreground text-sm">
-          {sites.length === 0 ? "No static sites yet." : sites.length + " of 8 sites registered."}
-        </p>}
-      </div>} />
+    feedback={error ? <p role="alert" className="text-destructive text-sm">{error}</p> :
+      notice && !creating ? <p role="status" className="text-sm">{notice}</p> : null} />
 }
