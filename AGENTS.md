@@ -50,6 +50,17 @@ Read this file, [START_HERE](docs/START_HERE.md), the [MVP tracker](docs/MVP_EXE
 - **STANDING OWNER QA CONSENT — all future PocketHost sprints (2026-11-22, until explicitly revoked).** The owner expressly authorized necessary non-destructive QA, tests, lint, formatting, typechecks, builds and guarded DEV deployment, including autonomous work while unavailable/asleep. **Do not ask again for approval per sprint, test, category or SHA.** Choose the smallest relevant verification categories and derive the **exact current 40-character SHA** yourself; pass both to the separate A8 `verify-changed.mjs --base=<verified-ancestor> --execute --approved-head=<exact-SHA> --approved-checks=<selected-categories>` gate. These arguments remain mandatory source/scope integrity checks, **not** new questions to the owner. Record chosen categories and receipts. `fast-flow.mjs` never runs tests (`--tests` is unsupported); targeted A8 QA is a separate task. No scheduled/recurring jobs, redundant test loops or automatic retry of unknown tasks. After a terminal QA failure, one narrow A8-only diagnostic reproduction (exact SHA, selected test name, read-only fixture, no deployment) is allowed to recover actionable failure details; this is diagnostic evidence, **not** QA PASS. The standing consent does **not** authorize real customer-data changes, destructive/physical tests, reboots, foreign services, public/WAN/DNS/Cloudflare operations, off-device transfer or independent Local Agent upgrades: those still need distinct scoped approval.
 - Required deployment readback (owner/live SHA/PID/HTTP/protected services) is operational verification, **not functional QA**. A queue commit is not deployment PASS. A **standalone Mac Test Lab tooling-only source change**, which does not modify the panel runtime, does not warrant an unrelated A8 panel restart; it remains unvalidated until separately approved lab QA. Docs-only changes: Git commit only, **no build, test, formatting or panel restart**.
 
+## FAST FLOW — owner direction (2026-12-05)
+
+Use the smallest relevant test-file scope for routine changes on A8, with
+one explicit exact-SHA QA invocation and a receipt. Select named mapped
+tests using the existing verifier's `--approved-test-files` option; defer
+unrelated transitive regression, coverage and builds to a separate release
+checkpoint. No test-all or test duplication at commit, push or deployment.
+Do not create automatic Git/CI test hooks. Preserve mandatory reviewed
+foundation gates and all operational/ownership guards. See
+[guarded iteration](docs/DEV_ITERATION.md#fast-flow--targeted-qa-by-default-5-december).
+
 ## UX-LOCK — mandatory owner direction (2026-12-04)
 
 Accepted UX is frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`. This supersedes standing UX cleanup consent and old CSS/deletion review flags. No exceptions or baseline changes without separate explicit owner authorization.

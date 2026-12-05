@@ -14,6 +14,7 @@ import {
   runChangedVerification,
   runScopedCheck,
   selectApprovedVerification,
+  focusApprovedTests,
   compactCheckFailure,
   isExactCleanCheckout,
 } from './verify-changed-policy.mjs';
@@ -28,6 +29,8 @@ const scopeFlags = argv.filter((x) => x.startsWith('--approved-checks='));
 const execute = executeFlags.length === 1;
 const approvedHead = approvalFlags[0]?.slice('--approved-head='.length);
 const approvedScope = scopeFlags[0]?.slice('--approved-checks='.length);
+const fileFlags = argv.filter((x) => x.startsWith('--approved-test-files='));
+const approvedFiles = fileFlags[0]?.slice('--approved-test-files='.length).split(',');
 const planOnly = !execute;
 const adminLint = argv.includes('--admin-lint');
 const cssFlags = argv.filter((x) => x === '--reviewed-index-css');
@@ -51,7 +54,8 @@ const allowed = argv.every(
     x === '--reviewed-retired-hosting-deletion' ||
     x === '--execute' ||
     x.startsWith('--approved-head=') ||
-    x.startsWith('--approved-checks='),
+    x.startsWith('--approved-checks=') ||
+    x.startsWith('--approved-test-files='),
 );
 const base = baseFlag[0]?.slice('--base='.length);
 const timeoutMs = timeoutFlag.length
@@ -64,6 +68,8 @@ const optionsValid =
   executeFlags.length <= 1 &&
   approvalFlags.length <= 1 &&
   scopeFlags.length <= 1 &&
+  fileFlags.length <= 1 &&
+  (fileFlags.length === 0 || execute) &&
   cssFlags.length <= 1 &&
   templateFlags.length <= 1 &&
   transitionFlags.length <= 1 &&
@@ -156,10 +162,15 @@ if (!optionsValid) {
       reviewedTransitionDeletion,
       reviewedHostingDeletion,
     });
-    const selectedChecks =
+    const categoryChecks =
       execute && prepared.review.length === 0
         ? selectApprovedVerification(prepared.checks, approvedScope, prepared)
         : prepared.checks;
+    const focused =
+      execute && approvedFiles && prepared.review.length === 0
+        ? focusApprovedTests(categoryChecks, approvedFiles, plan.changed, prepared)
+        : null;
+    const selectedChecks = focused?.checks ?? categoryChecks;
     const common = {
       base,
       head: plan.head,
@@ -172,6 +183,13 @@ if (!optionsValid) {
       ...(prepared.hostingDeletionReviewed ? { hostingDeletionReviewed: true } : {}),
       plannedChecks: selectedChecks.map((x) => x.label),
       ...(execute ? { approvedChecks: approvedScope } : {}),
+      ...(focused
+        ? {
+            testScope: 'focused',
+            selectedTestFiles: focused.selectedFiles,
+            deferredMappedTestFiles: focused.deferredFiles,
+          }
+        : {}),
       adminLint: adminLint ? 'opt-in' : 'deferred',
     };
     if (prepared.review.length) {

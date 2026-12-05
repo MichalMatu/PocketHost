@@ -15,6 +15,30 @@ The private `MichalMatu/local-agent:agent-control` transport is described in [Lo
 
 The immutable accepted UX baseline and mandatory source gate are defined in [root AGENTS](../AGENTS.md). `scripts/quality/check-ux-lock.mjs` runs in changed-source planning and the normal deployment/sync entrypoints before changes to the live checkout. An older live script does not contain this guard until normal guarded synchronization; do not invoke it directly or use HMR as a bypass. No pre-existing CSS review flag waives the lock. Feature-local UI uses accepted component patterns: native cards/actions, one canonical screen/tab and one header Refresh. Before/after read-only Mac Test Lab for affected routes at 390/768/1440, with delayed-read checks when loading is touched; no new overflow, overlaps, unlabeled controls, console/request errors or loading movement. Do not open a redesign sprint for unrelated observations. The lock is source policy, not a security sandbox. Any foundation/dependency exception is an independent owner decision with new acceptance evidence. Tooling-only UX-LOCK qualification requires A8 QA, not a panel restart.
 
+## FAST FLOW — targeted QA by default (5 December)
+
+Owner direction: the A8 is resource-constrained; avoid repeated or broad QA.
+One coherent change, one exact-SHA targeted QA receipt, one guarded deployment.
+Use the mapped dependency graph as an impact inventory, not as an instruction
+to run every transitive UI test. For routine feature-local work, explicitly
+name the relevant changed/mapped test files with
+`--approved-test-files=<comma-separated-repository-relative-paths>` alongside
+the required exact SHA and selected categories. The runner records selected
+and deferred mapped tests; a focused PASS is not a full regression PASS.
+Do not omit changed test files in a selected category or narrow mandatory
+reviewed foundation regressions. Use incremental typechecking when contracts
+change; defer broad regression, coverage and standalone builds to an explicit
+release checkpoint. On a test-only fix, rerun only the affected file and
+carry forward unchanged scoped evidence; no blanket requalification.
+
+Commit/push must not trigger QA, builds or deployment; do not install new
+pre-commit, post-commit, pre-push, post-checkout or CI test hooks. Inspect
+effective local Git hooks on the selected A8 before changing any existing
+hook; do not modify unrelated/global hooks. GitHub transport commits only
+deliver source or an explicitly addressed one-shot task. Deployment performs
+operational readback only, no tests. Preserve exact-source, ownership,
+UX-LOCK, active-publication refusal and rollback guards.
+
 ## When runtime code changes again
 
 1. Fetch fresh `main`, ensure a clean isolated A8 QA checkout, confirm the actual deployed SHA, panel ownership, PID/start ticks, LAN HTTP, protected-service state and rollback eligibility. Never trust a historic live SHA.

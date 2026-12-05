@@ -276,6 +276,52 @@ export function selectApprovedVerification(
   return selected;
 }
 
+/** Explicit fast-flow file scope: narrow mapped tests, never invent a command. */
+export function focusApprovedTests(checks, files, changed, prepared = {}) {
+  if (
+    !Array.isArray(files) ||
+    !files.length ||
+    new Set(files).size !== files.length ||
+    files.some(
+      (file) =>
+        typeof file !== 'string' ||
+        !/^(?:tests\/quality\/[A-Za-z0-9_-]+\.test\.mjs|apps\/admin\/tests\/[A-Za-z0-9_-]+\.test\.tsx?)$/.test(
+          file,
+        ),
+    )
+  )
+    throw new Error('Invalid focused QA file list');
+  if (
+    prepared.visualReviewRequired ||
+    prepared.templateBundleReviewRequired ||
+    prepared.hostingDeletionReviewed
+  )
+    throw new Error('Reviewed foundation changes require the complete mapped test scope');
+
+  const matched = new Set();
+  const deferred = [];
+  const selected = checks.map((check) => {
+    const node = check.label === 'node tests';
+    const ui = check.label === 'ui tests';
+    if (!node && !ui) return check;
+    const offset = node ? 2 : 4;
+    const prefix = ui ? 'apps/admin/' : '';
+    const candidates = check.argv.slice(offset).map((file) => prefix + file);
+    const chosen = candidates.filter((file) => files.includes(file));
+    if (!chosen.length) throw new Error('Selected test category has no focused files');
+    if (changed.some((file) => candidates.includes(file) && !chosen.includes(file)))
+      throw new Error('Focused QA cannot omit a changed test file');
+    for (const file of chosen) matched.add(file);
+    deferred.push(...candidates.filter((file) => !matched.has(file)));
+    return {
+      ...check,
+      argv: [...check.argv.slice(0, offset), ...chosen.map((file) => file.slice(prefix.length))],
+    };
+  });
+  if (matched.size !== files.length) throw new Error('Focused QA file is not in the mapped scope');
+  return { checks: selected, selectedFiles: [...matched], deferredFiles: deferred };
+}
+
 /** A terminal PASS is meaningful only for the same clean checkout throughout QA. */
 export function isExactCleanCheckout(head, status, expectedSha) {
   return (

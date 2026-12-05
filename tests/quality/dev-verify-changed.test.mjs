@@ -7,6 +7,7 @@ import {
   runChangedVerification,
   runScopedCheck,
   selectApprovedVerification,
+  focusApprovedTests,
   compactCheckFailure,
   isExactCleanCheckout,
 } from '../../scripts/dev/verify-changed-policy.mjs';
@@ -405,4 +406,38 @@ test('reviewed retired Hosting deletion admits only the audited pair and baselin
     assert.deepEqual(blocked.checks, []);
   }
   assert.ok(prepareChangedVerification(plan, { ...options, reviewedCss: true }).review.length);
+});
+
+test('focused QA runs only named mapped files and records deferred coverage', () => {
+  const ui = 'apps/admin/tests/screen.interaction.test.tsx';
+  const node = 'tests/quality/dev-verify-changed.test.mjs';
+  const checks = [
+    { label: 'changed-file format', cwd: '.', argv: ['node', 'format'] },
+    {
+      label: 'node tests',
+      cwd: '.',
+      argv: ['node', '--test', node, 'tests/quality/other.test.mjs'],
+    },
+    {
+      label: 'ui tests',
+      cwd: 'apps/admin',
+      argv: ['npm', 'run', 'test:ui', '--', ui.slice(11), 'tests/other.test.tsx'],
+    },
+  ];
+  const result = focusApprovedTests(checks, [node, ui], [ui, node]);
+  assert.deepEqual(result.selectedFiles, [node, ui]);
+  assert.deepEqual(result.deferredFiles, [
+    'tests/quality/other.test.mjs',
+    'apps/admin/tests/other.test.tsx',
+  ]);
+  assert.deepEqual(result.checks[1].argv, ['node', '--test', node]);
+  assert.deepEqual(result.checks[2].argv, ['npm', 'run', 'test:ui', '--', ui.slice(11)]);
+  assert.equal(checks[1].argv.length, 4);
+  for (const bad of [[], [ui], [node, ui, ui], [node, 'apps/admin/tests/*.test.tsx']]) {
+    assert.throws(() => focusApprovedTests(checks, bad, []));
+  }
+  assert.throws(() =>
+    focusApprovedTests(checks, [node, ui], ['tests/quality/other.test.mjs']),
+  );
+  assert.throws(() => focusApprovedTests(checks, [node, ui], [], { visualReviewRequired: true }));
 });
