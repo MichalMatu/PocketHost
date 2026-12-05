@@ -1,5 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -14,14 +25,20 @@ const MAX_PAGES = 8;
 const API = 'https://api.cloudflare.com/client/v4';
 
 function record(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('invalid-cloudflare-response');
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw Error('invalid-cloudflare-response');
   return value as Record<string, unknown>;
 }
 
 function entry(value: unknown, pattern = ID): Entry {
   const item = record(value);
-  if (typeof item.id !== 'string' || !pattern.test(item.id) ||
-      typeof item.name !== 'string' || !item.name.trim() || item.name.length > 253)
+  if (
+    typeof item.id !== 'string' ||
+    !pattern.test(item.id) ||
+    typeof item.name !== 'string' ||
+    !item.name.trim() ||
+    item.name.length > 253
+  )
     throw Error('invalid-cloudflare-entry');
   return { id: item.id, name: item.name };
 }
@@ -41,17 +58,22 @@ function missing(error: unknown): boolean {
  */
 export class CloudflareAccountHost {
   private readonly file: string;
+  private readonly directory: string;
+  private readonly request: typeof fetch;
   constructor(
-    private readonly directory = path.join(path.dirname(os.homedir()), 'pockethost-private'),
-    private readonly request: typeof fetch = fetch,
+    directory = path.join(path.dirname(os.homedir()), 'pockethost-private'),
+    request: typeof fetch = fetch,
   ) {
+    this.directory = directory;
+    this.request = request;
     this.file = path.join(directory, 'cloudflare-account.json');
   }
 
   private checkDirectory(create = false): void {
     if (create) {
-      try { mkdirSync(this.directory, { mode: 0o700 }); }
-      catch (error) {
+      try {
+        mkdirSync(this.directory, { mode: 0o700 });
+      } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
       }
     }
@@ -69,7 +91,11 @@ export class CloudflareAccountHost {
       if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o077) !== 0 || info.size > 4096)
         throw Error('cloudflare-storage-unavailable');
       const raw = record(JSON.parse(readFileSync(fd, 'utf8')));
-      return { token: validToken(raw.token), account: entry(raw.account), zone: raw.zone === null ? null : entry(raw.zone) };
+      return {
+        token: validToken(raw.token),
+        account: entry(raw.account),
+        zone: raw.zone === null ? null : entry(raw.zone),
+      };
     } catch (error) {
       if (missing(error)) return null;
       throw Error('cloudflare-storage-unavailable');
@@ -80,7 +106,11 @@ export class CloudflareAccountHost {
 
   status() {
     const current = this.load();
-    return { configured: current !== null, account: current?.account ?? null, zone: current?.zone ?? null };
+    return {
+      configured: current !== null,
+      account: current?.account ?? null,
+      zone: current?.zone ?? null,
+    };
   }
 
   private async list(
@@ -94,10 +124,16 @@ export class CloudflareAccountHost {
     const items: Entry[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
       const url = new URL(API + route);
-      url.search = new URLSearchParams({ ...query, page: String(page), per_page: String(PAGE_SIZE) }).toString();
+      url.search = new URLSearchParams({
+        ...query,
+        page: String(page),
+        per_page: String(PAGE_SIZE),
+      }).toString();
       const response = await this.request(url, {
-        method: 'GET', headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-        redirect: 'error', signal,
+        method: 'GET',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+        redirect: 'error',
+        signal,
       });
       if (!response.ok || !response.body) {
         await response.body?.cancel();
@@ -140,12 +176,22 @@ export class CloudflareAccountHost {
     if (accountId && !ID.test(accountId)) throw Error('invalid-cloudflare-account');
     const signal = AbortSignal.timeout(15000);
     const accounts = await this.list('/accounts', token, signal);
-    const account = accountId ? accounts.find((item) => item.id === accountId) : accounts.length === 1 ? accounts[0] : null;
+    const account = accountId
+      ? accounts.find((item) => item.id === accountId)
+      : accounts.length === 1
+        ? accounts[0]
+        : null;
     if (accountId && !account) throw Error('cloudflare-account-unavailable');
     if (!account) return { accounts, account: null, zones: [], tunnels: [] };
     const [zones, tunnels] = await Promise.all([
       this.list('/zones', token, signal, { 'account.id': account.id }, ID, account.id),
-      this.list('/accounts/' + account.id + '/cfd_tunnel', token, signal, { is_deleted: 'false' }, TUNNEL_ID),
+      this.list(
+        '/accounts/' + account.id + '/cfd_tunnel',
+        token,
+        signal,
+        { is_deleted: 'false' },
+        TUNNEL_ID,
+      ),
     ]);
     return { accounts, account, zones, tunnels };
   }
@@ -158,7 +204,8 @@ export class CloudflareAccountHost {
   async save(token: string | undefined, accountId: string, zoneId: string) {
     const current = this.load();
     const credential = validToken(token || current?.token);
-    if (!ID.test(accountId) || (zoneId !== '' && !ID.test(zoneId))) throw Error('invalid-cloudflare-selection');
+    if (!ID.test(accountId) || (zoneId !== '' && !ID.test(zoneId)))
+      throw Error('invalid-cloudflare-selection');
     const inventory = await this.inspect(credential, accountId);
     const account = inventory.account;
     const zone = zoneId ? inventory.zones.find((item) => item.id === zoneId) : null;
@@ -166,10 +213,18 @@ export class CloudflareAccountHost {
     this.checkDirectory(true);
     const tmp = path.join(this.directory, '.cloudflare-' + randomUUID());
     try {
-      writeFileSync(tmp, JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n', { flag: 'wx', mode: 0o600 });
+      writeFileSync(
+        tmp,
+        JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n',
+        { flag: 'wx', mode: 0o600 },
+      );
       renameSync(tmp, this.file);
     } finally {
-      try { unlinkSync(tmp); } catch (error) { if (!missing(error)) throw error; }
+      try {
+        unlinkSync(tmp);
+      } catch (error) {
+        if (!missing(error)) throw error;
+      }
     }
     return { ...this.status(), inventory };
   }

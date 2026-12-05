@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CloudflareAccountHost } from './cloudflare-account.ts';
 import { parseProcessRss, parseProcessStat } from './observability-probes.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -142,6 +143,7 @@ export function classifyTunnelLog(
 
 /** No service adoption and no lifecycle API; all paths/commands are fixed. */
 export class CloudflareTunnelDiagnosticHost {
+  readonly account = new CloudflareAccountHost();
   private readonly serviceRoot: string;
   private readonly svRoot: string;
   private readonly logRoot: string;

@@ -160,3 +160,44 @@ test('Termux file actions distinguish omitted content from an empty file', async
     ['home', 'save', 'a.txt', { content: '' }],
   ]);
 });
+
+test('Cloudflare account routes use the existing typed intent boundary and local readback', async () => {
+  const calls = [];
+  const status = { configured: false, account: null, zone: null };
+  const api = fixture({
+    cloudflare: {
+      account: {
+        status() {
+          calls.push('status');
+          return status;
+        },
+        test(token, accountId) {
+          calls.push(['test', token, accountId]);
+          return { accounts: [], account: null, zones: [], tunnels: [] };
+        },
+        remove() {
+          calls.push('remove');
+          return status;
+        },
+      },
+    },
+  });
+  const url = '/?mode=cloudflare-account';
+  assert.deepEqual(JSON.parse((await api({ url })).data), status);
+  const input = {
+    action: 'cloudflare-account',
+    name: 'test',
+    content: 'fixture-only',
+    path: '',
+  };
+  assert.equal((await api({ method: 'POST' }, JSON.stringify(input))).status, 403);
+  assert.equal((await api(post, JSON.stringify({ ...input, root: 'unexpected' }))).status, 409);
+  const observed = await api(post, JSON.stringify(input));
+  assert.equal(observed.status, 200);
+  assert.equal(observed.data.includes('fixture-only'), false);
+  assert.equal(
+    (await api(post, JSON.stringify({ action: 'cloudflare-account', name: 'remove' }))).status,
+    200,
+  );
+  assert.deepEqual(calls, ['status', ['test', 'fixture-only', ''], 'remove']);
+});

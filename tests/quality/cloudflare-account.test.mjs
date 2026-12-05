@@ -8,7 +8,11 @@ import { CloudflareAccountHost } from '../../src/modules/host/cloudflare-account
 const token = 'fixture-token-not-a-real-credential';
 const account = { id: 'a'.repeat(32), name: 'Fixture account' };
 const zone = { id: 'b'.repeat(32), name: 'example.test', account };
-const tunnel = { id: '00000000-0000-0000-0000-000000000001', name: 'Fixture tunnel', secret: token };
+const tunnel = {
+  id: '00000000-0000-0000-0000-000000000001',
+  name: 'Fixture tunnel',
+  secret: token,
+};
 function fixture(t) {
   const parent = mkdtempSync(path.join(os.tmpdir(), 'cf3-'));
   t.after(() => rmSync(parent, { recursive: true, force: true }));
@@ -22,10 +26,21 @@ function fixture(t) {
     assert.equal(options.headers.Authorization, 'Bearer ' + token);
     calls.push(url.pathname);
     if (fail) return new Response('{}', { status: 403 });
-    const data = url.pathname.endsWith('/accounts') ? [account] : url.pathname.endsWith('/zones') ? [zone] : [tunnel];
+    const data = url.pathname.endsWith('/accounts')
+      ? [account]
+      : url.pathname.endsWith('/zones')
+        ? [zone]
+        : [tunnel];
     return Response.json({ success: true, result: data, result_info: { total_pages: 1 } });
   });
-  return { host, calls, directory, refuse: () => { fail = true; } };
+  return {
+    host,
+    calls,
+    directory,
+    refuse: () => {
+      fail = true;
+    },
+  };
 }
 
 test('CF3 only reads remote inventory after explicit action and projects no credentials', async (t) => {

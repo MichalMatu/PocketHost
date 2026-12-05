@@ -58,13 +58,20 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
   const notify = useHostingToast()
   const { confirm, dialog } = useActionConfirmation("cloudflare-account", !busy && !reading && !!status?.configured)
   const inFlight = React.useRef(false)
+  const lastStatus = React.useRef<Status | null>(null)
   React.useEffect(() => {
     if (inFlight.current) return
     const controller = new AbortController()
     void Promise.resolve().then(() => { if (!controller.signal.aborted) setReading(true) })
     void accountRequest(undefined, controller.signal).then(raw => statusSchema.parse(raw)).then(value => {
       if (controller.signal.aborted || inFlight.current) return
-      setStatus(value); setInventory(null); setAccount(value.account?.id ?? ""); setZone(value.zone?.id ?? ""); setFailed(false)
+      const previous = lastStatus.current
+      lastStatus.current = value
+      setStatus(value); setFailed(false)
+      if (!previous || previous.configured !== value.configured ||
+          previous.account?.id !== value.account?.id || previous.zone?.id !== value.zone?.id) {
+        setInventory(null); setAccount(value.account?.id ?? ""); setZone(value.zone?.id ?? "")
+      }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
     return () => controller.abort()
@@ -74,6 +81,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
     if (inFlight.current || reading) return
     inFlight.current = true
     setBusy(true)
+    notify(name === "test" ? "Checking Cloudflare account" : name === "save" ? "Saving Cloudflare configuration" : "Removing local configuration")
     try {
       const raw = await accountRequest(name === "remove" ? { name } : {
         name, content: token, path: account, ...(name === "save" ? { destination: zone } : {}),
@@ -85,6 +93,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
         notify(result.account ? "Cloudflare account verified" : result.accounts.length ? "Select an account and test connection" : "No accessible Cloudflare accounts", "info")
       } else {
         const result = name === "save" ? saveSchema.parse(raw) : statusSchema.parse(raw)
+        lastStatus.current = result
         setStatus(result); setAccount(result.account?.id ?? ""); setZone(result.zone?.id ?? "")
         setInventory(name === "save" ? saveSchema.parse(raw).inventory : null)
         setToken(""); setFailed(false)

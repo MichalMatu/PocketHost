@@ -11,9 +11,9 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
       input.name === "save" ? ["action", "name", "content", "path", "destination"] : ["action", "name"]
     if (Object.keys(input).some(key => !allowed.includes(key)))
       throw new RangeError("Invalid Cloudflare account input")
-    if (input.name === "test") return context.cloudflareAccount.test(input.content, input.path)
-    if (input.name === "save") return context.cloudflareAccount.save(input.content, input.path ?? "", input.destination ?? "")
-    if (input.name === "remove") return context.cloudflareAccount.remove()
+    if (input.name === "test") return context.cloudflare.account.test(input.content, input.path)
+    if (input.name === "save") return context.cloudflare.account.save(input.content, input.path ?? "", input.destination ?? "")
+    if (input.name === "remove") return context.cloudflare.account.remove()
     throw new RangeError("Unknown Cloudflare account operation")
   }
   if (input.action === "package-preview") {
