@@ -47,6 +47,7 @@ it("rejects a folder without a nonempty index.html before creating a site", asyn
   }))
   act(() => {
     hook.result.current.setName("My static site")
+    hook.result.current.chooseSource("folder")
     hook.result.current.setInitialFolder([new File(["body {}"], "main.css")])
   })
   await act(async () => {
@@ -77,6 +78,7 @@ it.each(["root", "wrapped"] as const)(
     }))
     act(() => {
       hook.result.current.setName("My static site")
+      hook.result.current.chooseSource("folder")
       hook.result.current.setInitialFolder([homepage, sidecar])
     })
     await act(async () => {
@@ -109,6 +111,7 @@ it.each(["root", "wrapped"] as const)(
     }))
     act(() => {
       hook.result.current.setName("New static site")
+      hook.result.current.chooseSource("folder")
       hook.result.current.setInitialFolder([first, duplicate])
     })
     await act(async () => {
@@ -133,7 +136,7 @@ it("rejects empty starter HTML locally before a create request", async () => {
   }))
   act(() => {
     hook.result.current.setName("New static site")
-    hook.result.current.setPublishStarter(true)
+    hook.result.current.chooseSource("starter")
     hook.result.current.setInitialHtml("   ")
   })
   await act(async () => {
@@ -157,7 +160,7 @@ it("uses two explicit starter files without creating on selection, and restores 
   }))
   act(() => {
     hook.result.current.setName("Multi file")
-    hook.result.current.setPublishStarter(true)
+    hook.result.current.chooseSource("starter")
     hook.result.current.chooseStarter("html-css")
   })
   expect(hook.result.current.initialHtml).toContain('href="style.css"')
@@ -169,6 +172,24 @@ it("uses two explicit starter files without creating on selection, and restores 
   expect(atob(payload.files[1].base64)).toContain("body {")
   act(() => { hook.result.current.chooseStarter("html") })
   expect(hook.result.current.initialHtml).toContain("<style>")
-  act(() => { hook.result.current.setPublishStarter(false) })
+  act(() => { hook.result.current.chooseSource("empty") })
   expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+it.each(["zip", "folder"] as const)("refuses a %s source without selected files even on direct submit", async source => {
+  const fetcher = vi.fn()
+  vi.stubGlobal("fetch", fetcher)
+  const hook = renderHook(() => useOwnedSiteCreation({
+    sitesCount: 0, loading: false, error: null, setSites: vi.fn(), setError: vi.fn(),
+  }))
+  act(() => {
+    hook.result.current.setName("New static site")
+    hook.result.current.chooseSource(source)
+  })
+  expect(hook.result.current.sourceReady).toBe(false)
+  await act(async () => {
+    await hook.result.current.createSite({ preventDefault: vi.fn() } as unknown as React.FormEvent<HTMLFormElement>)
+  })
+  expect(hook.result.current.inputError).toBe(source === "zip" ? "Choose a ZIP file." : "Choose a folder.")
+  expect(fetcher).not.toHaveBeenCalled()
 })

@@ -6,6 +6,8 @@ import {
   StaticSiteInputRejected, validateStaticZipSelection, inspectInitialStaticZip,
 } from "./site-client"
 
+type SiteSource = "zip" | "folder" | "starter" | "empty"
+
 type CreationOptions = {
   sitesCount: number
   loading: boolean
@@ -23,7 +25,7 @@ export function useOwnedSiteCreation({
   const [name, setName] = React.useState("")
   const [initialZip, setInitialZip] = React.useState<File | null>(null)
   const [initialFolder, setInitialFolder] = React.useState<File[]>([])
-  const [publishStarter, setPublishStarter] = React.useState(false)
+  const [source, setSource] = React.useState<SiteSource>("empty")
   const [initialHtml, setInitialHtml] = React.useState(starterHtml)
   const [starterKind, setStarterKind] = React.useState<"html" | "html-css">("html")
   const chooseStarter = (kind: "html" | "html-css") => {
@@ -45,13 +47,28 @@ export function useOwnedSiteCreation({
   const [inputError, setInputError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
 
+  const chooseSource = (next: SiteSource) => {
+    if (creating || loading || createInFlight.current || next === source) return
+    clearInitialZip()
+    clearInitialFolder()
+    setSource(next)
+    setInputError(null)
+    setNotice(null)
+  }
+  const sourceReady = source === "zip" ? initialZip !== null :
+    source === "folder" ? initialFolder.length > 0 : true
+
   const createSite = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (createInFlight.current || creating || loading || error !== null || sitesCount >= 8) return
-    const firstRelease = initialZip
-    const firstFolder = initialFolder
-    const starter = publishStarter && firstRelease === null && firstFolder.length === 0
-    const hasFirstFiles = firstRelease !== null || firstFolder.length > 0 || starter
+    if (!sourceReady) {
+      setInputError(source === "zip" ? "Choose a ZIP file." : "Choose a folder.")
+      return
+    }
+    const firstRelease = source === "zip" ? initialZip : null
+    const firstFolder = source === "folder" ? initialFolder : []
+    const starter = source === "starter"
+    const hasFirstFiles = source !== "empty"
     if (starter) {
       const htmlBytes = new TextEncoder().encode(initialHtml)
       if (!initialHtml.trim()) {
@@ -119,7 +136,7 @@ export function useOwnedSiteCreation({
         setName("")
         setInitialZip(null)
         setInitialFolder([])
-        setPublishStarter(false)
+        setSource("empty")
         setInitialHtml(starterHtml)
         setStarterKind("html")
         if (initialZipInput.current) initialZipInput.current.value = ""
@@ -145,7 +162,7 @@ export function useOwnedSiteCreation({
 
   return {
     name, setName, initialZip, setInitialZip, initialFolder, setInitialFolder,
-    publishStarter, setPublishStarter, initialHtml, setInitialHtml, starterKind, chooseStarter,
+    source, chooseSource, sourceReady, initialHtml, setInitialHtml, starterKind, chooseStarter,
     initialZipInput, initialFolderInput, clearInitialZip, clearInitialFolder,
     creating, inputError, setInputError, notice, setNotice, createSite,
   }

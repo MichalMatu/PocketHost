@@ -135,7 +135,8 @@ describe("H2 browser site-manager lifecycle", () => {
     renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial folder (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import folder" }))
+    await user.upload(screen.getByLabelText("Folder"),
       new File(["<h1>Rejected by host</h1>"], "index.html"))
     await user.click(screen.getByRole("button", { name: "Create and import folder" }))
     await screen.findByText(/The site files were rejected/)
@@ -143,46 +144,55 @@ describe("H2 browser site-manager lifecycle", () => {
     expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
   })
 
-  it("clears a pending ZIP or folder without POST and restores source choices", async () => {
+  it("clears an import without POST and requires a file before creating", async () => {
     const user = userEvent.setup()
     const requests = withSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    const zip = screen.getByLabelText("Initial ZIP (optional)") as HTMLInputElement
-    const folder = screen.getByLabelText("Initial folder (optional)") as HTMLInputElement
-    const starter = screen.getByRole("checkbox", {
-      name: /Publish starter HTML on creation/,
-    }) as HTMLInputElement
+    expect((screen.getByRole("radio", { name: "Empty project" }) as HTMLInputElement).checked).toBe(true)
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    const zip = screen.getByLabelText("ZIP file") as HTMLInputElement
+    const submit = screen.getByRole("button", { name: "Create and import ZIP" }) as HTMLButtonElement
+    expect(submit.disabled).toBe(true)
+    expect(screen.queryByLabelText("Folder")).toBeNull()
     await user.upload(zip, makeStaticZip())
     expect(zip.files?.length).toBe(1)
-    expect(starter.disabled).toBe(true)
+    expect(submit.disabled).toBe(false)
     expect(screen.getByText(/Selected ZIP: first.zip/)).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Clear selected import" }))
     expect(zip.files?.length).toBe(0)
-    expect(folder.files?.length).toBe(0)
-    expect(starter.disabled).toBe(false)
-    expect(screen.getByRole("button", { name: "Create site" })).toBeTruthy()
+    expect(submit.disabled).toBe(true)
+    await user.click(screen.getByRole("radio", { name: "Import folder" }))
+    const folder = screen.getByLabelText("Folder") as HTMLInputElement
+    expect(folder.hasAttribute("webkitdirectory")).toBe(true)
     await user.upload(folder, new File(["<h1>Hello</h1>"], "index.html"))
     expect(screen.getByText("Selected folder: 1 file")).toBeTruthy()
     await user.click(screen.getByRole("button", { name: "Clear selected import" }))
     expect(folder.files?.length).toBe(0)
-    expect(starter.disabled).toBe(false)
+    expect((screen.getByRole("button", { name: "Create and import folder" }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole("button", { name: "Clear selected import" })).toBeNull()
+    await user.click(screen.getByRole("radio", { name: "Empty project" }))
+    expect((screen.getByRole("button", { name: "Create site" }) as HTMLButtonElement).disabled).toBe(false)
     expect(requests.mock.calls.every(([, options]) => !options?.method)).toBe(true)
   })
 
-  it("uses the most recently selected import source, never both ZIP and folder", async () => {
+  it("switches the import source without keeping hidden files or sending a POST", async () => {
     const user = userEvent.setup()
     const requests = withSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"), makeStaticZip())
-    expect(screen.getByRole("button", { name: "Create and import ZIP" })).toBeTruthy()
-    await user.upload(screen.getByLabelText("Initial folder (optional)"),
-      new File(["<h1>First</h1>"], "index.html"))
-    expect(screen.getByRole("button", { name: "Create and import folder" })).toBeTruthy()
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"), makeStaticZip())
-    expect(screen.getByRole("button", { name: "Create and import ZIP" })).toBeTruthy()
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"), makeStaticZip())
+    expect((screen.getByRole("button", { name: "Create and import ZIP" }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(screen.getByRole("radio", { name: "Import folder" }))
+    expect(screen.queryByLabelText("ZIP file")).toBeNull()
+    await user.upload(screen.getByLabelText("Folder"), new File(["<h1>First</h1>"], "index.html"))
+    expect((screen.getByRole("button", { name: "Create and import folder" }) as HTMLButtonElement).disabled).toBe(false)
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    expect((screen.getByLabelText("ZIP file") as HTMLInputElement).files?.length).toBe(0)
+    expect(screen.queryByLabelText("Folder")).toBeNull()
+    expect((screen.getByRole("button", { name: "Create and import ZIP" }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByLabelText("Site name") as HTMLInputElement).value).toBe("My own site")
     expect(requests.mock.calls.every(([, options]) => !options?.method)).toBe(true)
   })
 
@@ -215,7 +225,8 @@ describe("H2 browser site-manager lifecycle", () => {
     renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"),
       makeStaticZip())
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/created and ZIP published as its first immutable release/)
@@ -235,7 +246,8 @@ describe("H2 browser site-manager lifecycle", () => {
     const requests = withSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"),
       new File([], "empty.zip", { type: "application/zip" }))
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText("The selected ZIP is empty.")
@@ -249,7 +261,8 @@ describe("H2 browser site-manager lifecycle", () => {
     const calls = withSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"),
       makeStaticZip("readme.txt"))
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/ZIP needs a nonempty index.html/)
@@ -283,7 +296,8 @@ describe("H2 browser site-manager lifecycle", () => {
     renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"),
       makeStaticZip("dist/index.html"))
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/created and ZIP published as its first immutable release/)
@@ -297,7 +311,8 @@ describe("H2 browser site-manager lifecycle", () => {
     const calls = withSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"),
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"),
       new File(["This is plain text"], "renamed.zip", { type: "application/zip" }))
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/ZIP structure is invalid/)
@@ -319,7 +334,8 @@ describe("H2 browser site-manager lifecycle", () => {
     renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"), makeStaticZip())
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"), makeStaticZip())
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/The site files were rejected/)
     expect(screen.queryByText(ID)).toBeNull()
@@ -342,7 +358,8 @@ describe("H2 browser site-manager lifecycle", () => {
     renderSites()
     await screen.findByText("1 of 8 sites registered.")
     await user.type(screen.getByLabelText("Site name"), "My own site")
-    await user.upload(screen.getByLabelText("Initial ZIP (optional)"), makeStaticZip())
+    await user.click(screen.getByRole("radio", { name: "Import ZIP" }))
+    await user.upload(screen.getByLabelText("ZIP file"), makeStaticZip())
     await user.click(screen.getByRole("button", { name: "Create and import ZIP" }))
     await screen.findByText(/Create and ZIP import result unconfirmed/)
     expect(screen.queryByText("1 of 8 sites registered.")).toBeNull()
