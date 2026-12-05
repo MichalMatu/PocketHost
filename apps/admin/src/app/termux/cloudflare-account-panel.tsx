@@ -1,6 +1,6 @@
 import * as React from "react"
 import { z } from "zod"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -55,8 +55,9 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
   const [busy, setBusy] = React.useState(false)
   const [reading, setReading] = React.useState(true)
   const [failed, setFailed] = React.useState(false)
+  const [operationError, setOperationError] = React.useState<"test" | "save" | "remove" | null>(null)
   const notify = useHostingToast()
-  const { confirm, dialog } = useActionConfirmation("cloudflare-account", !busy && !reading && !!status?.configured)
+  const { confirm, dialog } = useActionConfirmation("cloudflare-account", !busy && !reading && !failed && operationError !== "save" && operationError !== "remove" && !!status?.configured)
   const inFlight = React.useRef(false)
   const lastStatus = React.useRef<Status | null>(null)
   React.useEffect(() => {
@@ -68,6 +69,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
       const previous = lastStatus.current
       lastStatus.current = value
       setStatus(value); setFailed(false)
+      setOperationError(previous => previous === "test" ? previous : null)
       if (!previous || previous.configured !== value.configured ||
           previous.account?.id !== value.account?.id || previous.zone?.id !== value.zone?.id) {
         setInventory(null); setAccount(value.account?.id ?? ""); setZone(value.zone?.id ?? "")
@@ -81,6 +83,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
     if (inFlight.current || reading) return
     inFlight.current = true
     setBusy(true)
+    setOperationError(null)
     notify(name === "test" ? "Checking Cloudflare account" : name === "save" ? "Saving Cloudflare configuration" : "Removing local configuration")
     try {
       const raw = await accountRequest(name === "remove" ? { name } : {
@@ -89,7 +92,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
       if (name === "test") {
         const result = inventorySchema.parse(raw)
         setInventory(result); setAccount(result.account?.id ?? "")
-        setZone(previous => result.zones.some(item => item.id === previous) ? previous : result.zones.length === 1 ? result.zones[0]!.id : "")
+        setZone(previous => result.zones.some(item => item.id === previous) ? previous : "")
         notify(result.account ? "Cloudflare account verified" : result.accounts.length ? "Select an account and test connection" : "No accessible Cloudflare accounts", "info")
       } else {
         const result = name === "save" ? saveSchema.parse(raw) : statusSchema.parse(raw)
@@ -101,6 +104,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
       }
     } catch {
       setInventory(null)
+      setOperationError(name)
       notify("Cloudflare operation failed or could not be confirmed", "warning")
     } finally {
       inFlight.current = false; setBusy(false)
@@ -112,26 +116,44 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
   const verified = verifiedInventory !== null
   const zones = verifiedInventory ? verifiedInventory.zones : status?.account?.id === account && status.zone ? [status.zone] : []
   const disabled = busy || reading || failed
+  const dirty = !status?.configured || token !== "" || account !== status.account?.id || zone !== (status.zone?.id ?? "")
+  const needsReadback = operationError === "save" || operationError === "remove"
+  const localLabel = status?.configured ? "Configured locally" : "Not configured"
+  const statusLabel = failed ? "Configuration unavailable" : !status ? "Reading configuration" :
+    needsReadback ? "Change unconfirmed · refresh to check" : operationError === "test" ? localLabel + " · connection test failed" :
+    verified ? dirty ? "Connection verified · not saved" : "Configured locally · connection verified" :
+    inventory?.accounts.length ? "Select an account and test connection" : inventory ? "No accessible Cloudflare accounts" :
+    status.configured ? dirty ? "Configured locally · changes unverified" : "Configured locally · connection not verified" : "Not configured"
   return <Card>
     <CardHeader><CardTitle><h2>Cloudflare Account</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
-      <RefreshStatus pending={reading} pageRead>{failed ? "Configuration unavailable" : status?.configured ? "Configured locally" : status ? "Not configured" : "Reading configuration"}</RefreshStatus>
+      <RefreshStatus pending={reading} pageRead>{statusLabel}</RefreshStatus>
       <div className="space-y-2">
-        <label htmlFor="cloudflare-api-token">API Token</label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="cloudflare-api-token">API Token</label>
+          <a className={buttonVariants({ variant: "link" })}
+            href="https://dash.cloudflare.com/profile/api-tokens" target="_blank" rel="noopener noreferrer">Create API token ↗</a>
+        </div>
         <Input id="cloudflare-api-token" type="password" autoComplete="off" maxLength={256}
           placeholder={status?.configured ? "Stored token" : "Enter API token"} value={token} disabled={disabled}
-          onChange={event => { setToken(event.target.value); setInventory(null); setAccount(""); setZone("") }} />
+          onChange={event => {
+            setToken(event.target.value); setInventory(null)
+            if (!needsReadback) setOperationError(null)
+            setAccount(event.target.value ? "" : status?.account?.id ?? "")
+            setZone(event.target.value ? "" : status?.zone?.id ?? "")
+          }} />
+        <p className="text-sm text-muted-foreground">Required read permissions: Account Settings, Cloudflare Tunnel, Zone.</p>
       </div>
-      <Choice label="Account" value={account} items={accounts} disabled={disabled || !accounts.length}
-        empty="Select account" onChange={value => { setAccount(value); setZone("") }} />
-      <Choice label="Domain" value={zone} items={zones} disabled={disabled || !verified || !zones.length}
-        empty="Select domain" onChange={setZone} />
+      <Choice label="Account" value={account} items={accounts} disabled={disabled || needsReadback || !accounts.length}
+        empty="Select account" onChange={value => { setAccount(value); setZone(""); setOperationError(null) }} />
+      <Choice label="Default domain (optional)" value={zone || "none"} items={[{ id: "none", name: "No default domain" }, ...zones]}
+        disabled={disabled || needsReadback || !verified} empty="No default domain" onChange={value => setZone(value === "none" ? "" : value)} />
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={disabled || (!token && !status?.configured)}
+        <Button type="button" variant="outline" disabled={disabled || needsReadback || (!token && !status?.configured)}
           onClick={() => void act("test")}>Test connection</Button>
-        <Button type="button" disabled={disabled || !verified || (!!zones.length && !zone)}
+        <Button type="button" disabled={disabled || needsReadback || !verified || !dirty}
           onClick={() => void act("save")}>Save</Button>
-        <Button type="button" variant="outline" disabled={disabled || !status?.configured}
+        <Button type="button" variant="outline" disabled={disabled || needsReadback || !status?.configured}
           onClick={() => void confirm({ title: "Remove Cloudflare configuration?",
             description: "Only the local PocketHost account configuration will be removed. Cloudflare resources will not change.",
             confirmLabel: "Remove", destructive: true }).then(accepted => { if (accepted) return act("remove") })}>Remove</Button>

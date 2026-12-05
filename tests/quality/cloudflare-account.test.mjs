@@ -74,3 +74,17 @@ test('CF3 invalid token, foreign selection and API rejection preserve configurat
   await assert.rejects(host.test());
   assert.equal(host.status().zone.id, zone.id);
 });
+
+test('CF3 account-only configuration persists and can clear a previous default zone', async (t) => {
+  const { host, calls, directory } = fixture(t);
+  await host.save(token, account.id, zone.id);
+  const updated = await host.save(undefined, account.id, '');
+  assert.equal(updated.configured, true);
+  assert.equal(updated.zone, null);
+  const before = calls.length;
+  const reopened = new CloudflareAccountHost(directory, async () => {
+    assert.fail('Local readback must not call Cloudflare');
+  });
+  assert.deepEqual(reopened.status(), { configured: true, account, zone: null });
+  assert.equal(calls.length, before);
+});
