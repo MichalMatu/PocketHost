@@ -53,7 +53,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
     summary={<WorkspaceCard title={selected.name} action={back}>
       <div className="space-y-4" data-node-summary-row="" aria-busy={Boolean(busy && refreshSample)}>
         <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact />
-        <NodeLifecycleActions compact runtime={summaryRuntime} approved={approved} onApprove={setApproved}
+        <NodeLifecycleActions compact projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
       </div>

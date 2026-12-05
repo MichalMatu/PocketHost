@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -48,7 +48,6 @@ function setup(mode: string, state: "stopped" | "running" | "unknown", removalOK
     return { ok: false, status: 404 }
   })
   vi.stubGlobal("fetch", requests)
-  vi.stubGlobal("confirm", vi.fn(() => true))
   render(<MemoryRouter><ProjectsPage /></MemoryRouter>)
   return requests
 }
@@ -63,6 +62,7 @@ it("trusted mode removes a stopped project after exact host readback without a t
   const remove = await screen.findByRole("button", { name: "Archive project" })
   await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false))
   await user.click(remove)
+  await user.click(within(await screen.findByRole("dialog", { name: "Archive Node project" })).getByRole("button", { name: "Archive" }))
   await screen.findByText("Project archived. Source, data and logs retained.")
   expect(screen.queryByRole("button", { name: project.name })).toBeNull()
   const posts = calls.mock.calls.filter(([, init]) => init?.method === "POST")
@@ -97,6 +97,7 @@ it("uncertain deletion hides stale controls and requires refresh", async () => {
   const remove = await screen.findByRole("button", { name: "Archive project" })
   await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false))
   await user.click(remove)
+  await user.click(within(await screen.findByRole("dialog", { name: "Archive Node project" })).getByRole("button", { name: "Archive" }))
   await screen.findByText("Archiving unconfirmed. Refresh before another operation.")
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   expect(calls.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1)
@@ -117,6 +118,7 @@ it("reconciles a stopped process with running desired state before enabling star
   await user.click(screen.getByLabelText("Approve local Node execution"))
   expect((screen.getByRole("button", { name: "Start stopped service" }) as HTMLButtonElement).disabled).toBe(false)
   await user.click(remove)
+  await user.click(within(await screen.findByRole("dialog", { name: "Archive Node project" })).getByRole("button", { name: "Archive" }))
   await screen.findByText("Project archived. Source, data and logs retained.")
   expect(calls.mock.calls.filter(([, init]) => init?.method === "POST").map(([url]) => String(url).split("/").at(-1))).toEqual(["stop", "remove"])
 })

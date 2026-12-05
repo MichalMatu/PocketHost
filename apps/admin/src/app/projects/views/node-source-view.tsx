@@ -2,6 +2,7 @@ import { WorkspaceCard } from "@/components/project-workspace"
 import { NodeFeedback } from "./node-feedback"
 import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
 import { readLocalNodeFiles, readLocalNodeFolder } from "@/lib/node-source-import"
@@ -10,6 +11,10 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 
 export function NodeSourceView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
   const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildApproved, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
+  const confirmation = useActionConfirmation(
+    JSON.stringify([selected.id, selected.name, selected.candidateRelease, sourceOrigin, manifest, lockfile, source, editorDirty]),
+    !busy && ownerAuthorized,
+  )
   const origin = sourceOrigin === "example" ? "Example — not deployed" :
     sourceOrigin === "staged" ? "Staged candidate — not necessarily live" :
     sourceOrigin === "github" ? "GitHub — not staged" :
@@ -26,8 +31,12 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
       </p>
     </details>
     <Button variant="outline" disabled={busy || !ownerAuthorized}
-      onClick={() => {
-        if (!window.confirm("Replace the editor draft with the JSON API starter? Nothing is staged or started.")) return
+      onClick={async () => {
+        if (!await confirmation.confirm({
+          title: "Load JSON API starter",
+          description: "Replace the editor draft of " + selected.name + " with the JSON API starter? Nothing is staged or started.",
+          confirmLabel: "Replace draft",
+        })) return
         setManifest(jsonApiStarter.manifest); setLockfile(jsonApiStarter.lockfile)
         setSource(jsonApiStarter.source); setSourceOrigin("example")
         setExtraFiles({}); setAssetFiles({}); setEditorDirty(true)
@@ -156,6 +165,7 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
           await restoreCandidateSource(controller)
         })}>Restore previous candidate</Button>
     </div>
+    {confirmation.dialog}
   </>
   if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
   return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { NodeBackupPanel } from "@/app/projects/node-backup-panel"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
@@ -65,7 +65,6 @@ it("deletes only the confirmed snapshot and reads the remaining inventory", asyn
   const other = "d".repeat(64)
   const time = "2026-12-04T00:00:00Z"
   let deleted = false
-  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
   const getJson = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
     if (url.endsWith("/snapshots")) return { snapshots: deleted ? [{ id: other, time }] : [
       { id: snapshot, time, logicalBytes: 1048576 }, { id: other, time }] }
@@ -85,14 +84,16 @@ it("deletes only the confirmed snapshot and reads the remaining inventory", asyn
   const label = "Actions for snapshot " + snapshot.slice(0, 12)
   await user.click(screen.getByRole("button", { name: label }))
   await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+  const dialog = await screen.findByRole("dialog", { name: "Delete Node snapshot" })
   expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(0)
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
   await waitFor(() => expect(screen.getByRole("button", { name: label }).getAttribute("aria-expanded")).toBe("false"))
   await user.click(screen.getByRole("button", { name: label }))
   await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Delete Node snapshot" })).getByRole("button", { name: "Delete" }))
   await screen.findByText("1 verified snapshot entries")
   expect(screen.queryByRole("button", { name: label })).toBeNull()
   expect(screen.getByText(other.slice(0, 12))).toBeTruthy()
-  expect(confirm).toHaveBeenCalledTimes(2)
   expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(1)
   expect(message).toHaveBeenCalledWith("Node snapshot deleted.")
 })

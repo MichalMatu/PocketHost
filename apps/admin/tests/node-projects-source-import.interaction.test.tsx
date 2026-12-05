@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { render as renderBase, screen } from "@testing-library/react"
+import { render as renderBase, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -161,7 +161,6 @@ it("loads JSON API only after explicit confirmation, without staging or starting
     throw new Error("Unexpected request " + url)
   })
   vi.stubGlobal("fetch", calls)
-  vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
   render(<MemoryRouter><ProjectsPage /></MemoryRouter>)
   await unlockNodeOwner()
   await user.click(await screen.findByRole("button", { name: "Starter fixture" }))
@@ -170,8 +169,12 @@ it("loads JSON API only after explicit confirmation, without staging or starting
   const original = editor.value
   const load = screen.getByRole("button", { name: "Load JSON API starter" })
   await user.click(load)
+  const dialog = await screen.findByRole("dialog", { name: "Load JSON API starter" })
+  expect(editor.value).toBe(original)
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
   expect(editor.value).toBe(original)
   await user.click(load)
+  await user.click(within(await screen.findByRole("dialog", { name: "Load JSON API starter" })).getByRole("button", { name: "Replace draft" }))
   expect(editor.value).toContain("/api/status")
   expect(editor.value).toContain("127.0.0.1")
   const manifest = JSON.parse((screen.getByLabelText("package.json") as HTMLTextAreaElement).value)

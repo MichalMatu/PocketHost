@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -162,14 +162,14 @@ it("rejects unknown IDs without inspecting another application", async () => {
 it("keeps legacy deep links and confirms lifecycle mutations at the action", async () => {
   const requests = setup("/projects?project=" + id)
   const user = userEvent.setup()
-  const confirm = vi.fn(() => false)
-  vi.stubGlobal("confirm", confirm)
   await screen.findByRole("heading", { name: "Workspace demo" })
   await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
-  expect(confirm).toHaveBeenCalledTimes(1)
+  const dialog = await screen.findByRole("dialog", { name: "Start Node application" })
+  expect(within(dialog).getByText(/Workspace demo/)).toBeTruthy()
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
-  confirm.mockReturnValue(true)
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
   await user.click(screen.getByRole("button", { name: "Start", exact: true }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Start Node application" })).getByRole("button", { name: "Start", exact: true }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })

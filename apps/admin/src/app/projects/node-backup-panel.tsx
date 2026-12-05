@@ -1,6 +1,7 @@
 import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { RefreshStatus } from "@/components/refresh-status"
 import { inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -146,12 +147,20 @@ function NodeBackupSession({
     return () => { current = false }
   }, [autoInspect, catalogReady, ownerAuthorized, refreshVersion, readStatus, guardedGetJson])
 
-  const snapshotAction = (operation: "export" | "restore" | "delete", item: Snapshot) => {
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshVersion, backupSnapshots]), !busy && canMutate,
+  )
+  const snapshotAction = async (operation: "export" | "restore" | "delete", item: Snapshot) => {
     if (busy || !canMutate || !backupSnapshots.some(snapshot => snapshot.id === item.id)) return
     if (operation === "delete") {
       const warning = backupSnapshots.length === 1 ? " This is the last listed snapshot." : ""
-      if (!window.confirm("Permanently delete Node snapshot " + item.id.slice(0, 12) +
-        " (" + snapshotDate(item.time) + ")? Unused repository data will be pruned." + warning)) return
+      if (!await confirmation.confirm({
+        title: "Delete Node snapshot",
+        description: "Permanently delete Node snapshot " + item.id.slice(0, 12) +
+          " (" + snapshotDate(item.time) + ")? Unused repository data will be pruned." + warning,
+        confirmLabel: "Delete",
+        destructive: true,
+      })) return
     }
     action(async () => {
       const snapshot = item.id
@@ -283,6 +292,7 @@ function NodeBackupSession({
           Local Node backup only, not a full Termux or off-device backup.
         </p>
       </>}
+    {confirmation.dialog}
   </>
   if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic" action={back}>
     {feedback}{content}
