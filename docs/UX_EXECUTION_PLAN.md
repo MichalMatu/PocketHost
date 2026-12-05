@@ -54,11 +54,28 @@ for recording this plan.
    bounded polling, visibility rules, stale/error fail-closed behavior and
    disabled actions when genuinely unsafe. Confirm with delayed fixture
    responses; no real publication during automated QA.
+4. **Static publication: remove the misplaced trailing card spinner.**
+   Owner screenshot confirms a spinner at the far right of the Quick Tunnel
+   status row. Source review confirms this is the shared `RefreshStatus`
+   fallback loader, not a bespoke spinner: `pageRead={!action && !transitioning}`
+   switches away from the established header read indicator during mutations
+   and transitions, and `pending={busy || (transitioning && !error)}` keeps
+   the fallback visible. Reuse the current application loading conventions:
+   `SiteHeader` / `PageReadContext` for foreground initial/manual reads,
+   `ContentLoading` / `HostingLoading` only for first-load missing content,
+   and stable existing action/status feedback for publishing/unpublishing.
+   Silent background polling must not register as a foreground page read.
+   Keep meaningful Starting/Stopping/error states; no far-right card spinner,
+   duplicate indicator, newly invented loader, or global refresh component
+   change. Check actual loading behavior in the surrounding Static workspace
+   and Cloudflare overview, including delayed reads and mutation settlement.
+   Preserve shared components and UX-LOCK; make this a feature-local correction.
 
 Acceptance: no redundant stopped label; no native browser dialog for migrated
 application actions; Cancel/Escape issues no write, explicit confirmation
 issues exactly one correct write; no visible button/Refresh oscillation or
-layout shift during polling; actual failures remain visible. Review affected
+layout shift during polling; no trailing card spinner or duplicate loading
+indicator; actual failures remain visible. Review affected
 routes in both themes and mobile/desktop, run only relevant exact-source A8
 QA and guarded deployment after implementation authorization. No Node hosting
 runtime, tunnel lifecycle/API changes, unrelated UX cleanup or new security
