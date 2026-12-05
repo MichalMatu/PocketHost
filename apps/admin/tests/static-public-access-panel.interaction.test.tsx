@@ -143,17 +143,26 @@ it("lists independent publications in the read-only Cloudflare overview", async 
 
 it("retains the visible-address copy fallback on private HTTP", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => reply(assigned)))
-  vi.stubGlobal("navigator", { clipboard: undefined })
-  const copy = vi.fn(() => {
-    expect(window.getSelection()?.toString()).toBe(url)
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard")
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined })
+  const copy = vi.fn(() => true)
+  let selectedAddress: string | undefined
+  copy.mockImplementation(() => {
+    selectedAddress = window.getSelection()?.toString()
     return true
   })
   Object.defineProperty(document, "execCommand", { configurable: true, value: copy })
-  render(site())
-  await screen.findByText(url)
-  fireEvent.click(screen.getByRole("button", { name: "Copy link" }))
-  await screen.findByText("Link copied.")
-  expect(copy).toHaveBeenCalledWith("copy")
+  try {
+    await act(async () => { render(site()) })
+    await screen.findByText(url)
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })) })
+    expect(copy).toHaveBeenCalledWith("copy")
+    expect(selectedAddress).toBe(url)
+    await screen.findByText("Link copied.")
+  } finally {
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard)
+    else Reflect.deleteProperty(navigator, "clipboard")
+  }
 })
 
 it("checks again using the existing page refresh, not an extra refresh button", async () => {

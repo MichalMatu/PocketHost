@@ -145,7 +145,7 @@ describe("Static create/import form separation", () => {
     await user.type(screen.getByLabelText("Site name"), "Starter fixture")
     await user.selectOptions(screen.getByRole("combobox", { name: "Source" }), "starter")
     expect(screen.getByRole("button", { name: "Create with template" })).toBeTruthy()
-    const editor = screen.getByLabelText("index.html") as HTMLTextAreaElement
+    const editor = screen.getByRole("textbox", { name: "index.html" }) as HTMLTextAreaElement
     const sample = editor.value
     await user.clear(editor)
     await user.type(editor, "<h1>changed</h1>")
@@ -154,19 +154,19 @@ describe("Static create/import form separation", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Template" }), "html-css-js")
     expect(screen.getByRole("tab", { name: "index.html" }).getAttribute("aria-selected")).toBe("true")
     await user.click(screen.getByRole("tab", { name: "style.css" }))
-    const css = screen.getByLabelText("style.css") as HTMLTextAreaElement
+    const css = screen.getByRole("textbox", { name: "style.css" }) as HTMLTextAreaElement
     const cssSample = css.value
     await user.clear(css)
     await user.type(css, "body { color: red; }")
     await user.click(screen.getByRole("tab", { name: "script.js" }))
-    expect((screen.getByLabelText("script.js") as HTMLTextAreaElement).value).toContain("addEventListener")
+    expect((screen.getByRole("textbox", { name: "script.js" }) as HTMLTextAreaElement).value).toContain("addEventListener")
     await user.click(screen.getByRole("tab", { name: "style.css" }))
-    expect((screen.getByLabelText("style.css") as HTMLTextAreaElement).value).toBe("body { color: red; }")
+    expect((screen.getByRole("textbox", { name: "style.css" }) as HTMLTextAreaElement).value).toBe("body { color: red; }")
     await user.click(screen.getByRole("button", { name: "Reset template" }))
-    expect((screen.getByLabelText("style.css") as HTMLTextAreaElement).value).toBe(cssSample)
+    expect((screen.getByRole("textbox", { name: "style.css" }) as HTMLTextAreaElement).value).toBe(cssSample)
     await user.selectOptions(screen.getByRole("combobox", { name: "Template" }), "html")
     expect(screen.queryByRole("tab", { name: "script.js" })).toBeNull()
-    expect(screen.getByLabelText("index.html")).toBeTruthy()
+    expect(screen.getByRole("textbox", { name: "index.html" })).toBeTruthy()
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(fetcher.mock.calls.every(([url]) => String(url) === "/api/v1/sites")).toBe(true)
   })
