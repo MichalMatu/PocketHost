@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import {
@@ -11,6 +11,11 @@ import {
 } from '@/app/termux/admin-actions';
 
 afterEach(() => vi.unstubAllGlobals());
+
+async function accept(user: ReturnType<typeof userEvent.setup>, label: string) {
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: label }));
+}
 
 describe('H3 confirmed operations, no password prerequisite', () => {
   it('shows cached update hints and exposes update checks without auto-upgrading', async () => {
@@ -29,8 +34,6 @@ describe('H3 confirmed operations, no password prerequisite', () => {
             },
     }));
     vi.stubGlobal('fetch', calls);
-    const confirm = vi.fn(() => true);
-    vi.stubGlobal('confirm', confirm);
     render(
       <PackageManager
         summary={{
@@ -50,7 +53,7 @@ describe('H3 confirmed operations, no password prerequisite', () => {
     expect(screen.getByText(/Cached update hint · verify/)).toBeTruthy();
     expect(calls.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Check updates' }));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    await accept(user, 'Refresh indexes');
     const posts = calls.mock.calls
       .filter((call) => call[1]?.method === 'POST')
       .map((call) => JSON.parse(String(call[1]?.body)));
@@ -66,16 +69,15 @@ describe('H3 confirmed operations, no password prerequisite', () => {
           ? { operation: 'install', result: { exit: 0, output: 'apt preview or applied' } }
           : { packages: [{ name: 'git', version: '2.50' }], truncated: false },
     }));
-    const confirm = vi.fn(() => true);
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal('confirm', confirm);
     render(<PackageManager />);
     await user.click(await screen.findByRole('button', { name: 'git' }));
     expect(screen.queryByRole('button', { name: 'Apply previewed changes' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Preview removal' }));
     await screen.findByRole('button', { name: 'Apply previewed changes' });
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Apply previewed changes' }));
+    await accept(user, 'Apply changes');
     await screen.findByText('Operation completed · inventory refresh requested');
     const sent = fetchMock.mock.calls
       .filter((call) => call[1]?.method === 'POST')
@@ -92,7 +94,6 @@ describe('H3 confirmed operations, no password prerequisite', () => {
         >
       )['X-PocketHost-Intent'],
     ).toBe('termux-admin');
-    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it('reports a completed package operation without claiming its failed inventory refresh succeeded', async () => {
@@ -109,14 +110,11 @@ describe('H3 confirmed operations, no password prerequisite', () => {
       };
     });
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<PackageManager />);
     await user.click(await screen.findByRole('button', { name: 'curl' }));
     await user.click(screen.getByRole('button', { name: 'Preview removal' }));
     await user.click(await screen.findByRole('button', { name: 'Apply previewed changes' }));
+    await accept(user, 'Apply changes');
     await screen.findByText('Operation completed · inventory refresh requested');
     await screen.findByText(/Termux inventory unavailable. Showing last successful result./);
     expect(reads).toBe(2);
@@ -162,14 +160,11 @@ describe('H3 confirmed operations, no password prerequisite', () => {
       };
     });
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<PackageManager />);
     await user.click(await screen.findByRole('button', { name: 'curl' }));
     await user.click(screen.getByRole('button', { name: 'Preview removal' }));
     await user.click(await screen.findByRole('button', { name: 'Apply previewed changes' }));
+    await accept(user, 'Apply changes');
     await screen.findByText(/Result unconfirmed/);
     expect(fetchMock.mock.calls.filter((call) => call[1]?.method === 'POST')).toHaveLength(2);
   });
@@ -181,16 +176,13 @@ describe('H3 confirmed operations, no password prerequisite', () => {
       json: async () => (options?.method === 'POST' ? { changed: true } : { files: [] }),
     }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<WorkspaceManager />);
     await screen.findByText('Workspace is empty.');
     await user.type(screen.getByLabelText('New workspace name'), 'note.md');
     await user.click(screen.getByRole('button', { name: 'New text file' }));
     await user.type(screen.getByLabelText('Workspace file editor'), 'test entry');
     await user.click(screen.getByRole('button', { name: 'Save file' }));
+    await accept(user, 'Save file');
     await screen.findByText('save completed');
     const payloads = fetchMock.mock.calls
       .filter((call) => call[1]?.method === 'POST')
@@ -219,12 +211,9 @@ describe('H3 confirmed operations, no password prerequisite', () => {
           : { snapshots: [] },
     }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<WorkspaceBackupActions />);
     await user.click(screen.getByRole('button', { name: 'Create snapshot' }));
+    await accept(user, 'Create snapshot');
     await screen.findByText(/snapshot create completed/);
     const posted = fetchMock.mock.calls.find((call) => call[1]?.method === 'POST');
     expect(JSON.parse(String(posted?.[1]?.body))).toEqual({ action: 'snapshot', name: 'create' });
@@ -243,10 +232,6 @@ describe('H3 additional native-tool integrations', () => {
           : { snapshots: [{ name, createdAt: '2026-11-07T13:00:00.000Z', files: 2 }] },
     }));
     vi.stubGlobal('fetch', fetchMock);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<WorkspaceBackupActions />);
     await user.click(await screen.findByRole('button', { name: 'Verify' }));
     await screen.findByText(/Snapshot integrity: verified/);
@@ -611,13 +596,10 @@ describe('H3 native encrypted Restic backup UI', () => {
       };
     });
     vi.stubGlobal('fetch', calls);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(<ResticActions detected />);
     await screen.findByText('Repository not initialized');
     await user.click(screen.getByRole('button', { name: 'Create Restic backup' }));
+    await accept(user, 'Create backup');
     await screen.findByText('Restic backup completed');
     expect(calls.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(true);
     expect(screen.queryByLabelText(/password/i)).toBeNull();

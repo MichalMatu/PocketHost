@@ -2,6 +2,7 @@ import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -144,12 +145,29 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     } catch { setError("Only bounded UTF-8 text files are editable.") }
     finally { setBusy(false) }
   }
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshToken, root, folder, listing, target, destination, content, pendingTransfer]),
+    !busy,
+  )
   const perform = async (operation: "mkdir"|"save"|"copy"|"copy-tree"|"move"|"delete"|"delete-tree", relative: string) => {
     if (busy || !relative) return
-    if (!window.confirm("Apply " + operation + " in " + root + ": " + relative + "?")) return
-    if (operation === "delete-tree" &&
-        !window.confirm("PERMANENTLY DELETE this entire directory tree? " + root + "/" + relative))
-      return
+    const label = operation === "mkdir" ? "Create directory" : operation === "save" ? "Save text" :
+      operation === "delete-tree" ? "Delete folder tree" : operation === "delete" ? "Delete file" :
+      operation === "move" ? "Move" : "Copy"
+    const transfer = operation === "move" || operation === "copy" || operation === "copy-tree"
+    if (!await confirmation.confirm({
+      title: label,
+      description: "Apply " + operation + " in " + root + ": " + relative + "?" +
+        (transfer ? " Destination: " + root + "/" + destination : ""),
+      confirmLabel: operation === "delete-tree" ? "Continue" : label,
+      destructive: operation === "delete" || operation === "delete-tree",
+    })) return
+    if (operation === "delete-tree" && !await confirmation.confirm({
+      title: "Permanently delete folder tree",
+      description: "PERMANENTLY DELETE this entire directory tree? " + root + "/" + relative,
+      confirmLabel: "Delete tree",
+      destructive: true,
+    })) return
     setBusy(true); setNotice(""); setError("")
     try {
       try {
@@ -358,5 +376,6 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {confirmation.dialog}
   </section>
 }

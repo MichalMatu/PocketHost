@@ -4,6 +4,7 @@ import { ContentLoading } from "@/components/content-loading"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Badge } from "@/components/ui/badge"
 
 const api = "/api/v1/termux-admin"
@@ -66,11 +67,20 @@ export function TermuxTerminalPanel({
     return () => { mounted = false; finish?.() }
   }, [refreshToken, registerRead])
 
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshToken, detected, status]), !busy && !error && Boolean(status),
+  )
   const run = async (name: "start" | "stop") => {
     if (busy || !!error || !status || (name === "start" && (detected !== true || status.running)) ||
-      (name === "stop" && !status.running) || !window.confirm(name === "start"
+      (name === "stop" && !status.running)) return
+    const label = name === "start" ? "Start terminal" : "Stop terminal"
+    if (!await confirmation.confirm({
+      title: label,
+      description: name === "start"
         ? "Open an interactive Termux shell for this trusted LAN session? Commands have your Termux user's permissions."
-        : "End this PocketHost-owned ttyd session?")) return
+        : "End this PocketHost-owned ttyd session?",
+      confirmLabel: label,
+    })) return
     setBusy(true); setError("")
     try {
       const next = await command(name)
@@ -129,6 +139,7 @@ export function TermuxTerminalPanel({
       Terminal stopped. Start a session to open the shell here.
     </p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {confirmation.dialog}
     </CardContent>
   </Card>
 }

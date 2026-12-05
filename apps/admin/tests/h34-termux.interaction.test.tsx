@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
@@ -66,13 +66,13 @@ describe("Termux filesystem and administration", () => {
       }) }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<TermuxFileExplorer />)
     await screen.findByText(/note.md \(8 B\)/)
     await user.type(screen.getByLabelText("Termux file source"), "new.md")
     await user.click(screen.getByRole("button", { name: "New / Edit text file" }))
     await user.type(screen.getByLabelText("Termux text editor"), "Hello Termux")
     await user.click(screen.getByRole("button", { name: "Save text" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save text" }))
     await screen.findByText("save completed")
     const posts = calls.mock.calls.filter(call => call[1]?.method === "POST")
     expect(posts).toHaveLength(1)
@@ -179,13 +179,14 @@ describe("Termux filesystem and administration", () => {
         path: "", entries: [{ name: "note.txt", kind: "file", bytes: 8 }], truncated: false,
       }) }
     })
-    vi.stubGlobal("fetch", calls); vi.stubGlobal("confirm", vi.fn(() => true))
+    vi.stubGlobal("fetch", calls)
     render(<TermuxFileExplorer />)
     await screen.findByText(/note.txt \(8 B\)/)
     await user.type(screen.getByLabelText("Termux file source"), "new.txt")
     await user.click(screen.getByRole("button", { name: "New / Edit text file" }))
     await user.type(screen.getByLabelText("Termux text editor"), "test")
     await user.click(screen.getByRole("button", { name: "Save text" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save text" }))
     await screen.findByText("save completed")
     expect(screen.getByRole("alert").textContent).toContain("directory refresh failed")
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
@@ -208,7 +209,6 @@ describe("Termux filesystem and administration", () => {
         path: "", entries: [{ name: "old.txt", kind: "file", bytes: 18 }], truncated: false,
       }) }
     }))
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<TermuxFileExplorer />)
     await screen.findByText(/old.txt \(18 B\)/)
     await user.click(screen.getByRole("button", { name: "Open file old.txt" }))
@@ -223,6 +223,7 @@ describe("Termux filesystem and administration", () => {
       .toBe("")
     await user.type(screen.getByLabelText("Termux text editor"), "New file text")
     await user.click(screen.getByRole("button", { name: "Save text" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save text" }))
     expect(posts.find(item => item.name === "save")).toMatchObject({
       action: "full-file", root: "home", path: "new.txt", content: "New file text",
     })
@@ -260,13 +261,13 @@ describe("Termux filesystem and administration", () => {
         path: "", entries: [{ name: "memo.txt", kind: "file", bytes: 3 }], truncated: false,
       }) }
     }))
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<TermuxFileExplorer />)
     await user.click(await screen.findByRole("button", { name: "Actions for memo.txt" }))
     await user.click(await screen.findByRole("menuitem", { name: "Copy to…" }))
     expect(posts).toHaveLength(0)
     await user.type(screen.getByLabelText("Termux destination"), "archive/memo.txt")
     await user.click(screen.getByRole("button", { name: "Copy" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Copy" }))
     await screen.findByText("copy completed")
     expect(posts).toHaveLength(1)
     expect(posts[0]).toMatchObject({
@@ -278,7 +279,6 @@ describe("Termux filesystem and administration", () => {
   it("requires two confirmations for folder-tree deletion and never opens links", async () => {
     const user = userEvent.setup()
     const posts = vi.fn()
-    vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false))
     vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
       if (options?.method === "POST") posts(options)
       if (url.includes("mode=file-roots"))
@@ -295,7 +295,10 @@ describe("Termux filesystem and administration", () => {
     expect(screen.queryByRole("button", { name: "Open file unsafe-link" })).toBeNull()
     await user.click(screen.getByRole("button", { name: "Actions for docs" }))
     await user.click(await screen.findByRole("menuitem", { name: "Delete folder tree" }))
-    expect(window.confirm).toHaveBeenCalledTimes(2)
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete folder tree" })).getByRole("button", { name: "Continue" }))
+    const warning = await screen.findByRole("dialog", { name: "Permanently delete folder tree" })
+    expect(within(warning).getByText(/home\/docs/)).toBeTruthy()
+    await user.click(within(warning).getByRole("button", { name: "Cancel" }))
     expect(posts).not.toHaveBeenCalled()
   })
 
@@ -309,11 +312,11 @@ describe("Termux filesystem and administration", () => {
       }) }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<TermuxTerminalPanel detected />)
     await screen.findByText("Stopped")
     expect(screen.queryByTitle("PocketHost interactive Termux shell")).toBeNull()
     await user.click(screen.getByRole("button", { name: "Start terminal" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Start terminal" }))
     await screen.findByText("Terminal running")
     const shell = screen.getByTitle("PocketHost interactive Termux shell") as HTMLIFrameElement
     expect(shell.getAttribute("src")).toBe("/terminal/")
@@ -333,7 +336,6 @@ describe("Termux filesystem and administration", () => {
       return { ok: true, json: async () => ({ terminal: { running: true, url: "/terminal/" } }) }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<TermuxTerminalPanel detected={false} />)
     expect(await screen.findByTitle("PocketHost interactive Termux shell")).toBeTruthy()
     expect(screen.getByText("Terminal running")).toBeTruthy()
@@ -341,6 +343,7 @@ describe("Termux filesystem and administration", () => {
     expect(screen.queryByText(/ttyd is not installed/)).toBeNull()
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
     await user.click(screen.getByRole("button", { name: "Stop terminal" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stop terminal" }))
     await screen.findByText("Stopped")
     expect(screen.queryByTitle("PocketHost interactive Termux shell")).toBeNull()
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
@@ -380,10 +383,10 @@ describe("Termux filesystem and administration", () => {
       }) }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<FullTermuxBackups detected />)
     await screen.findByText("Not initialized")
     await user.click(screen.getByRole("button", { name: "Create full backup" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Create full backup" }))
     await screen.findByText("New encrypted backup confirmed in snapshot inventory.")
     const post = calls.mock.calls.find(call => call[1]?.method === "POST")!
     expect(JSON.parse(String(post[1]?.body))).toEqual({
@@ -452,7 +455,6 @@ describe("Termux filesystem and administration", () => {
         { restic: { initialized: true, repositoryPresent: true, keyPresent: true } } }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
     const view = render(<FullTermuxBackups detected />)
     const label = "Actions for Termux snapshot " + item.id.slice(0, 12)
     await screen.findByRole("button", { name: label })
@@ -465,14 +467,17 @@ describe("Termux filesystem and administration", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: label }).hasAttribute("disabled")).toBe(false))
     await user.click(screen.getByRole("button", { name: label }))
     await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+    const dialog = await screen.findByRole("dialog", { name: "Delete snapshot" })
+    expect(within(dialog).getByText(/last listed snapshot/)).toBeTruthy()
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
     await waitFor(() => expect(screen.getByRole("button", { name: label }).getAttribute("aria-expanded")).toBe("false"))
     await user.click(screen.getByRole("button", { name: label }))
     await user.click(await screen.findByRole("menuitem", { name: "Delete snapshot" }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete snapshot" })).getByRole("button", { name: "Delete snapshot" }))
     await screen.findByText("Snapshot removal confirmed in inventory.")
     expect(screen.queryByRole("button", { name: label })).toBeNull()
     expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
-    expect(window.confirm).toHaveBeenLastCalledWith(expect.stringContaining("last listed snapshot"))
   })
 
   it("exposes copyable typed Local Agent contract without requiring login", async () => {

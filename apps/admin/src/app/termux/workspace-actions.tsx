@@ -2,6 +2,7 @@ import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -46,9 +47,21 @@ export function WorkspaceManager() {
     } catch { setError("Only bounded text documents can be edited.") }
     finally { setBusy(false) }
   }
+  const confirmation = useActionConfirmation(
+    JSON.stringify([folder, entries, file, content, newName, destination]), !busy && !uploading,
+  )
   const apply = async (name: "mkdir" | "save" | "rename" | "delete" | "copy", relative: string) => {
     if (busy || !relative) return
-    if (!window.confirm("Apply " + name + " to owned workspace path " + relative + "?")) return
+    const label = name === "mkdir" ? "Create directory" : name === "save" ? "Save file" :
+      name === "rename" ? "Move / Rename" : name === "copy" ? "Copy file" : "Delete file"
+    if (!await confirmation.confirm({
+      title: label,
+      description: "Apply " + name + " to owned workspace path " + relative + "?" +
+        (name === "rename" || name === "copy" ? " Destination: " + destination : ""),
+      confirmLabel: label,
+      destructive: name === "delete",
+    })) return
+    if (name === "delete") setDestination("")
     setBusy(true); setError(null); setDone(null)
     try {
       await action({ action: "file", name, path: relative,
@@ -132,7 +145,7 @@ export function WorkspaceManager() {
               <Button size="sm" variant="outline" disabled={busy} onClick={() => void edit(entry.name)}>Edit</Button>
               <Button size="sm" variant="outline" disabled={busy} onClick={() => void exportFile(entry.name)}>Export</Button>
             </>}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => { setDestination(""); void apply("delete", full(entry.name)) }}>Delete</Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void apply("delete", full(entry.name))}>Delete</Button>
         </div>
       </div>)}
       {entries?.length === 0 && <p className="text-muted-foreground text-sm">Workspace is empty.</p>}
@@ -160,6 +173,7 @@ export function WorkspaceManager() {
         onClick={() => void apply("copy", file)}>Copy file</Button>
     </div>
     <Feedback error={error} done={done} />
+    {confirmation.dialog}
   </div>
 }
 
@@ -182,10 +196,18 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
       .finally(() => finish?.())
     return () => { active = false; finish?.() }
   }, [refreshToken, registerRead])
+  const confirmation = useActionConfirmation(JSON.stringify([refreshToken, items]), !busy)
   const run = async (name: "create" | "restore" | "delete" | "verify", snapshot?: string) => {
-    if (busy || (name !== "verify" && !window.confirm(name === "restore"
-      ? "Restore snapshot " + snapshot + "? The current workspace will be preserved in a sidecar."
-      : name === "delete" ? "Permanently remove snapshot " + snapshot + "?" : "Create workspace snapshot?"))) return
+    if (busy) return
+    const label = name === "restore" ? "Restore snapshot" : name === "delete" ? "Delete snapshot" : "Create snapshot"
+    if (name !== "verify" && !await confirmation.confirm({
+      title: label,
+      description: name === "restore"
+        ? "Restore snapshot " + snapshot + "? The current workspace will be preserved in a sidecar."
+        : name === "delete" ? "Permanently remove snapshot " + snapshot + "?" : "Create workspace snapshot?",
+      confirmLabel: label,
+      destructive: name === "delete",
+    })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const response = await action<{ verification?: { name: string; state: string; files: number } }>({
@@ -219,6 +241,7 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
     </div>)}
     {items?.length === 0 && <p className="text-muted-foreground text-xs">No workspace snapshots yet.</p>}
     <Feedback error={error} done={done} />
+    {confirmation.dialog}
     </CardContent>
   </Card>
 }

@@ -4,6 +4,7 @@ import { ContentLoading, inventoryViewportClass } from "@/components/content-loa
 import { InventorySortButton, inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
 import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { endpoint, inspect } from "./admin-actions-api"
 
@@ -143,12 +144,21 @@ export function PackageManager({
     setReload(current => current + 1)
     onChanged?.()
   }
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshToken, reload, ecosystem, view, selected, plan, installed]),
+    !operationBusy && !catalogBusy && ecosystem === "termux",
+  )
   const apply = async () => {
     const approved = plan
     if (!approved || operationBusy ||
       (approved.kind !== "upgrade-all" && (selected?.ecosystem !== "termux" || selected.name !== approved.name))) return
-    if (!window.confirm("Apply Termux " + approved.kind +
-      (approved.name ? " " + approved.name : "") + " after preview? This changes installed packages.")) return
+    if (!await confirmation.confirm({
+      title: "Apply package changes",
+      description: "Apply Termux " + approved.kind +
+        (approved.name ? " " + approved.name : "") + " after preview? This changes installed packages.",
+      confirmLabel: "Apply changes",
+      destructive: approved.kind === "remove",
+    })) return
     setOperationBusy(true); setPlan(null); setError(null); setMessage(null); setOutput("")
     try {
       const data = await request(approved.kind, false, approved.name)
@@ -162,7 +172,11 @@ export function PackageManager({
     }
   }
   const refreshIndexes = async () => {
-    if (operationBusy || !window.confirm("Refresh Termux apt indexes? This changes local package metadata.")) return
+    if (operationBusy || !await confirmation.confirm({
+      title: "Refresh package indexes",
+      description: "Refresh Termux apt indexes? This changes local package metadata.",
+      confirmLabel: "Refresh indexes",
+    })) return
     setOperationBusy(true); setPlan(null); setMessage(null); setError(null); setOutput("")
     try {
       const data = await request("refresh", false)
@@ -314,5 +328,6 @@ export function PackageManager({
     {message && <p role="status" className="text-sm">{message}</p>}
     {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
     {output && <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 text-xs">{output}</pre>}
+    {confirmation.dialog}
   </div>
 }

@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { MoreHorizontalIcon } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 const API = "/api/v1/termux-admin"
 type Scope = "home" | "prefix" | "all"
 type Snapshot = { id: string; time: string; paths: string[] }
@@ -57,6 +58,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
   const [error, setError] = React.useState("")
   const canMutate = detected && !pending && !busy && status !== null && records !== null && !error
   const repositoryReady = status?.initialized === true && status.repositoryPresent && status.keyPresent
+  const confirmation = useActionConfirmation(JSON.stringify([readKey, status, records]), canMutate)
   const run = async (name: "backup" | "check" | "restore" | "forget", id?: string) => {
     if (inFlight.current || !canMutate || (name !== "backup" && !repositoryReady)) return
     if ((name === "restore" || name === "forget") && !records?.some(item => item.id === id)) return
@@ -65,7 +67,14 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
       name === "forget" ? "Permanently delete snapshot " + id?.slice(0, 12) + " (" + scope + ")? Unused repository data will be pruned." +
         (records?.length === 1 ? " This is the last listed snapshot for this scope." : "") :
       "Run the full Restic integrity check?"
-    if (!window.confirm(prompt)) return
+    const label = name === "backup" ? "Create full backup" : name === "restore" ? "Restore to staging" :
+      name === "forget" ? "Delete snapshot" : "Check repository"
+    if (!await confirmation.confirm({
+      title: label,
+      description: prompt + (name === "restore" ? " Snapshot: " + id + " (" + scope + ")." : ""),
+      confirmLabel: label,
+      destructive: name === "forget",
+    }) || inFlight.current) return
     inFlight.current = true
     setBusy(true); setMessage(""); setError("")
     try {
@@ -202,6 +211,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
     </div>
     {busy && <p role="status">Restic command running…</p>}
     {message && <p role="status" className="text-sm">{message}</p>}
+    {confirmation.dialog}
     </CardContent>
   </Card>
 }

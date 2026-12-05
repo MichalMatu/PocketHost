@@ -3,6 +3,7 @@ import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
@@ -43,6 +44,9 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
       .finally(() => finish?.())
     return () => { active = false; finish?.() }
   }, [detected, refreshToken, registerRead])
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshToken, status, snapshots]), !busy && detected && !detectionPending && !detectionError,
+  )
   const run = async (operation: "init" | "backup" | "check" | "restore" | "forget", snapshot?: string) => {
     if (busy || !detected) return
     const question = operation === "backup" ? "Back up the H3 workspace into the local encrypted Restic repository?" :
@@ -50,7 +54,14 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
       operation === "forget" ? "Permanently forget and prune the selected Restic snapshot?" :
       operation === "init" ? "Initialize the encrypted Restic repository and local recovery key?" :
       "Run Restic repository consistency check?"
-    if (!window.confirm(question)) return
+    const label = operation === "backup" ? "Create backup" : operation === "restore" ? "Restore to staging" :
+      operation === "forget" ? "Delete snapshot" : operation === "init" ? "Initialize repository" : "Check repository"
+    if (!await confirmation.confirm({
+      title: label,
+      description: question + (snapshot ? " Snapshot: " + snapshot : ""),
+      confirmLabel: label,
+      destructive: operation === "forget",
+    })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const result = await action<{ result?: { restoredTo?: string } }>({
@@ -104,6 +115,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
     {busy && <p role="status">Running the selected Restic command…</p>}
     <Feedback error={error} done={done} />
     <p className="text-muted-foreground text-xs">Restore uses isolated staging; not an off-device backup.</p>
+    {confirmation.dialog}
     </CardContent>
   </Card>
 }
