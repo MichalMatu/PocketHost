@@ -8,7 +8,7 @@ import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
-import { runNodeBackupAction, runNodeDataRestoreAction } from "./node-backup-action.ts"
+import { runNodeBackupAction, runNodeDataAction } from "./node-backup-action.ts"
 import { NodeProjectDataScope, reviewNodeDataOfflinePrerequisites } from "../../../src/modules/host/node-project-data-scope.ts"
 import { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -151,13 +151,12 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         if (sqlite && await sqlite(request, response, ownerAuthorized(request))) return
         const route = request.url?.split("?")[0] ?? ""
         const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic))?$/.exec(route)
-        const snapshotVerify = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/verify$/.exec(route)
-        const snapshotRestore = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/restore$/.exec(route)
-        const id = match?.[1] ?? snapshotVerify?.[1] ?? snapshotRestore?.[1]
-        const op = match?.[2] ?? (snapshotVerify ? "verify-snapshot" : snapshotRestore ? "restore-data-snapshot" : undefined)
+        const snap = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/(verify|restore)$/.exec(route)
+        const id = match?.[1] ?? snap?.[1]
+        const op = match?.[2] ?? snap?.[3]
         if (request.method === "GET" &&
             (route === "/backup/snapshots" || op === "data-scope" ||
-              op === "data-snapshots" || op === "verify-snapshot" ||
+              op === "data-snapshots" || op === "verify" ||
               op === "preview" || op === "source" ||
               op === "dependency-review" ||
              op === "build-review" || op === "rollback-preview") &&
@@ -184,11 +183,11 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
               id && op === "data-snapshots" ? {
                 snapshots: dataSnapshots!.listSnapshots(id),
                 verification: "metadata-only",
-                snapshotCreationEnabled: false,
+                snapshotCreationEnabled: backupEnabled,
                 snapshotRestoreEnabled: backupEnabled,
               } :
-              id && op === "verify-snapshot" && snapshotVerify ? {
-                verification: dataSnapshots!.verifySnapshot(id, snapshotVerify[2]!),
+              id && op === "verify" && snap ? {
+                verification: dataSnapshots!.verifySnapshot(id, snap[2]!),
               } :
               id && op === "runtime" ? { runtime: runtime!.status(id), executionEnabled } :
               id && op === "plan" ? { plan: runtime!.preview(id), executionEnabled } :
@@ -231,10 +230,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const restoreBackup = request.method === "POST" && route === "/backup/restore"
         const exportBackup = request.method === "POST" && route === "/backup/export"
         const deleteBackup = request.method === "POST" && route === "/backup/delete"
-        const restoreDataSnapshot = request.method === "POST" && !!snapshotRestore
+        const dataAction = request.method === "POST" && !!id && (op === "data-snapshots" || !!snap && op === "restore")
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
-            !createBackup && !restoreBackup && !exportBackup && !deleteBackup && !restoreDataSnapshot) {
+            !createBackup && !restoreBackup && !exportBackup && !deleteBackup && !dataAction) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
           return
@@ -261,10 +260,9 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             return
           }
           const result = await serial(async () => {
-            if (restoreDataSnapshot && snapshotRestore) {
+            if (dataAction) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
-              host.inspect(snapshotRestore[1]!)
-              return runNodeDataRestoreAction(dataSnapshots!, snapshotRestore[1]!, snapshotRestore[2]!, await readJson(request, 1024))
+              return runNodeDataAction(dataSnapshots!, nodeRoot, runtime!, id!, snap?.[2], await readJson(request, 1024))
             }
             if (createBackup || restoreBackup || exportBackup || deleteBackup) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")

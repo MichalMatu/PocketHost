@@ -1,3 +1,5 @@
+import { createStoppedNodeDataSnapshot } from "../../../src/modules/host/node-data-backup-lifecycle.ts"
+import type { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import path from "node:path"
 import type { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import type { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
@@ -30,12 +32,16 @@ export async function runNodeBackupAction(host: NodeProjectBackupHost, operation
   return { restoredToStaging: true, verifiedProjects: result.verifiedProjects }
 }
 
-/** Restore only detached application data, never into the live project. */
-export function runNodeDataRestoreAction(host: NodeProjectDataSnapshots, projectId: string, snapshot: string, body: unknown) {
+/** Create checked data snapshots offline or restore to isolated staging only. */
+export function runNodeDataAction(host: NodeProjectDataSnapshots, root: string, runtime: NodeRunitHost, projectId: string, snapshot: string | undefined, body: unknown) {
   if (!body || typeof body !== "object" || Array.isArray(body) ||
       Object.keys(body).join(",") !== "approved" ||
       (body as Record<string, unknown>).approved !== true)
-    throw new RangeError("Explicit data staging restore approval required")
+    throw new RangeError("Explicit Node data action approval required")
+  if (!snapshot) {
+    const result = createStoppedNodeDataSnapshot(host, root, projectId, id => runtime.status(id), true)
+    return { snapshotCreated: true, ...result }
+  }
   const restored = host.restoreToStaging(projectId, snapshot, true)
   return { restoredToStaging: true, projectId, snapshot,
     stagingId: path.basename(restored.restoredTo), files: restored.files }

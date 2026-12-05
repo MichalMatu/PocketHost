@@ -225,3 +225,41 @@ it("cancels a staging restore decision when project or owner scope changes", asy
   expect(screen.queryByRole("dialog")).toBeNull()
   expect(post).not.toHaveBeenCalled()
 })
+
+it("creates a checked snapshot only after stopped review and explicit confirmation", async () => {
+  const ready = {
+    data: { ...scope.data, state: "owned-private", fileCount: 1, totalBytes: 8,
+      categories: { ...scope.data.categories, uploads: { fileCount: 1, totalBytes: 8, directoryCount: 1 } } },
+    recovery: { ...scope.recovery, status: "manual-review-required", runtimeState: "stopped",
+      requirements: { ...scope.recovery.requirements, dataOwned: true, runtimeStopped: true } },
+  }
+  const enabled = { ...index, snapshotCreationEnabled: true, snapshotRestoreEnabled: true }
+  const post = vi.fn(async (_url: string, _method: string, _body: unknown) => ({
+    snapshotCreated: true, projectId: PROJECT, snapshot: SNAPSHOT, files: 1, bytes: 8,
+  }))
+  const message = vi.fn()
+  const requests = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
+    if (method === "POST") return post(url, method, body)
+    if (url.endsWith("/data-scope")) return ready
+    return { ...enabled, snapshots: post.mock.calls.length ? index.snapshots : [] }
+  })
+  const action = (fn: () => Promise<void>) => { void fn().catch(() => undefined) }
+  render(<NodeDataPanel standalone projectId={PROJECT} ownerAuthorized busy={false}
+    getJson={requests} action={action} onMessage={message} />)
+  fireEvent.click(screen.getByRole("button", { name: "Inspect data storage" }))
+  const create = await screen.findByRole("button", { name: "Create snapshot" })
+  fireEvent.click(create)
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }))
+  expect(post).not.toHaveBeenCalled()
+  fireEvent.click(create)
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Create snapshot" }))
+  await screen.findByText("Detached local snapshots (1)")
+  expect(post.mock.calls).toEqual([["/api/v1/node-projects/" + PROJECT + "/data-snapshots", "POST", { approved: true }]])
+  expect(message).toHaveBeenCalledWith(expect.stringContaining("No live files changed."))
+})
+
+it("keeps creation disabled when stopped ownership has not been verified", async () => {
+  display(async url => url.endsWith("/data-scope") ? scope : { ...index, snapshotCreationEnabled: true })
+  const button = await screen.findByRole("button", { name: "Create snapshot" })
+  expect((button as HTMLButtonElement).disabled).toBe(true)
+})

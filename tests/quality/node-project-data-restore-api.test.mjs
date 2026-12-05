@@ -13,6 +13,9 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
+import { RUNTIME_MARKER } from '../../src/modules/host/node-runit-records.ts';
+import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 
@@ -74,7 +77,7 @@ async function withApi(fn) {
   }
 }
 
-test('Node data restore API requires exact owner approval and restores only detached staging', async () => {
+test('Node data restore API requires exact owner approval and restores only detached staging', async (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-data-restore-api-'));
   const keys = [
     'HOME',
@@ -117,6 +120,8 @@ test('Node data restore API requires exact owner approval and restores only deta
       const index = await call(indexRoute, {}, headers, 'GET');
       assert.equal(index.status, 200);
       assert.equal(index.body.snapshotRestoreEnabled, false);
+      assert.equal(index.body.snapshotCreationEnabled, false);
+      assert.equal((await call(indexRoute, approved, headers)).status, 409);
       assert.equal((await call(route, approved, headers)).status, 409);
       assert.equal(existsSync(restores), false);
     });
@@ -125,7 +130,10 @@ test('Node data restore API requires exact owner approval and restores only deta
       const index = await call(indexRoute, {}, headers, 'GET');
       assert.equal(index.status, 200);
       assert.equal(index.body.snapshotRestoreEnabled, true);
-      assert.equal(index.body.snapshotCreationEnabled, false);
+      assert.equal(index.body.snapshotCreationEnabled, true);
+      assert.equal((await call(indexRoute, approved)).status, 403);
+      assert.equal((await call(indexRoute, { approved: false }, headers)).status, 400);
+      assert.equal((await call(indexRoute, approved, headers)).status, 409);
       assert.equal((await call(route, approved)).status, 403);
       assert.equal((await call(route, approved, headers, 'GET')).status, 404);
       assert.equal((await call(route, { approved: false }, headers)).status, 400);
@@ -159,6 +167,47 @@ test('Node data restore API requires exact owner approval and restores only deta
       assert.equal((await call(route, approved, headers)).status, 409);
       assert.deepEqual(readdirSync(restores), [result.body.stagingId]);
       assert.equal(readFileSync(data, 'utf8'), 'new live bytes');
+      // Only runtime observation is mocked, never a real runit unit.
+      const root = path.join(home, 'PocketHost-NodeProjects');
+      const marker = path.join(root, project.id, RUNTIME_MARKER);
+      writeFileSync(
+        marker,
+        JSON.stringify({
+          schema: 1,
+          owner: 'pockethost-node-runit',
+          projectId: project.id,
+          unit: nodeHostingUnitName(project.id),
+          port: 19300,
+          desired: 'stopped',
+          activeRelease: 'r-' + 'a'.repeat(32),
+          lastGoodRelease: 'r-' + 'a'.repeat(32),
+          process: null,
+          readinessNonce: 'b'.repeat(48),
+          history: [],
+        }),
+        { mode: 0o600 },
+      );
+      const observation = t.mock.method(NodeRunitHost.prototype, 'status', () => ({
+        state: 'stopped',
+        desired: 'stopped',
+        port: 19300,
+      }));
+      try {
+        const created = await call(indexRoute, approved, headers);
+        assert.equal(created.status, 200);
+        assert.equal(created.body.snapshotCreated, true);
+        assert.equal(created.body.projectId, project.id);
+        assert.equal(created.body.files, 1);
+        assert.notEqual(created.body.snapshot, snapshot);
+        assert.equal(
+          new NodeProjectDataSnapshots().verifySnapshot(project.id, created.body.snapshot).integrity,
+          'verified',
+        );
+        assert.equal(readFileSync(data, 'utf8'), 'new live bytes');
+        assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
+      } finally {
+        observation.mock.restore();
+      }
     });
   } finally {
     keys.forEach((key, i) =>

@@ -128,14 +128,14 @@ function parseRecovery(value: unknown): RecoveryReview {
   return result as RecoveryReview
 }
 
-function parseSnapshotIndex(input: unknown): { snapshots: SnapshotIndexEntry[]; restoreEnabled: boolean } {
+function parseSnapshotIndex(input: unknown): { snapshots: SnapshotIndexEntry[]; restoreEnabled: boolean; creationEnabled: boolean } {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("Invalid Node snapshot index")
   const index = input as Record<string, unknown>
   if (!["snapshotCreationEnabled,snapshots,verification",
         "snapshotCreationEnabled,snapshotRestoreEnabled,snapshots,verification"].includes(Object.keys(index).sort().join(",")) ||
       (index.snapshotRestoreEnabled !== undefined && typeof index.snapshotRestoreEnabled !== "boolean") ||
-      index.snapshotCreationEnabled !== false ||
+      typeof index.snapshotCreationEnabled !== "boolean" ||
       index.verification !== "metadata-only" ||
       !Array.isArray(index.snapshots) || index.snapshots.length > 64)
     throw new Error("Invalid Node snapshot index")
@@ -162,7 +162,7 @@ function parseSnapshotIndex(input: unknown): { snapshots: SnapshotIndexEntry[]; 
     found.add(value.snapshot)
     return value as SnapshotIndexEntry
   })
-  return { snapshots, restoreEnabled: index.snapshotRestoreEnabled === true }
+  return { snapshots, restoreEnabled: index.snapshotRestoreEnabled === true, creationEnabled: index.snapshotCreationEnabled === true }
 }
 
 function parseVerification(input: unknown, expected: SnapshotIndexEntry): void {
@@ -204,7 +204,9 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
   const [scopeUnavailable, setScopeUnavailable] = React.useState(false)
   const [indexUnavailable, setIndexUnavailable] = React.useState(false)
   const [restoreEnabled, setRestoreEnabled] = React.useState(false)
-  const confirmation = useActionConfirmation(projectId ?? "none", ownerAuthorized && !busy && restoreEnabled)
+  const [creationEnabled, setCreationEnabled] = React.useState(false)
+  const canCreate = creationEnabled && report?.recovery.requirements.runtimeStopped === true && !scopeUnavailable && !indexUnavailable
+  const confirmation = useActionConfirmation(projectId ?? "none", ownerAuthorized && !busy && (restoreEnabled || canCreate))
   const [integrity, setIntegrity] = React.useState<Record<string, IntegrityState>>({})
   const requestVersion = React.useRef(0)
   // Parent keys this panel by selected project and owner session; unmount
@@ -223,6 +225,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     setScopeUnavailable(false)
     setIndexUnavailable(false)
     setRestoreEnabled(false)
+    setCreationEnabled(false)
     setIntegrity({})
     // The damaged live data folder must not hide independently stored backups.
     const [scopeResult, indexResult] = await Promise.allSettled([
@@ -238,6 +241,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     if (indexResult.status === "fulfilled") {
       setSnapshots(indexResult.value.snapshots)
       setRestoreEnabled(indexResult.value.restoreEnabled)
+      setCreationEnabled(indexResult.value.creationEnabled)
     } else setIndexUnavailable(true)
   }
 
@@ -278,6 +282,40 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     })
   }
 
+  const createSnapshot = async () => {
+    const version = requestVersion.current
+    if (!canCreate || !ownerAuthorized || busy) return
+    if (!await confirmation.confirm({
+      title: "Create application data snapshot",
+      description: "Capture uploads, database and state while the project remains stopped. SQLite files must have no unresolved sidecars. This local copy is not encrypted or off-device.",
+      confirmLabel: "Create snapshot",
+    }) || version !== requestVersion.current) return
+    action(async () => {
+      try {
+        const result = await getJson(api + "/" + projectId + "/data-snapshots", "POST", { approved: true })
+        if (version !== requestVersion.current) return
+        if (result.snapshotCreated !== true || result.projectId !== projectId ||
+            typeof result.snapshot !== "string" || !/^snapshot-[a-f0-9]{32}$/.test(result.snapshot) ||
+            !Number.isSafeInteger(result.files) || Number(result.files) < 0 || Number(result.files) > 200 ||
+            !Number.isSafeInteger(result.bytes) || Number(result.bytes) < 0 || Number(result.bytes) > 32 * 1024 * 1024)
+          throw new Error("Snapshot receipt unconfirmed")
+        const index = parseSnapshotIndex(await getJson(api + "/" + projectId + "/data-snapshots"))
+        if (version !== requestVersion.current) return
+        if (!index.snapshots.some(item => item.snapshot === result.snapshot &&
+            item.files === result.files && item.bytes === result.bytes))
+          throw new Error("Snapshot index unconfirmed")
+        setSnapshots(index.snapshots)
+        setRestoreEnabled(index.restoreEnabled)
+        setCreationEnabled(index.creationEnabled)
+        onMessage?.("Application data snapshot created. No live files changed.")
+      } catch {
+        if (version !== requestVersion.current) return
+        setCreationEnabled(false)
+        throw new Error("Snapshot not confirmed. Inspect data storage before retrying.")
+      }
+    })
+  }
+
   const content = <>
       <p className="text-sm text-muted-foreground">
         Inspect persistent application files independently of source releases and encrypted source Restic backups.
@@ -312,7 +350,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           <p className="font-medium">Recovery checklist (read-only)</p>
           <p>Private data directory: {report.recovery.requirements.dataOwned ? "verified" : "missing"}</p>
           <p>Owned runtime stopped: {report.recovery.requirements.runtimeStopped ? "observed" : "not verified"}</p>
-          <p>Database consistency: manual verification required</p>
+          <p>Database consistency: {creationEnabled ? "checked on the detached copy during creation" : "manual verification required"}</p>
           <p>Snapshot authorization: separate explicit approval required</p>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -322,7 +360,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
               ? "Recovery blocked: owned runtime stop has not been verified."
               : report.recovery.status === "project-not-stopped"
                 ? "Recovery blocked: stop the owned project and verify its stopped state."
-                : "Stopped state observed. Offline database consistency still requires separate review."}
+                : creationEnabled ? "Stopped state observed. Runtime and detached database checks run during creation." : "Stopped state observed. Offline database consistency still requires separate review."}
         </p>
         </>}
         {indexUnavailable && <p className="text-xs text-muted-foreground">
@@ -354,7 +392,9 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
             checks stored files against the manifest, not database consistency.
           </p>
         </div>}
-        <p className="text-xs text-muted-foreground">Snapshot creation remains disabled. {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
+        {creationEnabled && <Button variant="outline" disabled={!canCreate || !ownerAuthorized || busy}
+          onClick={() => void createSnapshot()}>Create snapshot</Button>}
+        <p className="text-xs text-muted-foreground">{creationEnabled ? "Snapshots are private local copies, not encrypted or off-device." : "Snapshot creation is unavailable."} {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
       </div>}
       <NodeSqlitePanel projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
       {confirmation.dialog}
