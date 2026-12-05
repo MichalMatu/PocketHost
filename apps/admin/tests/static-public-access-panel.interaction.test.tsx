@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router-dom"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
 
 const id = "site-" + "a".repeat(32)
@@ -127,12 +127,16 @@ it("lists independent publications in the read-only Cloudflare overview", async 
     }) }
   })
   vi.stubGlobal("fetch", requests)
-  render(<MemoryRouter><StaticPublicAccessPanel /></MemoryRouter>)
+  function CurrentLocation() {
+    const location = useLocation()
+    return <output aria-label="Current location">{location.pathname + location.search}</output>
+  }
+  render(<MemoryRouter><StaticPublicAccessPanel /><CurrentLocation /></MemoryRouter>)
   await screen.findByText("2 of 8 active publications")
   expect(screen.getByText(url)).toBeTruthy()
   expect(screen.getByText(otherUrl)).toBeTruthy()
-  expect(screen.getByRole("link", { name: "Manage publication for Between" }).getAttribute("href"))
-    .toBe("/sites/" + other + "?tab=public-access")
+  fireEvent.click(screen.getByRole("button", { name: "Manage publication for Between" }))
+  expect(screen.getByLabelText("Current location").textContent).toBe("/sites/" + other + "?tab=public-access")
   expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
   expect(requests).toHaveBeenCalledTimes(1)
 })

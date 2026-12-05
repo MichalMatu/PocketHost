@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Copy, ExternalLink } from "lucide-react"
-import { Link } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { RefreshStatus } from "@/components/refresh-status"
@@ -23,6 +23,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   siteId?: string; siteName?: string; running?: boolean; disabled?: boolean
   refreshToken?: number; visible?: boolean
 }) {
+  const navigate = useNavigate()
   const { snapshot, busy, action, error, transitioning, read } = useStaticPublications(siteId, refreshToken, visible)
   const item = snapshot?.publications[0]
   const active = item ? isActivePublication(item) : false
@@ -77,8 +78,8 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
             <p className="text-xs text-muted-foreground">{statusLabel(publication)}</p>
             {publication.url && <p className="break-all text-xs text-muted-foreground">{publication.url}</p>}
           </div>
-          <Link to={siteDetailPath(publication.siteId, "Public access")} aria-label={"Manage publication for " + (publication.siteName ?? publication.siteId)}
-            className={buttonVariants({ variant: "outline", size: "icon" })}><ExternalLink aria-hidden="true" /></Link>
+          <Button variant="outline" size="icon" aria-label={"Manage publication for " + (publication.siteName ?? publication.siteId)}
+            onClick={() => void navigate(siteDetailPath(publication.siteId, "Public access"))}><ExternalLink aria-hidden="true" /></Button>
         </div>)}
       </div>}
     </WorkspaceCard>
