@@ -265,6 +265,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
           Process identity is uncertain. All mutations are blocked; no unverified process is signalled.
         </p>}
         <div className="flex flex-wrap gap-2" aria-busy={busy}>
+          {busy && !verifying && <p role="status" className="sr-only">Working with this owned site…</p>}
           {site.state === "running" && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={siteAddress(site)}>Open hosted site</a>}
           {site.state === "running" ? <>
             <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("restart")}><RotateCw /> Restart</Button>
@@ -275,7 +276,6 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             onClick={() => action("rollback")}><History /> Rollback</Button>
           <Button variant="outline" disabled={busy} onClick={verify}><Activity /> Verify HTTP</Button>
         </div>
-        {busy && !verifying && <p role="status" className="sr-only">Working with this owned site…</p>}
         {outcomeUnknown && <p role="alert" className="text-destructive text-sm">
           Write actions are paused for this site until the owned inventory is refreshed.
           Read-only logs and HTTP checks remain available.

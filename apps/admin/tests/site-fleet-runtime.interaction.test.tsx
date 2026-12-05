@@ -80,22 +80,36 @@ describe("H2 browser site-manager lifecycle", () => {
   it.each(["Stop", "Restart"] as const)("shows a publication conflict as a warning toast without locking the site: %s", async name => {
     const user = userEvent.setup()
     const route = "/api/v1/sites/" + ID
+    let resolveConflict!: (value: { ok: boolean; status: number; json: () => Promise<{ error: string }> }) => void
+    const pending = new Promise<{ ok: boolean; status: number; json: () => Promise<{ error: string }> }>(resolve => { resolveConflict = resolve })
     const requests = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
       const url = String(input)
       if (url === "/api/v1/sites" && !options?.method)
         return { ok: true, json: async () => ({ sites: [project("running", true)] }) }
       if (url === route + "/" + name.toLowerCase() && options?.method === "POST")
-        return { ok: false, status: 409, json: async () => ({ error: "active-publication" }) }
+        return pending
       throw new Error("Unexpected endpoint " + url)
     })
     vi.stubGlobal("fetch", requests)
     renderSites()
     await screen.findByText("My own site")
-    await user.click(screen.getByRole("button", { name, exact: true }))
+    const button = screen.getByRole("button", { name, exact: true })
+    const actions = button.parentElement!
+    const content = button.closest('[data-slot="card-content"]')!
+    const rows = Array.from(content.children)
+    await user.click(button)
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name, exact: true }))
+    const status = await screen.findByText("Working with this owned site…")
+    expect(status.parentElement).toBe(actions)
+    expect(status.classList.contains("sr-only")).toBe(true)
+    expect(Array.from(content.children)).toEqual(rows)
+    expect(actions.getAttribute("aria-busy")).toBe("true")
+    await act(async () => { resolveConflict({ ok: false, status: 409, json: async () => ({ error: "active-publication" }) }) })
     const feedback = await screen.findByText("Unpublish the public site before stopping or restarting it.")
     expect(feedback.closest('[data-slot="toast"]')).toBeTruthy()
     expect(feedback.closest('[data-slot="card"]')).toBeNull()
+    expect(Array.from(content.children)).toEqual(rows)
+    expect(screen.queryByText("Working with this owned site…")).toBeNull()
     expect(screen.queryByText(/Write actions are paused for this site/)).toBeNull()
     expect(screen.queryByText(/Result unconfirmed/)).toBeNull()
     expect((screen.getByRole("button", { name, exact: true }) as HTMLButtonElement).disabled).toBe(false)
