@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -26,7 +26,6 @@ function setup(mode: "success" | "uncertain" | "running" | "stale" = "success") 
     ...site, state: "running", activeRelease: "r-" + "b".repeat(32),
     releases: 1, pid: 123, startTicks: "456", uptimeSeconds: 1,
   } : site]
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
   const requests = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
     if (String(input) === "/api/v1/sites" && !options?.method)
       return { ok: true, json: async () => ({ sites }) }
@@ -41,18 +40,19 @@ function setup(mode: "success" | "uncertain" | "running" | "stale" = "success") 
   })
   vi.stubGlobal("fetch", requests)
   render(<MemoryRouter initialEntries={["/sites?site=" + id]}><SitesPage /></MemoryRouter>)
-  return { requests, confirm }
+  return { requests }
 }
 
 it("removes the final site only after confirmation and inventory readback", async () => {
-  const { requests, confirm } = setup()
+  const { requests } = setup()
   const user = userEvent.setup()
   await user.click(await screen.findByRole("tab", { name: "Settings" }))
   await screen.findByRole("button", { name: "Delete site" })
-  confirm.mockReturnValueOnce(false)
   await user.click(screen.getByRole("button", { name: "Delete site" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Delete site" })).getByRole("button", { name: "Cancel" }))
   expect(requests.mock.calls.filter(([, opts]) => opts?.method === "DELETE")).toHaveLength(0)
   await user.click(screen.getByRole("button", { name: "Delete site" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Delete site" })).getByRole("button", { name: "Delete" }))
   await screen.findByText("No static sites yet.")
   expect(screen.queryByRole("button", { name: "Delete site" })).toBeNull()
   await waitFor(() => expect(screen.queryByText("Website details")).toBeNull())
@@ -72,6 +72,7 @@ it.each(["uncertain", "stale"] as const)("blocks writes after %s removal", async
   const user = userEvent.setup()
   await user.click(await screen.findByRole("tab", { name: "Settings" }))
   await user.click(await screen.findByRole("button", { name: "Delete site" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Delete site" })).getByRole("button", { name: "Delete" }))
   await screen.findByText("Site removal unconfirmed. Refresh the owned inventory before retrying.")
   await waitFor(() => {
     const button = screen.queryByRole("button", { name: "Delete site" }) as HTMLButtonElement | null

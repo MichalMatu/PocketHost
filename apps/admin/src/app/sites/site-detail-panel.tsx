@@ -8,6 +8,7 @@ import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
 import { ProjectBack, ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { StaticPublicAccessPanel } from "./static-public-access-panel"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
 import { useSiteVersions } from "./use-site-versions"
 import { useSiteAssets } from "./use-site-assets"
@@ -55,15 +56,26 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
     useSiteAssets(site, setError, busy)
   const { html, setHtml, htmlLoading, editorRelease, editorVisible, editorReady,
     toggleHtmlEditor, closeHtmlEditor } = useSiteHtmlEditor(site, readEpoch, busy, setError)
+  const confirmation = useActionConfirmation(
+    JSON.stringify([site.id, site.name, site.state, site.activeRelease, site.previousRelease,
+      site.pid, site.startTicks, site.releases, site.canRollback, site.fileCount, tab,
+      versions, versionsLoading, html, editorReady]),
+    !busy && !outcomeUnknown && !inventoryLoading && site.state !== "unknown",
+  )
   const folderInput = React.useRef<HTMLInputElement>(null)
   React.useEffect(() => {
     folderInput.current?.setAttribute("webkitdirectory", "")
     folderInput.current?.setAttribute("directory", "")
   }, [])
-  const versionAction = (release: FleetRelease, action: "restore" | "prune") => {
+  const versionAction = async (release: FleetRelease, action: "restore" | "prune") => {
     if (site.state === "unknown" || busy || outcomeUnknown || inventoryLoading || versionsLoading || !versions?.some(item => item.id === release.id)) return
     const verb = action === "restore" ? "Restore this archived version" : "Permanently delete this archived version"
-    if (!window.confirm(verb + " (" + release.id + ") of " + site.name + "?")) return
+    if (!await confirmation.confirm({
+      title: action === "restore" ? "Restore version" : "Delete archived version",
+      description: verb + " (" + release.id + ") of " + site.name + "?",
+      confirmLabel: action === "restore" ? "Restore" : "Delete",
+      destructive: action === "prune",
+    })) return
     void execute(
       () => mutate(endpoint + "/" + site.id + "/releases/" + release.id + "/" + action,
         action === "restore" ? "POST" : "DELETE"),
@@ -143,7 +155,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   }
   const remove = async () => {
     if (operationInFlight.current || busy || outcomeUnknown || site.state !== "stopped") return
-    if (!window.confirm("Permanently delete " + site.name + " and all its saved versions?")) return
+    if (!await confirmation.confirm({
+      title: "Delete site",
+      description: "Permanently delete " + site.name + " and all its saved versions?",
+      confirmLabel: "Delete",
+      destructive: true,
+    }) || operationInFlight.current) return
     operationInFlight.current = true
     setBusy(true)
     setError(null)
@@ -160,10 +177,14 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       setBusy(false)
     }
   }
-  const action = (name: "start" | "stop" | "restart" | "rollback") => {
+  const action = async (name: "start" | "stop" | "restart" | "rollback") => {
     if (site.state === "unknown" || outcomeUnknown) return
-    if ((name === "stop" || name === "restart" || name === "rollback") &&
-        !window.confirm("Apply " + name + " only to " + site.name + "?")) return
+    const label = name[0].toUpperCase() + name.slice(1)
+    if (name !== "start" && !await confirmation.confirm({
+      title: label + " site",
+      description: "Apply " + name + " only to " + site.name + "?",
+      confirmLabel: label,
+    })) return
     void execute(() => mutate(endpoint + "/" + site.id + "/" + name, "POST"),
       name[0].toUpperCase() + name.slice(1) + " completed.", true,
       observed => name === "stop" ? observed.state === "stopped" :
@@ -171,7 +192,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
         observed.state === "running")
   }
   const { zip, folder, publishHtml } = useSiteReleaseImport({
-    site, busy, outcomeUnknown, html, editorReady, execute, setError, setMessage,
+    site, busy, outcomeUnknown, html, editorReady, execute, setError, setMessage, confirm: confirmation.confirm,
   })
   const verify = () => {
     const revision = readEpoch.current
@@ -376,6 +397,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                 onClick={() => void remove()}>Delete site</Button>
             </WorkspaceCard>
           </ProjectWorkspacePanel>
+      {confirmation.dialog}
     </ProjectWorkspace>
   )
 }

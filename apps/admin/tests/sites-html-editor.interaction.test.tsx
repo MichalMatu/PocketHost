@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -96,7 +96,6 @@ describe("one-file static site MVP", () => {
       return { ok: false, status: 404, json: async () => ({ error: "not found" }) }
     })
     vi.stubGlobal("fetch", mock)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     render(<MemoryRouter initialEntries={["/sites/new"]}><SitesPage /></MemoryRouter>)
 
     await screen.findByText(/No static sites yet/)
@@ -119,8 +118,10 @@ describe("one-file static site MVP", () => {
     await user.clear(screen.getByLabelText("index.html source"))
     await user.type(screen.getByLabelText("index.html source"), "<h1>v2</h1>")
     await user.click(screen.getByRole("button", { name: "Publish HTML" }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Publish HTML" })).getByRole("button", { name: "Publish", exact: true }))
     await screen.findByText(/HTML was published/)
     await user.click(screen.getByRole("button", { name: "Rollback" }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Rollback site" })).getByRole("button", { name: "Rollback" }))
     await screen.findByText("Rollback completed.")
 
     await user.click(await screen.findByRole("button", { name: "Edit current HTML" }))

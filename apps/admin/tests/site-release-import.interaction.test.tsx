@@ -24,6 +24,7 @@ it("rejects an oversized update folder before any release mutation", () => {
   const setError = vi.fn()
   const setMessage = vi.fn()
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true, execute, setError, setMessage,
   }))
@@ -40,9 +41,10 @@ it.each([
   { label: "empty index.html", files: [new File([], "index.html")] },
 ])("rejects $label before confirming or publishing folder changes", ({ files }) => {
   const execute = vi.fn(async () => {})
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+  const confirm = vi.fn(async () => true)
   const setError = vi.fn()
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
     site, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true,
     execute, setError, setMessage: vi.fn(),
@@ -66,10 +68,11 @@ it.each(["root", "wrapped"] as const)(
       Object.defineProperty(homepage, "webkitRelativePath", { value: "homepage/index.html" })
       Object.defineProperty(sidecar, "webkitRelativePath", { value: "homepage/.DS_Store" })
     }
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+    const confirm = vi.fn(async () => true)
     const execute = vi.fn(async () => {})
     const setError = vi.fn()
     const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
       site, busy: false, outcomeUnknown: false,
       html: "<h1>Site</h1>", editorReady: true,
       execute, setError, setMessage: vi.fn(),
@@ -95,9 +98,10 @@ it.each(["root", "wrapped"] as const)(
       Object.defineProperty(duplicate, "webkitRelativePath", { value: "homepage/INDEX.HTML" })
     }
     const execute = vi.fn(async () => {})
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+    const confirm = vi.fn(async () => true)
     const setError = vi.fn()
     const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
       site, busy: false, outcomeUnknown: false,
       html: "<h1>Hello</h1>", editorReady: true,
       execute, setError, setMessage: vi.fn(),
@@ -120,6 +124,7 @@ it("accepts a directory picker selection with one shared parent folder", () => {
   Object.defineProperty(css, "webkitRelativePath", { value: "homepage/main.css" })
   const execute = vi.fn(async () => {})
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: { ...site, activeRelease: null }, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),
@@ -128,16 +133,17 @@ it("accepts a directory picker selection with one shared parent folder", () => {
   expect(execute).toHaveBeenCalledTimes(1)
 })
 
-it("requires nonempty host readback for a published folder release", () => {
+it("requires nonempty host readback for a published folder release", async () => {
   const execute = vi.fn(async (...args: unknown[]) => { void args })
+  const confirm = vi.fn(async () => true)
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
     site, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),
   }))
   const file = new File(["<h1>Page</h1>"], "index.html")
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
-  act(() => { hook.result.current.folder(selected([file])) })
+  await act(async () => { await hook.result.current.folder(selected([file])) })
   expect(confirm).toHaveBeenCalledTimes(1)
   expect(execute).toHaveBeenCalledTimes(1)
   const [, message, mutation, expected] = execute.mock.calls[0]
@@ -156,16 +162,17 @@ it("requires nonempty host readback for a published folder release", () => {
 })
 
 it("cancels a replacement ZIP before any write and clears the file picker", () => {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+  const confirm = vi.fn(async () => false)
   const execute = vi.fn(async () => {})
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
     site, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true, execute,
     setError: vi.fn(), setMessage: vi.fn(),
   }))
   const event = selected([new File(["zip data"], "updated.zip", { type: "application/zip" })])
   act(() => { hook.result.current.zip(event) })
-  expect(confirm).toHaveBeenCalledWith("Publish a new release of Test static site?")
+  expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ description: "Publish a new release of Test static site?" }))
   expect(execute).not.toHaveBeenCalled()
   expect(event.currentTarget.value).toBe("")
 })
@@ -173,11 +180,12 @@ it("cancels a replacement ZIP before any write and clears the file picker", () =
 it.each(["ZIP", "folder"] as const)(
   "clears stale feedback after selecting a valid %s then canceling publication",
   kind => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+    const confirm = vi.fn(async () => false)
     const execute = vi.fn(async () => {})
     const setError = vi.fn()
     const setMessage = vi.fn()
     const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
       site, busy: false, outcomeUnknown: false,
       html: "<h1>Hello</h1>", editorReady: true, execute, setError, setMessage,
     }))
@@ -203,6 +211,7 @@ it.each(["ZIP", "folder"] as const)(
 it("preserves first ZIP update readback requirements without starting any host action", () => {
   const execute = vi.fn(async (...args: unknown[]) => { void args })
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: { ...site, activeRelease: null }, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),
@@ -227,8 +236,9 @@ it.each([
   { name: "unconfirmed prior write", editorReady: true, busy: false, outcomeUnknown: true },
 ])("does not publish HTML when $name blocks the action", scenario => {
   const execute = vi.fn(async () => {})
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
+  const confirm = vi.fn(async () => true)
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
     site: { ...site, fileCount: 1 }, html: "<h1>Updated</h1>",
     ...scenario, execute, setError: vi.fn(), setMessage: vi.fn(),
   }))
@@ -241,6 +251,7 @@ it("rejects oversized multibyte HTML without scheduling a release", () => {
   const execute = vi.fn(async () => {})
   const setError = vi.fn()
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: { ...site, fileCount: 1 }, busy: false, outcomeUnknown: false,
     html: "🦊".repeat(9000), editorReady: true, execute,
     setError, setMessage: vi.fn(),
@@ -253,11 +264,12 @@ it("rejects oversized multibyte HTML without scheduling a release", () => {
 })
 
 it("keeps HTML publication canceled while clearing obsolete feedback", () => {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+  const confirm = vi.fn(async () => false)
   const execute = vi.fn(async () => {})
   const setError = vi.fn()
   const setMessage = vi.fn()
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm,
     site: { ...site, fileCount: 1 }, busy: false, outcomeUnknown: false,
     html: "<h1>Updated</h1>", editorReady: true, execute,
     setError, setMessage,
@@ -266,7 +278,7 @@ it("keeps HTML publication canceled while clearing obsolete feedback", () => {
   expect(setError).toHaveBeenCalledWith(null)
   expect(setMessage).toHaveBeenCalledWith(null)
   expect(confirm).toHaveBeenCalledWith(
-    "Publish new index.html release of Test static site?",
+    expect.objectContaining({ description: "Publish new index.html release of Test static site?" }),
   )
   expect(execute).not.toHaveBeenCalled()
 })
@@ -277,6 +289,7 @@ it("keeps HTML first-release readback conditions without starting a service", ()
   const html = "<h1>Initial page</h1>"
   const byteCount = new TextEncoder().encode(html).length
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: initial, busy: false, outcomeUnknown: false,
     html, editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),
@@ -307,6 +320,7 @@ it("requires the exact UTF-8 byte length when publishing multibyte HTML", () => 
   const execute = vi.fn(async (...args: unknown[]) => { void args })
   const html = "<h1>🦊</h1>"
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: { ...site, activeRelease: null, fileCount: 0 },
     busy: false, outcomeUnknown: false, html, editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),
@@ -324,6 +338,7 @@ it("requires the exact UTF-8 byte length when publishing multibyte HTML", () => 
 it("does not import from a site with unverified process identity", () => {
   const execute = vi.fn(async () => {})
   const hook = renderHook(() => useSiteReleaseImport({
+    confirm: vi.fn(async () => true),
     site: { ...site, state: "unknown" }, busy: false, outcomeUnknown: false,
     html: "<h1>Hello</h1>", editorReady: true,
     execute, setError: vi.fn(), setMessage: vi.fn(),

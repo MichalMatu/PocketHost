@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -438,10 +438,10 @@ describe("H2 browser site-manager lifecycle", () => {
       throw new Error("Unexpected endpoint " + url)
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     renderSites("/sites/" + ID)
     await screen.findByText("My own site")
     await user.click(screen.getByRole("button", { name: /^Stop$/ }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Stop site" })).getByRole("button", { name: "Stop" }))
     await screen.findByText(/Write actions are paused for this site/)
     expect((screen.getByRole("button", { name: /^Stop$/ }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole("button", { name: /^Restart$/ }) as HTMLButtonElement).disabled).toBe(true)

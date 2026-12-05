@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -98,7 +98,6 @@ describe("H2.1 version-management UI", () => {
       return { ok: false, status: 404, json: async () => ({ error: "not found" }) }
     })
     vi.stubGlobal("fetch", calls)
-    vi.stubGlobal("confirm", vi.fn(() => true))
     renderSites()
     return calls
   }
@@ -167,9 +166,11 @@ describe("H2.1 version-management UI", () => {
     await user.click(screen.getByRole("button", { name: /Manage versions/ }))
     await screen.findByRole("heading", { name: "Saved releases" })
     await user.click(screen.getAllByRole("button", { name: "Restore" })[2])
+    await user.click(within(await screen.findByRole("dialog", { name: "Restore version" })).getByRole("button", { name: "Restore" }))
     await screen.findByText(/Selected release restored/)
     expect(mock.mock.calls.some(call => call[1]?.method === "POST" && String(call[0]).endsWith("/" + archived + "/restore"))).toBe(true)
     await user.click(screen.getAllByRole("button", { name: "Delete archive" })[1])
+    await user.click(within(await screen.findByRole("dialog", { name: "Delete archived version" })).getByRole("button", { name: "Delete" }))
     await screen.findByText(/Archived release permanently removed/)
     expect(screen.getAllByRole("link", { name: "Preview" })).toHaveLength(2)
     expect(mock.mock.calls.some(call => call[1]?.method === "DELETE" && String(call[0]).endsWith("/" + previous + "/prune"))).toBe(true)
