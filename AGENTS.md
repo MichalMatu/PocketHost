@@ -61,6 +61,13 @@ Do not create automatic Git/CI test hooks. Preserve mandatory reviewed
 foundation gates and all operational/ownership guards. See
 [guarded iteration](docs/DEV_ITERATION.md#fast-flow--targeted-qa-by-default-5-december).
 
+## QA workspace and storage policy
+
+- Reuse the registered A8 development checkout, compatible incremental build directories and existing dependency stores. Never create per-test checkout clones or archive full QA workspaces, including after failed tests; no copies of `.git`, dependency trees or reproducible builds as routine evidence.
+- Keep the exact source SHA, selected test files, outcome, necessary diagnostics and unique unpublished work. Remove only disposable test outputs after descendants exit and durable evidence exists.
+- Preserve hosted site/Node data, actual user backups, required deployment rollback state, protected services and active owner work. Product archive/export features are not QA archives.
+- No additional cache manager, archive manager or scheduled cleanup service. Docs-only policy edits require no A8 build, test or restart.
+
 ## UX-LOCK — mandatory owner direction (2026-12-04)
 
 Accepted UX is frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`. This supersedes standing UX cleanup consent and old CSS/deletion review flags. No exceptions or baseline changes without separate explicit owner authorization.
