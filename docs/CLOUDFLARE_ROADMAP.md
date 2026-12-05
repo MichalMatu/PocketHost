@@ -72,7 +72,9 @@ Do not claim public reachability from a URL alone.
   or stopped. Real two-site publication, independent unpublish and visual
   owner acceptance remain pending; eight live tunnels/endurance unqualified.
   Owner update (5 December): publication state is not a panel restart gate.
-  Current in-memory panel-owned Quick Tunnels may end on restart; do not
+  New publications at `cbb16b7` use a detached worker owning all eight possible
+  origins and connectors. Focused A8 QA and guarded deployment passed; real
+  public URL continuity during panel restart remains to be verified. Do not
   require Unpublish or automatically recreate temporary addresses.
 
 ## CF1 implementation and acceptance

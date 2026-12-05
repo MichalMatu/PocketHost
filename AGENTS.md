@@ -64,9 +64,12 @@ foundation gates and all operational/ownership guards. See
 **Owner direction — 5 December: public publication is not a panel deployment gate.**
 Do not require Unpublish, zero sessions, or a successful publication inventory
 read before or after a guarded DEV panel restart. Proceed under normal owner,
-exact-source, UX-LOCK, rollback, protected-service and HTTP guards. Current
-in-memory Quick Tunnels may end when the panel exits; report that limitation
-and do not promise URL continuity. Do not issue separate unpublish or republish
+exact-source, UX-LOCK, rollback, protected-service and HTTP guards. Since
+`cbb16b7`, new static Quick Tunnels and their origins belong to one independent
+detached publication worker, not to the panel. Keep its local control protocol
+compatible across panel updates; do not terminate or recreate the worker during
+deployment. Synthetic restart/reconnect QA passed; real public URL continuity
+across a panel restart still requires owner functional acceptance. Do not issue separate unpublish or republish
 commands as part of deployment. Independent protected services remain protected.
 This supersedes prior active-publication refusal instructions and historical
 deployment-task templates. Keep site-specific lifecycle semantics separate.

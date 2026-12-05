@@ -43,8 +43,8 @@ mutation or public publication was performed by automated QA. The
 deployment task checked zero active publication sessions before refresh
 and again after it; that was an external historical guard. Owner direction
 on 5 December removes this requirement for future DEV panel deployments.
-Current panel-owned Quick Tunnels may end on restart; URL continuity is not
-implemented.
+The subsequent independent worker at `cbb16b7` passed focused lifecycle QA
+and deployment. Real public URL continuity on panel restart remains pending.
 Do not start a new security/tooling scope or repeat qualified checks
 without owner direction.
 

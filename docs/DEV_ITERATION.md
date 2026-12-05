@@ -39,9 +39,9 @@ deliver source or an explicitly addressed one-shot task. Deployment performs
 operational readback only, no tests. Preserve exact-source, ownership,
 UX-LOCK and rollback guards. The owner removed the active/uncertain-publication
 restart refusal on 5 December. Do not require zero sessions or successful
-publication inventory reads before or after deploying. Current panel-owned
-in-memory Quick Tunnels can end on panel exit; report the limitation without
-separate unpublish/republish operations.
+publication inventory reads before or after deploying. New static Quick Tunnels are owned by the independent detached worker since
+`cbb16b7`; panel deployments must leave that worker running. Do not separately
+unpublish/republish. Real URL continuity is pending owner functional acceptance.
 
 ## When runtime code changes again
 
