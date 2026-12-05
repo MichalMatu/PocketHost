@@ -1,13 +1,68 @@
 ---
-status: closed-scoped
+status: active
 owner: product
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-05
 purpose: Detailed UX sprint acceptance checklist
 ---
 
 # PocketHost UX execution plan
 
-**Current status: ACCEPTED / CLOSED_SCOPED (4 December 2026).** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
+**Baseline status: ACCEPTED / CLOSED_SCOPED (4 December 2026); current owner feedback queued below.** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All older dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
+
+## Current owner feedback — queued corrections (5 December)
+
+**PLANNED / not implemented.** The accepted 4 December visual baseline remains
+in force except for the following owner-requested follow-up. Collect feedback
+before implementation; no runtime changes, test tasks or deployment merely
+for recording this plan.
+
+1. **Static Public access: remove redundant stopped-state text.** For a
+   confirmed stopped publication, the existing Publish to Internet button
+   conveys the state; omit the visible "Not published" line and unnecessary
+   empty space. Preserve initial read, actual transitions, errors, unknown
+   state, explicit public intent, assigned URL and the reachability distinction.
+   Do not remove the Cloudflare overview's useful aggregate count.
+2. **Application-wide framework confirmation dialogs.** Replace native
+   browser confirm/alert/prompt interactions wherever present in the admin
+   application with the existing framework dialog pattern (Base UI
+   `apps/admin/src/components/ui/dialog.tsx`, native theme/buttons).
+   Source spot-check already confirms `window.confirm` in Static publication,
+   Static detail/release/delete, Node lifecycle and snapshot deletion,
+   Termux files/packages/Restic/system backups/workspace actions, Local Agent
+   operations, and shared Public access. Inventory all production call sites
+   (including aliases and any existing custom dialogs) before implementation;
+   this spot-check is not an exhaustive audit. Reuse one consistent confirmation
+   component/contract, no dependency, global stylesheet or redesign. Preserve
+   operation-specific consequences, cancellation, correct target identity,
+   stale-state/ownership checks and one execution per explicit confirmation;
+   do not introduce new confirmations or silently weaken existing safeguards.
+   Use clear action labels, destructive styling where appropriate, keyboard
+   focus/escape, theme parity and mobile fit. The owner requests this narrowly
+   scoped system-wide exception to feature-local UX: plan the minimum shared
+   confirmation change under the existing UX-LOCK review procedure, not a
+   general unlock or guard bypass. Resolve any guard conflict explicitly before
+   implementation; accepted layout/theme/refresh foundations otherwise remain
+   frozen.
+3. **Static publication: eliminate Unpublish/Refresh flicker.** Current
+   `use-static-publications.ts` toggles `busy` for every background GET;
+   `static-public-access-panel.tsx` uses that flag for the Unpublish disabled
+   state and RefreshStatus. Separate initial/manual refresh, user mutation and
+   silent transition polling feedback. Keep the action row mounted, geometry
+   stable and actionable states visually consistent between poll ticks. Use
+   existing status patterns; show a stable meaningful Starting/Stopping
+   state rather than a new animation each second. Preserve serialized writes,
+   bounded polling, visibility rules, stale/error fail-closed behavior and
+   disabled actions when genuinely unsafe. Confirm with delayed fixture
+   responses; no real publication during automated QA.
+
+Acceptance: no redundant stopped label; no native browser dialog for migrated
+application actions; Cancel/Escape issues no write, explicit confirmation
+issues exactly one correct write; no visible button/Refresh oscillation or
+layout shift during polling; actual failures remain visible. Review affected
+routes in both themes and mobile/desktop, run only relevant exact-source A8
+QA and guarded deployment after implementation authorization. No Node hosting
+runtime, tunnel lifecycle/API changes, unrelated UX cleanup or new security
+scope. Real multi-site owner acceptance remains separate.
 
 ## 29 November — Overview deduplication qualified; next Services slice authorized
 
