@@ -1,7 +1,7 @@
 import type { Plugin } from "vite"
-import { QuickTunnelSession, type QuickTunnelController } from "../../../src/modules/host/quick-tunnel-session.mjs"
+import { QuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
-import { SiteFleetHost } from "../../../src/modules/host/site-fleet-host.ts"
+import { SITE_LIMIT, SiteFleetHost } from "../../../src/modules/host/site-fleet-host.ts"
 import { decodeSiteFolder, decodeSiteZip, MAX_UPLOAD_BYTES } from "../../../src/modules/sites/site-bundle.ts"
 import type { IncomingMessage } from "node:http"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -14,7 +14,7 @@ import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-t
 export function ownedSiteFleetApi(
   createFleet: () => SiteFleetHost = () => new SiteFleetHost(),
   reportEvent: typeof reportDashboardOwnedEvent = reportDashboardOwnedEvent,
-  createPublication: () => QuickTunnelController = () => new QuickTunnelSession(),
+  createPublication: () => QuickTunnelRegistryController = () => new QuickTunnelRegistry({ limit: SITE_LIMIT }),
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -44,9 +44,10 @@ export function ownedSiteFleetApi(
       const fleet = enabled ? createFleet() : null
       const publication = fleet ? createPublication() : null
       server.httpServer?.once("close", () => {
-        const current = publication?.status()
-        if (current?.siteId && !["stopped", "failed"].includes(current.state))
-          void publication?.stop(current.siteId).catch(() => undefined)
+        for (const current of publication?.statuses() ?? []) {
+          if (current.siteId && !["stopped", "failed"].includes(current.state))
+            void publication?.stop(current.siteId).catch(() => undefined)
+        }
       })
       let writes: Promise<void> = Promise.resolve()
       function serialize<T>(fn: () => Promise<T>): Promise<T> {
@@ -79,6 +80,24 @@ export function ownedSiteFleetApi(
         const route = request.url?.split("?")[0] ?? ""
         if (publication && route === "/publication" && request.method === "GET") {
           response.end(JSON.stringify({ publication: publication.status() }))
+          return
+        }
+        const publicRead = /^\/(site-[a-f0-9]{32})\/publication$/.exec(route)
+        if (publication && request.method === "GET" && publicRead && request.url === route) {
+          response.end(JSON.stringify({ publication: publication.status(publicRead[1]!) }))
+          return
+        }
+        if (publication && request.method === "GET" && route === "/publications" && request.url === route) {
+          const publications = publication.statuses().filter(item => item.state !== "stopped").map(item => {
+            let siteName: string | null = null
+            try {
+              if (item.siteId) siteName = fleet.inspect(item.siteId).name
+            } catch {
+              // An uncertain connector must remain visible even if inventory is unavailable.
+            }
+            return { ...item, siteName }
+          })
+          response.end(JSON.stringify({ publications, limit: SITE_LIMIT }))
           return
         }
         const publicAction = /^\/(site-[a-f0-9]{32})\/(publish-public|unpublish-public)$/.exec(route)
@@ -173,7 +192,7 @@ export function ownedSiteFleetApi(
         }
         try {
           const result = await serialize(async () => {
-            const current = publication?.status()
+            const current = id ? publication?.status(id) : null
             if (current?.siteId === id && current && !["stopped", "failed"].includes(current.state) &&
                 (remove || action === "stop" || action === "restart"))
               throw new Error("Unpublish before stopping or replacing the site process")

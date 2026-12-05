@@ -4,6 +4,7 @@ import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import {
   QuickTunnelSession,
+  QuickTunnelRegistry,
   quickTunnelUrl,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
 
@@ -11,7 +12,7 @@ const id = 'site-' + 'a'.repeat(32);
 const other = 'site-' + 'b'.repeat(32);
 const url = 'https://demo-one.trycloudflare.com';
 
-function fixture({ startupMs = 1000, stopMs = 100, acknowledgeStop = true } = {}) {
+function fixture({ startupMs = 1000, stopMs = 100, acknowledgeStop = true, siteId = id } = {}) {
   const child = new EventEmitter();
   Object.assign(child, {
     pid: 42,
@@ -37,7 +38,7 @@ function fixture({ startupMs = 1000, stopMs = 100, acknowledgeStop = true } = {}
     closeAllConnections: () => calls.push('close-connections'),
   };
   const manager = new QuickTunnelSession({
-    resolveSite: (target) => (target === '/h2/' + id + '/' ? { port: 19080, path: '/' } : null),
+    resolveSite: (target) => (target === '/h2/' + siteId + '/' ? { port: 19080, path: '/' } : null),
     openOrigin: async () => origin,
     launch: (port) => {
       assert.equal(port, 32123);
@@ -133,4 +134,54 @@ test('failed origin never starts a connector', async () => {
   });
   assert.equal((await manager.start(id)).state, 'failed');
   assert.equal(manager.status().reason, 'launch-rejected');
+});
+
+test('eight independent publications retain separate addresses and stop only the selected child', async () => {
+  const ids = Array.from({ length: 9 }, (_, i) => 'site-' + i.toString(16).repeat(32));
+  const fixtures = [];
+  const registry = new QuickTunnelRegistry({
+    createSession: () => {
+      const current = fixture({ siteId: ids[fixtures.length] });
+      fixtures.push(current);
+      return current.manager;
+    },
+  });
+  assert.equal(registry.status().state, 'stopped');
+  await Promise.all(ids.slice(0, 8).map((siteId) => registry.start(siteId)));
+  for (let i = 0; i < 8; i++) {
+    fixtures[i].child.stdout.write('https://demo-' + i + '.trycloudflare.com\n');
+  }
+  assert.equal(registry.statuses().length, 8);
+  assert.equal(registry.status(ids[4]).url, 'https://demo-4.trycloudflare.com');
+  await assert.rejects(registry.start(ids[8]), /limit reached/);
+  await assert.rejects(registry.start(ids[0]), /already exists/);
+  await assert.rejects(registry.stop(ids[8]));
+  assert.equal((await registry.stop(ids[0])).state, 'stopped');
+  assert.equal(registry.status().state, 'url-assigned');
+  assert.equal(registry.status(ids[1]).url, 'https://demo-1.trycloudflare.com');
+  assert.deepEqual(fixtures[1].calls, ['launch']);
+  await registry.start(ids[8]);
+  assert.equal(registry.statuses().length, 8);
+  assert.equal(registry.status(ids[8]).state, 'starting');
+  await Promise.all(ids.slice(1).map((siteId) => registry.stop(siteId)));
+  assert.equal(registry.status().state, 'stopped');
+});
+
+test('uncertain stop retains its slot without blocking unrelated publications', async () => {
+  const fixtures = [fixture({ stopMs: 5, acknowledgeStop: false }), fixture({ siteId: other })];
+  let index = 0;
+  const registry = new QuickTunnelRegistry({ limit: 2, createSession: () => fixtures[index++].manager });
+  await registry.start(id);
+  const stopped = registry.stop(id);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal((await stopped).state, 'unknown');
+  await registry.start(other);
+  assert.equal(registry.status(other).state, 'starting');
+  assert.equal(registry.status(id).state, 'unknown');
+  await assert.rejects(registry.start(id));
+  await assert.rejects(registry.start('site-' + 'c'.repeat(32)), /limit reached/);
+  await registry.stop(other);
+  assert.equal(registry.status().state, 'unknown');
+  fixtures[0].child.emit('close');
+  assert.equal(registry.status().state, 'stopped');
 });

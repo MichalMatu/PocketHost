@@ -19,3 +19,18 @@ export class QuickTunnelSession implements QuickTunnelController {
 }
 
 export function quickTunnelUrl(line: unknown): string | null;
+
+export interface QuickTunnelRegistryController {
+  status(siteId?: string): QuickTunnelStatus;
+  statuses(): QuickTunnelStatus[];
+  start(siteId: string): Promise<QuickTunnelStatus>;
+  stop(siteId: string): Promise<QuickTunnelStatus>;
+}
+
+export class QuickTunnelRegistry implements QuickTunnelRegistryController {
+  constructor(options?: { limit?: number; createSession?: () => QuickTunnelController });
+  status(siteId?: string): QuickTunnelStatus;
+  statuses(): QuickTunnelStatus[];
+  start(siteId: string): Promise<QuickTunnelStatus>;
+  stop(siteId: string): Promise<QuickTunnelStatus>;
+}

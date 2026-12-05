@@ -215,3 +215,66 @@ export class QuickTunnelSession {
     return this.status();
   }
 }
+
+/** A bounded collection of independent, explicitly owned static publications. */
+export class QuickTunnelRegistry {
+  #sessions = new Map();
+
+  constructor({ limit = 8, createSession = () => new QuickTunnelSession() } = {}) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 8)
+      throw new RangeError('Invalid static publication limit');
+    this.limit = limit;
+    this.createSession = createSession;
+  }
+
+  #active(state) {
+    return state !== 'stopped' && state !== 'failed';
+  }
+
+  statuses() {
+    return Array.from(this.#sessions, ([siteId, session]) => ({
+      ...session.status(),
+      siteId,
+    }));
+  }
+
+  status(siteId) {
+    if (siteId === undefined) {
+      // Compatibility summary: never report stopped while any child is active
+      // or has an uncertain stop. The detailed API lists every publication.
+      return this.statuses().find((item) => this.#active(item.state)) ??
+        { siteId: null, state: 'stopped', url: null, reason: null };
+    }
+    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    const session = this.#sessions.get(siteId);
+    return session ? { ...session.status(), siteId } :
+      { siteId, state: 'stopped', url: null, reason: null };
+  }
+
+  async start(siteId) {
+    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (this.#active(this.status(siteId).state))
+      throw new Error('An owned Quick Tunnel session already exists for this site');
+    if (!this.#sessions.has(siteId)) {
+      // Keep failure/stopped receipts bounded without ever evicting an
+      // active or uncertain connector. A deleted site can leave an old receipt.
+      for (const [id, session] of this.#sessions) {
+        if (this.#sessions.size < this.limit) break;
+        if (!this.#active(session.status().state)) this.#sessions.delete(id);
+      }
+      if (this.#sessions.size >= this.limit) throw new Error('Static publication limit reached');
+      this.#sessions.set(siteId, this.createSession());
+    }
+    await this.#sessions.get(siteId).start(siteId);
+    return this.status(siteId);
+  }
+
+  async stop(siteId) {
+    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    const session = this.#sessions.get(siteId);
+    if (!session || !this.#active(session.status().state))
+      throw new Error('No matching owned session');
+    await session.stop(siteId);
+    return this.status(siteId);
+  }
+}

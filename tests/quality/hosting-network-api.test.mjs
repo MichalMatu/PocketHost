@@ -206,30 +206,36 @@ test('public static publication requires separate intent and verified running si
   const id = 'site-' + 'a'.repeat(32);
   const calls = [];
   let ready = false;
-  let state = { siteId: null, state: 'stopped', url: null, reason: null };
+  const second = 'site-' + 'b'.repeat(32);
+  const states = new Map();
+  const stopped = (siteId = null) => ({ siteId, state: 'stopped', url: null, reason: null });
   const publication = {
-    status: () => state,
+    status: (siteId) => siteId ? states.get(siteId) ?? stopped(siteId) :
+      [...states.values()].find((item) => item.state !== 'stopped') ?? stopped(),
+    statuses: () => [...states.values()],
     start: async (siteId) => {
       calls.push('start:' + siteId);
-      state = {
+      const state = {
         siteId,
         state: 'url-assigned',
-        url: 'https://fixture.trycloudflare.com',
+        url: siteId === id ? 'https://fixture.trycloudflare.com' : 'https://second.trycloudflare.com',
         reason: null,
       };
+      states.set(siteId, state);
       return state;
     },
     stop: async (siteId) => {
-      if (siteId !== state.siteId) throw Error('foreign');
+      if (states.get(siteId)?.state !== 'url-assigned') throw Error('foreign');
       calls.push('stop:' + siteId);
-      state = { siteId, state: 'stopped', url: null, reason: null };
+      const state = stopped(siteId);
+      states.set(siteId, state);
       return state;
     },
   };
   const fleet = {
     inspect: (siteId) => {
-      assert.equal(siteId, id);
-      return { state: ready ? 'running' : 'stopped' };
+      assert([id, second].includes(siteId));
+      return { name: siteId === id ? 'First' : 'Second', state: ready ? 'running' : 'stopped' };
     },
     health: async () => ready,
     stop: async () => {
@@ -248,7 +254,8 @@ test('public static publication requires separate intent and verified running si
   };
   await withApi(plugin, '/api/v1/sites', async (call) => {
     const route = '/' + id;
-    assert.deepEqual(json(await call('/publication')), { publication: state });
+    assert.deepEqual(json(await call('/publication')), { publication: stopped() });
+    assert.deepEqual(json(await call(route + '/publication')), { publication: stopped(id) });
     assert.equal((await call(route + '/publish-public', 'POST')).status, 403);
     assert.equal((await call(route + '/publish-public?port=8787', 'POST', intent)).status, 403);
     assert.equal((await call(route + '/publish-public', 'POST', intent, '{}')).status, 403);
@@ -260,10 +267,21 @@ test('public static publication requires separate intent and verified running si
       json(await call('/publication')).publication.url,
       'https://fixture.trycloudflare.com',
     );
+    const secondRoute = '/' + second;
+    assert.equal((await call(secondRoute + '/publish-public', 'POST', intent)).status, 200);
+    assert.equal(json(await call(secondRoute + '/publication')).publication.url, 'https://second.trycloudflare.com');
+    const overview = json(await call('/publications'));
+    assert.equal(overview.limit, 8);
+    assert.deepEqual(overview.publications.map((item) => item.siteName), ['First', 'Second']);
     const siteIntent = { ...intent, 'x-pockethost-intent': 'owned-sites' };
     assert.equal((await call(route + '/stop', 'POST', siteIntent)).status, 409);
+    assert.equal((await call(secondRoute + '/stop', 'POST', siteIntent)).status, 409);
     assert.equal((await call(route + '/unpublish-public', 'POST', intent)).status, 200);
+    assert.equal(json(await call('/publication')).publication.siteId, second);
     assert.equal((await call(route + '/stop', 'POST', siteIntent)).status, 200);
-    assert.deepEqual(calls, ['start:' + id, 'stop:' + id, 'site-stop']);
+    assert.equal((await call(secondRoute + '/stop', 'POST', siteIntent)).status, 409);
+    assert.equal((await call(secondRoute + '/unpublish-public', 'POST', intent)).status, 200);
+    assert.equal(json(await call('/publication')).publication.state, 'stopped');
+    assert.deepEqual(calls, ['start:' + id, 'start:' + second, 'stop:' + id, 'site-stop', 'stop:' + second]);
   });
 });
