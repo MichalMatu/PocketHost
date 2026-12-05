@@ -86,7 +86,10 @@ test('S10B fixture deduplicates per channel, rejects stale events and limits att
   assert.equal(send('telegram', line(), now, true, true), 'fixture-accepted');
   assert.equal(send('telegram', line(), now, true, true), 'duplicate');
   assert.equal(send('discord', line(), now, true, true), 'fixture-accepted');
-  assert.equal(send('telegram', line('manual-stop-uncertain'), now, true, true), 'fixture-accepted');
+  assert.equal(
+    send('telegram', line('manual-stop-uncertain'), now, true, true),
+    'fixture-accepted',
+  );
   assert.equal(send('telegram', line(undefined, -1), now, true, true), 'fixture-accepted');
   assert.equal(send('telegram', line(undefined, -2), now, true, true), 'rate-limited');
   assert.equal(send('telegram', line(undefined, -maxAge), now, true, true), 'stale');
