@@ -1,4 +1,7 @@
 import { channel } from 'node:diagnostics_channel';
+import { performance } from 'node:perf_hooks';
+
+const monotonicNow = () => performance.now();
 
 const observed = new WeakSet();
 
@@ -13,12 +16,19 @@ function payloadBytes(chunk, encoding) {
  * no socket interception. Bytes are response payload, excluding headers/framing.
  * HEAD and no-body status responses count as zero bytes.
  */
-export function observeTrafficResponse(request, response, record, clock = Date.now) {
+export function observeTrafficResponse(
+  request,
+  response,
+  record,
+  clock = Date.now,
+  durationClock = monotonicNow,
+) {
   if (observed.has(response) || typeof record !== 'function') return;
   observed.add(response);
   const originalWrite = response.write;
   const originalEnd = response.end;
   const route = request.url;
+  const started = durationClock();
   let bytes = 0;
   let ending = false;
   function add(chunk, encoding) {
@@ -55,7 +65,8 @@ export function observeTrafficResponse(request, response, record, clock = Date.n
     try {
       const status = response.statusCode;
       const noBody = request.method === 'HEAD' || status < 200 || status === 204 || status === 304;
-      record({ at: clock(), status, bytes: noBody ? 0 : bytes, path: route });
+      const durationUs = Math.round((durationClock() - started) * 1000);
+      record({ at: clock(), status, bytes: noBody ? 0 : bytes, path: route, durationUs });
     } catch {
       // Collection must never change application response or process outcome.
     }
@@ -63,7 +74,7 @@ export function observeTrafficResponse(request, response, record, clock = Date.n
 }
 
 /** Node Hosting hooks the native HTTP lifecycle only in its own launched process. */
-export function subscribeTrafficHttp(port, record, clock = Date.now) {
+export function subscribeTrafficHttp(port, record, clock = Date.now, durationClock = monotonicNow) {
   if (!Number.isInteger(port) || port < 1 || port > 65535 || typeof record !== 'function')
     throw new Error('Invalid analytics HTTP scope');
   const requests = channel('http.server.request.start');
@@ -74,7 +85,7 @@ export function subscribeTrafficHttp(port, record, clock = Date.now) {
         request.url?.split('?', 1)[0] === '/__pockethost/ready'
       )
         return;
-      observeTrafficResponse(request, response, record, clock);
+      observeTrafficResponse(request, response, record, clock, durationClock);
     } catch {
       // Unsupported or foreign HTTP response: leave application unchanged.
     }

@@ -4,6 +4,8 @@ export const TRAFFIC_PATH_LIMIT = 32;
 export const TRAFFIC_PATH_LENGTH = 120;
 const HOUR = 3600000;
 const SECOND = 1000;
+// Longer responses still count as traffic but have no bounded latency sample.
+const MAX_DURATION_US = 3600000000;
 const count = (n) => Number.isSafeInteger(n) && n >= 0;
 const positive = (n) => count(n) && n > 0;
 const code = (n) => Number.isInteger(n) && n >= 100 && n <= 599;
@@ -27,8 +29,35 @@ export function trafficPath(uri) {
   return route;
 }
 
+function emptyLatency() {
+  return { samples: 0, totalUs: 0, maxUs: 0 };
+}
+
+function validLatency(value, requests) {
+  if (value === undefined) return true; // legacy schema-1 snapshot
+  return (
+    value &&
+    count(value.samples) &&
+    value.samples <= requests &&
+    count(value.totalUs) &&
+    count(value.maxUs) &&
+    value.maxUs <= MAX_DURATION_US &&
+    value.totalUs >= value.maxUs &&
+    value.totalUs <= value.samples * value.maxUs &&
+    (value.samples !== 0 || (value.totalUs === 0 && value.maxUs === 0))
+  );
+}
+
+function latencySummary({ samples, totalUs, maxUs }) {
+  return {
+    samples,
+    meanMs: samples ? totalUs / samples / 1000 : null,
+    maxMs: samples ? maxUs / 1000 : null,
+  };
+}
+
 function newBucket(at) {
-  return { at, requests: 0, bytes: 0, statuses: [], paths: [], otherPaths: 0 };
+  return { at, requests: 0, bytes: 0, statuses: [], paths: [], otherPaths: 0, latency: emptyLatency() };
 }
 
 function sum(rows) {
@@ -54,6 +83,7 @@ function validBucket(b) {
     positive(b.requests) &&
     count(b.bytes) &&
     count(b.otherPaths) &&
+    validLatency(b.latency, b.requests) &&
     validPairs(b.statuses, 500, code) &&
     validPairs(b.paths, TRAFFIC_PATH_LIMIT, (p) => trafficPath(p) === p && p !== null) &&
     sum(b.statuses) === b.requests &&
@@ -120,6 +150,7 @@ export class TrafficHistory {
         statuses: b.statuses.map((row) => [...row]),
         paths: b.paths.map((row) => [...row]),
         otherPaths: b.otherPaths,
+        latency: { ...(b.latency ?? emptyLatency()) },
       }));
       this.#seconds = snapshot.seconds.map((row) => [...row]);
       this.#prune(now);
@@ -133,7 +164,7 @@ export class TrafficHistory {
     this.#seconds = this.#seconds.filter(([at]) => at >= second - 59 * SECOND);
   }
 
-  record({ at, status, bytes, path } = {}) {
+  record({ at, status, bytes, path, durationUs } = {}) {
     if (!epoch(at) || at < this.#lastAt || !code(status) || !count(bytes)) return false;
     const hour = Math.floor(at / HOUR) * HOUR;
     const second = Math.floor(at / SECOND) * SECOND;
@@ -150,6 +181,16 @@ export class TrafficHistory {
     if (!count(bucket.requests + 1) || !count(bucket.bytes + bytes)) return false;
     bucket.requests++;
     bucket.bytes += bytes;
+    const latency = bucket.latency;
+    if (
+      count(durationUs) &&
+      durationUs <= MAX_DURATION_US &&
+      count(latency.totalUs + durationUs)
+    ) {
+      latency.samples++;
+      latency.totalUs += durationUs;
+      latency.maxUs = Math.max(latency.maxUs, durationUs);
+    }
     increment(bucket.statuses, status, 500);
     recordPath(bucket, trafficPath(path));
     increment(this.#seconds, second, 60);
@@ -166,6 +207,7 @@ export class TrafficHistory {
       lastAt: this.#lastAt,
       hours: this.#hours.map((b) => ({
         ...b,
+        latency: { ...b.latency },
         statuses: b.statuses.map((row) => [...row]),
         paths: b.paths.map((row) => [...row]),
       })),
@@ -184,10 +226,14 @@ export class TrafficHistory {
     let requests = 0;
     let bytes = 0;
     let otherPaths = 0;
+    const latency = emptyLatency();
     for (const bucket of buckets) {
       requests += bucket.requests;
       bytes += bucket.bytes;
       otherPaths += bucket.otherPaths;
+      latency.samples += bucket.latency.samples;
+      latency.totalUs += bucket.latency.totalUs;
+      latency.maxUs = Math.max(latency.maxUs, bucket.latency.maxUs);
       for (const [key, value] of bucket.statuses)
         statuses.set(key, (statuses.get(key) ?? 0) + value);
       for (const [key, value] of bucket.paths) paths.set(key, (paths.get(key) ?? 0) + value);
@@ -204,7 +250,13 @@ export class TrafficHistory {
       statuses: [...statuses].sort((a, b) => a[0] - b[0]),
       topPaths: [...paths].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 10),
       otherPaths,
-      history: buckets.map(({ at, requests, bytes }) => ({ at, requests, bytes })),
+      latency: latencySummary(latency),
+      history: buckets.map(({ at, requests, bytes, latency }) => ({
+        at,
+        requests,
+        bytes,
+        latency: latencySummary(latency),
+      })),
     };
   }
 }

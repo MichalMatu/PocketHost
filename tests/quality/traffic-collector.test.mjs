@@ -21,7 +21,7 @@ const first = 'site-' + 'a'.repeat(32);
 const second = 'node-' + 'b'.repeat(32);
 const identity = { pid: 123, startTicks: '456' };
 const options = { identity, clock: () => start, flushMs: 60000 };
-const observation = { at: start, status: 200, bytes: 6, path: '/hello' };
+const observation = { at: start, status: 200, bytes: 6, path: '/hello', durationUs: 2500 };
 
 test('bounded project snapshots preserve identity and survive recorder restart', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'pockethost-traffic-'));
@@ -51,6 +51,7 @@ test('bounded project snapshots preserve identity and survive recorder restart',
     assert.equal(after.session.pid, 789);
     assert.equal(after.summary.requests, 2);
     assert.equal(after.summary.bytes, 12);
+    assert.deepEqual(after.summary.latency, { samples: 2, meanMs: 2.5, maxMs: 2.5 });
     assert.ok(readFileSync(path.join(root, first + '.json')).length < TRAFFIC_FILE_LIMIT);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -117,6 +118,7 @@ async function fixture(handler, exercise) {
 
 test('real HTTP completion counts chunks and UTF-8 payload, not HEAD or 204 bytes', async () => {
   const hits = [];
+  let tick = 0;
   await fixture(
     (req, res) => {
       observeTrafficResponse(
@@ -124,6 +126,7 @@ test('real HTTP completion counts chunks and UTF-8 payload, not HEAD or 204 byte
         res,
         (row) => hits.push(row),
         () => start,
+        () => (tick += 2.5),
       );
       if (req.url === '/empty') {
         res.writeHead(204);
@@ -141,14 +144,15 @@ test('real HTTP completion counts chunks and UTF-8 payload, not HEAD or 204 byte
     },
   );
   assert.deepEqual(hits, [
-    { at: start, status: 201, bytes: 6, path: '/hello?q=private' },
-    { at: start, status: 201, bytes: 0, path: '/head' },
-    { at: start, status: 204, bytes: 0, path: '/empty' },
+    { at: start, status: 201, bytes: 6, path: '/hello?q=private', durationUs: 2500 },
+    { at: start, status: 201, bytes: 0, path: '/head', durationUs: 2500 },
+    { at: start, status: 204, bytes: 0, path: '/empty', durationUs: 2500 },
   ]);
 });
 
 test('native Node HTTP channel observes only the selected port and excludes readiness', async () => {
   const hits = [];
+  let tick = 0;
   await fixture(
     (_req, res) => res.end('node'),
     async (port, base) => {
@@ -156,6 +160,7 @@ test('native Node HTTP channel observes only the selected port and excludes read
         port,
         (row) => hits.push(row),
         () => start,
+        () => (tick += 1),
       );
       try {
         await (await fetch(base + '/__pockethost/ready')).text();
@@ -171,5 +176,5 @@ test('native Node HTTP channel observes only the selected port and excludes read
       }
     },
   );
-  assert.deepEqual(hits, [{ at: start, status: 200, bytes: 4, path: '/data' }]);
+  assert.deepEqual(hits, [{ at: start, status: 200, bytes: 4, path: '/data', durationUs: 1000 }]);
 });

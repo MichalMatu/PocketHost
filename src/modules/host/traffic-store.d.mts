@@ -4,6 +4,7 @@ export const TRAFFIC_FLUSH_MS: number;
 export function discardTraffic(root: string, projectId: string): boolean;
 export function trafficProcessIdentity(): TrafficSession;
 export type TrafficRange = '24h' | '7d';
+export type TrafficLatency = { samples: number; meanMs: number | null; maxMs: number | null };
 export type TrafficSummary = {
   range: TrafficRange;
   from: number;
@@ -16,7 +17,8 @@ export type TrafficSummary = {
   statuses: [number, number][];
   topPaths: [string, number][];
   otherPaths: number;
-  history: { at: number; requests: number; bytes: number }[];
+  latency: TrafficLatency;
+  history: { at: number; requests: number; bytes: number; latency: TrafficLatency }[];
 };
 export type TrafficSession = { pid: number; startTicks: string };
 export type TrafficRead =
@@ -34,7 +36,13 @@ export function createTrafficRecorder(
   projectId: string,
   options?: { identity?: TrafficSession; clock?: () => number; flushMs?: number },
 ): {
-  record(observation: { at: number; status: number; bytes: number; path: string }): boolean;
+  record(observation: {
+    at: number;
+    status: number;
+    bytes: number;
+    path: string;
+    durationUs?: number;
+  }): boolean;
   flush(): Promise<boolean>;
   close(): Promise<boolean>;
 } | null;

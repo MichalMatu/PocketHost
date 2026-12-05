@@ -102,3 +102,37 @@ test('invalid observations never generate fake traffic', () => {
   assert.equal(history.summary(start).requests, 0);
   assert.throws(() => history.summary(start, '30d'), /Unsupported traffic range/);
 });
+
+test('bounded latency is weighted by measured responses, including zero and legacy gaps', () => {
+  const legacy = new TrafficHistory(start);
+  legacy.record(hit());
+  const old = legacy.snapshot(start);
+  delete old.hours[0].latency;
+  const history = new TrafficHistory(start, old);
+  assert.deepEqual(history.summary(start).latency, { samples: 0, meanMs: null, maxMs: null });
+  history.record(hit(start, { durationUs: 0 }));
+  history.record(hit(start, { durationUs: 2000 }));
+  history.record(hit(start + hour, { durationUs: 7000 }));
+  history.record(hit(start + hour, { durationUs: -1 }));
+  history.record(hit(start + hour, { durationUs: 3600000001 }));
+  const result = history.summary(start + hour);
+  assert.equal(result.requests, 6);
+  assert.equal(result.bytes, 72);
+  assert.deepEqual(result.latency, { samples: 3, meanMs: 3, maxMs: 7 });
+  assert.deepEqual(result.history[0].latency, { samples: 2, meanMs: 1, maxMs: 2 });
+  const snapshot = history.snapshot(start + hour);
+  const reopened = new TrafficHistory(start + hour, snapshot);
+  snapshot.hours[0].latency.totalUs = 0;
+  assert.deepEqual(reopened.summary(start + hour).latency, result.latency);
+  assert.throws(() => new TrafficHistory(start + hour, snapshot), /Invalid traffic history/);
+  assert.deepEqual(reopened.summary(start + 24 * hour).latency, {
+    samples: 1,
+    meanMs: 7,
+    maxMs: 7,
+  });
+  assert.deepEqual(reopened.summary(start + 169 * hour, '7d').latency, {
+    samples: 0,
+    meanMs: null,
+    maxMs: null,
+  });
+});

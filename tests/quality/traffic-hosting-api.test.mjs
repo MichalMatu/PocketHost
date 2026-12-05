@@ -173,6 +173,8 @@ test('owned Static and Node traffic, real HTTP, separate histories and read-only
         : null;
     });
     assert.equal(data.b.summary.bytes, 8);
+    assert.equal(data.b.summary.latency.samples, 2);
+    assert.ok(data.b.summary.latency.maxMs >= data.b.summary.latency.meanMs);
     assert.deepEqual(data.b.summary.statuses, [
       [200, 1],
       [503, 1],
@@ -192,6 +194,7 @@ test('owned Static and Node traffic, real HTTP, separate histories and read-only
         assert.equal(result.body.projectId, site.id);
         assert.equal(result.body.current, true);
         assert.equal(result.body.summary.range, '7d');
+        assert.equal(result.body.summary.latency.samples, result.body.summary.requests);
         assert.equal((await call('/' + project.id + '/traffic')).status, 404);
         assert.equal(
           (
@@ -212,6 +215,7 @@ test('owned Static and Node traffic, real HTTP, separate histories and read-only
       assert.equal(result.body.current, false);
       assert.equal(result.body.summary.rps, null);
       assert.equal(result.body.summary.requests, 2);
+      assert.equal(result.body.summary.latency.samples, 2);
       assert.equal((await call('/node-' + 'f'.repeat(32) + '/traffic')).status, 409);
     });
     const stopped = await fleet.stop(site.id);
