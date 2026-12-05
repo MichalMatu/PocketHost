@@ -1,5 +1,5 @@
 import { WorkspaceCard } from "@/components/project-workspace"
-import { NodeBuildObservation, NodeDependencyObservation } from "../node-runtime-details"
+import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventory } from "../node-runtime-details"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import { Button } from "@/components/ui/button"
 import { reviewDependencies, installDependencies, reviewBuild, executeBuild, checkBuildSyntax } from "../actions/node-build-actions"
@@ -61,6 +61,7 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
   if (standalone) return <>
     <WorkspaceCard title="Dependencies">{dependencies}
       <NodeDependencyObservation dependencyReview={dependencyReview} />
+      <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />
       <NodeFeedback controller={controller} showDiagnostics={false} scope="dependencies" />
     </WorkspaceCard>
     <WorkspaceCard title="Build">{build}
@@ -72,6 +73,7 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
     <summary className="cursor-pointer text-sm font-medium">Dependencies &amp; build
       <span className="ml-2 text-xs font-normal text-muted-foreground">Advanced · separate approval</span>
     </summary>
-    <div className="mt-3 space-y-4">{dependencies}{build}</div>
+    <div className="mt-3 space-y-4">{dependencies}
+      <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />{build}</div>
   </details>
 }

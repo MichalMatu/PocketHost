@@ -64,3 +64,19 @@ export function NodeDependencyObservation({ dependencyReview }: { dependencyRevi
             : " Not executed; installation/build requires separate approval."}
         </p> : null
 }
+
+export function NodeDependencyInventory({ dependencyReview }: { dependencyReview: DependencyReview | null }) {
+  if (!dependencyReview) return null
+  return <details>
+    <summary className="cursor-pointer text-sm font-medium">Declared dependencies</summary>
+    <p className="text-xs text-muted-foreground">Candidate {shortRelease(dependencyReview.release)} · Lockfile versions, not installed versions.</p>
+    {dependencyReview.rows === undefined ? <p className="text-sm">Dependency inventory unavailable.</p> :
+      dependencyReview.rows.length === 0 ? <p className="text-sm">No declared dependencies.</p> :
+        <ul className="max-h-48 overflow-auto divide-y text-sm" aria-label="Declared dependency inventory">
+          {dependencyReview.rows.map(row => <li key={row.kind + ":" + row.name} className="py-2 break-all">
+            <p className="font-medium">{row.name} · {row.kind}</p>
+            <p className="text-muted-foreground">Declared: {row.declared} · Locked: {row.locked ?? "not recorded"}</p>
+          </li>)}
+        </ul>}
+  </details>
+}

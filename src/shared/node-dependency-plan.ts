@@ -289,3 +289,37 @@ export function reviewNodeToolchain(
     approved: false,
   };
 }
+
+/** Display only the verified manifest and lock, never claim installed versions. */
+export function describeNodeDependencies(packageInput: unknown, lockInput: unknown) {
+  const pkg = record(packageInput);
+  const packages = record(record(lockInput).packages);
+  const rows: {
+    name: string;
+    kind: 'production' | 'development' | 'optional';
+    declared: string;
+    locked: string | null;
+  }[] = [];
+  const fields = [
+    ['dependencies', 'production'],
+    ['devDependencies', 'development'],
+    ['optionalDependencies', 'optional'],
+  ] as const;
+  for (const [field, kind] of fields) {
+    for (const [name, declared] of Object.entries(dependencyMap(pkg[field])).sort(([a], [b]) =>
+      a.localeCompare(b),
+    )) {
+      const key = 'node_modules/' + name;
+      const item = Object.hasOwn(packages, key) ? record(packages[key]) : null;
+      const version = item?.version;
+      rows.push({
+        name,
+        kind,
+        declared,
+        locked:
+          typeof version === 'string' && version.length <= 256 && version.trim() ? version : null,
+      });
+    }
+  }
+  return rows;
+}

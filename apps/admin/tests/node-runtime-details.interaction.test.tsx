@@ -1,7 +1,8 @@
 import * as React from "react"
 import { expect, it } from "vitest"
 import { render, screen } from "@testing-library/react"
-import { NodeRuntimeDetails } from "@/app/projects/node-runtime-details"
+import { NodeRuntimeDetails, NodeDependencyInventory } from "@/app/projects/node-runtime-details"
+import { validDependencyRows } from "@/app/projects/node-project-client"
 import type { RuntimeState, RuntimePlan, BuildReview, DependencyReview } from "@/app/projects/node-project-client"
 
 it("keeps advanced runtime details collapsed with unchanged missing-data copy", () => {
@@ -53,4 +54,27 @@ it("renders verified runtime, dependency and build readbacks without initiating 
     .toContain("Installed package bytes verified")
   expect(screen.getByText(/Health policy \(read-only\):/).textContent).toContain("healthy")
   expect(view.container.querySelector("button")).toBeNull()
+})
+
+it("shows only declared and locked candidate versions, including absent lock entries", () => {
+  const rows = [
+    { name: "express", kind: "production" as const, declared: "^5.0.0", locked: "5.1.0" },
+    { name: "@scope/tool", kind: "development" as const, declared: "^2.0.0", locked: null },
+  ]
+  expect(validDependencyRows(rows, 2)).toBe(true)
+  expect(validDependencyRows([rows[0], rows[0]], 2)).toBe(false)
+  expect(validDependencyRows(rows, 1)).toBe(false)
+  expect(validDependencyRows([{ ...rows[0], locked: 123 }], 1)).toBe(false)
+  expect(validDependencyRows(undefined, 2)).toBe(true)
+  const review: DependencyReview = {
+    release: "r-" + "a".repeat(32), status: "blocked", dependencyCount: 2,
+    installRequired: true, buildRequired: false, installCommand: ["npm", "ci"],
+    buildCommand: null, blockers: ["missing-lock:@scope/tool"], executed: false, rows,
+  }
+  const view = render(<NodeDependencyInventory dependencyReview={review} />)
+  expect(view.container.querySelector("details")?.open).toBe(false)
+  expect(screen.getByText("Declared: ^5.0.0 · Locked: 5.1.0")).toBeTruthy()
+  expect(screen.getByText("Declared: ^2.0.0 · Locked: not recorded")).toBeTruthy()
+  view.rerender(<NodeDependencyInventory dependencyReview={{ ...review, rows: undefined }} />)
+  expect(screen.getByText("Dependency inventory unavailable.")).toBeTruthy()
 })

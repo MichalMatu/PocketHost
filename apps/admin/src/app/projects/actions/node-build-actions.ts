@@ -1,4 +1,4 @@
-import { api, type DependencyReview, type BuildReview } from "../node-project-client"
+import { api, validDependencyRows, type DependencyReview, type BuildReview } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export async function reviewDependencies(controller: SelectedNodeController) {
@@ -13,6 +13,7 @@ export async function reviewDependencies(controller: SelectedNodeController) {
       typeof review.dependencyCount !== "number" ||
       !Number.isSafeInteger(review.dependencyCount) ||
       review.dependencyCount < 0 || review.dependencyCount > 500 ||
+      !validDependencyRows(review.rows, review.dependencyCount) ||
       typeof review.installRequired !== "boolean" ||
       typeof review.buildRequired !== "boolean" ||
       !Array.isArray(review.blockers) ||
@@ -58,7 +59,8 @@ export async function installDependencies(controller: SelectedNodeController) {
   await loadRuntime(selected.id)
   const checked = await getJson(api + "/" + selected.id + "/dependency-review")
   const verified = checked.review as Partial<DependencyReview> | undefined
-  if (!verified || verified.release !== release || verified.status !== "prepared")
+  if (!verified || verified.release !== release || verified.status !== "prepared" ||
+      verified.dependencyCount !== expectedCount || !validDependencyRows(verified.rows, expectedCount))
     throw new Error("Package installation acknowledged but integrity unconfirmed.")
   setDependencyReview(verified as DependencyReview)
   setDependencyInstallEnabled(checked.dependencyInstallEnabled === true)

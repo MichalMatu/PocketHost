@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { describeNodeDependencies } from '../../src/shared/node-dependency-plan.ts';
 import { planNodeDependencies } from '../../src/modules/packages/node-dependency-plan.ts';
 
 function fixture() {
@@ -118,4 +119,22 @@ test('M2 lock review flags path tricks and unsupported engine declarations', () 
     () => planNodeDependencies({ ...pkg, engines: { node: '^22' } }, lock),
     /engine range/,
   );
+});
+
+test('direct dependency rows distinguish declared and locked versions without inferring installation', () => {
+  const { pkg, lock } = fixture();
+  pkg.devDependencies = { '@scope/tool': '2.0.0' };
+  pkg.optionalDependencies = { extra: '^3.0.0' };
+  Object.assign(lock.packages[''], {
+    devDependencies: pkg.devDependencies,
+    optionalDependencies: pkg.optionalDependencies,
+  });
+  lock.packages['node_modules/express'] = { version: '5.1.0' };
+  lock.packages['node_modules/extra'] = { version: '3.2.1' };
+  lock.packages['node_modules/express/node_modules/nested'] = { version: '1.0.0' };
+  assert.deepEqual(describeNodeDependencies(pkg, lock), [
+    { name: 'express', kind: 'production', declared: '^5.0.0', locked: '5.1.0' },
+    { name: '@scope/tool', kind: 'development', declared: '2.0.0', locked: null },
+    { name: 'extra', kind: 'optional', declared: '^3.0.0', locked: '3.2.1' },
+  ]);
 });

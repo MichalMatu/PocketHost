@@ -149,6 +149,30 @@ export function parseNodeHealth(value: unknown): NodeHealth {
   return { state: report.state as NodeHealth["state"],
     release: report.release as string | null, ready: report.ready as boolean | null }
 }
+export type DependencyRow = {
+  name: string
+  kind: "production" | "development" | "optional"
+  declared: string
+  locked: string | null
+}
+export function validDependencyRows(value: unknown, count: number): value is DependencyRow[] | undefined {
+  if (value === undefined) return true
+  if (!Array.isArray(value) || value.length !== count || value.length > 500) return false
+  const keys = new Set<string>()
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return false
+    const row = item as Record<string, unknown>
+    if (typeof row.name !== "string" || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(row.name) ||
+      row.name.length > 240 || !["production", "development", "optional"].includes(String(row.kind)) ||
+      typeof row.declared !== "string" || !row.declared.trim() || row.declared.length > 256 ||
+      (row.locked !== null && (typeof row.locked !== "string" || !row.locked.trim() || row.locked.length > 256)))
+      return false
+    const key = row.kind + ":" + row.name
+    if (keys.has(key)) return false
+    keys.add(key)
+  }
+  return true
+}
 export type DependencyReview = {
   release: string
   status: "not-required" | "review-required" | "prepared" | "blocked"
@@ -159,6 +183,7 @@ export type DependencyReview = {
   buildCommand: string[] | null
   blockers: string[]
   executed: false
+  rows?: DependencyRow[]
 }
 export type BuildReview = {
   release: string

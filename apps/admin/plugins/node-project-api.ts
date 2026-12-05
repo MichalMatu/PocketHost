@@ -1,3 +1,4 @@
+import { describeNodeDependencies } from "../../../src/shared/node-dependency-plan.ts"
 import { nodeOwnerAccess } from "../../../src/modules/host/node-owner-access.ts"
 import { createSqliteReadApi } from "./node-sqlite-api.ts"
 import { readNodeTraffic } from "../../../src/modules/host/traffic-runtime.ts"
@@ -69,6 +70,14 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
       const builder = enabled ? new NodeBuildPreparer(
         host!, nodeRoot, releaseInUse,
       ) : null
+      const dependencyReview = (id: string) => {
+        const review = runtime!.reviewDependencySetup(id)
+        const candidate = host!.release(id, review.release)
+        if (candidate.project.candidateRelease !== review.release) throw new Error("Candidate changed")
+        const rows = describeNodeDependencies(JSON.parse(candidate.source.manifest), JSON.parse(candidate.source.lock))
+        if (rows.length !== review.dependencyCount || rows.length > 500) throw new Error("Invalid inventory")
+        return { ...review, rows }
+      }
       const buildReview = (projectId: string) => {
         const review = runtime!.reviewDependencySetup(projectId)
         const { plan } = host!.release(projectId, review.release)
@@ -182,7 +191,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
               id && op === "runtime" ? { runtime: runtime!.status(id), executionEnabled } :
               id && op === "plan" ? { plan: runtime!.preview(id), executionEnabled } :
               id && op === "dependency-review" ? {
-                review: runtime!.reviewDependencySetup(id), dependencyInstallEnabled,
+                review: dependencyReview(id), dependencyInstallEnabled,
               } :
               id && op === "build-review" ? {
                 review: buildReview(id), buildEnabled,
