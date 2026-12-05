@@ -8,11 +8,13 @@ export const UX_BASELINE = '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7';
 const sha = /^[0-9a-f]{40}$/;
 const feature = /^apps\/admin\/src\/app\/.+\.(?:ts|tsx|js|jsx)$/;
 const plugin = /^apps\/admin\/plugins\/.+\.ts$/;
-// Owner-approved narrow system dialog exception, 5 December 2026.
+// Owner-approved narrow system dialog and S8C latency exceptions, 5 December 2026.
 // Status is relative to the unchanged accepted baseline.
-const confirmationPaths = new Map([
+const approvedSharedPaths = new Map([
   ['apps/admin/src/components/action-confirmation.tsx', 'A'],
   ['apps/admin/src/components/public-access-panel.tsx', 'M'],
+  ['apps/admin/src/components/traffic-panel.tsx', 'M'],
+  ['apps/admin/src/lib/traffic-analytics.ts', 'M'],
 ]);
 
 export function uxPathPolicy(file, status) {
@@ -20,8 +22,8 @@ export function uxPathPolicy(file, status) {
     return 'frozen dependency or shared UI';
   if (!file.startsWith('apps/admin/')) return null;
   if (file.startsWith('apps/admin/tests/') || plugin.test(file)) return null;
-  if (confirmationPaths.has(file))
-    return confirmationPaths.get(file) === status ? null : 'confirmation path status not approved';
+  if (approvedSharedPaths.has(file))
+    return approvedSharedPaths.get(file) === status ? null : 'shared path status not approved';
   if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
   if (!['A', 'M'].includes(status)) return 'feature deletion, rename or type change';
   return null;
@@ -133,7 +135,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         errors.push(file + ': new Vite frontend transformation hook');
       continue;
     }
-    if (!feature.test(file) && !confirmationPaths.has(file)) continue;
+    if (!feature.test(file) && !approvedSharedPaths.has(file)) continue;
     const before = status === 'A' ? new Map() : uxSourceSignals(file, readBefore(file));
     const after = uxSourceSignals(file, readAfter(file));
     for (const [signal, count] of after) {

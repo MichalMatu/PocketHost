@@ -6,6 +6,12 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { formatBytes } from "@/lib/format-memory"
 import { parseTrafficResult, type TrafficRange, type TrafficResult, type TrafficSummary } from "@/lib/traffic-analytics"
 
+function formatLatency(value: number | null): string {
+  if (value === null) return "Not measured"
+  if (value > 0 && value < 0.01) return "<0.01 ms"
+  return value.toLocaleString(undefined, { maximumFractionDigits: 2 }) + " ms"
+}
+
 function HistoryChart({ summary, metric }: { summary: TrafficSummary; metric: "requests" | "bytes" }) {
   const hours = summary.range === "24h" ? 24 : 168
   const max = Math.max(1, ...summary.history.map(b => b[metric]))
@@ -82,6 +88,9 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
             ["HTTP requests", data.summary.requests.toLocaleString()],
             ["Response payload", formatBytes(data.summary.bytes)],
             ["RPS (60 s)", data.summary.rps === null ? "Not measured" : data.summary.rps.toFixed(2)],
+            ["Mean latency", formatLatency(data.summary.latency.meanMs)],
+            ["Max latency", formatLatency(data.summary.latency.maxMs)],
+            ["Measured responses", data.summary.latency.samples.toLocaleString() + " / " + data.summary.requests.toLocaleString()],
           ].map(([label, value]) => <div key={label} className="min-w-0 space-y-1">
             <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd className="text-lg font-semibold tabular-nums">{value}</dd>
@@ -111,7 +120,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
       </>}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">About traffic measurements</summary>
-        <p className="mt-2">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored.</p>
+        <p className="mt-2">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
       </details>
     </>}
   </>

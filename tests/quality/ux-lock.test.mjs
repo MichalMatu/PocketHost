@@ -68,6 +68,25 @@ test('owner-approved confirmation paths are exact and still checked for risky UX
   }
 });
 
+test('owner-approved S8C paths admit modifications only and retain the risky source scan', () => {
+  for (const target of [
+    'apps/admin/src/components/traffic-panel.tsx',
+    'apps/admin/src/lib/traffic-analytics.ts',
+  ]) {
+    assert.equal(uxPathPolicy(target, 'M'), null);
+    for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
+    const change = [{ file: target, status: 'M' }];
+    assert.deepEqual(
+      inspectUxChanges(change, () => 'const n = 1;', () => 'const n = 2;'),
+      [],
+    );
+    assert.ok(
+      inspectUxChanges(change, () => 'const n = 1;', () => 'const p = { style: {} };').length,
+    );
+  }
+  assert.ok(uxPathPolicy('apps/admin/src/components/refresh-status.tsx', 'M'));
+});
+
 test('native feature markup and ordinary utility classes are permitted', () => {
   assert.deepEqual(inspect('', '<Card><Button className="gap-2">Start</Button></Card>', 'A'), []);
   assert.deepEqual(inspect('', 'const message = "Success!";', 'A'), []);
