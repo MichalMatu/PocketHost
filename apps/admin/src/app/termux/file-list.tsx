@@ -5,18 +5,20 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { FileIcon, FileTextIcon, FolderIcon, LinkIcon, MoreHorizontalIcon, SquareCheckIcon, SquareIcon } from "lucide-react"
 import { canSelectCopy, maxCopyCount, type FileEntry } from "./file-copy"
+import { canPreviewZip } from "./zip-inventory"
 
 type Props = {
   entries: FileEntry[]; folder: string; target: string; busy: boolean; activeMenu: string | null
   selected: string[]; onSelect: (name: string) => void; setActiveMenu: (name: string | null) => void
   onOpenDirectory: (path: string) => void; onRead: (name: string) => void; onChoose: (path: string) => void
   onExport: (name: string) => void
+  onPreview: (entry: FileEntry) => void
   onTransfer: (operation: "copy" | "copy-tree" | "move", path: string) => void
   onDelete: (operation: "delete" | "delete-tree", path: string) => void
 }
 
 export function FileListRows({ entries, folder, target, busy, activeMenu, selected, onSelect, setActiveMenu,
-  onOpenDirectory, onRead, onChoose, onExport, onTransfer, onDelete }: Props) {
+  onOpenDirectory, onRead, onChoose, onExport, onPreview, onTransfer, onDelete }: Props) {
   return <>
     {entries.map(item => {
         const relative = [folder, item.name].filter(Boolean).join("/")
@@ -58,6 +60,7 @@ export function FileListRows({ entries, folder, target, busy, activeMenu, select
               {item.kind === "directory" && <DropdownMenuItem onClick={() => onChoose(relative)}>
                 Select folder
               </DropdownMenuItem>}
+              {canPreviewZip(item) && <DropdownMenuItem onClick={() => onPreview(item)}>Preview ZIP</DropdownMenuItem>}
               {item.kind === "file" && <DropdownMenuItem onClick={() => onExport(item.name)}>
                 Download
               </DropdownMenuItem>}

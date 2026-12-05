@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/breadcrumb"
 import { ChevronDownIcon, FolderIcon } from "lucide-react"
 import { FileListRows } from "./file-list"
+import { ZipPreview, type ZipPreviewRequest } from "./zip-preview"
+import { canPreviewZip } from "./zip-inventory"
 import { buildCopyPlan, canSelectCopy, copyFiles, maxCopyCount, type FileEntry } from "./file-copy"
 
 type Root = "home" | "prefix" | "shared"
@@ -72,6 +74,8 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   }, [])
   const [pendingTransfer, setPendingTransfer] = React.useState<"copy" | "copy-tree" | "move" | null>(null)
   const [activeMenu, setActiveMenu] = React.useState<string | null>(null)
+  const [preview, setPreview] = React.useState<{ listing: Listing; refreshToken: number; request: ZipPreviewRequest } | null>(null)
+  const currentPreview = preview?.listing === listing && preview.refreshToken === refreshToken ? preview.request : null
   const [notice, setNotice] = React.useState("")
   const [error, setError] = React.useState("")
   const [selection, setSelection] = React.useState<{
@@ -100,7 +104,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     setNotice("")
   }
   const load = React.useCallback(async (selected: Root, relative: string) => {
-    setBusy(true); setError(""); setSelection(null)
+    setBusy(true); setError(""); setSelection(null); setPreview(null)
     try {
       const data = await browse(selected, relative)
       currentLocation.current = { root: selected, folder: relative }
@@ -372,6 +376,14 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
         activeMenu={activeMenu} setActiveMenu={setActiveMenu} selected={selectedNames} onSelect={toggleCopy}
         onOpenDirectory={path => void load(root, path)} onRead={name => void read(name)} onChoose={chooseTarget}
         onExport={name => void exportFile(name)} onTransfer={stageTransfer}
+        onPreview={item => {
+          if (busy || !listing || !canPreviewZip(item)) return
+          const path = combine(item.name)
+          setPreview({ listing, refreshToken, request: {
+            name: item.name, bytes: item.bytes,
+            read: signal => operate({ name: "export", root, path }, signal),
+          } })
+        }}
         onDelete={(operation, path) => void perform(operation, path)} />
       {listing === null && !error && <ContentLoading label="Loading directory…" rows={3} className="p-3" />}
       {listing !== null && listing.entries.length === 0 && !error &&
@@ -432,6 +444,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     </div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {currentPreview && <ZipPreview request={currentPreview} onClose={() => setPreview(null)} />}
     {confirmation.dialog}
   </section>
 }
