@@ -6,6 +6,16 @@ import type { TermuxAdminContext, TermuxAdminInput } from "./termux-admin-contex
 /** Typed action dispatch. The HTTP adapter remains the single serialization boundary. */
 export async function runTermuxAdminAction(input: TermuxAdminInput, context: TermuxAdminContext) {
   const { files, backups, services, localAgentOperations, sshConnections, restic, fileRoots, terminal } = context
+  if (input.action === "cloudflare-account") {
+    const allowed = input.name === "test" ? ["action", "name", "content", "path"] :
+      input.name === "save" ? ["action", "name", "content", "path", "destination"] : ["action", "name"]
+    if (Object.keys(input).some(key => !allowed.includes(key)))
+      throw new RangeError("Invalid Cloudflare account input")
+    if (input.name === "test") return context.cloudflareAccount.test(input.content, input.path)
+    if (input.name === "save") return context.cloudflareAccount.save(input.content, input.path ?? "", input.destination ?? "")
+    if (input.name === "remove") return context.cloudflareAccount.remove()
+    throw new RangeError("Unknown Cloudflare account operation")
+  }
   if (input.action === "package-preview") {
     if (!input.name || !["install","remove","upgrade","upgrade-all"].includes(input.name))
       throw new RangeError("Invalid package preview")

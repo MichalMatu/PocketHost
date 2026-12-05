@@ -112,6 +112,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       mode === "node-source-history" && url.searchParams.size === 2 &&
         url.searchParams.has("name") ? services.inspectNodeSourceHistory(url.searchParams.get("name") ?? "") :
       mode === "cloudflare-diagnostics" && url.searchParams.size === 1 ? cloudflare.inspect() :
+      mode === "cloudflare-account" && url.searchParams.size === 1 ? context.cloudflareAccount.status() :
       mode === "ssh-diagnostics" && url.searchParams.size === 1 ? protectedServices.inspect("sshd") :
       mode === "mqtt-diagnostics" && url.searchParams.size === 1 ? protectedServices.inspect("mosquitto") :
       mode === "mqtt-loopback-health" && url.searchParams.size === 1 ?
