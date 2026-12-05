@@ -143,7 +143,7 @@ describe("Static create/import form separation", () => {
     const button = await screen.findByRole("button", { name: "Create site" })
     expect((button as HTMLButtonElement).disabled).toBe(true)
     await user.type(screen.getByLabelText("Site name"), "Starter fixture")
-    await user.click(screen.getByRole("checkbox", { name: "Publish starter HTML on creation" }))
+    await user.click(screen.getByRole("radio", { name: "Starter template" }))
     expect(screen.getByRole("button", { name: "Create with starter HTML" })).toBeTruthy()
     const editor = screen.getByLabelText("Initial HTML") as HTMLTextAreaElement
     const sample = editor.value
