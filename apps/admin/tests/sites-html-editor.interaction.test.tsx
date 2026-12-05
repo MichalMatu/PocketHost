@@ -157,7 +157,7 @@ describe("Static create/import form separation", () => {
     const css = screen.getByRole("textbox", { name: "style.css" }) as HTMLTextAreaElement
     const cssSample = css.value
     await user.clear(css)
-    await user.type(css, "body { color: red; }")
+    await user.type(css, "body {{ color: red; }")
     await user.click(screen.getByRole("tab", { name: "script.js" }))
     expect((screen.getByRole("textbox", { name: "script.js" }) as HTMLTextAreaElement).value).toContain("addEventListener")
     await user.click(screen.getByRole("tab", { name: "style.css" }))
