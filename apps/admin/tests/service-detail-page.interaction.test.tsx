@@ -48,7 +48,7 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
 })
 
 it.each([
-  ["cloudflare", "/api/v1/sites/publication", "Refresh publication"],
+  ["cloudflare", "/api/v1/sites/publications", "Refresh publication"],
   ["mqtt", "/api/v1/termux-admin?mode=mqtt-loopback-health", "Check MQTT"],
 ] as const)("reads %s status on entry and toolbar refresh", async (service, endpoint, retiredButton) => {
   const request = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {

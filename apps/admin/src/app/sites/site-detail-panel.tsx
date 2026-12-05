@@ -7,7 +7,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
 import { ProjectBack, ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
-import { PublicAccessPanel } from "@/components/public-access-panel"
+import { StaticPublicAccessPanel } from "./static-public-access-panel"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
 import { useSiteVersions } from "./use-site-versions"
 import { useSiteAssets } from "./use-site-assets"
@@ -350,7 +350,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             {tab === "Traffic" && <TrafficPanel standalone key={site.id} projectId={site.id} kind="static" refreshVersion={refreshVersion} />}
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Public access" keepMounted>
-            <PublicAccessPanel standalone siteId={site.id} siteName={site.name} running={site.state === "running"}
+            <StaticPublicAccessPanel siteId={site.id} siteName={site.name} running={site.state === "running"}
               disabled={busy || outcomeUnknown} refreshToken={refreshVersion} visible={tab === "Public access"} />
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Logs">

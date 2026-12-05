@@ -46,8 +46,8 @@ it("separates the catalog, creation and one owned site's controls", async () => 
       ? { ok: true, json: async () => ({ logs: ["owned static log"] }) }
       : String(url) === "/api/v1/sites/" + first.id + "/traffic?range=24h"
         ? { ok: true, json: async () => ({ projectId: first.id, state: "missing" }) }
-        : String(url) === "/api/v1/sites/publication"
-          ? { ok: true, json: async () => ({ publication: { siteId: null, state: "stopped", url: null, reason: null } }) }
+        : String(url) === "/api/v1/sites/" + first.id + "/publication"
+          ? { ok: true, json: async () => ({ publication: { siteId: first.id, state: "stopped", url: null, reason: null } }) }
           : { ok: false, status: 404 })
   vi.stubGlobal("fetch", fetcher)
   const router = mount("/sites")
@@ -103,7 +103,7 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   const publicationPanel = screen.getByRole("tabpanel", { name: "Public access" })
   await within(publicationPanel).findByText("Not published")
   expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
-  const publicationReads = () => fetcher.mock.calls.filter(([url]) => String(url) === "/api/v1/sites/publication")
+  const publicationReads = () => fetcher.mock.calls.filter(([url]) => String(url) === "/api/v1/sites/" + first.id + "/publication")
   expect(publicationReads()).toHaveLength(1)
   await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
   await waitFor(() => expect(publicationReads()).toHaveLength(2))
@@ -115,7 +115,7 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   expect(router.state.location.pathname).toBe("/sites/new")
   expect(screen.queryByRole("button", { name: "Delete site" })).toBeNull()
   expect(screen.queryByText(first.name)).toBeNull()
-  expect(screen.getByText("2 of 8 sites registered.")).toBeTruthy()
+  expect(screen.getByText("2 of 8 sites")).toBeTruthy()
 })
 
 it.each(["/sites/not-owned", "/sites?site=not-owned"])("never falls back to another site for %s", async path => {

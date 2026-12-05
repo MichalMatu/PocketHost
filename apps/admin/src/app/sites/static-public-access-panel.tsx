@@ -1,0 +1,116 @@
+import * as React from "react"
+import { Copy, ExternalLink } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { WorkspaceCard } from "@/components/project-workspace"
+import { RefreshStatus } from "@/components/refresh-status"
+import { siteDetailPath } from "./site-route"
+import { isActivePublication, useStaticPublications, type StaticPublication } from "./use-static-publications"
+
+function statusLabel(item: StaticPublication): string {
+  switch (item.state) {
+    case "starting": return "Starting…"
+    case "stopping": return "Stopping…"
+    case "url-assigned": return "URL assigned · public reachability not verified"
+    case "failed": return "Publication failed"
+    case "unknown": return "Stop unconfirmed · publication blocked"
+    default: return "Not published"
+  }
+}
+
+/** Static project and Cloudflare overview share one publication contract. */
+export function StaticPublicAccessPanel({ siteId, siteName, running = false, disabled = false, refreshToken = 0, visible = true }: {
+  siteId?: string; siteName?: string; running?: boolean; disabled?: boolean
+  refreshToken?: number; visible?: boolean
+}) {
+  const { snapshot, busy, action, error, transitioning, read } = useStaticPublications(siteId, refreshToken, visible)
+  const item = snapshot?.publications[0]
+  const active = item ? isActivePublication(item) : false
+  const url = error ? null : item?.url
+  const addressRef = React.useRef<HTMLSpanElement>(null)
+  const [copyMessage, setCopyMessage] = React.useState<string | null>(null)
+  React.useEffect(() => { setCopyMessage(null) }, [url])
+
+  const copyLink = async () => {
+    if (!url) return
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        setCopyMessage("Link copied.")
+        return
+      }
+    } catch {
+      // The private HTTP panel may not have the Clipboard API.
+    }
+    const address = addressRef.current
+    const selection = window.getSelection()
+    if (address && selection) {
+      const range = document.createRange()
+      range.selectNodeContents(address)
+      selection.removeAllRanges()
+      selection.addRange(range)
+      try {
+        if (typeof document.execCommand === "function" && document.execCommand("copy")) {
+          selection.removeAllRanges()
+          setCopyMessage("Link copied.")
+          return
+        }
+      } catch {
+        // Leave the visible address selected for manual copying.
+      }
+      setCopyMessage("Address selected. Copy it manually (Ctrl+C or Cmd+C).")
+      return
+    }
+    setCopyMessage("Copy unavailable. Select the address manually.")
+  }
+
+  if (!siteId) {
+    const count = snapshot?.publications.filter(isActivePublication).length ?? 0
+    return <WorkspaceCard title="Public access">
+      <RefreshStatus pageRead={!transitioning} pending={busy || (transitioning && !error)} error={Boolean(error)}>
+        {error ?? (snapshot ? count + " of " + snapshot.limit + " active publications" : "Checking publication…")}
+      </RefreshStatus>
+      {!error && snapshot && snapshot.publications.length > 0 && <div className="divide-y">
+        {snapshot.publications.map(publication => <div key={publication.siteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <div className="min-w-0 space-y-1">
+            <p className="font-medium">{publication.siteName ?? publication.siteId}</p>
+            <p className="text-xs text-muted-foreground">{statusLabel(publication)}</p>
+            {publication.url && <p className="break-all text-xs text-muted-foreground">{publication.url}</p>}
+          </div>
+          <Link to={siteDetailPath(publication.siteId, "Public access")} aria-label={"Manage publication for " + (publication.siteName ?? publication.siteId)}
+            className={buttonVariants({ variant: "outline", size: "icon" })}><ExternalLink aria-hidden="true" /></Link>
+        </div>)}
+      </div>}
+    </WorkspaceCard>
+  }
+
+  return <WorkspaceCard title="Public access · Quick Tunnel" description="Temporary public HTTPS address.">
+    <RefreshStatus pageRead={!action && !transitioning} pending={busy || (transitioning && !error)} error={Boolean(error)}>
+      {error ?? (action === "publish-public" ? "Starting…" : action === "unpublish-public" ? "Stopping…" :
+        item ? statusLabel(item) : "Checking publication…")}
+    </RefreshStatus>
+    {url && <>
+      <div className="flex items-center gap-2 rounded-md border p-2">
+        <span ref={addressRef} className="min-w-0 flex-1 break-all">{url}</span>
+        <Button size="icon" variant="outline" aria-label="Copy link" onClick={() => void copyLink()}><Copy aria-hidden="true" /></Button>
+      </div>
+      {copyMessage && <p role="status" className="text-xs">{copyMessage}</p>}
+    </>}
+    <div className="flex flex-wrap items-center gap-2">
+      {url && <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+        Open public site <ExternalLink aria-hidden="true" />
+      </a>}
+      {!active && action !== "publish-public" && <Button
+        disabled={busy || disabled || !running || !item || Boolean(error)}
+        onClick={() => {
+          if (window.confirm("Publish the active release of " + (siteName ?? "this site") +
+            " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public."))
+            void read("publish-public")
+        }}>Publish to Internet</Button>}
+      {(active || action === "publish-public") && <Button variant="outline"
+        disabled={busy || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
+        onClick={() => void read("unpublish-public")}>Unpublish</Button>}
+    </div>
+    {active && <p className="text-xs text-muted-foreground">Unpublish before stopping or restarting the site.</p>}
+  </WorkspaceCard>
+}

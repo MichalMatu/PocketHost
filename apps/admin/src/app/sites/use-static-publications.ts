@@ -1,0 +1,105 @@
+import * as React from "react"
+import { z } from "zod"
+
+const fields = z.object({
+  siteId: z.string().regex(/^site-[a-f0-9]{32}$/),
+  state: z.enum(["stopped", "starting", "url-assigned", "stopping", "failed", "unknown"]),
+  url: z.string().regex(/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/).nullable(),
+  reason: z.string().max(80).nullable(),
+}).strict()
+type PublicationFields = z.infer<typeof fields>
+const validUrlState = (item: PublicationFields) =>
+  (item.state === "url-assigned") === (item.url !== null) && item.url !== "https://api.trycloudflare.com"
+const siteSchema = z.object({ publication: fields.refine(validUrlState) }).strict()
+const overviewSchema = z.object({
+  publications: z.array(fields.extend({ siteName: z.string().max(60).nullable() }).refine(validUrlState)).max(8),
+  limit: z.literal(8),
+}).strict().refine(value =>
+  new Set(value.publications.map(item => item.siteId)).size === value.publications.length,
+)
+
+export type StaticPublication = PublicationFields & { siteName?: string | null }
+type Snapshot = { publications: StaticPublication[]; limit: number }
+type Action = "publish-public" | "unpublish-public"
+const intervalMs = 1000
+const deadlineMs = 30000
+
+export const isActivePublication = (item: StaticPublication) =>
+  item.state !== "stopped" && item.state !== "failed"
+const isTransition = (item: StaticPublication) =>
+  item.state === "starting" || item.state === "stopping"
+
+export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean) {
+  const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)
+  const [busy, setBusy] = React.useState(false)
+  const [action, setAction] = React.useState<Action | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
+  const inFlight = React.useRef(false)
+  const deadline = React.useRef<number | null>(null)
+
+  const read = React.useCallback(async (nextAction?: Action) => {
+    if (inFlight.current || (nextAction && !siteId)) return
+    inFlight.current = true
+    setBusy(true)
+    setAction(nextAction ?? null)
+    setError(null)
+    try {
+      const route = siteId ? siteId + "/" + (nextAction ?? "publication") : "publications"
+      const response = await fetch("/api/v1/sites/" + route, {
+        method: nextAction ? "POST" : "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(nextAction ? 25000 : 10000),
+        ...(nextAction ? { headers: { "X-PocketHost-Intent": "public-static" } } : {}),
+      })
+      if (!response.ok) throw new Error("unavailable")
+      const data: unknown = await response.json()
+      if (siteId) {
+        const item = siteSchema.parse(data).publication
+        if (item.siteId !== siteId) throw new Error("mismatched publication")
+        setSnapshot({ publications: [item], limit: 8 })
+      } else {
+        setSnapshot(overviewSchema.parse(data))
+      }
+    } catch {
+      setError("Publication state unavailable. Refresh before another action.")
+    } finally {
+      inFlight.current = false
+      setBusy(false)
+      setAction(null)
+    }
+  }, [siteId])
+
+  React.useEffect(() => {
+    let current = true
+    if (visible) void Promise.resolve().then(() => {
+      if (current) void read()
+    })
+    return () => { current = false }
+  }, [read, refreshToken, visible])
+
+  const transitioning = snapshot?.publications.some(isTransition) ?? false
+  React.useEffect(() => {
+    if (!visible || !transitioning || error) {
+      deadline.current = null
+      return
+    }
+    if (deadline.current === null) deadline.current = Date.now() + deadlineMs
+    if (busy) return
+    const remaining = deadline.current - Date.now()
+    if (remaining <= 0) {
+      setError("Publication status not confirmed. Refresh to check again.")
+      return
+    }
+    const timer = window.setTimeout(() => {
+      if (deadline.current !== null && Date.now() >= deadline.current) {
+        setError("Publication status not confirmed. Refresh to check again.")
+      } else {
+        void read()
+      }
+    }, Math.min(intervalMs, remaining))
+    return () => window.clearTimeout(timer)
+  }, [snapshot, transitioning, visible, busy, error, read])
+
+  return { snapshot, busy, action, error, transitioning, read }
+}

@@ -1,0 +1,161 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, expect, it, vi } from "vitest"
+import { MemoryRouter } from "react-router-dom"
+import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
+
+const id = "site-" + "a".repeat(32)
+const other = "site-" + "b".repeat(32)
+const url = "https://demo.trycloudflare.com"
+const otherUrl = "https://second.trycloudflare.com"
+const stopped = { siteId: id, state: "stopped", url: null, reason: null }
+const starting = { ...stopped, state: "starting" }
+const assigned = { ...stopped, state: "url-assigned", url }
+const reply = (publication: object) => ({ ok: true, json: async () => ({ publication }) })
+const originalCopy = Object.getOwnPropertyDescriptor(document, "execCommand")
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  if (originalCopy) Object.defineProperty(document, "execCommand", originalCopy)
+  else Reflect.deleteProperty(document, "execCommand")
+  window.getSelection()?.removeAllRanges()
+})
+
+function site(visible = true, refreshToken = 0) {
+  return <MemoryRouter><StaticPublicAccessPanel siteId={id} siteName="Orbit" running visible={visible} refreshToken={refreshToken} /></MemoryRouter>
+}
+
+it("polls only the selected site after explicit publish, then stops at the assigned URL", async () => {
+  vi.useFakeTimers()
+  let state = stopped
+  const requests = vi.fn(async (path: string, init: RequestInit) => {
+    expect(path).toBe("/api/v1/sites/" + id + (init.method === "POST" ? "/publish-public" : "/publication"))
+    if (init.method === "POST") {
+      expect(init.headers).toEqual({ "X-PocketHost-Intent": "public-static" })
+      state = starting
+    } else if (state.state === "starting") {
+      state = assigned
+    }
+    return reply(state)
+  })
+  vi.stubGlobal("fetch", requests)
+  const confirm = vi.fn(() => true)
+  vi.stubGlobal("confirm", confirm)
+  await act(async () => { render(site()) })
+  expect(screen.getByText("Not published")).toBeTruthy()
+  expect(requests).toHaveBeenCalledTimes(1)
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" })) })
+  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(screen.getByText("Starting…")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
+  expect(screen.getByText("URL assigned · public reachability not verified")).toBeTruthy()
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  expect(requests.mock.calls.map(call => call[1].method)).toEqual(["GET", "POST", "GET"])
+})
+
+it("stops polling when the tab is hidden and checks again on return", async () => {
+  vi.useFakeTimers()
+  const requests = vi.fn(async () => reply(starting))
+  vi.stubGlobal("fetch", requests)
+  const view = render(site(false))
+  await act(async () => {})
+  expect(requests).not.toHaveBeenCalled()
+  await act(async () => { view.rerender(site(true)) })
+  expect(requests).toHaveBeenCalledTimes(1)
+  await act(async () => { view.rerender(site(false)); await vi.advanceTimersByTimeAsync(5000) })
+  expect(requests).toHaveBeenCalledTimes(1)
+  await act(async () => { view.rerender(site(true)) })
+  expect(requests).toHaveBeenCalledTimes(2)
+  await act(async () => { view.unmount(); await vi.advanceTimersByTimeAsync(5000) })
+  expect(requests).toHaveBeenCalledTimes(2)
+})
+
+it("bounds polling if startup never settles and does not issue another write", async () => {
+  vi.useFakeTimers()
+  const requests = vi.fn(async (_path: string, init: RequestInit) => {
+    expect(init.method).toBe("GET")
+    return reply(starting)
+  })
+  vi.stubGlobal("fetch", requests)
+  await act(async () => { render(site()) })
+  for (let i = 0; i < 31; i++) await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(screen.getByRole("alert").textContent).toContain("Publication status not confirmed")
+  const count = requests.mock.calls.length
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  expect(requests).toHaveBeenCalledTimes(count)
+  expect((screen.getByRole("button", { name: "Unpublish" }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+it("unpublishes only the selected site and hides obsolete actions", async () => {
+  const requests = vi.fn(async (_path: string, init: RequestInit) => reply(init.method === "POST" ? stopped : assigned))
+  vi.stubGlobal("fetch", requests)
+  render(site())
+  await screen.findByRole("link", { name: "Open public site" })
+  expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Unpublish" }))
+  await screen.findByText("Not published")
+  expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull()
+  expect(requests.mock.calls.filter(call => call[1].method === "POST").map(call => call[0])).toEqual([
+    "/api/v1/sites/" + id + "/unpublish-public",
+  ])
+})
+
+it.each([
+  { ...assigned, siteId: other },
+  { ...assigned, url: "https://foreign.example" },
+])("rejects a mismatched identity or untrusted address", async publication => {
+  vi.stubGlobal("fetch", vi.fn(async () => reply(publication)))
+  render(site())
+  await screen.findByRole("alert")
+  expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull()
+  expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+it("lists independent publications in the read-only Cloudflare overview", async () => {
+  const requests = vi.fn(async (path: string, init: RequestInit) => {
+    expect(path).toBe("/api/v1/sites/publications")
+    expect(init.method).toBe("GET")
+    return { ok: true, json: async () => ({
+      limit: 8, publications: [
+        { ...assigned, siteName: "Orbit" },
+        { ...assigned, siteId: other, siteName: "Between", url: otherUrl },
+      ],
+    }) }
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter><StaticPublicAccessPanel /></MemoryRouter>)
+  await screen.findByText("2 of 8 active publications")
+  expect(screen.getByText(url)).toBeTruthy()
+  expect(screen.getByText(otherUrl)).toBeTruthy()
+  expect(screen.getByRole("link", { name: "Manage publication for Between" }).getAttribute("href"))
+    .toBe("/sites/" + other + "?tab=public-access")
+  expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
+  expect(requests).toHaveBeenCalledTimes(1)
+})
+
+it("retains the visible-address copy fallback on private HTTP", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => reply(assigned)))
+  vi.stubGlobal("navigator", { clipboard: undefined })
+  const copy = vi.fn(() => {
+    expect(window.getSelection()?.toString()).toBe(url)
+    return true
+  })
+  Object.defineProperty(document, "execCommand", { configurable: true, value: copy })
+  render(site())
+  await screen.findByText(url)
+  fireEvent.click(screen.getByRole("button", { name: "Copy link" }))
+  await screen.findByText("Link copied.")
+  expect(copy).toHaveBeenCalledWith("copy")
+})
+
+it("checks again using the existing page refresh, not an extra refresh button", async () => {
+  const requests = vi.fn(async () => reply(stopped))
+  vi.stubGlobal("fetch", requests)
+  const view = render(site())
+  await screen.findByText("Not published")
+  view.rerender(site(true, 1))
+  await waitFor(() => expect(requests).toHaveBeenCalledTimes(2))
+  expect(screen.queryByRole("button", { name: "Refresh publication" })).toBeNull()
+})
