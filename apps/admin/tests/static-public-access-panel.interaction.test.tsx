@@ -193,9 +193,10 @@ it("keeps polling silent and lets Unpublish supersede a pending GET", async () =
   vi.useFakeTimers()
   let completePoll: ((value: ReturnType<typeof reply>) => void) | undefined
   let pollSignal: AbortSignal | undefined
+  let reads = 0
   const requests = vi.fn(async (_path: string, init: RequestInit) => {
     if (init.method === "POST") return reply(stopped)
-    if (requests.mock.calls.length === 1) return reply(starting)
+    if (++reads === 1) return reply(starting)
     pollSignal = init.signal ?? undefined
     return new Promise<ReturnType<typeof reply>>(resolve => { completePoll = resolve })
   })
