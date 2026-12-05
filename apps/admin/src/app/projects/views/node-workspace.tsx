@@ -42,16 +42,17 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
     return () => { active = false }
   }, [tab, selected.id, loadLogs, refreshVersion])
   // The pending sample is used solely for summary geometry, not for execution gates.
-  const summaryRuntime = runtime ?? (busy ? refreshSample : null)
+  const pending = busy && c.pendingView?.project === selected ? c.pendingView : null
+  const summaryRuntime = runtime ?? (busy ? refreshSample ?? pending?.runtime ?? null : null)
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
-    <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved}
+    <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved} disabled={busy}
       onChange={event => setApproved(event.target.checked)} />
     Approve running this trusted application.
   </label>
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={selected.name} action={back}>
-      <div className="space-y-4" data-node-summary-row="" aria-busy={Boolean(busy && refreshSample)}>
+      <div className="space-y-4" data-node-summary-row="" aria-busy={busy}>
         <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact />
         <NodeLifecycleActions compact projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
@@ -62,8 +63,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <ProjectWorkspacePanel value="overview">
         {tab === "overview" && <>
           <WorkspaceCard title="Runtime operations">
-            {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && approval}
-            <NodeRuntimeView controller={scopedNodeController(c, "runtime")} standalone />
+            {summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
+            <NodeRuntimeView controller={scopedNodeController(c, "runtime")} standalone
+              displayRuntime={summaryRuntime} displayPlan={plan ?? pending?.plan ?? null}
+              displayExecutionEnabled={pending?.executionEnabled ?? executionEnabled} />
             <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
           </WorkspaceCard>
         </>}

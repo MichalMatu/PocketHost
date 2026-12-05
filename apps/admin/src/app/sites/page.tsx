@@ -1,3 +1,4 @@
+import { useHostingToast } from "../use-hosting-toast"
 import * as React from "react"
 import { matchPath, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
@@ -40,20 +41,21 @@ export default function SitesPage() {
     },
   })
   const notice = location.state?.siteId === selectedSiteId && typeof location.state?.notice === "string"
-    ? location.state.notice : null
+    ? location.state.notice : adding ? creation.notice : null
+  const notify = useHostingToast("success")
+  React.useEffect(() => { notify(notice) }, [notice, notify])
 
   if (!adding && selectedSiteId === null) return (
     <StandardPageLayout title="Static websites" onRefresh={() => void refresh()}
       refreshDisabled={loading || creation.creating} refreshPending={loading}>
-      <SiteCatalog sites={sites} loading={loading} error={error} notice={notice}
+      <SiteCatalog sites={sites} loading={loading} error={error}
         creating={creation.creating} onAdd={() => void navigate("/sites/new")} />
     </StandardPageLayout>
   )
 
   const feedback = <>
     {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-    {notice && !error && <p role="status" className="text-sm">{notice}</p>}
-    {creation.creating && <p role="status" className="text-sm">Creating site and verifying readback…</p>}
+    {creation.creating && <p role="status" className="sr-only">Creating site and verifying readback…</p>}
   </>
   return (
     <StandardPageLayout title={adding ? "Add website" : "Website details"}

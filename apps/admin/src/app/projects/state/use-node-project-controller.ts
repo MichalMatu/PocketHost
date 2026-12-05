@@ -1,3 +1,4 @@
+import { useHostingToast } from "../../use-hosting-toast"
 import * as React from "react"
 import { useSearchParams } from "react-router-dom"
 import { useNodeProjectInspection } from "../use-node-project-inspection"
@@ -5,7 +6,7 @@ import { useNodeProjectLogs } from "../use-node-project-logs"
 import { useNodeHostDiagnostics } from "../use-node-host-diagnostics"
 import { useNodeProjectScopedRead } from "../use-node-project-scoped-read"
 import { api, disabledMessage, examplePackage, exampleLock, exampleSource, parseProjectCatalog, requestJson,
-  type Project, type NodeHealth, type DependencyReview, type BuildReview, type RollbackPreflight } from "../node-project-client"
+  type Project, type RuntimeState, type RuntimePlan, type NodeHealth, type DependencyReview, type BuildReview, type RollbackPreflight } from "../node-project-client"
 
 /** Shared owner session, selection, mutation serialization and verified inspection. */
 export function useNodeProjectController(routeProject?: string | null) {
@@ -64,8 +65,9 @@ export function useNodeProjectController(routeProject?: string | null) {
   // This gate closes the pre-render window before React disables action buttons.
   const actionInFlight = React.useRef(false)
   const [error, setError] = React.useState<string | null>(null)
-  const [message, setMessage] = React.useState<string | null>(null)
+  const setMessage = useHostingToast("info")
   const [feedbackScope, setFeedbackScope] = React.useState("project")
+  const [pendingView, setPendingView] = React.useState<{ project: Project; runtime: RuntimeState; plan: RuntimePlan | null; executionEnabled: boolean } | null>(null)
   const {
     nodeTools, registries, toolchainStatus, registryStatus, toolchainError, registryError,
     checkTools, inspectRegistries, resetDiagnostics,
@@ -196,11 +198,13 @@ export function useNodeProjectController(routeProject?: string | null) {
   const action = (fn: () => Promise<void>, scope = "project") => {
     if (actionInFlight.current) return
     actionInFlight.current = true
+    setPendingView(selected && runtime ? { project: selected, runtime, plan, executionEnabled } : null)
     setFeedbackScope(scope)
     setBusy(true); setError(null); setMessage(null)
     void fn().catch(cause => setError(cause instanceof Error ? cause.message : "Operation rejected"))
       .finally(() => {
         actionInFlight.current = false
+        setPendingView(null)
         setBusy(false)
       })
   }
@@ -317,7 +321,7 @@ export function useNodeProjectController(routeProject?: string | null) {
     setPreview, health, setHealth, dependencyReview, setDependencyReview, dependencyInstallEnabled,
     setDependencyInstallEnabled, dependencyApproved, setDependencyApproved, buildReview, setBuildReview, buildEnabled,
     setBuildEnabled, buildApproved, setBuildApproved, rollbackPreflight, setRollbackPreflight, buildCheck,
-    setBuildCheck, busy, actionInFlight, error, setError, message, feedbackScope, setFeedbackScope,
+    setBuildCheck, busy, actionInFlight, error, setError, pendingView, feedbackScope, setFeedbackScope,
     setMessage, nodeTools, registries, toolchainStatus, registryStatus, toolchainError,
     registryError, checkTools, inspectRegistries, invalidateRead, readScoped, logLines,
     logsLoading, logsError, logsChecked, resetLogs, loadLogs, resetRuntimeReviews,

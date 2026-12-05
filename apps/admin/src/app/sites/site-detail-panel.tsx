@@ -1,3 +1,4 @@
+import { useHostingToast } from "../use-hosting-toast"
 import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Activity, FolderOpen, History, Play, RotateCw, Square, Upload, FileArchive } from "lucide-react"
@@ -35,7 +36,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   const [outcomeUnknown, setOutcomeUnknown] = React.useState(false)
   const readEpoch = React.useRef(0)
   const [error, setError] = React.useState<string | null>(null)
-  const [message, setMessage] = React.useState<string | null>(null)
+  const setMessage = useHostingToast("success")
   const [health, setHealth] = React.useState<boolean | "error" | null>(null)
   const [verifying, setVerifying] = React.useState(false)
   const [logSnapshot, setLogSnapshot] = React.useState<{ site: FleetSite; lines: string[] | null } | null>(null)
@@ -258,7 +259,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
         {site.state === "unknown" && <p role="alert" className="text-destructive text-sm">
           Process identity is uncertain. All mutations are blocked; no unverified process is signalled.
         </p>}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" aria-busy={busy}>
           {site.state === "running" && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={siteAddress(site)}>Open hosted site</a>}
           {site.state === "running" ? <>
             <Button variant="outline" disabled={busy || outcomeUnknown} onClick={() => action("restart")}><RotateCw /> Restart</Button>
@@ -269,13 +270,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             onClick={() => action("rollback")}><History /> Rollback</Button>
           <Button variant="outline" disabled={busy} onClick={verify}><Activity /> Verify HTTP</Button>
         </div>
-        {busy && !verifying && <p role="status" className="text-sm">Working with this owned site…</p>}
+        {busy && !verifying && <p role="status" className="sr-only">Working with this owned site…</p>}
         {outcomeUnknown && <p role="alert" className="text-destructive text-sm">
           Write actions are paused for this site until the owned inventory is refreshed.
           Read-only logs and HTTP checks remain available.
         </p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        {message && <p role="status" className="text-sm">{message}</p>}
         {feedback}
       </WorkspaceCard>}>
           <ProjectWorkspacePanel value="Overview" keepMounted>
@@ -290,7 +290,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                     Open the editor again to update; each publish creates a rollback version.
                   </p>
                 </div>
-                <Button variant="outline"
+                <Button variant="outline" className="min-w-40"
                   disabled={busy || outcomeUnknown || site.state === "unknown" || site.fileCount > 1}
                   onClick={toggleHtmlEditor}>
                   {htmlLoading ? "Cancel HTML read" : editorVisible ? "Hide HTML editor" :
@@ -300,7 +300,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
               {site.fileCount > 1 && <p className="text-xs text-muted-foreground">
                 The quick editor is for single-file HTML sites. Existing multi-file releases are left unchanged.
               </p>}
-              {editorVisible && htmlLoading && <p role="status" className="text-xs">Loading active index.html…</p>}
+              {editorVisible && htmlLoading && <p role="status" className="sr-only">Loading active index.html…</p>}
               {editorReady && <div className="space-y-2">
                 <label className="block text-xs font-medium" htmlFor={site.id + "-html"}>
                   index.html source
@@ -352,12 +352,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
                 download={site.id + "-" + site.activeRelease + ".zip"}>
                 <FileArchive /> Download active ZIP
               </a>}
-              <Button variant="outline" disabled={busy || site.state === "unknown" || !site.activeRelease}
+              <Button variant="outline" className="min-w-40" disabled={busy || site.state === "unknown" || !site.activeRelease}
                 onClick={toggleAssets}>
                 <FolderOpen /> {assetsLoading ? "Cancel asset read" : assets !== null ? "Hide assets" : "Inspect assets"}
               </Button>
             </div>
-            {assetsLoading && <p role="status" className="text-xs text-muted-foreground">
+            {assetsLoading && <p role="status" className="sr-only">
               Reading active release assets…
             </p>}
             {assets !== null && <section className="space-y-2" aria-label={"Active assets of " + site.name}>
@@ -373,7 +373,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             </WorkspaceCard>
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Versions" keepMounted>
-            <WorkspaceCard title="Saved releases" action={<Button variant="outline" disabled={busy || inventoryLoading} onClick={toggleVersions}>
+            <WorkspaceCard title="Saved releases" action={<Button variant="outline" className="min-w-44" disabled={busy || inventoryLoading} onClick={toggleVersions}>
                 <History /> {versions !== null ? "Hide versions" : versionsLoading ? "Cancel version read" : "Manage versions"}
               </Button>}>
             <RefreshStatus pageRead pending={versionsLoading || inventoryLoading}>

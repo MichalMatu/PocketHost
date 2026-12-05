@@ -4,7 +4,7 @@ import type { NodeProjectController } from "../state/use-node-project-controller
 export function NodeFeedback({ controller, showDiagnostics = true, scope }: {
   controller: NodeProjectController; showDiagnostics?: boolean; scope?: string
 }) {
-  const { toolchainStatus, toolchainError, nodeTools, error, message, registryStatus, registryError, registries } = controller
+  const { toolchainStatus, toolchainError, nodeTools, error, registryStatus, registryError, registries } = controller
   if (scope !== undefined && controller.feedbackScope !== scope) return null
   return <>
     {showDiagnostics && toolchainStatus === "loading" && <p role="status" className="text-muted-foreground text-sm">
@@ -17,7 +17,6 @@ export function NodeFeedback({ controller, showDiagnostics = true, scope }: {
       Installed tools: Node {nodeTools.nodeVersion ?? "not detected"} · npm {nodeTools.npmVersion ?? "not detected"}
     </p>}
     {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-    {message && <p role="status" className="text-sm">{message}</p>}
     {showDiagnostics && registryStatus === "loading" && <p role="status" className="text-muted-foreground text-sm">
       Inspecting hosting registries…
     </p>}

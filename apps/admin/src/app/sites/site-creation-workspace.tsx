@@ -10,10 +10,8 @@ export function SiteCreationWorkspace({ inventory, creation }: {
   creation: ReturnType<typeof useOwnedSiteCreation>
 }) {
   const { sites, loading, error } = inventory
-  const { creating, notice } = creation
 
   return <SiteCreationForm creation={creation} sitesCount={sites.length} loading={loading} error={error}
     back={<Link to="/sites" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Websites</Link>}
-    feedback={error ? <p role="alert" className="text-destructive text-sm">{error}</p> :
-      notice && !creating ? <p role="status" className="text-sm">{notice}</p> : null} />
+    feedback={error ? <p role="alert" className="text-destructive text-sm">{error}</p> : null} />
 }

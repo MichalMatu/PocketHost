@@ -2,14 +2,16 @@ import { useState } from "react"
 import { RefreshCw, Eye, Activity } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { parseNodeHealth } from "../node-project-client"
+import { parseNodeHealth, type RuntimeState, type RuntimePlan } from "../node-project-client"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
 import { TrafficPanel } from "@/components/traffic-panel"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export function NodeRuntimeView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
-  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, executionEnabled, preview, health, logLines, logsLoading, logsError, logsChecked } = controller
+export function NodeRuntimeView({ controller, standalone = false, displayRuntime = controller.runtime, displayPlan = controller.plan,
+  displayExecutionEnabled = controller.executionEnabled }: { controller: SelectedNodeController; standalone?: boolean;
+  displayRuntime?: RuntimeState | null; displayPlan?: RuntimePlan | null; displayExecutionEnabled?: boolean }) {
+  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, preview, health, logLines, logsLoading, logsError, logsChecked } = controller
   const [checking, setChecking] = useState(false)
   return <>
     {!ownerAuthorized && <p role="status" className="text-xs text-muted-foreground">
@@ -27,14 +29,14 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
       <Button disabled={busy} variant="outline" onClick={() => action(async () => {
         await loadRuntime(selected.id); setMessage("Runtime status and plan refreshed.")
       })}><RefreshCw aria-hidden="true" />Review plan</Button>
-      {(!standalone || selected.candidateRelease !== runtime?.activeRelease) && <Button disabled={!canPublish} variant={canPublish ? "default" : "outline"}
+      {(!standalone || selected.candidateRelease !== displayRuntime?.activeRelease) && <Button disabled={!canPublish} variant={canPublish ? "default" : "outline"}
         className={!canPublish ? "cursor-not-allowed opacity-35" : undefined}
         title={!canPublish ? "Unlock owner access, review the plan, approve execution and select an eligible staged release." : "Publish the reviewed release"}
         onClick={() => action(async () => {
           await runRuntimeAction(selected.id, "deploy",
             { approved: true, release: selected.candidateRelease },
             "Owned Node release started and readiness verified by host.")
-        })}>{runtime?.activeRelease ? "Publish update" : "Deploy selected release"}</Button>}
+        })}>{displayRuntime?.activeRelease ? "Publish update" : "Deploy selected release"}</Button>}
       <Button variant="outline" disabled={busy} onClick={() => action(async () => {
         // Keep the result slot mounted without presenting a stale readiness result.
         setChecking(true)
@@ -89,12 +91,12 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
         (plan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
       {[...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? [])].join(", ")}
     </p>}
-    {standalone && plan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan">
-      Plan: {plan.reason} · Dependencies: {plan.dependencyCount ?? "unknown"} · Node: {plan.nodeVersion ?? "unknown"} · npm: {plan.npmVersion ?? "unknown"}
+    {standalone && displayPlan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan" aria-busy={busy}>
+      Plan: {displayPlan.reason} · Dependencies: {displayPlan.dependencyCount ?? "unknown"} · Node: {displayPlan.nodeVersion ?? "unknown"} · npm: {displayPlan.npmVersion ?? "unknown"}
     </p>}
     {standalone && <div><Badge variant="outline" role="status">HTTP: {checking ? "Checking" :
       !health ? "Not checked" : health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
-    {!executionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
+    {!displayExecutionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
       Execution unavailable; review runtime permissions.
     </p>}
     {preview && <pre aria-label="Local Node response" className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">

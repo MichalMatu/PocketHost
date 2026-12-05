@@ -9,11 +9,10 @@ import { formatBytes } from "@/lib/format-memory"
 import type { FleetSite } from "@/lib/site-fleet-schema"
 import { siteDetailPath } from "./site-route"
 
-export function SiteCatalog({ sites, loading, error, notice, creating, onAdd }: {
+export function SiteCatalog({ sites, loading, error, creating, onAdd }: {
   sites: FleetSite[]
   loading: boolean
   error: string | null
-  notice: string | null
   creating: boolean
   onAdd: () => void
 }) {
@@ -29,7 +28,6 @@ export function SiteCatalog({ sites, loading, error, notice, creating, onAdd }: 
       <CardContent className="space-y-4">
         {loading && <HostingLoading label="Reading owned site inventory…" rows={sites.length} />}
         {error && <p role="alert" className="text-destructive">{error}</p>}
-        {notice && !error && <p role="status">{notice}</p>}
         {creating && <p role="status">Creating site and verifying readback…</p>}
         {!loading && !error && !creating && (sites.length === 0
           ? <p className="text-muted-foreground">No static sites yet.</p>

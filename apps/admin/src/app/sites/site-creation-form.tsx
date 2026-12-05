@@ -53,7 +53,7 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
               }}
               placeholder="My first site" minLength={2} maxLength={60} required />
           </div>
-          {creating && <p role="status" className="text-sm text-muted-foreground">
+          {creating && <p role="status" className="sr-only">
             Creating site and verifying readback…
           </p>}
           <div className="space-y-1">

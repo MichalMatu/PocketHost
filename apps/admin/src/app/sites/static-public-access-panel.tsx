@@ -1,3 +1,4 @@
+import { useHostingToast } from "../use-hosting-toast"
 import * as React from "react"
 import { Copy, ExternalLink } from "lucide-react"
 import { useNavigate } from "react-router-dom"
@@ -39,15 +40,15 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   const canPublish = Boolean(siteId && visible && running && !disabled && item && !active && !blocked && !error)
   const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state]), canPublish)
   const addressRef = React.useRef<HTMLSpanElement>(null)
-  const [copyMessage, setCopyMessage] = React.useState<string | null>(null)
-  React.useEffect(() => { setCopyMessage(null) }, [url])
+  const setCopyMessage = useHostingToast("info")
+  React.useEffect(() => { setCopyMessage(null) }, [url, setCopyMessage])
 
   const copyLink = async () => {
     if (!url) return
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url)
-        setCopyMessage("Link copied.")
+        setCopyMessage("Link copied.", "success")
         return
       }
     } catch {
@@ -63,7 +64,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
       try {
         if (typeof document.execCommand === "function" && document.execCommand("copy")) {
           selection.removeAllRanges()
-          setCopyMessage("Link copied.")
+          setCopyMessage("Link copied.", "success")
           return
         }
       } catch {
@@ -105,7 +106,6 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
         <span ref={addressRef} className="min-w-0 flex-1 break-all">{url}</span>
         <Button size="icon" variant="outline" aria-label="Copy link" onClick={() => void copyLink()}><Copy aria-hidden="true" /></Button>
       </div>
-      {copyMessage && <p role="status" className="text-xs">{copyMessage}</p>}
     </>}
     <div className="flex flex-wrap items-center gap-2">
       {url && <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>

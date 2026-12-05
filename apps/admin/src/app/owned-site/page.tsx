@@ -1,3 +1,4 @@
+import { useHostingToast } from "../use-hosting-toast"
 import * as React from "react"
 import { Activity, FolderOpen, Globe2, History, Play, RefreshCw, RotateCcw, Square, Upload } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -52,7 +53,7 @@ export default function OwnedSitePage() {
   const [busy, setBusy] = React.useState(false)
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [success, setSuccess] = React.useState<string | null>(null)
+  const setSuccess = useHostingToast("success")
   const [selectedVersion, setSelectedVersion] = React.useState<"1" | "2" | null>(null)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
@@ -157,7 +158,6 @@ export default function OwnedSitePage() {
         </div>
         {loading && !project && <p role="status" className="text-muted-foreground">Reading project and checking HTTP…</p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
-        {success && <p role="status" className="text-sm">{success}</p>}
         {state && !state.enabled && (
           <Card>
             <CardHeader>

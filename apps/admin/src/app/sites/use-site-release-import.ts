@@ -22,7 +22,7 @@ type Options = {
   execute: ExecuteImport
   confirm: ConfirmAction
   setError: React.Dispatch<React.SetStateAction<string | null>>
-  setMessage: React.Dispatch<React.SetStateAction<string | null>>
+  setMessage: (message: string | null) => void
 }
 
 /** Existing-site ZIP, folder and HTML release controller; owner readback remains upstream. */
