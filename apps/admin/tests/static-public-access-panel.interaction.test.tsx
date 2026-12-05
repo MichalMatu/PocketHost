@@ -49,7 +49,7 @@ it("polls only the selected site after explicit publish, then stops at the assig
   const dialog = screen.getByRole("dialog", { name: "Publish to Internet" })
   expect(within(dialog).getByText(/active release of Orbit/)).toBeTruthy()
   await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Publish", exact: true })) })
-  expect(screen.getByText("Starting…")).toBeTruthy()
+  expect(screen.getByText("Starting tunnel…")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
   expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
@@ -212,7 +212,7 @@ it("keeps polling silent and lets Unpublish supersede a pending GET", async () =
   expect(typeof completePoll).toBe("function")
   expect(button.disabled).toBe(false)
   expect(register).toHaveBeenCalledTimes(foregroundReads)
-  expect(screen.getByText("Starting…").closest("[data-refresh-status]")?.getAttribute("aria-busy")).toBe("false")
+  expect(screen.getByText("Starting tunnel…").closest("[data-refresh-status]")?.getAttribute("aria-busy")).toBe("false")
   expect(document.querySelector("[data-refresh-status] .motion-safe\\:animate-spin")).toBeNull()
   await act(async () => { fireEvent.click(button) })
   expect(pollSignal?.aborted).toBe(true)
@@ -234,4 +234,39 @@ it("cancels public publication without sending a POST", async () => {
   expect(requests).toHaveBeenCalledTimes(1)
   await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })) })
   expect(requests).toHaveBeenCalledTimes(1)
+})
+
+it("shows the assigned URL before HTTPS settles and keeps actions mounted during quiet verification", async () => {
+  vi.useFakeTimers()
+  let publication = { ...starting, reason: "waiting-public-url" } as object
+  const requests = vi.fn(async (_path: string, init: RequestInit) => {
+    expect(init.method).toBe("GET")
+    return reply(publication)
+  })
+  const register = vi.fn(() => vi.fn())
+  vi.stubGlobal("fetch", requests)
+  await act(async () => { render(<PageReadContext.Provider value={register}>{site()}</PageReadContext.Provider>) })
+  expect(screen.getByText("Waiting for public URL…")).toBeTruthy()
+  publication = { ...assigned, reason: "public-https-checking" }
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(screen.getByText("URL assigned · Verifying HTTPS…")).toBeTruthy()
+  const link = screen.getByRole("link", { name: "Open public site" })
+  const unpublish = screen.getByRole("button", { name: "Unpublish" }) as HTMLButtonElement
+  const address = screen.getByText(url)
+  const reads = register.mock.calls.length
+  expect(link.getAttribute("href")).toBe(url)
+  expect(unpublish.disabled).toBe(false)
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(screen.getByRole("link", { name: "Open public site" })).toBe(link)
+  expect(screen.getByRole("button", { name: "Unpublish" })).toBe(unpublish)
+  expect(unpublish.disabled).toBe(false)
+  expect(register).toHaveBeenCalledTimes(reads)
+  publication = { ...assigned, reason: "public-https-unconfirmed" }
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+  expect(screen.getByText("URL assigned · public HTTPS not confirmed")).toBeTruthy()
+  expect(screen.getByRole("link", { name: "Open public site" })).toBe(link)
+  expect(screen.getByText(url)).toBe(address)
+  const count = requests.mock.calls.length
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  expect(requests).toHaveBeenCalledTimes(count)
 })

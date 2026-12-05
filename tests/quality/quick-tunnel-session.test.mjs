@@ -85,7 +85,12 @@ test('explicit publication assigns a URL, excludes other sites and stops only it
   assert.equal(manager.status().state, 'stopped');
   await assert.rejects(manager.start(other));
   assert.deepEqual(calls, []);
-  assert.equal((await manager.start(id)).state, 'starting');
+  assert.deepEqual(await manager.start(id), {
+    siteId: id,
+    state: 'starting',
+    reason: 'waiting-public-url',
+    url: null,
+  });
   await assert.rejects(manager.start(id));
   await assert.rejects(manager.stop(other));
   child.stderr.write('Requesting https://api.trycloudflare.com\n');
@@ -207,7 +212,7 @@ test('uncertain stop retains its slot without blocking unrelated publications', 
   assert.equal(registry.status().state, 'stopped');
 });
 
-test('DNS delay does not expose a premature URL or disturb the other publication', async () => {
+test('DNS delay exposes the assigned URL immediately without disturbing the other publication', async () => {
   let attempts = 0;
   let complete;
   const delayed = fixture({
@@ -234,8 +239,12 @@ test('DNS delay does not expose a premature URL or disturb the other publication
   delayed.child.stdout.write('https://demo-two.trycloudflare.com\n');
   await Promise.resolve();
   assert.equal(registry.status(id).reason, 'public-https-verified');
-  assert.equal(registry.status(other).state, 'starting');
-  assert.equal(registry.status(other).url, null);
+  assert.deepEqual(registry.status(other), {
+    siteId: other,
+    state: 'url-assigned',
+    reason: 'public-https-checking',
+    url: 'https://demo-two.trycloudflare.com',
+  });
   for (let i = 0; i < 50 && !complete; i++) {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
@@ -258,6 +267,8 @@ test('readiness deadline keeps an unconfirmed address without killing its connec
   });
   await manager.start(id);
   child.stdout.write(url + '\n');
+  assert.equal(manager.status().url, url);
+  assert.equal(manager.status().reason, 'public-https-checking');
   await new Promise((resolve) => setTimeout(resolve, 60));
   assert.deepEqual(manager.status(), {
     siteId: id,

@@ -172,6 +172,7 @@ export class QuickTunnelSession {
     clearTimeout(session.timer);
     const controller = new AbortController();
     session.readinessAbort = controller;
+    this.#state(session, 'url-assigned', 'public-https-checking', url);
     const deadline = Date.now() + this.readinessMs;
     const current = () =>
       this.#session === session && !session.stopping && !controller.signal.aborted;
@@ -187,8 +188,8 @@ export class QuickTunnelSession {
         url,
       );
     };
-    // A DNS/edge delay is not a connector failure. Retain the assigned URL if
-    // the bounded check expires; never kill or restart a healthy sibling.
+    // Make the validated URL available immediately. Probe in the background;
+    // a DNS/edge delay must not hide it or disturb a healthy sibling.
     session.timer = setTimeout(() => finish(false), this.readinessMs);
     session.timer.unref();
     const attempt = async () => {
@@ -237,7 +238,7 @@ export class QuickTunnelSession {
       session.done = resolve;
     });
     this.#session = session;
-    this.#state(session, 'starting');
+    this.#state(session, 'starting', 'starting-tunnel');
     try {
       session.origin = await this.openOrigin({ siteId, resolveSite: this.resolveSite });
       if (session.stopping) {
@@ -249,6 +250,7 @@ export class QuickTunnelSession {
         throw new Error('Unexpected origin address');
       const child = this.launch(address.port);
       session.child = child;
+      this.#state(session, 'starting', 'waiting-public-url');
       child.once('error', () => {
         if (!session.stopping) this.#stop(session, 'connector-error');
       });

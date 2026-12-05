@@ -27,7 +27,8 @@ const deadlineMs = 75000
 export const isActivePublication = (item: StaticPublication) =>
   item.state !== "stopped" && item.state !== "failed"
 const isTransition = (item: StaticPublication) =>
-  item.state === "starting" || item.state === "stopping"
+  item.state === "starting" || item.state === "stopping" ||
+  (item.state === "url-assigned" && item.reason === "public-https-checking")
 
 export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean) {
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)

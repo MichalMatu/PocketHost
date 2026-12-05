@@ -11,10 +11,11 @@ import { isActivePublication, useStaticPublications, type StaticPublication } fr
 
 function statusLabel(item: StaticPublication): string {
   switch (item.state) {
-    case "starting": return "Starting…"
+    case "starting": return item.reason === "waiting-public-url" ? "Waiting for public URL…" : "Starting tunnel…"
     case "stopping": return "Stopping…"
     case "url-assigned":
-      return item.reason === "public-https-verified" ? "Public HTTPS verified" :
+      return item.reason === "public-https-checking" ? "URL assigned · Verifying HTTPS…" :
+        item.reason === "public-https-verified" ? "Public HTTPS verified" :
         item.reason === "public-https-unconfirmed" ? "URL assigned · public HTTPS not confirmed" :
           "URL assigned · public reachability not verified"
     case "failed": return "Publication failed"
@@ -96,7 +97,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
 
   return <WorkspaceCard title="Public access · Quick Tunnel" description="Temporary public HTTPS address.">
     {(error || action || !item || item.state !== "stopped") && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
-      {error ?? (action === "publish-public" ? "Starting…" : action === "unpublish-public" ? "Stopping…" :
+      {error ?? (action === "publish-public" ? "Starting tunnel…" : action === "unpublish-public" ? "Stopping…" :
         item ? statusLabel(item) : "Checking publication…")}
     </RefreshStatus>}
     {url && <>
