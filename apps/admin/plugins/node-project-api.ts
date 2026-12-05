@@ -152,8 +152,9 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const route = request.url?.split("?")[0] ?? ""
         const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic))?$/.exec(route)
         const snapshotVerify = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/verify$/.exec(route)
-        const id = match?.[1] ?? snapshotVerify?.[1]
-        const op = match?.[2] ?? (snapshotVerify ? "verify-snapshot" : undefined)
+        const snapshotRestore = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/restore$/.exec(route)
+        const id = match?.[1] ?? snapshotVerify?.[1] ?? snapshotRestore?.[1]
+        const op = match?.[2] ?? (snapshotVerify ? "verify-snapshot" : snapshotRestore ? "restore-data-snapshot" : undefined)
         if (request.method === "GET" &&
             (route === "/backup/snapshots" || op === "data-scope" ||
               op === "data-snapshots" || op === "verify-snapshot" ||
@@ -229,9 +230,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const restoreBackup = request.method === "POST" && route === "/backup/restore"
         const exportBackup = request.method === "POST" && route === "/backup/export"
         const deleteBackup = request.method === "POST" && route === "/backup/delete"
+        const restoreDataSnapshot = request.method === "POST" && !!snapshotRestore
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
-            !createBackup && !restoreBackup && !exportBackup && !deleteBackup) {
+            !createBackup && !restoreBackup && !exportBackup && !deleteBackup && !restoreDataSnapshot) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
           return
@@ -258,6 +260,20 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             return
           }
           const result = await serial(async () => {
+            if (restoreDataSnapshot && snapshotRestore) {
+              if (!backupEnabled) throw new Error("Node backup mutations disabled")
+              const input = await readJson(request, 1024)
+              if (!input || typeof input !== "object" || Array.isArray(input) ||
+                  Object.keys(input).join(",") !== "approved" ||
+                  (input as Record<string, unknown>).approved !== true)
+                throw new RangeError("Explicit data staging restore approval required")
+              const projectId = snapshotRestore[1]!
+              const snapshot = snapshotRestore[2]!
+              host.inspect(projectId)
+              const restored = dataSnapshots!.restoreToStaging(projectId, snapshot, true)
+              return { restoredToStaging: true, projectId, snapshot,
+                stagingId: path.basename(restored.restoredTo), files: restored.files }
+            }
             if (createBackup || restoreBackup || exportBackup || deleteBackup) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
               const body = await readJson(request, 1024)
