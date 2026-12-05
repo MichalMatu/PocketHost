@@ -331,18 +331,22 @@ test('HTTPS readiness uses direct DNS only when system lookup fails, retaining T
     return req;
   };
   const signal = new AbortController().signal;
-  assert.equal(await probePublicHttps(url, signal, {
+  const normal = await probePublicHttps(url, signal, {
     requestHttps,
     createResolver,
-    systemLookup: (_host, _options, callback) => callback(null, [{ address: '203.0.113.2', family: 4 }]),
-  }), true);
+    systemLookup: (_host, _options, callback) =>
+      callback(null, [{ address: '203.0.113.2', family: 4 }]),
+  });
+  assert.equal(normal, true);
   assert.equal(fallbackCalls, 0);
   assert.deepEqual(received, [{ address: '203.0.113.2', family: 4 }]);
-  assert.equal(await probePublicHttps(url, signal, {
+  const fallback = await probePublicHttps(url, signal, {
     requestHttps,
     createResolver,
-    systemLookup: (_host, _options, callback) => callback(Object.assign(new Error('lookup'), { code: 'ENOTFOUND' })),
-  }), true);
+    systemLookup: (_host, _options, callback) =>
+      callback(Object.assign(new Error('lookup'), { code: 'ENOTFOUND' })),
+  });
+  assert.equal(fallback, true);
   assert.equal(fallbackCalls, 1);
   assert.deepEqual(received, [{ address: '203.0.113.1', family: 4 }]);
 });
@@ -359,7 +363,8 @@ test('DNS resolution alone never verifies HTTPS; non-200 or failed TLS remains u
   };
   assert.equal(await probePublicHttps(url, signal, { requestHttps: makeRequest(302) }), false);
   assert.equal(await probePublicHttps(url, signal, { requestHttps: makeRequest(503) }), false);
-  await assert.rejects(probePublicHttps(url, signal, {
-    requestHttps: makeRequest(null, new Error('TLS refused')),
-  }), /TLS refused/);
+  await assert.rejects(
+    probePublicHttps(url, signal, { requestHttps: makeRequest(null, new Error('TLS refused')) }),
+    /TLS refused/,
+  );
 });

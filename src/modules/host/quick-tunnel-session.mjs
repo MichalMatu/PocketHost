@@ -93,6 +93,7 @@ export async function probePublicHttps(
         url,
         {
           method: 'HEAD',
+          headers: { 'Cache-Control': 'no-cache' },
           agent: false,
           rejectUnauthorized: true,
           signal: bounded,

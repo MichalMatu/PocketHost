@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -41,9 +41,11 @@ const project = () => ({
 function renderWithSite(
   site: ReturnType<typeof ownedSite> | null,
   enabled = true,
+  beforeHealth?: () => Promise<void>,
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = String(input)
+    if (url.endsWith("/health")) await beforeHealth?.()
     const data = url.endsWith("/project")
       ? { project: { ...project(), state: site?.state ?? "absent",
           pid: site?.state === "running" ? 1234 : null,
@@ -101,7 +103,7 @@ it("requires explicit confirmation before stopping the demo", async () => {
   const requests = renderWithSite(ownedSite())
   const user = userEvent.setup()
   await screen.findByText("PocketHost Demo")
-  await waitFor(() => expect(screen.queryByText("Reading project and checking HTTP…")).toBeNull())
+  await waitFor(() => expect((screen.getByRole("button", { name: "Verify HTTP" }) as HTMLButtonElement).disabled).toBe(false))
   await user.click(screen.getByRole("button", { name: "Stop" }))
   const dialog = await screen.findByRole("dialog", { name: "Stop demo" })
   expect(requests.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
@@ -109,4 +111,19 @@ it("requires explicit confirmation before stopping the demo", async () => {
   await user.click(screen.getByRole("button", { name: "Stop" }))
   await user.click(within(await screen.findByRole("dialog", { name: "Stop demo" })).getByRole("button", { name: "Stop" }))
   await waitFor(() => expect(requests.mock.calls.filter(call => call[1]?.method === "POST").map(call => call[0])).toEqual(["/api/v1/owned-site/stop"]))
+})
+
+it("keeps the existing demo HTTP badge mounted during verification", async () => {
+  let gate: Promise<void> | undefined
+  let finish!: () => void
+  renderWithSite(ownedSite(), true, async () => { await gate })
+  const badge = await screen.findByText("HTTP: healthy")
+  const button = screen.getByRole("button", { name: "Verify HTTP" }) as HTMLButtonElement
+  await waitFor(() => expect(button.disabled).toBe(false))
+  gate = new Promise(resolve => { finish = resolve })
+  await userEvent.setup().click(button)
+  expect(screen.getByText("HTTP: checking")).toBe(badge)
+  expect(screen.queryByText("Reading project and checking HTTP…")).toBeNull()
+  await act(async () => { finish() })
+  expect(await screen.findByText("HTTP: healthy")).toBe(badge)
 })
