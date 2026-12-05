@@ -10,7 +10,7 @@ purpose: Incremental public publishing for owned hosting projects
 The initial single-site CF1 was accepted within its recorded scope. The owner
 has approved a static-only CF1 extension with independent publications and
 compact status polling. CF3 is deployed with scoped mock QA and local readback;
-real account acceptance remains pending. CF2, CF4–CF5 and S8–S12 remain deferred. No real application
+owner real-account read and save/reload acceptance passed. CF2, CF4–CF5 and S8–S12 remain deferred. No real application
 publication, package change or existing tunnel shutdown is implied by coding
 or QA.
 
@@ -18,11 +18,11 @@ or QA.
 | ----- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------- |
 | CF1   | Quick Tunnel without account, one static site, temporary HTTPS URL | Low                  | Closed — scoped implementation and DEV acceptance |
 | CF2   | Owned runit enrollment, lifecycle and reconnect/readback           | Low–medium           | Deferred                                          |
-| CF3   | Cloudflare account setup and scoped API integration                | Medium               | Deployed — real account acceptance pending        |
+| CF3   | Cloudflare account setup and scoped API integration                | Medium               | Accepted — scoped; UX follow-ups queued           |
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
 
-## CF3 — deployed scoped, real account acceptance pending
+## CF3 — accepted scoped, UX follow-ups queued
 
 Owner-approved account setup is available under Services → Cloudflare at live
 `efc6d16ddc477b1615dddebbc8bc3ed90b106bab`. The existing account card supports explicit
@@ -37,11 +37,32 @@ programs or encryption at rest; use the trusted private LAN and a scoped token.
 [Focused A8 QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-account-qa-efc6d16-20261205-v1.json) PASS (format, structure, boundaries, root/admin
 types, three Node and two UI files, code budgets); [guarded deployment and local
 readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-deploy-efc6d16-20261205-v1.json) PASS, UX-LOCK 84 paths, protected services unchanged,
-live source exact, no repeated tests. Local account is unconfigured.
-No actual Cloudflare API call, real token, visual browser acceptance,
-full regression or admin lint qualified. Eight mapped regression files were
-deferred by focused QA. Real account verification requires separate owner
-approval/use of a read-scoped token. CF4 and CF5 remain separate scope gates.
+live source exact, no repeated tests. At deployment the local account was unconfigured.
+
+Owner browser evidence on 5 December: explicit Test connection returned one
+account, four domains and two existing named tunnels. Save succeeded and the
+owner confirmed that the account, selected domain and stored-token indicator
+remained after browser reload. Actual read access and local persistence are
+accepted within that scope; no remote mutation or independent stored-token
+retest, device reboot, removal, full regression or admin lint is certified.
+Eight mapped regression files were deferred. The owner's token has broader
+read permissions than needed; least-privilege scope remains recommended.
+CF4 and CF5 remain separate scope gates.
+
+### CF3 follow-ups — TODO before CF4
+
+- [ ] Add a Create API token link beside API Token, opening the official
+  Cloudflare token page in a new tab; show the three required read permissions.
+- [ ] Allow saving account configuration without selecting a global domain.
+  Domain choice belongs to each publication in CF4; preserve existing saved
+  configuration and verify compatibility with the current optional zone field.
+- [ ] Distinguish successful connection test from persisted configuration:
+  verified but unsaved, saved locally, and failed/unverified. Do not imply
+  continuous remote connectivity from a previous test or local readback.
+
+These are recorded for later implementation only. Reuse shared components,
+Toast and UX-LOCK; no custom CSS, new polling or additional manager. Do not
+start implementation until the next authorized work batch.
 
 ## CF1 multi-site MVP — accepted within recorded scope
 

@@ -105,7 +105,8 @@ Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEA
 - [ ] S10 — Monitoring and optional notifications.
 - [ ] S11 — GitHub Auto Deploy (gated).
 - [ ] S12 — Python/PHP Hosting (gated).
-- [x] CF3 — account setup deployed with scoped mock QA and local readback; real account acceptance pending.
+- [x] CF3 — account setup deployed; owner real-account read and save/reload acceptance passed.
+- [ ] CF3 follow-ups — [token link, optional domain and precise status](CLOUDFLARE_ROADMAP.md#cf3-follow-ups--todo-before-cf4), recorded only.
 - [ ] CF2, CF4–CF5 — [Cloudflare publishing](CLOUDFLARE_ROADMAP.md), with independent approval gates.
 
 ## Deferred / separate owner scope
