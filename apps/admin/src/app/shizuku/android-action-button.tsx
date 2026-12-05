@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 
 export type AndroidAction = "launch" | "force-stop" | "enable" | "disable" | "uninstall" |
   "grant" | "revoke" | "process-stop" | "service-start" | "service-stop" | "brightness" | "timeout"
@@ -35,8 +36,7 @@ const confirmationActions = new Set<AndroidAction>([
   "process-stop", "service-start", "service-stop",
 ])
 
-function confirmAction(action: AndroidAction, target: string, value: string) {
-  if (!confirmationActions.has(action)) return true
+function confirmationOptions(action: AndroidAction, target: string, value: string) {
   const label: Record<string, string> = {
     "force-stop": "Force stop application",
     "enable": "Enable application",
@@ -50,10 +50,13 @@ function confirmAction(action: AndroidAction, target: string, value: string) {
   }
   const subject = target || "(no target)"
   const permission = value ? "\nPermission: " + value : ""
-  return window.confirm(
-    label[action] + "?\nTarget: " + subject + permission +
-    "\n\nThis may interrupt apps or system functions. Android may refuse the request. Continue?"
-  )
+  return {
+    title: label[action],
+    description: "Target: " + subject + permission +
+      "\n\nThis may interrupt apps or system functions. Android may refuse the request. Continue?",
+    confirmLabel: label[action],
+    destructive: action === "uninstall" || action === "force-stop" || action === "process-stop",
+  }
 }
 
 export function AndroidActionButton({ action, target = "", value = "", children, onSuccess, disabled = false }: {
@@ -66,8 +69,10 @@ export function AndroidActionButton({ action, target = "", value = "", children,
 }) {
   const [busy, setBusy] = React.useState(false)
   const [feedback, setFeedback] = React.useState<{ ok: boolean; text: string } | null>(null)
+  const confirmation = useActionConfirmation(JSON.stringify([action, target, value]), !busy && !disabled)
   async function run() {
-    if (busy || disabled || !confirmAction(action, target, value)) return
+    if (busy || disabled) return
+    if (confirmationActions.has(action) && !await confirmation.confirm(confirmationOptions(action, target, value))) return
     setBusy(true)
     setFeedback(null)
     try {
@@ -92,5 +97,6 @@ export function AndroidActionButton({ action, target = "", value = "", children,
       className={feedback.ok ? "text-muted-foreground text-xs break-all" : "text-destructive text-xs break-all"}>
       {feedback.text}
     </span>}
+    {confirmation.dialog}
   </span>
 }

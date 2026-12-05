@@ -2,6 +2,7 @@ import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -90,10 +91,27 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
     if (!res.ok) throw Error("SSH operation not confirmed")
     return res.json() as Promise<unknown>
   }
+  const selectedProfile = data?.connections.find(item => item.id === selected)
+  const activeProfile = data?.connections.find(item => item.id === data.activeSession)
+  const confirmation = useActionConfirmation(
+    JSON.stringify([refreshToken, selected, selectedProfile, data?.activeSession, activeProfile, data?.terminal]),
+    !busy && Boolean(data) && !error,
+  )
   const run = async (task: "save" | "delete" | "connect" | "disconnect") => {
     if (busy || !data) return
-    if (task === "delete" && !window.confirm("Delete this saved SSH connection?")) return
-    if (task === "disconnect" && !window.confirm("Disconnect the active interactive terminal?")) return
+    if (task === "delete" && (!selectedProfile || !await confirmation.confirm({
+      title: "Delete SSH connection",
+      description: "Delete saved SSH connection " + selectedProfile.name + " (" +
+        selectedProfile.username + "@" + selectedProfile.host + ":" + selectedProfile.port + ")?",
+      confirmLabel: "Delete",
+      destructive: true,
+    }))) return
+    if (task === "disconnect" && (!data.terminal.running || !await confirmation.confirm({
+      title: "Disconnect terminal",
+      description: activeProfile ? "Disconnect the interactive terminal for " + activeProfile.name + "?" :
+        "Disconnect the active interactive terminal?",
+      confirmLabel: "Disconnect",
+    }))) return
     setBusy(true)
     try {
       if (task === "save") {
@@ -172,6 +190,7 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
           referrerPolicy="same-origin" />
       </div>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
+      {confirmation.dialog}
     </CardContent>
   </Card>
 }

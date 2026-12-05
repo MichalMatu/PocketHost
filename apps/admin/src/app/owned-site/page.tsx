@@ -5,6 +5,7 @@ import { Link } from "react-router-dom"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { parseOwnedSiteLogs, parseOwnedSiteState, type OwnedSiteStateResponse } from "@/lib/owned-site-schema"
@@ -103,10 +104,17 @@ export default function OwnedSitePage() {
     }
   }
 
+  const decision = useActionConfirmation(
+    JSON.stringify([state, project, selectedVersion]), Boolean(state?.enabled) && !busy && !loading && !error,
+  )
   const act = async (action: Action) => {
     if (!state?.enabled || busy) return
     const message = confirmation[action]
-    if (message && !window.confirm(message)) return
+    if (message && !await decision.confirm({
+      title: action === "rollback" ? "Rollback demo release" : action === "stop" ? "Stop demo" : "Restart demo",
+      description: message,
+      confirmLabel: action === "rollback" ? "Rollback" : action === "stop" ? "Stop" : "Restart",
+    })) return
     setBusy(true)
     setError(null)
     setSuccess(null)
@@ -243,6 +251,7 @@ export default function OwnedSitePage() {
             </Card>
           </>
         )}
+        {decision.dialog}
       </div>
     </BaseLayout>
   )

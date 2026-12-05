@@ -3,6 +3,7 @@ import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { localAgentOperationsSchema, type LocalAgentOperationsData,
   type AgentAction } from "@/lib/local-agent-operations-schema"
@@ -48,14 +49,22 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
     return () => { alive = false; window.clearInterval(interval); finish?.() }
   }, [refreshToken, busy, registerRead])
 
+  const confirmation = useActionConfirmation(
+    JSON.stringify([scope, refreshToken, data?.agent.state, data?.agent.pid, data?.agent.sourceSha,
+      data?.ssh.state, data?.ssh.pid, data?.ssh.address, data?.ssh.port, data?.current.map(item => item.id)]),
+    !busy && Boolean(data) && !error,
+  )
   const operate = async (name: AgentAction) => {
     if (busy || !data || error) return
-    if (["agent-stop","ssh-stop","ssh-restart"].includes(name) &&
-        !window.confirm(
-          name === "agent-stop" ? "Stop only the A8 Local Agent service? No new tasks will run until Start." :
-          name === "ssh-stop" ? "Stop the dedicated A8 SSH service? Remote SSH sessions will disconnect." :
-          "Restart only the dedicated A8 SSH service?"
-        )) return
+    if (name === "agent-stop" && (data.agent.state !== "running" || data.current.length > 0)) return
+    if ((name === "ssh-stop" || name === "ssh-restart") && data.ssh.state !== "running") return
+    if (["agent-stop", "ssh-stop", "ssh-restart"].includes(name) && !await confirmation.confirm({
+      title: name === "agent-stop" ? "Stop Local Agent" : name === "ssh-stop" ? "Stop SSH" : "Restart SSH",
+      description: name === "agent-stop" ? "Stop only the A8 Local Agent service? No new tasks will run until Start." :
+        name === "ssh-stop" ? "Stop the dedicated A8 SSH service? Remote SSH sessions will disconnect." :
+        "Restart only the dedicated A8 SSH service?",
+      confirmLabel: name === "ssh-restart" ? "Restart" : "Stop",
+    })) return
     setBusy(name)
     try {
       const response = await fetch(api, {
@@ -177,5 +186,6 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
       {data && <p className="text-xs text-muted-foreground">
         Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected Galaxy A8 {scope === "ssh" ? "dedicated SSH service" : "Local Agent service"}.
       </p>}
+    {confirmation.dialog}
   </div>
 }

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -41,7 +42,7 @@ function renderWithSite(
   site: ReturnType<typeof ownedSite> | null,
   enabled = true,
 ) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
     const url = String(input)
     const data = url.endsWith("/project")
       ? { project: { ...project(), state: site?.state ?? "absent",
@@ -94,4 +95,18 @@ describe("H1 owned-site accessible actions and state semantics", () => {
     expect(screen.queryByRole("button", { name: "Restart" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
   })
+})
+
+it("requires explicit confirmation before stopping the demo", async () => {
+  const requests = renderWithSite(ownedSite())
+  const user = userEvent.setup()
+  await screen.findByText("PocketHost Demo")
+  await waitFor(() => expect(screen.queryByText("Reading project and checking HTTP…")).toBeNull())
+  await user.click(screen.getByRole("button", { name: "Stop" }))
+  const dialog = await screen.findByRole("dialog", { name: "Stop demo" })
+  expect(requests.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(0)
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
+  await user.click(screen.getByRole("button", { name: "Stop" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Stop demo" })).getByRole("button", { name: "Stop" }))
+  await waitFor(() => expect(requests.mock.calls.filter(call => call[1]?.method === "POST").map(call => call[0])).toEqual(["/api/v1/owned-site/stop"]))
 })
