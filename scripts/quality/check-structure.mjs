@@ -20,6 +20,9 @@ const approvedHostScripts = new Set([
   'src/modules/host/public-static-origin.mjs',
   'src/modules/host/quick-tunnel-session.mjs',
   'src/modules/host/quick-tunnel-session.d.mts',
+  // Independent static publication worker and its private local control client.
+  'src/modules/host/quick-tunnel-control.mjs',
+  'src/modules/host/quick-tunnel-worker.mjs',
   'src/modules/host/lan-gateway.mjs',
   // Explicitly scoped host-only LAN control and its TypeScript ESM declaration.
   'src/modules/host/lan-control.mjs',
