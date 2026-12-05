@@ -112,12 +112,20 @@ test('Node data restore API requires exact owner approval and restores only deta
     };
     const approved = { approved: true };
     const restores = path.join(archive, 'restores');
+    const indexRoute = '/' + project.id + '/data-snapshots';
     await withApi(async (call) => {
+      const index = await call(indexRoute, {}, headers, 'GET');
+      assert.equal(index.status, 200);
+      assert.equal(index.body.snapshotRestoreEnabled, false);
       assert.equal((await call(route, approved, headers)).status, 409);
       assert.equal(existsSync(restores), false);
     });
     process.env.POCKETHOST_ENABLE_NODE_BACKUPS_DEV = '1';
     await withApi(async (call) => {
+      const index = await call(indexRoute, {}, headers, 'GET');
+      assert.equal(index.status, 200);
+      assert.equal(index.body.snapshotRestoreEnabled, true);
+      assert.equal(index.body.snapshotCreationEnabled, false);
       assert.equal((await call(route, approved)).status, 403);
       assert.equal((await call(route, approved, headers, 'GET')).status, 404);
       assert.equal((await call(route, { approved: false }, headers)).status, 400);

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { NodeDataPanel } from "@/app/projects/node-data-panel"
 
 const PROJECT = "node-" + "a".repeat(32)
@@ -173,4 +173,55 @@ it("does not reuse an in-flight verification after a new inspection", async () =
   })
   expect(screen.queryByText(/Archive matches its manifest/)).toBeNull()
   expect(screen.queryByText(/Checking stored bytes/)).toBeNull()
+})
+
+it("offers staging restore only when the server enables it and the owner confirms", async () => {
+  const post = vi.fn(async (_url: string, _method: string, _body: unknown) => ({
+    restoredToStaging: true, projectId: PROJECT, snapshot: SNAPSHOT, files: 1,
+    stagingId: "restore-" + "d".repeat(32),
+  }))
+  const message = vi.fn()
+  const requests = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
+    if (method === "POST") return post(url, method, body)
+    return url.endsWith("/data-scope") ? scope : { ...index, snapshotRestoreEnabled: true }
+  })
+  const action = (fn: () => Promise<void>) => { void fn().catch(() => undefined) }
+  render(<NodeDataPanel standalone projectId={PROJECT} ownerAuthorized busy={false}
+    getJson={requests} action={action} onMessage={message} />)
+  fireEvent.click(screen.getByRole("button", { name: "Inspect data storage" }))
+  const restore = await screen.findByRole("button", { name: "Restore to staging" })
+  fireEvent.click(restore)
+  const dialog = await screen.findByRole("dialog")
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+  expect(post).not.toHaveBeenCalled()
+  fireEvent.click(restore)
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Restore to staging" }))
+  await act(async () => {})
+  expect(post.mock.calls).toEqual([["/api/v1/node-projects/" + PROJECT +
+    "/data-snapshots/" + SNAPSHOT + "/restore", "POST", { approved: true }]])
+  expect(message).toHaveBeenCalledWith(expect.stringContaining("No live files replaced."))
+})
+
+it("does not offer restore against an older or disabled API", async () => {
+  display(async url => url.endsWith("/data-scope") ? scope : index)
+  await screen.findByText("Detached local snapshots (1)")
+  expect(screen.queryByRole("button", { name: "Restore to staging" })).toBeNull()
+})
+
+it("cancels a staging restore decision when project or owner scope changes", async () => {
+  const post = vi.fn()
+  const requests = vi.fn(async (url: string, method?: "POST") => {
+    if (method === "POST") return post()
+    return url.endsWith("/data-scope") ? scope : { ...index, snapshotRestoreEnabled: true }
+  })
+  const action = (fn: () => Promise<void>) => { void fn().catch(() => undefined) }
+  const view = render(<NodeDataPanel standalone projectId={PROJECT} ownerAuthorized busy={false}
+    getJson={requests} action={action} />)
+  fireEvent.click(screen.getByRole("button", { name: "Inspect data storage" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Restore to staging" }))
+  await screen.findByRole("dialog")
+  await act(async () => { view.rerender(<NodeDataPanel standalone projectId={OTHER}
+    ownerAuthorized={false} busy={false} getJson={requests} action={action} />) })
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(post).not.toHaveBeenCalled()
 })

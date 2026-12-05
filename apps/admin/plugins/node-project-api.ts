@@ -185,6 +185,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
                 snapshots: dataSnapshots!.listSnapshots(id),
                 verification: "metadata-only",
                 snapshotCreationEnabled: false,
+                snapshotRestoreEnabled: backupEnabled,
               } :
               id && op === "verify-snapshot" && snapshotVerify ? {
                 verification: dataSnapshots!.verifySnapshot(id, snapshotVerify[2]!),

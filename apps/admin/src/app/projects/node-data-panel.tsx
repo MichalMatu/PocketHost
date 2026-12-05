@@ -1,6 +1,7 @@
 import { WorkspaceCard } from "@/components/project-workspace"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { NodeSqlitePanel } from "./node-sqlite-panel"
 
 const api = "/api/v1/node-projects"
@@ -48,6 +49,7 @@ type Props = {
   busy: boolean
   getJson: (url: string, method?: "POST", body?: unknown) => Promise<Record<string, unknown>>
   action: (fn: () => Promise<void>) => void
+  onMessage?: (message: string) => void
 }
 
 function parseScope(input: unknown, projectId: string): DataScope {
@@ -126,18 +128,19 @@ function parseRecovery(value: unknown): RecoveryReview {
   return result as RecoveryReview
 }
 
-function parseSnapshotIndex(input: unknown): SnapshotIndexEntry[] {
+function parseSnapshotIndex(input: unknown): { snapshots: SnapshotIndexEntry[]; restoreEnabled: boolean } {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new Error("Invalid Node snapshot index")
   const index = input as Record<string, unknown>
-  if (Object.keys(index).sort().join(",") !==
-      "snapshotCreationEnabled,snapshots,verification" ||
+  if (!["snapshotCreationEnabled,snapshots,verification",
+        "snapshotCreationEnabled,snapshotRestoreEnabled,snapshots,verification"].includes(Object.keys(index).sort().join(",")) ||
+      (index.snapshotRestoreEnabled !== undefined && typeof index.snapshotRestoreEnabled !== "boolean") ||
       index.snapshotCreationEnabled !== false ||
       index.verification !== "metadata-only" ||
       !Array.isArray(index.snapshots) || index.snapshots.length > 64)
     throw new Error("Invalid Node snapshot index")
   const found = new Set<string>()
-  return index.snapshots.map((entry: unknown) => {
+  const snapshots = index.snapshots.map((entry: unknown) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry))
       throw new Error("Invalid Node snapshot metadata")
     const value = entry as Record<string, unknown>
@@ -159,6 +162,7 @@ function parseSnapshotIndex(input: unknown): SnapshotIndexEntry[] {
     found.add(value.snapshot)
     return value as SnapshotIndexEntry
   })
+  return { snapshots, restoreEnabled: index.snapshotRestoreEnabled === true }
 }
 
 function parseVerification(input: unknown, expected: SnapshotIndexEntry): void {
@@ -187,18 +191,20 @@ function parseVerification(input: unknown, expected: SnapshotIndexEntry): void {
     throw new Error("Invalid Node snapshot verification")
 }
 
-/** Read-only UI: mutable-data snapshot and staging are not enabled as API actions. */
+/** Scoped application-data inspection and detached staging restore. */
 export function NodeDataPanel(props: Props) {
   // Preserve the component's standalone ownership contract even when its
   // parent does not key the element on project/owner-session changes.
   return <NodeDataContent key={(props.projectId ?? "none") + ":" + String(props.ownerAuthorized)} {...props} />
 }
 
-function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, standalone }: Props) {
+function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, standalone, onMessage }: Props) {
   const [report, setReport] = React.useState<Readout | null>(null)
   const [snapshots, setSnapshots] = React.useState<SnapshotIndexEntry[] | null>(null)
   const [scopeUnavailable, setScopeUnavailable] = React.useState(false)
   const [indexUnavailable, setIndexUnavailable] = React.useState(false)
+  const [restoreEnabled, setRestoreEnabled] = React.useState(false)
+  const confirmation = useActionConfirmation(projectId ?? "none", ownerAuthorized && !busy && restoreEnabled)
   const [integrity, setIntegrity] = React.useState<Record<string, IntegrityState>>({})
   const requestVersion = React.useRef(0)
   // Parent keys this panel by selected project and owner session; unmount
@@ -216,6 +222,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     setSnapshots(null)
     setScopeUnavailable(false)
     setIndexUnavailable(false)
+    setRestoreEnabled(false)
     setIntegrity({})
     // The damaged live data folder must not hide independently stored backups.
     const [scopeResult, indexResult] = await Promise.allSettled([
@@ -228,8 +235,10 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     if (version !== requestVersion.current) return
     if (scopeResult.status === "fulfilled") setReport(scopeResult.value)
     else setScopeUnavailable(true)
-    if (indexResult.status === "fulfilled") setSnapshots(indexResult.value)
-    else setIndexUnavailable(true)
+    if (indexResult.status === "fulfilled") {
+      setSnapshots(indexResult.value.snapshots)
+      setRestoreEnabled(indexResult.value.restoreEnabled)
+    } else setIndexUnavailable(true)
   }
 
   const verify = async (snapshot: SnapshotIndexEntry) => {
@@ -247,6 +256,26 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
       setIntegrity((previous) => ({ ...previous, [snapshot.snapshot]: "unavailable" }))
       throw error
     }
+  }
+
+  const restore = async (snapshot: SnapshotIndexEntry) => {
+    const version = requestVersion.current
+    if (!restoreEnabled || !ownerAuthorized || busy) return
+    if (!await confirmation.confirm({
+      title: "Restore application data to staging",
+      description: "Snapshot " + snapshot.snapshot + ". Creates a separate local copy. No live files are replaced; database consistency is not certified.",
+      confirmLabel: "Restore to staging",
+    }) || version !== requestVersion.current) return
+    action(async () => {
+      const result = await getJson(api + "/" + projectId + "/data-snapshots/" +
+        snapshot.snapshot + "/restore", "POST", { approved: true })
+      if (version !== requestVersion.current) return
+      if (result.restoredToStaging !== true || result.projectId !== projectId ||
+          result.snapshot !== snapshot.snapshot || result.files !== snapshot.files ||
+          typeof result.stagingId !== "string" || !/^restore-[a-f0-9]{32}$/.test(result.stagingId))
+        throw new Error("Staging restore unconfirmed. Inspect before retrying.")
+      onMessage?.("Restored " + result.files + " files to private staging (" + result.stagingId + "). No live files replaced.")
+    })
   }
 
   const content = <>
@@ -310,6 +339,9 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
               <Button variant="outline" size="sm"
                 disabled={!ownerAuthorized || busy || integrity[snapshot.snapshot] === "checking"}
                 onClick={() => action(() => verify(snapshot))}>Verify stored bytes</Button>
+              {restoreEnabled && <Button variant="outline" size="sm"
+                disabled={!ownerAuthorized || busy || integrity[snapshot.snapshot] === "checking" || integrity[snapshot.snapshot] === "unavailable"}
+                onClick={() => void restore(snapshot)}>Restore to staging</Button>}
               {integrity[snapshot.snapshot] === "checking" &&
                 <p>Checking stored bytes and directory layout…</p>}
               {integrity[snapshot.snapshot] === "verified" &&
@@ -322,13 +354,10 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
             checks stored files against the manifest, not database consistency.
           </p>
         </div>}
-        <p className="text-xs text-muted-foreground">Snapshot creation and restore remain disabled.</p>
+        <p className="text-xs text-muted-foreground">Snapshot creation remains disabled. {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
       </div>}
       <NodeSqlitePanel projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
-      <p className="text-xs text-muted-foreground">
-        No application-data snapshot or restore action is available here. Local staging code is not yet
-        qualified for database-consistent recovery; this inspection does not create a backup.
-      </p>
+      {confirmation.dialog}
   </>
   if (standalone) return <WorkspaceCard title="Application data" description="Uploads · database · state">{content}</WorkspaceCard>
   return <details data-testid="node-data-panel" className="rounded-xl border bg-card text-card-foreground">
