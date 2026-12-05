@@ -43,6 +43,31 @@ test('accepted shared UX, CSS, assets, dependencies and feature deletions are fr
   assert.equal(uxPathPolicy('src/modules/host/example.ts', 'A'), null);
 });
 
+test('owner-approved confirmation paths are exact and still checked for risky UX source', () => {
+  const added = 'apps/admin/src/components/action-confirmation.tsx';
+  const legacy = 'apps/admin/src/components/public-access-panel.tsx';
+  assert.equal(uxPathPolicy(added, 'A'), null);
+  assert.equal(uxPathPolicy(legacy, 'M'), null);
+  for (const status of ['D', 'T', 'R']) {
+    assert.ok(uxPathPolicy(added, status));
+    assert.ok(uxPathPolicy(legacy, status));
+  }
+  assert.ok(uxPathPolicy(added, 'M'));
+  assert.ok(uxPathPolicy(legacy, 'A'));
+  assert.ok(uxPathPolicy('apps/admin/src/components/ui/dialog.tsx', 'M'));
+  for (const [file, status] of [[added, 'A'], [legacy, 'M']]) {
+    const changes = [{ file, status }];
+    assert.deepEqual(
+      inspectUxChanges(changes, () => '<Button />', () => '<Dialog><Button /></Dialog>'),
+      [],
+    );
+    assert.ok(
+      inspectUxChanges(changes, () => '<Button />', () => '<div style={{ color: "red" }} />')
+        .length,
+    );
+  }
+});
+
 test('native feature markup and ordinary utility classes are permitted', () => {
   assert.deepEqual(inspect('', '<Card><Button className="gap-2">Start</Button></Card>', 'A'), []);
   assert.deepEqual(inspect('', 'const message = "Success!";', 'A'), []);

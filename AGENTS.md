@@ -65,6 +65,16 @@ foundation gates and all operational/ownership guards. See
 
 Accepted UX is frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`. This supersedes standing UX cleanup consent and old CSS/deletion review flags. No exceptions or baseline changes without separate explicit owner authorization.
 
+**5 December owner-approved exception:** only the new
+`apps/admin/src/components/action-confirmation.tsx` and migration of the
+existing `apps/admin/src/components/public-access-panel.tsx` may change
+under shared components for system confirmation dialogs. Admit these exact
+paths/statuses in UX-LOCK; apply the same risky-source scan as features.
+The baseline, existing Dialog/Button/Input primitives, all other shared
+components, CSS, theme, layout, navigation, dependencies and operational
+guards remain frozen. No additional confirmation or authorization gates.
+Preserve existing typed identity requirements and exact action semantics.
+
 - Backend-first; feature-local UI only under `apps/admin/src/app/`. Reuse native components and existing styles. Never change global CSS, shared UI/layouts, navigation, refresh/loading, theme, assets or dependency manifests/lockfiles. No new custom CSS, inline styles, arbitrary Tailwind values/variants, important overrides, external UI, raw HTML or style injection. Do not copy upstream frontends.
 - Mandatory immutable-baseline `scripts/quality/check-ux-lock.mjs` gate in changed-source planning, fast-flow, refresh and UI sync. No bypass via old live scripts, direct Git switch or HMR. Do not edit the guard, baseline, call sites or tests to force a PASS. HOLD on any failure. No runtime restart for lock-only tooling.
 - One feature, one canonical location; no filler, duplicate navigation, descriptions, badges or extra refresh controls. Keep card geometry stable, previous verified data on refresh and honest error states. Run mapped A8 tests and existing presentation/code-budget checks; use [visual regression rules](docs/DEV_ITERATION.md#ux-lock-after-accepted-closeout). No redesign or unrelated cleanup.

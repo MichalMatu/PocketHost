@@ -39,13 +39,13 @@ investigation and acceptance.
   `components/public-access-panel.tsx` has only a test consumer in this
   inventory, not an active route; its native confirmation still exists.
   This is a direct-call grep, not proof against every possible alias.
-- **HOLD only on shared dialog admission.** UX-LOCK currently rejects
-  every shared components path, including a new common action-confirmation
-  component and any migration of the legacy shared panel. Obtain explicit
-  owner authorization for the exact shared paths and a narrowly reviewed
-  policy admission, or leave the legacy component unchanged and agree a
-  feature-local scope. Do not relocate shared foundation code under app
-  merely to evade the lock, modify the baseline, or weaken other guards.
+- **Owner approved the narrow shared dialog exception (5 December).**
+  Permit only `components/action-confirmation.tsx` (new) and
+  `components/public-access-panel.tsx` (confirmation migration), with
+  unchanged baseline and the existing risky-source checks. Do not modify
+  Dialog/Button/Input primitives or other shared components. First slice:
+  common confirmation contract, active static publication and legacy
+  publication; remaining feature calls migrate in scoped groups.
   Proposed shared component uses existing Base UI Dialog and Button/Input,
   cancel/escape, operation-specific labels, exact typed-value confirmation,
   revalidation after asynchronous confirmation, and exactly-once execution.

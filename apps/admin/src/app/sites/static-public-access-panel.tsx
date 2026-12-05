@@ -3,6 +3,7 @@ import { Copy, ExternalLink } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { RefreshStatus } from "@/components/refresh-status"
 import { usePageReadPending } from "@/contexts/page-read-context"
 import { siteDetailPath } from "./site-route"
@@ -34,6 +35,8 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   const item = snapshot?.publications[0]
   const active = item ? isActivePublication(item) : false
   const url = error ? null : item?.url
+  const canPublish = Boolean(siteId && visible && running && !disabled && item && !active && !blocked && !error)
+  const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state]), canPublish)
   const addressRef = React.useRef<HTMLSpanElement>(null)
   const [copyMessage, setCopyMessage] = React.useState<string | null>(null)
   React.useEffect(() => { setCopyMessage(null) }, [url])
@@ -109,15 +112,19 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
       </a>}
       {!active && action !== "publish-public" && <Button
         disabled={blocked || disabled || !running || !item || Boolean(error)}
-        onClick={() => {
-          if (window.confirm("Publish the active release of " + (siteName ?? "this site") +
-            " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public."))
-            void read("publish-public")
+        onClick={async () => {
+          if (await confirmation.confirm({
+            title: "Publish to Internet",
+            description: "Publish the active release of " + (siteName ?? "this site") +
+              " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public.",
+            confirmLabel: "Publish",
+          })) void read("publish-public")
         }}>Publish to Internet</Button>}
       {(active || action === "publish-public") && <Button variant="outline"
         disabled={blocked || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
         onClick={() => void read("unpublish-public")}>Unpublish</Button>}
     </div>
     {active && <p className="text-xs text-muted-foreground">Unpublish before stopping or restarting the site.</p>}
+    {confirmation.dialog}
   </WorkspaceCard>
 }

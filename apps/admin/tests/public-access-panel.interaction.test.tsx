@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { PublicAccessPanel } from "@/components/public-access-panel"
 
@@ -24,7 +24,6 @@ it("requires explicit publication intent, shows the assigned URL and supports un
     return { ok: true, json: async () => ({ publication: state }) }
   })
   vi.stubGlobal("fetch", fetcher)
-  vi.stubGlobal("confirm", vi.fn(() => true))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running siteName="Demo" /></MemoryRouter>)
   const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
   // Opening schedules its own read; do not race that toggle with a manual refresh.
@@ -40,6 +39,9 @@ it("requires explicit publication intent, shows the assigned URL and supports un
   expect(screen.queryByRole("link", { name: "Cloudflare settings" })).toBeNull()
   expect(fetcher.mock.calls.every(call => call[1].method === "GET")).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" }))
+  const dialog = await screen.findByRole("dialog", { name: "Publish to Internet" })
+  expect(fetcher.mock.calls.every(call => call[1].method === "GET")).toBe(true)
+  fireEvent.click(within(dialog).getByRole("button", { name: "Publish", exact: true }))
   expect((await screen.findByRole("link", { name: url })).getAttribute("href")).toBe(url)
   expect(screen.getByText("URL assigned · public reachability not verified")).toBeTruthy()
   expect(fetcher.mock.calls.filter(call => call[1].method === "POST").map(call => call[0])).toEqual([

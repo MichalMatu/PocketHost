@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
@@ -40,14 +40,15 @@ it("polls only the selected site after explicit publish, then stops at the assig
     return reply(state)
   })
   vi.stubGlobal("fetch", requests)
-  const confirm = vi.fn(() => true)
-  vi.stubGlobal("confirm", confirm)
   await act(async () => { render(site()) })
   expect(screen.queryByText("Not published")).toBeNull()
   expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(false)
   expect(requests).toHaveBeenCalledTimes(1)
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" })) })
-  expect(confirm).toHaveBeenCalledTimes(1)
+  expect(requests).toHaveBeenCalledTimes(1)
+  const dialog = screen.getByRole("dialog", { name: "Publish to Internet" })
+  expect(within(dialog).getByText(/active release of Orbit/)).toBeTruthy()
+  await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Publish", exact: true })) })
   expect(screen.getByText("Starting…")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
   await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
@@ -220,4 +221,17 @@ it("keeps polling silent and lets Unpublish supersede a pending GET", async () =
   await act(async () => { completePoll?.(reply(assigned)) })
   expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull()
   expect(requests.mock.calls.map(call => call[1].method)).toEqual(["GET", "GET", "POST"])
+})
+
+it("cancels public publication without sending a POST", async () => {
+  const requests = vi.fn(async () => reply(stopped))
+  vi.stubGlobal("fetch", requests)
+  render(site())
+  const publish = await screen.findByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  await waitFor(() => expect(publish.disabled).toBe(false))
+  fireEvent.click(publish)
+  const dialog = await screen.findByRole("dialog", { name: "Publish to Internet" })
+  expect(requests).toHaveBeenCalledTimes(1)
+  await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" })) })
+  expect(requests).toHaveBeenCalledTimes(1)
 })

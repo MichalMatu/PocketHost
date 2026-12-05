@@ -5,6 +5,7 @@ import { Link } from "react-router-dom"
 import { z } from "zod"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
+import { useActionConfirmation } from "@/components/action-confirmation"
 
 const publicationSchema = z.object({
   publication: z.object({
@@ -69,6 +70,8 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
   const active = publication !== null && !["stopped", "failed"].includes(publication.state)
   const matching = publication !== null && (!siteId || publication.siteId === siteId)
   const url = matching ? publication?.url : null
+  const canPublish = Boolean(siteId && visible && running && !disabled && publication && !active && !busy && !error)
+  const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, publication?.state]), canPublish)
 
   const copyLink = async () => {
     if (!url) return
@@ -141,9 +144,12 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
         {!standalone && refresh}
         {siteId && <Button
           disabled={busy || disabled || !running || !publication || active}
-          onClick={() => {
-            if (window.confirm("Publish the active release of " + (siteName ?? "this site") + " to the public Internet?"))
-              void read("publish-public", siteId)
+          onClick={async () => {
+            if (await confirmation.confirm({
+              title: "Publish to Internet",
+              description: "Publish the active release of " + (siteName ?? "this site") + " to the public Internet?",
+              confirmLabel: "Publish",
+            })) void read("publish-public", siteId)
           }}>Publish to Internet</Button>}
         {active && matching && publication?.siteId && <Button variant="outline"
           disabled={busy || publication.state === "stopping" || publication.state === "unknown"}
@@ -151,6 +157,7 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
             if (publication.siteId) void read("unpublish-public", publication.siteId)
           }}>Unpublish</Button>}
       </div>
+      {confirmation.dialog}
       {!siteId && active && publication?.siteId && <Link to={siteDetailPath(publication.siteId, "Public access")}
         className={buttonVariants({ variant: "link", className: "w-fit" })}>Open website publication</Link>}
   </>
