@@ -100,14 +100,14 @@ Keep UX-LOCK, trusted LAN, protected services and independent Local Agent unchan
 
 Owner direction (2026-12-05): preserve both existing external Cloudflare tunnels (Raspberry Pi Zero and Samsung S20) and all domain/DNS settings. The owner identifies wreckscanner.pl and dlugostoi.pl as available for future reuse; this is not a DNS inventory or cutover authorization. PocketHost remains a general-purpose hosting panel; an optional future purchased-subdomain provider is a separate side idea, not a platform redesign. Defer real Cloudflare operations and CF2/CF4/CF5 until the owner returns to configure them. Proceed autonomously with bounded local work through Chat Bridge: S8, S9, S10, then fixture-only S11 and review of existing persistent-data backup contracts. Preserve all independent external services, no package installation, real webhook/notification delivery, real-data mutation, reboot or off-device transfer. One coherent batch at a time; FAST FLOW and UX-LOCK remain mandatory.
 
-S8A passed; S8B deferred pending representative end-to-end benefit. S8C backend deployed and S8D scoped qualification passed; latency UI awaits a narrow UX-LOCK exception and real-project adoption remains unobserved. S9A source gap inventory is closed scoped; next independent batch is S9B bounded multi-file upload using existing single-file operations. All subsequent local batches remain gated on prior evidence and scope. No Cloudflare configuration changes.
+S8A passed; S8B deferred pending representative end-to-end benefit. S8C backend deployed and S8D scoped qualification passed; latency UI awaits a narrow UX-LOCK exception and real-project adoption remains unobserved. S9A source gap inventory is closed scoped; S9B.1 multi-file import is deployed scoped with QA and Mac before/after PASS. Next independent batch is S9B.2 bounded selection and grouped copy. All subsequent local batches remain gated on prior evidence and scope. No Cloudflare configuration changes.
 
 ## Remaining feature scopes
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
 
 - [ ] S8 — HTTP performance and traffic latency (S8A PASS; S8B deferred; S8C backend deployed; UI HOLD; S8D scoped PASS, real-project adoption pending).
-- [ ] S9 — File Manager Pro and project dependencies (S9A closed scoped; S9B multi-file upload next).
+- [ ] S9 — File Manager Pro and project dependencies (S9A closed scoped; S9B.1 deployed scoped; S9B.2 next).
 - [ ] S10 — Monitoring and optional notifications.
 - [ ] S11 — GitHub Auto Deploy (gated).
 - [ ] S12 — Python/PHP Hosting (gated).
