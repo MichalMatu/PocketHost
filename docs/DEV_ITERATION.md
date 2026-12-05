@@ -41,7 +41,8 @@ UX-LOCK and rollback guards. The owner removed the active/uncertain-publication
 restart refusal on 5 December. Do not require zero sessions or successful
 publication inventory reads before or after deploying. New static Quick Tunnels are owned by the independent detached worker since
 `cbb16b7`; panel deployments must leave that worker running. Do not separately
-unpublish/republish. Real URL continuity is pending owner functional acceptance.
+unpublish/republish. Two real static publications retained their URLs and HTTPS
+through a verified same-source panel restart at `cbb16b7`.
 
 ## When runtime code changes again
 

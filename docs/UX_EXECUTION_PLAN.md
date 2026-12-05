@@ -44,7 +44,8 @@ deployment task checked zero active publication sessions before refresh
 and again after it; that was an external historical guard. Owner direction
 on 5 December removes this requirement for future DEV panel deployments.
 The subsequent independent worker at `cbb16b7` passed focused lifecycle QA
-and deployment. Real public URL continuity on panel restart remains pending.
+and deployment; the subsequent real two-site restart acceptance passed with
+unchanged URLs, worker/connector identities, and successful HTTPS probes.
 Do not start a new security/tooling scope or repeat qualified checks
 without owner direction.
 

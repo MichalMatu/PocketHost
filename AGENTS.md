@@ -68,8 +68,9 @@ exact-source, UX-LOCK, rollback, protected-service and HTTP guards. Since
 `cbb16b7`, new static Quick Tunnels and their origins belong to one independent
 detached publication worker, not to the panel. Keep its local control protocol
 compatible across panel updates; do not terminate or recreate the worker during
-deployment. Synthetic restart/reconnect QA passed; real public URL continuity
-across a panel restart still requires owner functional acceptance. Do not issue separate unpublish or republish
+deployment. Synthetic QA and real two-site panel restart acceptance passed
+at `cbb16b7`; worker/connector identities, URLs and HTTPS were unchanged.
+Do not issue separate unpublish or republish
 commands as part of deployment. Independent protected services remain protected.
 This supersedes prior active-publication refusal instructions and historical
 deployment-task templates. Keep site-specific lifecycle semantics separate.

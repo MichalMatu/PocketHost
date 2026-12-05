@@ -73,8 +73,10 @@ Do not claim public reachability from a URL alone.
   owner acceptance remain pending; eight live tunnels/endurance unqualified.
   Owner update (5 December): publication state is not a panel restart gate.
   New publications at `cbb16b7` use a detached worker owning all eight possible
-  origins and connectors. Focused A8 QA and guarded deployment passed; real
-  public URL continuity during panel restart remains to be verified. Do not
+  origins and connectors. Focused A8 QA, guarded deployment and real two-site
+  panel restart acceptance passed. Both URLs, worker/connector identities and
+  HTTPS were preserved. Eight-tunnel endurance and device reboot remain
+  unqualified. Do not
   require Unpublish or automatically recreate temporary addresses.
 
 ## CF1 implementation and acceptance
