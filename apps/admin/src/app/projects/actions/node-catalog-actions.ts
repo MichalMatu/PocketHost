@@ -50,11 +50,11 @@ export async function removeNodeProject(controller: SelectedNodeController, onRe
     if (catalog.some(item => item.id === selected.id)) throw new Error("Project still in catalog")
     invalidateRead(); beginInspection(); resetLogs()
     setSelectedId(""); setSearchParams({}, { replace: true })
-    setMessage("Project removed. Source, data and logs retained.")
+    setMessage("Project archived. Source, data and logs retained.")
     onRemoved?.()
   } catch (cause) {
     verifiedCatalog.current = []; setProjects([]); setCatalogState("error")
     invalidateRead(); beginInspection(); resetLogs(); setSelectedId("")
-    throw new Error("Removal unconfirmed. Refresh before another operation.", { cause })
+    throw new Error("Archiving unconfirmed. Refresh before another operation.", { cause })
   }
 }

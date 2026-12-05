@@ -6,15 +6,15 @@ export function NodeProjectRemoval({ project, runtime, disabled, onRemove }: {
 }) {
   const stopped = runtime?.desired === "stopped" &&
     (runtime.state === "stopped" || runtime.state === "not-provisioned")
-  return <section className="space-y-2 rounded-md border p-3" aria-label="Remove Node project">
+  return <section className="space-y-2 rounded-md border p-3" aria-label="Archive Node project">
     <p className="text-sm text-muted-foreground">
-      Remove this stopped project from Hosting. Source, application data and logs are retained.
+      Archive this stopped project from Hosting. Source, data and logs are retained. Archived project files: File Manager → Home → PocketHost-NodeProjects-retired.
       {!stopped && (runtime?.state === "stopped" && runtime.desired === "running"
         ? " Confirm stopped state above first." : " Review runtime and stop the project first.")}
     </p>
     <Button variant="destructive" disabled={disabled || !stopped} onClick={() => {
-      if (window.confirm("Remove " + project.name + " from Hosting? Files and logs will be retained.")) onRemove()
-    }}>Delete project</Button>
+      if (window.confirm("Archive " + project.name + "? Source, data and logs will be retained.")) onRemove()
+    }}>Archive project</Button>
   </section>
 }
 

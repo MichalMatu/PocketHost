@@ -109,7 +109,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
   expect(screen.getAllByRole("tab")).toHaveLength(8)
   expect(screen.queryByLabelText("Project name")).toBeNull()
-  expect(screen.queryByRole("button", { name: "Delete project" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Source" }))
   expect(await screen.findByLabelText("Public GitHub repository")).toBeTruthy()
   await user.click(screen.getByRole("tab", { name: "Dependencies & build" }))
@@ -130,7 +130,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.queryByRole("button", { name: "Refresh releases" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Settings" }))
   expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
-  expect(await screen.findByRole("button", { name: /Delete project/i })).toBeTruthy()
+  expect(await screen.findByRole("button", { name: /Archive project/i })).toBeTruthy()
 })
 
 it("shows explicit readiness in the runtime operations card without a duplicate success sentence", async () => {
