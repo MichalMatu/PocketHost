@@ -77,7 +77,7 @@ async function withApi(fn) {
   }
 }
 
-test('Node data restore API requires exact owner approval and restores only detached staging', async (t) => {
+test('Node data API requires approval for checked capture and detached restore', async (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-data-restore-api-'));
   const keys = [
     'HOME',
@@ -199,10 +199,8 @@ test('Node data restore API requires exact owner approval and restores only deta
         assert.equal(created.body.projectId, project.id);
         assert.equal(created.body.files, 1);
         assert.notEqual(created.body.snapshot, snapshot);
-        assert.equal(
-          new NodeProjectDataSnapshots().verifySnapshot(project.id, created.body.snapshot).integrity,
-          'verified',
-        );
+        const snapshots = new NodeProjectDataSnapshots();
+        assert.equal(snapshots.verifySnapshot(project.id, created.body.snapshot).integrity, 'verified');
         assert.equal(readFileSync(data, 'utf8'), 'new live bytes');
         assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
       } finally {
