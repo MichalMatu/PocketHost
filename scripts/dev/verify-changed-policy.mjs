@@ -285,7 +285,7 @@ export function focusApprovedTests(checks, files, changed, prepared = {}) {
     files.some(
       (file) =>
         typeof file !== 'string' ||
-        !/^(?:tests\/quality\/[A-Za-z0-9_-]+\.test\.mjs|apps\/admin\/tests\/[A-Za-z0-9_-]+\.test\.tsx?)$/.test(
+        !/^(?:tests\/quality\/[A-Za-z0-9_.-]+\.test\.mjs|apps\/admin\/tests\/[A-Za-z0-9_.-]+\.test\.tsx?)$/.test(
           file,
         ),
     )
