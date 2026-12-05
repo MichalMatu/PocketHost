@@ -1,0 +1,41 @@
+export type FileEntry = { name: string; kind: "file" | "directory" | "link" | "other"; bytes: number }
+type Listing = { path: string; entries: FileEntry[]; truncated: boolean }
+type CopyItem = { name: string; bytes: number; source: string; destination: string }
+export const maxCopyCount = 10
+
+function validPath(value: string) {
+  return value.length <= 1024 && value.split("/").length <= 32 &&
+    value.split("/").every(part => part.length > 0 && part.length <= 255 &&
+      part !== "." && part !== ".." && !part.includes("\\") && !part.includes("\0"))
+}
+
+export function canSelectCopy(entry: FileEntry) {
+  return entry.kind === "file" && Number.isSafeInteger(entry.bytes) && entry.bytes >= 0 &&
+    entry.bytes <= 1024 * 1024 && !entry.name.includes("/") && validPath(entry.name)
+}
+
+export function buildCopyPlan(folder: string, destination: string, entries: FileEntry[], names: string[]): CopyItem[] {
+  if (!validPath(destination) || (folder && !validPath(folder)) || folder === destination)
+    throw new Error("Choose a different existing destination directory in the same root.")
+  if (!names.length || names.length > maxCopyCount || new Set(names).size !== names.length)
+    throw new Error("Invalid copy selection.")
+  return names.map(name => {
+    const matches = entries.filter(entry => entry.name === name)
+    const source = [folder, name].filter(Boolean).join("/")
+    const target = destination + "/" + name
+    if (matches.length !== 1 || !canSelectCopy(matches[0]!) || !validPath(source) || !validPath(target))
+      throw new Error("Selected file is no longer eligible for copy.")
+    return { name, bytes: matches[0]!.bytes, source, destination: target }
+  })
+}
+
+export function checkCopyListings(plan: CopyItem[], folder: string, destination: string, source: Listing, target: Listing) {
+  if (source.path !== folder || target.path !== destination || target.truncated)
+    throw new Error("Directory could not be verified.")
+  for (const item of plan) {
+    const matches = source.entries.filter(entry => entry.name === item.name)
+    if (matches.length !== 1 || !canSelectCopy(matches[0]!) || matches[0]!.bytes !== item.bytes ||
+      target.entries.some(entry => entry.name.toLowerCase() === item.name.toLowerCase()))
+      throw new Error("Copy source or destination changed.")
+  }
+}
