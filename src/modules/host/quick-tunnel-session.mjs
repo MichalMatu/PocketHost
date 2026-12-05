@@ -242,13 +242,20 @@ export class QuickTunnelRegistry {
     if (siteId === undefined) {
       // Compatibility summary: never report stopped while any child is active
       // or has an uncertain stop. The detailed API lists every publication.
-      return this.statuses().find((item) => this.#active(item.state)) ??
-        { siteId: null, state: 'stopped', url: null, reason: null };
+      return (
+        this.statuses().find((item) => this.#active(item.state)) ?? {
+          siteId: null,
+          state: 'stopped',
+          url: null,
+          reason: null,
+        }
+      );
     }
     if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
     const session = this.#sessions.get(siteId);
-    return session ? { ...session.status(), siteId } :
-      { siteId, state: 'stopped', url: null, reason: null };
+    return session
+      ? { ...session.status(), siteId }
+      : { siteId, state: 'stopped', url: null, reason: null };
   }
 
   async start(siteId) {

@@ -1,15 +1,17 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-05
 purpose: Incremental public publishing for owned hosting projects
 ---
 
 # Cloudflare publishing
 
-Owner resumed CF1 after S7 closure; CF1 is now closed. UX-01–UX-07 take current priority; CF2–CF5 and S8–S12 remain deferred until UX-07 closure. No public
-route, package change, existing tunnel modification or real application
-publication is implied by this plan.
+The initial single-site CF1 was accepted within its recorded scope. The owner
+has approved a static-only CF1 extension with independent publications and
+compact status polling. CF2–CF5 and S8–S12 remain deferred. No real application
+publication, package change or existing tunnel shutdown is implied by coding
+or QA.
 
 | Stage | Scope                                                              | Estimated difficulty | State                                             |
 | ----- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------- |
@@ -18,6 +20,28 @@ publication is implied by this plan.
 | CF3   | Cloudflare account setup and scoped API integration                | Medium               | Deferred                                          |
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
+
+## CF1 multi-site MVP — active
+
+- Up to eight independent Quick Tunnels, one per owned running static site.
+  Reuse the existing isolated public origin and child-process lifecycle.
+- Per-site status and exact-site stop/restart/removal guards; the Cloudflare
+  workspace lists all current publications. The legacy summary reports an
+  active or uncertain session if any exists.
+- Poll the selected visible publication or Cloudflare overview once per second
+  while starting/stopping, for at most 30 seconds; stop after a settled result,
+  read failure or leaving the view. No automatic mutation, permanent polling
+  or background restart.
+- Compact Public access card with status, address, copy/open and Unpublish;
+  retain explicit public intent and the distinction between URL assignment
+  and verified reachability.
+- Node hosting, named tunnels, accounts, DNS and persistent runit connectors
+  are outside this MVP. Eight concurrent live tunnels are not yet qualified
+  for A8 endurance or resource consumption.
+- Source implementation is in progress; exact-source QA and guarded DEV
+  deployment are pending. The owner must explicitly unpublish existing
+  temporary sessions before a panel restart. Real two-site publication and
+  independent unpublish are owner acceptance steps.
 
 ## CF1 implementation and acceptance
 
@@ -56,10 +80,12 @@ publication is implied by this plan.
 - Use the installed cloudflared binary with fixed arguments, isolated
   configuration, explicit user intent and bounded startup. Do not use a
   shell or touch another connector, its config, credentials or DNS.
-- Keep a single explicitly owned temporary publication in CF1. Distinguish
-  starting, URL assigned, externally verified, failed, stopped and unknown.
-  Stop only the exact owned connector; no background restart scheduler.
-  CF2 supplies persistent runit lifecycle; a new Quick Tunnel may change URL.
+- The original CF1 admitted one explicitly owned temporary publication. The
+  multi-site extension admits up to eight, with independent ownership and
+  status. Distinguish starting, URL assigned, failed, stopped and unknown;
+  URL assignment is not external verification. Stop only the exact owned
+  connector; no background restart scheduler. CF2 supplies persistent runit
+  lifecycle; a new Quick Tunnel may change URL.
 - No tunnel starts on import, page load, reboot, panel restart or tests.
   Preserve existing protected services. Named/shared Pi Zero tunnel design
   remains separate: [shared tunnel proposal](CLOUDFLARE_SHARED_TUNNEL_MVP.md).

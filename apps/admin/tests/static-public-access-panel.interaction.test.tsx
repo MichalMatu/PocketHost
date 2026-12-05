@@ -27,7 +27,7 @@ function site(visible = true, refreshToken = 0) {
 
 it("polls only the selected site after explicit publish, then stops at the assigned URL", async () => {
   vi.useFakeTimers()
-  let state = stopped
+  let state: typeof stopped | typeof assigned = stopped
   const requests = vi.fn(async (path: string, init: RequestInit) => {
     expect(path).toBe("/api/v1/sites/" + id + (init.method === "POST" ? "/publish-public" : "/publication"))
     if (init.method === "POST") {
@@ -64,11 +64,13 @@ it("stops polling when the tab is hidden and checks again on return", async () =
   expect(requests).not.toHaveBeenCalled()
   await act(async () => { view.rerender(site(true)) })
   expect(requests).toHaveBeenCalledTimes(1)
-  await act(async () => { view.rerender(site(false)); await vi.advanceTimersByTimeAsync(5000) })
+  await act(async () => { view.rerender(site(false)) })
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
   expect(requests).toHaveBeenCalledTimes(1)
   await act(async () => { view.rerender(site(true)) })
   expect(requests).toHaveBeenCalledTimes(2)
-  await act(async () => { view.unmount(); await vi.advanceTimersByTimeAsync(5000) })
+  view.unmount()
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
   expect(requests).toHaveBeenCalledTimes(2)
 })
 

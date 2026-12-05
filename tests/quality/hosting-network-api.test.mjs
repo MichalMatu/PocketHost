@@ -210,8 +210,10 @@ test('public static publication requires separate intent and verified running si
   const states = new Map();
   const stopped = (siteId = null) => ({ siteId, state: 'stopped', url: null, reason: null });
   const publication = {
-    status: (siteId) => siteId ? states.get(siteId) ?? stopped(siteId) :
-      [...states.values()].find((item) => item.state !== 'stopped') ?? stopped(),
+    status: (siteId) =>
+      siteId
+        ? (states.get(siteId) ?? stopped(siteId))
+        : ([...states.values()].find((item) => item.state !== 'stopped') ?? stopped()),
     statuses: () => [...states.values()],
     start: async (siteId) => {
       calls.push('start:' + siteId);
@@ -269,7 +271,10 @@ test('public static publication requires separate intent and verified running si
     );
     const secondRoute = '/' + second;
     assert.equal((await call(secondRoute + '/publish-public', 'POST', intent)).status, 200);
-    assert.equal(json(await call(secondRoute + '/publication')).publication.url, 'https://second.trycloudflare.com');
+    assert.equal(
+      json(await call(secondRoute + '/publication')).publication.url,
+      'https://second.trycloudflare.com',
+    );
     const overview = json(await call('/publications'));
     assert.equal(overview.limit, 8);
     assert.deepEqual(overview.publications.map((item) => item.siteName), ['First', 'Second']);
@@ -282,6 +287,12 @@ test('public static publication requires separate intent and verified running si
     assert.equal((await call(secondRoute + '/stop', 'POST', siteIntent)).status, 409);
     assert.equal((await call(secondRoute + '/unpublish-public', 'POST', intent)).status, 200);
     assert.equal(json(await call('/publication')).publication.state, 'stopped');
-    assert.deepEqual(calls, ['start:' + id, 'start:' + second, 'stop:' + id, 'site-stop', 'stop:' + second]);
+    assert.deepEqual(calls, [
+      'start:' + id,
+      'start:' + second,
+      'stop:' + id,
+      'site-stop',
+      'stop:' + second,
+    ]);
   });
 });
