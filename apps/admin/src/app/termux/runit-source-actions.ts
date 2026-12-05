@@ -1,7 +1,9 @@
+import type { ConfirmAction } from "@/components/action-confirmation"
 import { action, inspect } from "./admin-actions-api"
 import type { PythonSourceReview, PythonSourceHistory, NodeSourceReview, NodeSourceHistory } from "./runit-service-inventory"
 
 type SourceActionContext = {
+  confirm: ConfirmAction
   busy: boolean
   setBusy: (value: boolean) => void
   setError: (value: string | null) => void
@@ -21,7 +23,7 @@ type SourceActionContext = {
 
 /** Source revisions retain the original identity checks and shared busy state. */
 export function createRunitSourceActions({
-  busy, setBusy, setError, setDone, refresh,
+  busy, setBusy, setError, setDone, refresh, confirm,
   sourceReview, setSourceReview, sourceHistory, setSourceHistory,
   nodeSourceReview, setNodeSourceReview, nodeSourceHistory, setNodeSourceHistory,
   pythonReplacement, nodeReplacement,
@@ -87,10 +89,17 @@ export function createRunitSourceActions({
     if (busy || !record || !history || record.name !== history.name ||
         record.sourceSha256 !== history.currentSha256 ||
         record.observed !== "stopped" || record.autostart !== false) return
-    if (window.prompt("Restore saved Python revision " + item.id +
-        " for " + record.name + "? Type the exact service name.") !== record.name ||
-        !window.confirm("Restore SHA-256 " + item.sourceSha256 +
-          "? The current source will be retained and no Python code will execute.")) return
+    if (!await confirm({
+      title: "Restore Python revision",
+      description: "Restore saved Python revision " + item.id + " for " + record.name + "?",
+      expectedText: record.name,
+      confirmLabel: "Continue",
+    }) || !await confirm({
+      title: "Confirm Python revision restore",
+      description: "Restore SHA-256 " + item.sourceSha256 +
+        " for " + record.name + "? The current source will be retained and no Python code will execute.",
+      confirmLabel: "Restore",
+    })) return
     setBusy(true); setError(null); setDone(null)
     setSourceHistory(null); setSourceReview(null)
     try {
@@ -115,14 +124,18 @@ export function createRunitSourceActions({
     if (busy || !review || review.observed !== "stopped" ||
         review.autostart !== false || !pythonReplacement.trim() ||
         bytes < 1 || bytes > 32 * 1024) return
-    if (window.prompt(
-      "Replace the source for " + review.name +
-      "? Enter the exact service name. The previous source is retained privately " +
-      "and the new source will NOT execute.",
-    ) !== review.name || !window.confirm(
-      "Commit new worker.py for " + review.name + " only if its SHA-256 remains " +
-      review.sourceSha256 + "? Start and autostart will stay blocked.",
-    )) return
+    if (!await confirm({
+      title: "Replace Python source",
+      description: "Replace the source for " + review.name +
+        "? The previous source is retained privately and the new source will NOT execute.",
+      expectedText: review.name,
+      confirmLabel: "Continue",
+    }) || !await confirm({
+      title: "Confirm Python source replacement",
+      description: "Commit new worker.py for " + review.name + " only if its SHA-256 remains " +
+        review.sourceSha256 + "? Start and autostart will stay blocked.",
+      confirmLabel: "Replace source",
+    })) return
     setBusy(true); setError(null); setDone(null)
     // Any uncertain response must invalidate the old digest, not retry.
     setSourceReview(null)
@@ -168,10 +181,17 @@ export function createRunitSourceActions({
     if (busy || !record || !history || record.name !== history.name ||
         record.sourceSha256 !== history.currentSha256 ||
         record.observed !== "stopped" || record.autostart !== false) return
-    if (window.prompt("Restore saved Node.js revision " + item.id +
-        " for " + record.name + "? Type the exact service name.") !== record.name ||
-        !window.confirm("Restore SHA-256 " + item.sourceSha256 +
-          "? The current source will be retained and no Node.js code will execute.")) return
+    if (!await confirm({
+      title: "Restore Node.js revision",
+      description: "Restore saved Node.js revision " + item.id + " for " + record.name + "?",
+      expectedText: record.name,
+      confirmLabel: "Continue",
+    }) || !await confirm({
+      title: "Confirm Node.js revision restore",
+      description: "Restore SHA-256 " + item.sourceSha256 +
+        " for " + record.name + "? The current source will be retained and no Node.js code will execute.",
+      confirmLabel: "Restore",
+    })) return
     setBusy(true); setError(null); setDone(null)
     setNodeSourceHistory(null); setNodeSourceReview(null)
     try {
@@ -196,14 +216,18 @@ export function createRunitSourceActions({
     if (busy || !review || review.observed !== "stopped" ||
         review.autostart !== false || !nodeReplacement.trim() ||
         bytes < 1 || bytes > 32 * 1024) return
-    if (window.prompt(
-      "Replace the source for " + review.name +
-      "? Enter the exact service name. The previous source is retained privately " +
-      "and the new source will NOT execute.",
-    ) !== review.name || !window.confirm(
-      "Commit new worker.mjs for " + review.name + " only if its SHA-256 remains " +
-      review.sourceSha256 + "? Start and autostart will stay blocked.",
-    )) return
+    if (!await confirm({
+      title: "Replace Node.js source",
+      description: "Replace the source for " + review.name +
+        "? The previous source is retained privately and the new source will NOT execute.",
+      expectedText: review.name,
+      confirmLabel: "Continue",
+    }) || !await confirm({
+      title: "Confirm Node.js source replacement",
+      description: "Commit new worker.mjs for " + review.name + " only if its SHA-256 remains " +
+        review.sourceSha256 + "? Start and autostart will stay blocked.",
+      confirmLabel: "Replace source",
+    })) return
     setBusy(true); setError(null); setDone(null)
     // Any uncertain response must invalidate the old digest, not retry.
     setNodeSourceReview(null)

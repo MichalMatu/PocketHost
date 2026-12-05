@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RunitServiceActions } from '@/app/termux/runit-service-actions';
 
@@ -49,11 +49,13 @@ describe('S4 one-shot recovery command receipt', () => {
               }], archived: [] },
     }));
     vi.stubGlobal('fetch', requests);
-    vi.stubGlobal('confirm', vi.fn(() => true));
     render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>);
     await user.click(await screen.findByText('Manage fixed-worker'));
     await user.click(screen.getByRole('button', { name: 'Review recovery' }));
     await user.click(await screen.findByRole('button', { name: 'Request one recovery start' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Request recovery start' });
+    expect(requests.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: 'Start recovery' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Recovery refused or readback unconfirmed',
     );

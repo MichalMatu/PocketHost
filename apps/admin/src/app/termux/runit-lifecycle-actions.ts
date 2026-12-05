@@ -1,3 +1,4 @@
+import type { ConfirmAction } from "@/components/action-confirmation"
 import type { Dispatch, SetStateAction } from "react"
 import { action } from "./admin-actions-api"
 import {
@@ -6,6 +7,7 @@ import {
 } from "./runit-service-inventory"
 
 type LifecycleContext = {
+  confirm: ConfirmAction
   mode: "lifecycle" | "autostart" | "combined"
   busy: boolean
   setBusy: (value: boolean) => void
@@ -25,7 +27,7 @@ type LifecycleContext = {
 
 /** Worker changes remain gated by ownership, confirmation and fresh readback. */
 export function createRunitLifecycleActions({
-  mode, busy, setBusy, setError, setDone, refresh, services, archived,
+  mode, busy, setBusy, setError, setDone, refresh, services, archived, confirm,
   setServiceLogs, workerName, workerTemplate, pythonSource,
   setCreatorOpen, setWorkerName, setPythonSource,
 }: LifecycleContext) {
@@ -33,8 +35,10 @@ export function createRunitLifecycleActions({
     if (busy || service.control !== "standalone" || service.protected || isPanelService(service) ||
         (mode === "autostart" && name !== "enable" && name !== "disable") ||
         (mode === "lifecycle" && (name === "enable" || name === "disable")) ||
-        !window.confirm(
-      name === "enable"
+        !await confirm({
+      title: name === "enable" ? "Enable autostart" : name === "disable" ? "Disable autostart" :
+        name[0].toUpperCase() + name.slice(1) + " service",
+      description: name === "enable"
         ? "Enable persistent runit autostart for " + service.name +
           "? Removing its down marker can also start the service now. " +
           "This does not configure Android/Termux:Boot."
@@ -42,7 +46,8 @@ export function createRunitLifecycleActions({
           ? "Disable persistent runit autostart for " + service.name +
             "? This records the down marker and may stop the service now."
           : "Run " + name + " for explicitly registered runit service " + service.name + "?",
-    )) return
+      confirmLabel: name[0].toUpperCase() + name.slice(1),
+    })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const receipt = await action<{ changed: boolean; result?: { exit: number; output: string } }>(
@@ -89,9 +94,14 @@ export function createRunitLifecycleActions({
     if (busy || !service.template || service.control !== "standalone" ||
         !service.registered || service.protected ||
         service.state !== "stopped" || service.enabled !== false ||
-        !window.confirm("Archive PocketHost worker " + service.name +
-          "? This detaches its own runit supervisor and removes it from the service inventory. " +
-          "The run script and logs are retained for recovery; no foreign files are deleted.")) return
+        !await confirm({
+          title: "Archive worker",
+          description: "Archive PocketHost worker " + service.name +
+            "? This detaches its own runit supervisor and removes it from the service inventory. " +
+            "The run script and logs are retained for recovery; no foreign files are deleted.",
+          confirmLabel: "Archive",
+          destructive: true,
+        })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const receipt = await action<{ changed: boolean; archived: boolean; retainedFiles: boolean }>(
@@ -117,13 +127,17 @@ export function createRunitLifecycleActions({
   }
   const restoreWorker = async (entry: ArchivedEntry) => {
     if (busy || entry.identity !== "restorable" ||
-        !window.confirm("Restore archived " +
+        !await confirm({
+          title: "Restore service",
+          description: "Restore archived " +
           (entry.template === "python-source-v1" ? "Python source" :
             entry.template === "node-source-v1" ? "Node.js source" :
             entry.template === "python-heartbeat-v1" ? "Python" : "Node.js") +
           " service " + entry.name +
           "? The application worker stays stopped with autostart disabled. " +
-          "Runit may launch only its own supervisor/logger.")) return
+          "Runit may launch only its own supervisor/logger.",
+          confirmLabel: "Restore",
+        })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const receipt = await action<{ changed: boolean; restored: boolean; started: boolean }>(
@@ -147,15 +161,21 @@ export function createRunitLifecycleActions({
   }
   const retireWorker = async (entry: ArchivedEntry) => {
     if (busy || entry.identity !== "restorable") return
-    const typed = window.prompt(
-      "Retire " + entry.name + "? This permanently revokes restoration in PocketHost. " +
-      "The owned script and logs will be quarantined on the device, not deleted. " +
-      "Type the exact service name to confirm.",
-    )
-    if (typed !== entry.name ||
-        !window.confirm("Retire " + entry.name +
-          " from the PocketHost registry? The service cannot be restored from the panel. " +
-          "Files remain in private on-device quarantine for manual review.")) return
+    if (!await confirm({
+      title: "Retire definition",
+      description: "Retire " + entry.name + "? This permanently revokes restoration in PocketHost. " +
+        "The owned script and logs will be quarantined on the device, not deleted.",
+      expectedText: entry.name,
+      confirmLabel: "Continue",
+      destructive: true,
+    }) || !await confirm({
+      title: "Confirm permanent retirement",
+      description: "Retire " + entry.name +
+        " from the PocketHost registry? The service cannot be restored from the panel. " +
+        "Files remain in private on-device quarantine for manual review.",
+      confirmLabel: "Retire",
+      destructive: true,
+    })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const response = await action<{
@@ -191,14 +211,18 @@ export function createRunitLifecycleActions({
         !/^[a-z][a-z0-9-]{1,63}$/.test(name) ||
         (custom && (!pythonSource.trim() ||
           new Blob([pythonSource]).size > 32 * 1024)) ||
-      !window.confirm(custom
+      !await confirm({
+        title: custom ? "Stage worker source" : "Create stopped service",
+        description: custom
         ? "Stage exact " + (workerTemplate === "node-source-v1" ? "Node.js" : "Python") +
           " source for " + name + "? Code will NOT execute from this LAN panel. The file is saved" +
           " with SHA-256 and requires a separately authorized owner executor."
         : "Create a new stopped PocketHost-owned " +
           (workerTemplate === "python-heartbeat-v1" ? "Python" : "Node.js") +
           " heartbeat worker " + name +
-          "? It uses a fixed, isolated template and will not start automatically.")) return
+          "? It uses a fixed, isolated template and will not start automatically.",
+        confirmLabel: custom ? "Stage source" : "Create",
+      })) return
     setBusy(true); setError(null); setDone(null)
     try {
       const receipt = await action<{ changed: boolean; name: string; template: WorkerTemplate }>(

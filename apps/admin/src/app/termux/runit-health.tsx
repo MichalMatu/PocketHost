@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import {
   needsAttention,
   type VerifiedService, type RecoveryReview, type RunitHealth,
@@ -39,8 +40,11 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
     services, busy, readback, setBusy, setError, setNotice, setOverview,
     setReadback, setRecovery, httpPort, httpPath, setHttpResult,
   })
+  const confirmation = useActionConfirmation(
+    JSON.stringify([services, recovery]), busy === null && services !== null,
+  )
   const { setHeartbeat, reviewRecovery, recoverOnce } = createRunitHealthRecovery({
-    services, busy, recovery, setBusy, setError, setNotice,
+    services, busy, recovery, setBusy, setError, setNotice, confirm: confirmation.confirm,
     setReadback, setRecovery, setHttpResult,
   })
 
@@ -196,6 +200,7 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
   const renderFeedback = () => <>
     {error && <p role="alert" className="text-xs">{error}</p>}
     {notice && <p role="status" className="text-xs">{notice}</p>}
+    {confirmation.dialog}
   </>
   return { busy: healthBusy, reset, renderOverviewAction, renderOverviewSummary, renderRowStatus,
     renderActions, renderDetails, renderSnapshot, renderFeedback }

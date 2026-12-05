@@ -315,10 +315,6 @@ describe('H3 runit service enrollment UI', () => {
       };
     });
     vi.stubGlobal('fetch', requests);
-    vi.stubGlobal(
-      'confirm',
-      vi.fn(() => true),
-    );
     render(
       <MemoryRouter>
         <RunitServiceActions />
@@ -332,9 +328,11 @@ describe('H3 runit service enrollment UI', () => {
     await user.click(screen.getByRole('button', { name: 'Add Service' }));
     await user.type(screen.getByRole('textbox', { name: 'New service name' }), 'site-worker');
     await user.click(screen.getByRole('button', { name: 'Create stopped service' }));
+    await accept(user, 'Create');
     await screen.findByText('site-worker');
     expect(screen.getByText('Standalone · attested')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Start' }));
+    await accept(user, 'Start');
     await screen.findByText(/site-worker: runit start confirmed running/);
     const actions = requests.mock.calls
       .filter((call: [string, RequestInit?]) => call[1]?.method === 'POST')
@@ -472,10 +470,10 @@ describe('H3 runit service enrollment UI', () => {
       };
     });
     vi.stubGlobal('fetch', requests);
-    vi.stubGlobal('confirm', vi.fn(() => true));
     render(<MemoryRouter><RunitServiceActions /></MemoryRouter>);
     await screen.findByText('receipt-worker');
     await user.click(screen.getByRole('button', { name: 'Start' }));
+    await accept(user, 'Start');
     expect((await screen.findByRole('alert')).textContent).toContain('Service result unconfirmed');
     expect(screen.queryByText(/runit start confirmed/)).toBeNull();
   });

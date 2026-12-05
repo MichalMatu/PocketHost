@@ -7,6 +7,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { createRunitSourceActions } from "./runit-source-actions"
 import { createRunitLifecycleActions } from "./runit-lifecycle-actions"
 import { RunitServiceRow } from "./runit-service-row"
@@ -105,12 +106,18 @@ export function RunitServiceActions({
       .catch(() => { if (active) setError("Runit unavailable") })
     return () => { active = false; readEpoch.invalidate() }
   }, [refresh, refreshToken, readEpoch])
+  const confirmation = useActionConfirmation(
+    JSON.stringify([mode, refreshToken, services, archived, sourceReview, sourceHistory,
+      nodeSourceReview, nodeSourceHistory, pythonReplacement, nodeReplacement,
+      creatorOpen, workerName, workerTemplate, pythonSource]),
+    !busy && services !== null,
+  )
   const {
     reviewPythonSource, reviewNodeSource, loadPythonSourceHistory,
     restorePythonRevision, replacePythonSource, loadNodeSourceHistory,
     restoreNodeRevision, replaceNodeSource,
   } = createRunitSourceActions({
-    busy, setBusy, setError, setDone, refresh,
+    busy, setBusy, setError, setDone, refresh, confirm: confirmation.confirm,
     sourceReview, setSourceReview, sourceHistory, setSourceHistory,
     nodeSourceReview, setNodeSourceReview, nodeSourceHistory, setNodeSourceHistory,
     pythonReplacement, nodeReplacement,
@@ -130,7 +137,7 @@ export function RunitServiceActions({
   }
   const { perform, archiveWorker, restoreWorker, retireWorker, createWorker } =
     createRunitLifecycleActions({
-      mode, busy, setBusy, setError, setDone, refresh, services, archived,
+      mode, busy, setBusy, setError, setDone, refresh, services, archived, confirm: confirmation.confirm,
       setServiceLogs, workerName, workerTemplate, pythonSource,
       setCreatorOpen, setWorkerName, setPythonSource,
     })
@@ -329,6 +336,7 @@ export function RunitServiceActions({
       logLevel={logLevel} setLogLevel={setLogLevel} />}
     {mode === "combined" && health.renderFeedback()}
     <Feedback error={error} done={done} />
+    {confirmation.dialog}
     </CardContent>
   </Card>
 }

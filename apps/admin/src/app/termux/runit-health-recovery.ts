@@ -1,3 +1,4 @@
+import type { ConfirmAction } from "@/components/action-confirmation"
 import {
   getJson, postJson, validProcess, type HeartbeatPolicy,
   type VerifiedService, type RecoveryReview, type RunitHealth,
@@ -5,6 +6,7 @@ import {
 } from "./runit-health-contract"
 
 type RecoveryContext = {
+  confirm: ConfirmAction
   services: VerifiedService[] | null
   busy: string | null
   recovery: RecoveryReview | null
@@ -18,7 +20,7 @@ type RecoveryContext = {
 
 /** Manual policy changes and recovery keep their original exact readback gates. */
 export function createRunitHealthRecovery({
-  services, busy, recovery, setBusy, setError, setNotice,
+  services, busy, recovery, setBusy, setError, setNotice, confirm,
   setReadback, setRecovery, setHttpResult,
 }: RecoveryContext) {
   const setHeartbeat = async (name: string, choice: "disabled" | "180" | "300" | "600") => {
@@ -109,9 +111,13 @@ export function createRunitHealthRecovery({
         recovery.observed !== "stopped" ||
         !services?.some(item => item.name === recovery.name && item.registered &&
           !item.protected && item.template === recovery.template) ||
-        !window.confirm("Request one bounded recovery start for " + recovery.name +
-          "? This changes only the attested builtin runit worker. " +
-          "It does not verify application readiness and consumes one attempt even if it fails.")) return
+        !await confirm({
+          title: "Request recovery start",
+          description: "Request one bounded recovery start for " + recovery.name +
+            "? This changes only the attested builtin runit worker. " +
+            "It does not verify application readiness and consumes one attempt even if it fails.",
+          confirmLabel: "Start recovery",
+        })) return
     const serviceName = recovery.name
     setBusy(serviceName)
     setNotice(null)
