@@ -11,10 +11,10 @@ purpose: Detailed UX sprint acceptance checklist
 
 ## Current owner feedback — queued corrections (5 December)
 
-**PLANNED / not implemented.** The accepted 4 December visual baseline remains
-in force except for the following owner-requested follow-up. Collect feedback
-before implementation; no runtime changes, test tasks or deployment merely
-for recording this plan.
+**IN PROGRESS — owner authorized analysis, fixes and tests.** The accepted 4 December visual baseline remains
+in force except for the following owner-requested follow-up. Start with the functional two-site failure below; then address the four UX
+items. See the [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) for functional
+investigation and acceptance.
 
 1. **Static Public access: remove redundant stopped-state text.** For a
    confirmed stopped publication, the existing Publish to Internet button
@@ -71,15 +71,23 @@ for recording this plan.
    and Cloudflare overview, including delayed reads and mutation settlement.
    Preserve shared components and UX-LOCK; make this a feature-local correction.
 
+5. **P0 functional blocker: second public static site fails DNS.** Owner
+   reports Orbit opens over HTTPS, while Between shows an assigned address
+   in PocketHost but Chrome returns DNS_PROBE_FINISHED_NXDOMAIN. Diagnose
+   existing A8 sessions, connector readiness, origins and DNS independently
+   before modifying code; preserve the working publication. See the
+   [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md#cf1-multi-site-mvp--functional-correction-in-progress).
+
 Acceptance: no redundant stopped label; no native browser dialog for migrated
 application actions; Cancel/Escape issues no write, explicit confirmation
 issues exactly one correct write; no visible button/Refresh oscillation or
 layout shift during polling; no trailing card spinner or duplicate loading
 indicator; actual failures remain visible. Review affected
 routes in both themes and mobile/desktop, run only relevant exact-source A8
-QA and guarded deployment after implementation authorization. No Node hosting
-runtime, tunnel lifecycle/API changes, unrelated UX cleanup or new security
-scope. Real multi-site owner acceptance remains separate.
+QA and guarded deployment under the existing owner consent. No Node hosting
+runtime, unrelated UX cleanup or new security scope. Tunnel lifecycle/API
+changes are limited to the functional correction recorded in the Cloudflare
+roadmap. Real multi-site owner acceptance remains separate.
 
 ## 29 November — Overview deduplication qualified; next Services slice authorized
 

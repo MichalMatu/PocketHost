@@ -21,7 +21,19 @@ or QA.
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
 
-## CF1 multi-site MVP — deployed; owner acceptance pending
+## CF1 multi-site MVP — functional correction in progress
+
+**Owner functional acceptance: FAIL (5 December).** Both Orbit and Between
+show distinct assigned URLs; Orbit opens over HTTPS while Between returns
+Chrome DNS_PROBE_FINISHED_NXDOMAIN. The cause is not yet established. Prior
+fixture QA and deployed limit readback do not prove two publicly reachable
+sites. First inspect existing exact-owned sessions, loopback origins,
+connector processes and DNS/HTTPS read-only; do not restart, unpublish,
+republish or alter DNS to diagnose. The current connector marks `url-assigned`
+on the URL log line, before edge readiness is proven. Distinguish readiness,
+DNS propagation and connector failure; fix the proven cause and add targeted
+regression coverage. Do not claim public reachability from a URL alone.
+Owner acceptance requires two distinct reachable sites and independent stop.
 
 - Up to eight independent Quick Tunnels, one per owned running static site.
   Reuse the existing isolated public origin and child-process lifecycle.
