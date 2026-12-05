@@ -59,10 +59,11 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
   const { confirm, dialog } = useActionConfirmation("cloudflare-account", !busy && !reading && !!status?.configured)
   const inFlight = React.useRef(false)
   React.useEffect(() => {
+    if (inFlight.current) return
     const controller = new AbortController()
     void Promise.resolve().then(() => { if (!controller.signal.aborted) setReading(true) })
-    void accountRequest(undefined, controller.signal).then(statusSchema.parse).then(value => {
-      if (controller.signal.aborted) return
+    void accountRequest(undefined, controller.signal).then(raw => statusSchema.parse(raw)).then(value => {
+      if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setInventory(null); setAccount(value.account?.id ?? ""); setZone(value.zone?.id ?? ""); setFailed(false)
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
@@ -98,13 +99,14 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
   }
 
   const accounts = inventory?.accounts ?? (status?.account ? [status.account] : [])
-  const verified = !!inventory?.account && inventory.account.id === account
-  const zones = verified ? inventory.zones : status?.account?.id === account && status.zone ? [status.zone] : []
+  const verifiedInventory = inventory?.account?.id === account ? inventory : null
+  const verified = verifiedInventory !== null
+  const zones = verifiedInventory ? verifiedInventory.zones : status?.account?.id === account && status.zone ? [status.zone] : []
   const disabled = busy || reading || failed
   return <Card>
     <CardHeader><CardTitle><h2>Cloudflare Account</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
-      <RefreshStatus pending={reading} pageRead>{failed ? "Configuration unavailable" : status?.configured ? "Configured locally" : "Not configured"}</RefreshStatus>
+      <RefreshStatus pending={reading} pageRead>{failed ? "Configuration unavailable" : status?.configured ? "Configured locally" : status ? "Not configured" : "Reading configuration"}</RefreshStatus>
       <div className="space-y-2">
         <label htmlFor="cloudflare-api-token">API Token</label>
         <Input id="cloudflare-api-token" type="password" autoComplete="off" maxLength={256}
@@ -127,8 +129,8 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
       </div>
       <section className="space-y-2 border-t pt-3" aria-label="Named tunnels">
         <h3 className="font-medium">Named tunnels</h3>
-        <p className="text-sm text-muted-foreground">{verified ? inventory.tunnels.length + " found" : "Test connection to read tunnels"}</p>
-        {verified && inventory.tunnels.map(item => <p key={item.id} className="text-sm break-words">{item.name}</p>)}
+        <p className="text-sm text-muted-foreground">{verifiedInventory ? verifiedInventory.tunnels.length + " found" : "Test connection to read tunnels"}</p>
+        {verifiedInventory && verifiedInventory.tunnels.map(item => <p key={item.id} className="text-sm break-words">{item.name}</p>)}
       </section>
       {dialog}
     </CardContent>

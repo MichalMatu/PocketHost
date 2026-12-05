@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { renderWithToast } from "./helpers/render-with-toast"
 import { CloudflareAccountPanel } from "@/app/termux/cloudflare-account-panel"
 
 const account = { id: "a".repeat(32), name: "Fixture account" }
@@ -13,9 +14,9 @@ describe("Cloudflare account", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => inventory })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ configured: true, account, zone, inventory }) })
     vi.stubGlobal("fetch", fetcher)
-    render(<CloudflareAccountPanel />)
+    renderWithToast(<CloudflareAccountPanel />)
     const token = screen.getByLabelText("API Token")
-    await waitFor(() => expect(token).not.toBeDisabled())
+    await waitFor(() => expect((token as HTMLInputElement).disabled).toBe(false))
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(token.getAttribute("type")).toBe("password")
     fireEvent.change(token, { target: { value: "fixture-token-not-a-real-credential" } })
@@ -24,7 +25,7 @@ describe("Cloudflare account", () => {
     expect(fetcher.mock.calls[1]?.[1]?.method).toBe("POST")
     fireEvent.click(screen.getByRole("button", { name: "Save" }))
     await screen.findByText("Configured locally")
-    expect(token).toHaveValue("")
+    expect((token as HTMLInputElement).value).toBe("")
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
 })
