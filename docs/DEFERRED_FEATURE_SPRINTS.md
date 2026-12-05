@@ -74,16 +74,20 @@ Depends on S8 telemetry and existing runit readiness contracts.
 
 **S10 CLOSED_SCOPED; S11A next (fixture only).** S10C no new scheduler/auto-healer constraint preserved; S10D local deployed functionality and fixture qualification recorded above. External delivery still requires separate owner approval. Review existing GitHub preview and candidate identity contracts, then model explicit per-project opt-in, exact repository/ref/commit and reviewed candidate identity, signed synthetic event admission, replay and concurrency limits, without external ingress or any automatic source/dependency/runtime changes.
 
-## Sprint 11 — GitHub Auto Deploy (DEFERRED AFTER UX-07 — TODO — GATED)
+## Sprint 11 — GitHub Auto Deploy (S11A–B FIXTURE_PASS — actual integration GATED)
 
 Depends on S7/S9 candidate creation and S10 visibility; reuse existing GitHub preview, immutable source/release, dependency/build, owner and rollback contracts.
 
-- [ ] S11A: design and test an opt-in per-project deployment intent pinned to repository/branch/commit; replay/idempotency, concurrency and stale candidate checks. Use isolated signed-event fixtures, never an automatic git pull/npm install/restart in the active tree.
-- [ ] S11B: map valid events to the existing staged review and guarded deployment; keep failures visible, retain prior release, verify exact source and protected services. Automatic application of reviewed policy requires distinct owner consent.
+- [x] S11A (synthetic fixture only): design and test an opt-in per-project deployment intent pinned to repository/branch/commit; replay/idempotency, concurrency and stale candidate checks. Use isolated signed-event fixtures, never an automatic git pull/npm install/restart in the active tree.
+- [x] S11B (synthetic staging fixture only): map valid events to the existing staged review and guarded deployment; keep failures visible, retain prior release, verify exact source and protected services. Automatic application of reviewed policy requires distinct owner consent.
 - [ ] S11C: external webhook ingress, credentials, signature verification, public exposure and trust policy require an explicitly approved separate scope; do not expose the LAN admin or route tasks through a competing agent/scheduler. Until approved, qualify local fixtures only and retain manual deployment.
 - [ ] S11D: exact-SHA A8 QA and guarded deploy/readback of any approved local changes. External end-to-end acceptance remains gated; no claim of live auto-deploy from fixture results.
 
+S11A–B fixture receipts and limitations are recorded in [the current handoff](HANDOFF_NEXT_CHAT.md). No live webhook, automatic apply or production deployment is certified.
+
 ## Sprint 12 — Python/PHP Hosting (DEFERRED AFTER UX-07 — TODO — GATED)
+
+The separately approved persistent Node data backup work (also called S12 in its handoff) is deployed scoped and does not complete this runtime sprint.
 
 Depends on closed or explicitly deferred S11 and accepted shared staging, ownership, dependency and readiness contracts. Separate owner authorization for additional runtimes/host package changes.
 
