@@ -1,7 +1,7 @@
 ---
 status: accepted-with-follow-up
 owner: core
-last_reviewed: 2026-11-25
+last_reviewed: 2026-12-05
 purpose: Minimal component boundaries
 ---
 
@@ -85,6 +85,10 @@ switches for absent settings.
 `apps/admin/vite.config.ts` now contains composition only, with dedicated Node project, host snapshot, observability, connectivity, dashboard history, Termux tools, Shizuku, static hosting, network and Termux admin adapters under `apps/admin/plugins`; it is **not** a browser module. Do not import `src/modules/host` into `apps/admin/src`. The `host` module contains most real implementations; the four former documentation-only placeholders have been consolidated into the module ownership document. See the [actual module inventory](MODULES.md) and [source checkpoint](checkpoints/2026-11-22-source-modules-documentation-checkpoint.md).
 
 S4E3 strengthens the browser import/budget gate using the existing TypeScript parser: static imports, re-exports, literal dynamic imports, import types and CommonJS require are inspected; computed module imports are refused. Server adapters remain outside browser scope. This source check does not establish full transitive dependency or runtime process isolation. The historical documentation-only checkpoint did not establish runtime process isolation.
+
+## Static public publication (CF1 extension)
+
+The Vite-only `site-fleet-api.ts` adapter uses the typed `DetachedQuickTunnelRegistry` client. The private local IPC in `quick-tunnel-control.mjs` connects to one detached `quick-tunnel-worker.mjs` process. The worker owns the in-memory `QuickTunnelRegistry`, per-site loopback origins and Cloudflare children; the panel does not own their lifetime. Only explicit Publish launches a worker. GET reads and panel startup do not publish or recreate URLs. Up to eight distinct static site identities share one registry; writes are serialized and a lost mutation receipt is never automatically replayed. Keep the existing local protocol compatible across panel deploys. This is temporary session ownership, not persistent desired-state enrollment, automatic crash recovery or another process supervisor. Real two-site panel restart and HTTPS continuity passed at `cbb16b7`; worker failure/reboot recovery and eight-tunnel physical endurance are unqualified. See [current handoff](HANDOFF_NEXT_CHAT.md) and [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md).
 
 ## Performance decisions (Sprint 3)
 

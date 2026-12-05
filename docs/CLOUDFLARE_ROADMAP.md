@@ -21,7 +21,7 @@ or QA.
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
 
-## CF1 multi-site MVP — functional correction in progress
+## CF1 multi-site MVP — accepted within recorded scope
 
 **Owner functional acceptance: initially FAIL (5 December); live read-only diagnostic PASS.** Both Orbit and Between
 show distinct assigned URLs; Orbit opens over HTTPS while Between returns
@@ -40,9 +40,10 @@ The exact transient DNS cause remains unproven. Scoped backend/UI QA
 passed at `34b45f8`; quiet-polling regressions passed through `5942a74`.
 [Guarded correction deployment](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-deploy-5fcc458-20261205-v1.json) PASS at `5fcc458` with
 HTTP reachable, protected services unchanged, exact live SHA, limit eight
-and zero active publications. This is not a new live public acceptance:
-the owner must confirm two distinct reachable sites and independent stop.
-Do not claim public reachability from a URL alone.
+and zero active publications. This historical deployment was not itself live public acceptance. Subsequent
+two-site public HTTPS and panel-restart acceptance passed at `cbb16b7`, and
+the owner confirmed correct use. Exact real independent-stop receipt is not
+recorded separately. Do not claim public reachability from a URL alone.
 
 - Up to eight independent Quick Tunnels, one per owned running static site.
   Reuse the existing isolated public origin and child-process lifecycle.
@@ -69,15 +70,16 @@ Do not claim public reachability from a URL alone.
 - [Guarded DEV deployment and live readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-static-multitunnel-deploy-c6257d9-20261205-v1.json) PASS at
   `c6257d9`: UX-LOCK 40 paths, protected services unchanged, HTTP reachable,
   live API limit 8 and zero active publications. No real tunnel was started
-  or stopped. Real two-site publication, independent unpublish and visual
-  owner acceptance remain pending; eight live tunnels/endurance unqualified.
+  or stopped in that historical deployment. Subsequent two-site publication,
+  restart acceptance and owner visual acceptance are recorded in the handoff;
+  eight live tunnels/endurance remain unqualified.
   Owner update (5 December): publication state is not a panel restart gate.
   New publications at `cbb16b7` use a detached worker owning all eight possible
   origins and connectors. Focused A8 QA, guarded deployment and real two-site
   panel restart acceptance passed. Both URLs, worker/connector identities and
   HTTPS were preserved. Eight-tunnel endurance and device reboot remain
-  unqualified. Do not
-  require Unpublish or automatically recreate temporary addresses.
+  unqualified. Do not require Unpublish or automatically recreate temporary
+  addresses.
 
 ## CF1 implementation and acceptance
 
@@ -139,8 +141,9 @@ Named tunnels are the production path.
 
 ## Later stages
 
-CF2 reuses the existing runit provenance and desired-state contract; no
-competing scheduler. CF3 keeps credentials server-side and scope-limited.
+CF2 must preserve the already-qualified panel-independent temporary worker.
+Any persistent runit enrollment or crash recovery must reuse the existing
+provenance and desired-state contract; no competing scheduler. CF3 keeps credentials server-side and scope-limited.
 CF4 validates hostname collisions, mapping and rollback before changes.
 CF5 proves actual HTTPS availability, reconnect, shutdown and recovery.
 Use one shared publication model across the Static, Node and Cloudflare
