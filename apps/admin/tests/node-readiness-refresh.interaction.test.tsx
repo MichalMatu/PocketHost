@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import ProjectsPage from "./helpers/node-project-workflow-harness"
+import { appendReadinessObservation, readinessObservationLabel, type ReadinessObservation } from "@/app/projects/node-readiness-observations"
 
 vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
@@ -66,12 +67,17 @@ it.each([
       .disabled).toBe(false))
   // The detail view retains explicit readiness, without a probe on entry.
   expect(healthReads).toBe(0)
+  expect(screen.getByText("Readiness observations (0/20)")).toBeTruthy()
   expect(screen.getByLabelText("Node runtime summary").textContent)
     .toContain("HTTP readiness: not checked")
   await user.click(screen.getByRole("button", { name: "Check live readiness" }))
   await waitFor(() =>
     expect(screen.getByLabelText("Node runtime summary").textContent)
       .toContain("HTTP readiness: ready"))
+  expect(screen.getByText("Readiness observations (1/20)")).toBeTruthy()
+  await user.click(screen.getByText("Readiness observations (1/20)"))
+  expect(screen.getByLabelText("Readiness observation counts").textContent).toContain("Ready: 1")
+  expect(screen.getByLabelText("Manual readiness history").textContent).toMatch(/Ready · \d+ ms check/)
   await user.click(screen.getByRole("button", { name: "Check live readiness" }))
   await waitFor(() => expect(healthReads).toBe(2))
   expect(screen.getByLabelText("Node runtime summary").textContent)
@@ -91,6 +97,7 @@ it.each([
   expect(screen.getByLabelText("Node runtime summary").textContent)
     .toContain("HTTP readiness: not checked")
   expect(healthReads).toBe(3)
+  expect(screen.getByText("Readiness observations (1/20)")).toBeTruthy()
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
@@ -149,4 +156,21 @@ it("invalidates a prior local Node preview and rejects a different running relea
   expect(screen.queryByLabelText("Local Node response")).toBeNull()
   expect(previewCount).toBe(2)
   expect(fetcher.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("retains only the last 20 manual observations and distinguishes stopped, unknown and not ready", () => {
+  const release = "r-" + "b".repeat(32)
+  let samples: ReadinessObservation[] = []
+  for (let i = 0; i < 25; i++) {
+    samples = appendReadinessObservation(samples, {
+      state: "running", release, ready: true, checkedAt: new Date(i * 1000).toISOString(), elapsedMs: i,
+    })
+  }
+  expect(samples).toHaveLength(20)
+  expect(samples[0]?.elapsedMs).toBe(5)
+  expect(samples[19]?.elapsedMs).toBe(24)
+  expect(readinessObservationLabel({ state: "running", release, ready: false })).toBe("Not ready")
+  expect(readinessObservationLabel({ state: "stopped", release, ready: null })).toBe("Stopped")
+  expect(readinessObservationLabel({ state: "unknown", release, ready: null })).toBe("Unverified")
+  expect(readinessObservationLabel({ state: "not-provisioned", release: null, ready: null })).toBe("Not provisioned")
 })

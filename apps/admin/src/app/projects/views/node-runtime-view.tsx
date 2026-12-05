@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { parseNodeHealth, type RuntimeState, type RuntimePlan } from "../node-project-client"
 import { NodeRuntimeDetails } from "../node-runtime-details"
+import { NodeReadinessObservations, appendReadinessObservation, type ReadinessObservation } from "../node-readiness-observations"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
 import { TrafficPanel } from "@/components/traffic-panel"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
@@ -13,6 +14,8 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
   displayRuntime?: RuntimeState | null; displayPlan?: RuntimePlan | null; displayExecutionEnabled?: boolean }) {
   const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, preview, health, logLines, logsLoading, logsError, logsChecked } = controller
   const [checking, setChecking] = useState(false)
+  const [history, setHistory] = useState<{ projectId: string; samples: ReadinessObservation[] } | null>(null)
+  const samples = history?.projectId === selected.id ? history.samples : []
   return <>
     {!ownerAuthorized && <p role="status" className="text-xs text-muted-foreground">
       Read-only · <a href="#node-owner-access" className="underline underline-offset-4">Unlock owner access</a>
@@ -41,6 +44,7 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
         // Keep the result slot mounted without presenting a stale readiness result.
         setChecking(true)
         setHealth(null)
+        const started = performance.now()
         try {
           const response = await readScoped(selected.id, "health")
           if (!response) return
@@ -62,6 +66,10 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
             throw new Error("Node runtime changed since review. Inspect runtime again before acting.")
           }
           setHealth(observed)
+          const sample = { ...observed, checkedAt: new Date().toISOString(), elapsedMs: Math.max(0, Math.round(performance.now() - started)) }
+          setHistory(previous => ({ projectId: selected.id, samples: appendReadinessObservation(
+            previous?.projectId === selected.id ? previous.samples : [], sample,
+          ) }))
         } finally { setChecking(false) }
       })}><Activity aria-hidden="true" />Check live readiness</Button>
       <Button variant="outline" disabled={busy || !ownerAuthorized ||
@@ -96,6 +104,7 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
     </p>}
     {standalone && <div><Badge variant="outline" role="status">HTTP: {checking ? "Checking" :
       !health ? "Not checked" : health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
+    <NodeReadinessObservations samples={samples} />
     {!displayExecutionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
       Execution unavailable; review runtime permissions.
     </p>}
