@@ -30,6 +30,43 @@ const quickLocationCandidates: QuickLocation[] = [
 ]
 const api = "/api/v1/termux-admin"
 const headers = { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" }
+const maxUploadFile = 2 * 1024 * 1024
+const maxUploadBatch = 8 * 1024 * 1024
+const maxUploadCount = 10
+type UploadJob = { stopped: boolean; detached: boolean }
+
+function validateUploads(files: File[], folder: string, listing: Listing | null): string | null {
+  if (files.length > maxUploadCount) return "Maximum 10 files per import."
+  const names = new Set<string>()
+  let total = 0
+  for (const file of files) {
+    const name = file.name
+    const relative = [folder, name].filter(Boolean).join("/")
+    if (!name || name === "." || name === ".." || name.length > 255 ||
+      /[/\\\u0000]/.test(name) || relative.length > 1024 || relative.split("/").length > 32)
+      return "Invalid upload filename."
+    const key = name.toLowerCase()
+    if (names.has(key)) return "Duplicate filenames in import."
+    names.add(key)
+    if (listing?.entries.some(entry => entry.name === name)) return "Destination already exists: " + name
+    if (file.size > maxUploadFile) return "Maximum file upload is 2 MiB."
+    total += file.size
+    if (total > maxUploadBatch) return "Maximum total import is 8 MiB."
+  }
+  return null
+}
+
+async function encodeUpload(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error("File read failed"))
+    reader.onabort = () => reject(new Error("File read canceled"))
+    reader.onload = () => typeof reader.result === "string" && reader.result.includes(",")
+      ? resolve(reader.result.slice(reader.result.indexOf(",") + 1))
+      : reject(new Error("File data missing"))
+    reader.readAsDataURL(file)
+  })
+}
 
 async function browse(root: Root, folder: string): Promise<Listing> {
   const response = await fetch(api + "?mode=browse-root&root=" + root + "&path=" + encodeURIComponent(folder),
@@ -42,9 +79,9 @@ async function browse(root: Root, folder: string): Promise<Listing> {
     throw new Error("Invalid file listing")
   return data
 }
-async function operate<T>(payload: Record<string, unknown>): Promise<T> {
+async function operate<T>(payload: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
   const response = await fetch(api, {
-    method: "POST", headers, credentials: "same-origin", body: JSON.stringify({ action: "full-file", ...payload }),
+    method: "POST", headers, credentials: "same-origin", body: JSON.stringify({ action: "full-file", ...payload }), signal,
   })
   if (!response.ok) throw new Error("Filesystem operation refused")
   return response.json() as Promise<T>
@@ -63,6 +100,16 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const [content, setContent] = React.useState("")
   const [editing, setEditing] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
+  const uploadJob = React.useRef<UploadJob | null>(null)
+  const listingEpoch = React.useRef(0)
+  const [batchActive, setBatchActive] = React.useState(false)
+  const [batchStopping, setBatchStopping] = React.useState(false)
+  React.useEffect(() => () => {
+    if (uploadJob.current) {
+      uploadJob.current.stopped = true
+      uploadJob.current.detached = true
+    }
+  }, [])
   const [pendingTransfer, setPendingTransfer] = React.useState<"copy" | "copy-tree" | "move" | null>(null)
   const [activeMenu, setActiveMenu] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState("")
@@ -95,6 +142,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     let active = true
     const finish = registerRead?.()
     const location = currentLocation.current
+    const epoch = listingEpoch.current
     void Promise.all([
       fetch(api + "?mode=file-roots", { credentials: "same-origin", signal: AbortSignal.timeout(10_000) }).then(res => {
         if (!res.ok) throw new Error("Filesystem roots unavailable")
@@ -102,10 +150,10 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
       }),
       browse(location.root, location.folder),
     ]).then(([roots, data]) => {
-      if (!active || currentLocation.current.root !== location.root ||
+      if (!active || uploadJob.current || epoch !== listingEpoch.current || currentLocation.current.root !== location.root ||
         currentLocation.current.folder !== location.folder) return
       setAvailable(roots.roots); setListing(data); setError("")
-    }).catch(() => { if (active) setError("File inventory unavailable. Last listing retained.") })
+    }).catch(() => { if (active && !uploadJob.current && epoch === listingEpoch.current) setError("File inventory unavailable. Last listing retained.") })
       .finally(() => finish?.())
     return () => { active = false; finish?.() }
   }, [refreshToken, registerRead])
@@ -184,25 +232,61 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
       catch { setError("Change acknowledged; directory refresh failed.") }
     } finally { setBusy(false) }
   }
-  const upload = async (file: File | undefined) => {
-    if (!file || busy) return
-    if (file.size > 2 * 1024 * 1024) { setError("Maximum file upload is 2 MiB."); return }
-    setBusy(true); setNotice(""); setError("")
+  const upload = async (files: File[]) => {
+    if (!files.length || busy || uploadJob.current || !listing) return
+    const location = currentLocation.current
+    const invalid = validateUploads(files, location.folder, listing)
+    setNotice(""); setError("")
+    if (invalid) { setError(invalid); return }
+    const job: UploadJob = { stopped: false, detached: false }
+    uploadJob.current = job
+    listingEpoch.current++
+    setBusy(true); setBatchActive(files.length > 1); setBatchStopping(false)
+    const imported: string[] = []
+    let uncertain: string | null = null
+    let readFailed: string | null = null
     try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onerror = () => reject(new Error("File read failed"))
-        reader.onload = () => typeof reader.result === "string"
-          ? resolve(reader.result.slice(reader.result.indexOf(",") + 1))
-          : reject(new Error("File data missing"))
-        reader.readAsDataURL(file)
-      })
-      await operate({ name: "upload", root, path: combine(file.name), base64: data })
-      setNotice("Imported " + file.name)
-      try { setListing(await browse(root, folder)) }
-      catch { setError("Upload acknowledged; directory refresh failed.") }
-    } catch { setError("Upload failed or destination exists.") }
-    finally { setBusy(false) }
+      for (const file of files) {
+        if (job.stopped) break
+        let base64: string
+        try { base64 = await encodeUpload(file) }
+        catch { readFailed = file.name; break }
+        if (job.stopped) break
+        try {
+          const result = await operate<{ changed?: boolean }>({
+            name: "upload", root: location.root,
+            path: [location.folder, file.name].filter(Boolean).join("/"), base64,
+          }, AbortSignal.timeout(30_000))
+          if (result?.changed !== true) throw new Error("Unconfirmed upload")
+          imported.push(file.name)
+        } catch { uncertain = file.name; break }
+      }
+      if (job.detached) return
+      const notAttempted = files.length - imported.length - (uncertain === null ? 0 : 1)
+      if (files.length === 1 && imported.length === 1) setNotice("Imported " + imported[0])
+      else setNotice("Imported " + imported.length + "/" + files.length + " files" +
+        (imported.length ? ": " + imported.join(", ") : "") +
+        (notAttempted ? ". Not attempted: " + notAttempted : "") +
+        (job.stopped ? ". Import stopped." : ""))
+      const failure = uncertain !== null
+        ? "Upload result unconfirmed: " + uncertain + ". Inspect the directory before retrying."
+        : readFailed !== null ? "File read failed: " + readFailed : ""
+      if (failure) setError(failure)
+      if (imported.length || uncertain !== null) {
+        try {
+          const data = await browse(location.root, location.folder)
+          if (!job.detached) setListing(data)
+        } catch {
+          if (!job.detached) setError((failure ? failure + " " : "") + "Upload directory refresh failed.")
+        }
+      }
+    } finally {
+      uploadJob.current = null
+      listingEpoch.current++
+      if (!job.detached) {
+        setBusy(false); setBatchActive(false); setBatchStopping(false)
+      }
+    }
   }
   const exportFile = async (name: string) => {
     setBusy(true); setError("")
@@ -343,10 +427,14 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
       value={target} onChange={event => chooseTarget(event.target.value)} />
     <div className="flex flex-wrap items-center gap-2">
       <Button disabled={busy || !target} onClick={() => void perform("mkdir", target)}>New directory</Button>
-      <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">Import (2 MiB)
-        <Input type="file" className="max-w-full sm:w-auto" aria-label="Import Termux file" disabled={busy}
-          onChange={event => { void upload(event.target.files?.[0]); event.target.value = "" }} />
+      <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">Import (2 MiB/file)
+        <Input type="file" multiple className="max-w-full sm:w-auto" aria-label="Import Termux file" disabled={busy || !listing}
+          onChange={event => { void upload(Array.from(event.target.files ?? [])); event.target.value = "" }} />
       </label>
+      {batchActive && <Button variant="outline" disabled={batchStopping} onClick={() => {
+        if (uploadJob.current) uploadJob.current.stopped = true
+        setBatchStopping(true)
+      }}>{batchStopping ? "Stopping import…" : "Stop import"}</Button>}
       <Button variant="outline" disabled={!target || busy} onClick={() => {
         setPendingTransfer(null); setEditing(true)
       }}>New / Edit text file</Button>
