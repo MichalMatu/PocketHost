@@ -61,6 +61,16 @@ Do not create automatic Git/CI test hooks. Preserve mandatory reviewed
 foundation gates and all operational/ownership guards. See
 [guarded iteration](docs/DEV_ITERATION.md#fast-flow--targeted-qa-by-default-5-december).
 
+**Owner direction — 5 December: public publication is not a panel deployment gate.**
+Do not require Unpublish, zero sessions, or a successful publication inventory
+read before or after a guarded DEV panel restart. Proceed under normal owner,
+exact-source, UX-LOCK, rollback, protected-service and HTTP guards. Current
+in-memory Quick Tunnels may end when the panel exits; report that limitation
+and do not promise URL continuity. Do not issue separate unpublish or republish
+commands as part of deployment. Independent protected services remain protected.
+This supersedes prior active-publication refusal instructions and historical
+deployment-task templates. Keep site-specific lifecycle semantics separate.
+
 ## QA workspace and storage policy
 
 - Reuse the registered A8 development checkout, compatible incremental build directories and existing dependency stores. Never create per-test checkout clones or archive full QA workspaces, including after failed tests; no copies of `.git`, dependency trees or reproducible builds as routine evidence.

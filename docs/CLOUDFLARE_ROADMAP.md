@@ -71,7 +71,9 @@ Do not claim public reachability from a URL alone.
   live API limit 8 and zero active publications. No real tunnel was started
   or stopped. Real two-site publication, independent unpublish and visual
   owner acceptance remain pending; eight live tunnels/endurance unqualified.
-  Do not interrupt an active or uncertain publication for panel restart.
+  Owner update (5 December): publication state is not a panel restart gate.
+  Current in-memory panel-owned Quick Tunnels may end on restart; do not
+  require Unpublish or automatically recreate temporary addresses.
 
 ## CF1 implementation and acceptance
 

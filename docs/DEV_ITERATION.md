@@ -37,7 +37,11 @@ effective local Git hooks on the selected A8 before changing any existing
 hook; do not modify unrelated/global hooks. GitHub transport commits only
 deliver source or an explicitly addressed one-shot task. Deployment performs
 operational readback only, no tests. Preserve exact-source, ownership,
-UX-LOCK, active-publication refusal and rollback guards.
+UX-LOCK and rollback guards. The owner removed the active/uncertain-publication
+restart refusal on 5 December. Do not require zero sessions or successful
+publication inventory reads before or after deploying. Current panel-owned
+in-memory Quick Tunnels can end on panel exit; report the limitation without
+separate unpublish/republish operations.
 
 ## When runtime code changes again
 
@@ -48,6 +52,6 @@ UX-LOCK, active-publication refusal and rollback guards.
 
 For the reviewed global `apps/admin/src/index.css` modification, pass `--reviewed-index-css` to the exact-SHA QA runner. The flag requires format, admin-types and UI checks, preserves all unrelated manual-review gates and reports `visualAcceptance: PENDING_BEFORE_AFTER`. Capture a matching read-only baseline before guarded deployment; run a separate A8 build and compare matching after screenshots before closing the UX change. The flag does not authorize stylesheet deletions or certify geometry.
 
-**FAST DEV iteration (owner direction, 2 December):** complete one UX section at a time, then perform one guarded A8 panel refresh for parallel owner review. Full QA and standalone build are deferred to the final checkpoint. Fast DEV releases remain unqualified; preserve exact SHA, clean owned checkout, private LAN HTTP, rollback, protected services and hosted inventories. Refuse restart with active or uncertain public publication. Do not bypass HMR scope rules. Record each deployed SHA and feedback; final exact-SHA QA/build and visual acceptance remain required.
+**FAST DEV iteration (owner direction, 2 December):** complete one UX section at a time, then perform one guarded A8 panel refresh for parallel owner review. Full QA and standalone build are deferred to the final checkpoint. Fast DEV releases remain unqualified; preserve exact SHA, clean owned checkout, private LAN HTTP, rollback, protected services and hosted inventories. The 5 December owner direction supersedes the earlier publication refusal: a publication must not block a guarded panel restart. Do not bypass HMR scope rules. Record each deployed SHA and feedback; final exact-SHA QA/build and visual acceptance remain required.
 
 **Docs-only work:** commit to Git only; no A8 tests, builds, refresh or deployment. Passing G2 on one source SHA does not automatically certify newly changed runtime code or a new live installation.
