@@ -436,8 +436,6 @@ test('focused QA runs only named mapped files and records deferred coverage', ()
   for (const bad of [[], [ui], [node, ui, ui], [node, 'apps/admin/tests/*.test.tsx']]) {
     assert.throws(() => focusApprovedTests(checks, bad, []));
   }
-  assert.throws(() =>
-    focusApprovedTests(checks, [node, ui], ['tests/quality/other.test.mjs']),
-  );
+  assert.throws(() => focusApprovedTests(checks, [node, ui], ['tests/quality/other.test.mjs']));
   assert.throws(() => focusApprovedTests(checks, [node, ui], [], { visualReviewRequired: true }));
 });
