@@ -394,30 +394,28 @@ test('detached registry survives the launching panel process and keeps two origi
     upstream.closeAllConnections();
     upstream.close();
   });
-  const controlModule = new URL(
-    '../../src/modules/host/quick-tunnel-control.mjs',
-    import.meta.url,
-  ).href;
-  const sessionModule = new URL(
-    '../../src/modules/host/quick-tunnel-session.mjs',
-    import.meta.url,
-  ).href;
-  const workerModule = new URL(
-    '../../src/modules/host/quick-tunnel-worker.mjs',
-    import.meta.url,
-  ).href;
+  const controlModule = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url)
+    .href;
+  const sessionModule = new URL('../../src/modules/host/quick-tunnel-session.mjs', import.meta.url)
+    .href;
+  const workerModule = new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url)
+    .href;
   // No cloudflared or public DNS: only synthetic child streams and local HTTP.
   const worker = [
     "import { EventEmitter } from 'node:events';",
     "import { PassThrough } from 'node:stream';",
-    'import { QuickTunnelRegistry, QuickTunnelSession } from ' + JSON.stringify(sessionModule) + ';',
+    'import { QuickTunnelRegistry, QuickTunnelSession } from ' +
+      JSON.stringify(sessionModule) +
+      ';',
     'import { startPublicationWorker } from ' + JSON.stringify(workerModule) + ';',
     'const control = ' + JSON.stringify(control) + ';',
     'let sequence = 0;',
     'const registry = new QuickTunnelRegistry({ createSession: () => {',
     '  const index = ++sequence;',
     '  return new QuickTunnelSession({',
-    '    resolveSite: (route) => ({ port: ' + upstream.address().port + ', path: route.slice(41) || "/" }),',
+    '    resolveSite: (route) => ({ port: ' +
+      upstream.address().port +
+      ', path: route.slice(41) || "/" }),',
     '    launch: (port) => {',
     '      const child = new EventEmitter();',
     '      Object.assign(child, { pid: 42, exitCode: null, signalCode: null, stdout: new PassThrough(), stderr: new PassThrough() });',
@@ -440,7 +438,9 @@ test('detached registry survives the launching panel process and keeps two origi
     'import { DetachedQuickTunnelRegistry } from ' + JSON.stringify(controlModule) + ';',
     'const control = ' + JSON.stringify(control) + ';',
     'const client = new DetachedQuickTunnelRegistry({ control: () => control, launch: () => {',
-    '  const child = spawn(process.execPath, ["--input-type=module", "-e", ' + JSON.stringify(worker) + '], { detached: true, stdio: "ignore" });',
+    '  const child = spawn(process.execPath, ["--input-type=module", "-e", ' +
+      JSON.stringify(worker) +
+      '], { detached: true, stdio: "ignore" });',
     '  console.log(child.pid); child.unref();',
     '} });',
     'await client.start(' + JSON.stringify(id) + ');',
@@ -489,7 +489,10 @@ test('detached registry survives the launching panel process and keeps two origi
     assert.equal(await response.text(), 'fixture-origin');
   }
   assert.equal((await reconnected.stop(id)).state, 'stopped');
-  assert.deepEqual(await reconnected.status(other), before.find((item) => item.siteId === other));
+  assert.deepEqual(
+    await reconnected.status(other),
+    before.find((item) => item.siteId === other),
+  );
   const response = await fetch(localUrl(before[1]), { signal: AbortSignal.timeout(2000) });
   assert.equal(await response.text(), 'fixture-origin');
   assert.equal((await reconnected.stop(other)).state, 'stopped');
