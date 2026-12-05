@@ -8,7 +8,7 @@ import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
-import { runNodeBackupAction } from "./node-backup-action.ts"
+import { runNodeBackupAction, runNodeDataRestoreAction } from "./node-backup-action.ts"
 import { NodeProjectDataScope, reviewNodeDataOfflinePrerequisites } from "../../../src/modules/host/node-project-data-scope.ts"
 import { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -262,17 +262,8 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
           const result = await serial(async () => {
             if (restoreDataSnapshot && snapshotRestore) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
-              const input = await readJson(request, 1024)
-              if (!input || typeof input !== "object" || Array.isArray(input) ||
-                  Object.keys(input).join(",") !== "approved" ||
-                  (input as Record<string, unknown>).approved !== true)
-                throw new RangeError("Explicit data staging restore approval required")
-              const projectId = snapshotRestore[1]!
-              const snapshot = snapshotRestore[2]!
-              host.inspect(projectId)
-              const restored = dataSnapshots!.restoreToStaging(projectId, snapshot, true)
-              return { restoredToStaging: true, projectId, snapshot,
-                stagingId: path.basename(restored.restoredTo), files: restored.files }
+              host.inspect(snapshotRestore[1]!)
+              return runNodeDataRestoreAction(dataSnapshots!, snapshotRestore[1]!, snapshotRestore[2]!, await readJson(request, 1024))
             }
             if (createBackup || restoreBackup || exportBackup || deleteBackup) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")

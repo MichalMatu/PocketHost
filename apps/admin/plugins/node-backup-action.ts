@@ -1,3 +1,5 @@
+import path from "node:path"
+import type { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import type { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
 
 /** One typed owner-authorized operation, under the existing Node API serialization. */
@@ -26,4 +28,15 @@ export async function runNodeBackupAction(host: NodeProjectBackupHost, operation
   if (operation === "delete") return host.deleteSnapshot(input.snapshot, true)
   const result = await host.restoreToStaging(input.snapshot, true)
   return { restoredToStaging: true, verifiedProjects: result.verifiedProjects }
+}
+
+/** Restore only detached application data, never into the live project. */
+export function runNodeDataRestoreAction(host: NodeProjectDataSnapshots, projectId: string, snapshot: string, body: unknown) {
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).join(",") !== "approved" ||
+      (body as Record<string, unknown>).approved !== true)
+    throw new RangeError("Explicit data staging restore approval required")
+  const restored = host.restoreToStaging(projectId, snapshot, true)
+  return { restoredToStaging: true, projectId, snapshot,
+    stagingId: path.basename(restored.restoredTo), files: restored.files }
 }
