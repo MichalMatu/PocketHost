@@ -17,7 +17,7 @@ export function canSelectCopy(entry: FileEntry) {
 export function buildCopyPlan(folder: string, destination: string, entries: FileEntry[], names: string[]): CopyItem[] {
   if (!validPath(destination) || (folder && !validPath(folder)) || folder === destination)
     throw new Error("Choose a different existing destination directory in the same root.")
-  if (!names.length || names.length > maxCopyCount || new Set(names).size !== names.length)
+  if (!names.length || names.length > maxCopyCount || new Set(names.map(name => name.toLowerCase())).size !== names.length)
     throw new Error("Invalid copy selection.")
   return names.map(name => {
     const matches = entries.filter(entry => entry.name === name)
@@ -37,5 +37,35 @@ export function checkCopyListings(plan: CopyItem[], folder: string, destination:
     if (matches.length !== 1 || !canSelectCopy(matches[0]!) || matches[0]!.bytes !== item.bytes ||
       target.entries.some(entry => entry.name.toLowerCase() === item.name.toLowerCase()))
       throw new Error("Copy source or destination changed.")
+  }
+}
+
+/** Re-read the selected directory metadata before any copy; the existing API
+ * remains the authority for path containment, file size and exclusive creation. */
+export async function copyFiles(plan: CopyItem[], folder: string, destination: string,
+  job: { stopped: boolean }, browse: (folder: string) => Promise<Listing>,
+  copy: (item: CopyItem) => Promise<{ changed?: boolean }>) {
+  try {
+    const [source, target] = await Promise.all([browse(folder), browse(destination)])
+    checkCopyListings(plan, folder, destination, source, target)
+  } catch {
+    return { notice: "", error: "Source or destination changed or could not be verified. No files copied." }
+  }
+  const copied: string[] = []
+  let uncertain: string | null = null
+  for (const item of plan) {
+    if (job.stopped) break
+    try {
+      const result = await copy(item)
+      if (result?.changed !== true) throw new Error("Unconfirmed copy")
+      copied.push(item.name)
+    } catch { uncertain = item.name; break }
+  }
+  const notAttempted = plan.length - copied.length - (uncertain === null ? 0 : 1)
+  return {
+    notice: "Copied " + copied.length + "/" + plan.length + " files to " + destination +
+      (copied.length ? ": " + copied.join(", ") : "") +
+      (notAttempted ? ". Not attempted: " + notAttempted : "") + (job.stopped ? ". Copy stopped." : ""),
+    error: uncertain === null ? "" : "Copy result unconfirmed: " + uncertain + ". Inspect the destination before retrying.",
   }
 }

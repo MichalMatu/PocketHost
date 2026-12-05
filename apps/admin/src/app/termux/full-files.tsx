@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { ChevronDownIcon, FolderIcon } from "lucide-react"
 import { FileListRows } from "./file-list"
-import { buildCopyPlan, canSelectCopy, checkCopyListings, maxCopyCount, type FileEntry } from "./file-copy"
+import { buildCopyPlan, canSelectCopy, copyFiles, maxCopyCount, type FileEntry } from "./file-copy"
 
 type Root = "home" | "prefix" | "shared"
 type Listing = { path: string; entries: FileEntry[]; truncated: boolean }
@@ -275,40 +275,22 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     const job: UploadJob = { stopped: false, detached: false }
     uploadJob.current = job
     listingEpoch.current++
-    setBusy(true); setSelection(null); setNotice(""); setError("")
+    setBusy(true); setNotice(""); setError("")
     setBatchActive("copy"); setBatchStopping(false)
-    const copied: string[] = []
-    let uncertain: string | null = null
     try {
-      try {
-        const [source, destinationListing] = await Promise.all([
-          browse(location.root, location.folder), browse(location.root, copyDestination),
-        ])
-        checkCopyListings(plan, location.folder, copyDestination, source, destinationListing)
-      } catch {
-        if (!job.detached) setError("Source or destination changed or could not be verified. No files copied.")
-        return
+      const result = await copyFiles(plan, location.folder, copyDestination, job,
+        folder => browse(location.root, folder),
+        item => operate<{ changed?: boolean }>({
+          name: "copy", root: location.root, path: item.source, destination: item.destination,
+        }, AbortSignal.timeout(30_000)))
+      if (!job.detached) {
+        setNotice(result.notice)
+        setError(result.error)
       }
-      for (const item of plan) {
-        if (job.stopped) break
-        try {
-          const result = await operate<{ changed?: boolean }>({
-            name: "copy", root: location.root, path: item.source, destination: item.destination,
-          }, AbortSignal.timeout(30_000))
-          if (result?.changed !== true) throw new Error("Unconfirmed copy")
-          copied.push(item.name)
-        } catch { uncertain = item.name; break }
-      }
-      if (job.detached) return
-      const notAttempted = plan.length - copied.length - (uncertain === null ? 0 : 1)
-      setNotice("Copied " + copied.length + "/" + plan.length + " files to " + copyDestination +
-        (copied.length ? ": " + copied.join(", ") : "") +
-        (notAttempted ? ". Not attempted: " + notAttempted : "") + (job.stopped ? ". Copy stopped." : ""))
-      if (uncertain !== null) setError("Copy result unconfirmed: " + uncertain + ". Inspect the destination before retrying.")
     } finally {
       uploadJob.current = null
       listingEpoch.current++
-      if (!job.detached) { setBusy(false); setBatchActive(null); setBatchStopping(false) }
+      if (!job.detached) { setSelection(null); setBusy(false); setBatchActive(null); setBatchStopping(false) }
     }
   }
   const exportFile = async (name: string) => {
