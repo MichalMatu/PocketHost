@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, screen, waitFor } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
@@ -77,6 +77,31 @@ function withSites(initial: ReturnType<typeof project>[] = [], route = "/sites/"
 afterEach(() => vi.unstubAllGlobals())
 
 describe("H2 browser site-manager lifecycle", () => {
+  it.each(["Stop", "Restart"] as const)("shows a publication conflict as a warning toast without locking the site: %s", async name => {
+    const user = userEvent.setup()
+    const route = "/api/v1/sites/" + ID
+    const requests = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+      const url = String(input)
+      if (url === "/api/v1/sites" && !options?.method)
+        return { ok: true, json: async () => ({ sites: [project("running", true)] }) }
+      if (url === route + "/" + name.toLowerCase() && options?.method === "POST")
+        return { ok: false, status: 409, json: async () => ({ error: "active-publication" }) }
+      throw new Error("Unexpected endpoint " + url)
+    })
+    vi.stubGlobal("fetch", requests)
+    renderSites()
+    await screen.findByText("My own site")
+    await user.click(screen.getByRole("button", { name, exact: true }))
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name, exact: true }))
+    const feedback = await screen.findByText("Unpublish the public site before stopping or restarting it.")
+    expect(feedback.closest('[data-slot="toast"]')).toBeTruthy()
+    expect(feedback.closest('[data-slot="card"]')).toBeNull()
+    expect(screen.queryByText(/Write actions are paused for this site/)).toBeNull()
+    expect(screen.queryByText(/Result unconfirmed/)).toBeNull()
+    expect((screen.getByRole("button", { name, exact: true }) as HTMLButtonElement).disabled).toBe(false)
+    expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
+  })
+
   it.each(["running", "unknown", "stopped"] as const)(
     "distinguishes missing uptime from stopped state for %s",
     async state => {

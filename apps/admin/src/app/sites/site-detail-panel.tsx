@@ -22,7 +22,7 @@ import { ProjectLogOutput } from "@/components/project-log-output"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
-import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected } from "./site-client"
+import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
 export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback, refreshVersion = 0, inventoryLoading = false }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
@@ -49,6 +49,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
     void Promise.resolve().then(() => {
       if (revision !== readEpoch.current) return
       setOutcomeUnknown(false)
+      setError(null)
       setHealth(null)
     })
     return () => { readEpoch.current++ }
@@ -104,6 +105,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       try {
         receipt = await job()
       } catch (cause) {
+        if (cause instanceof StaticPublicationConflict) {
+          if (currentRead()) setMessage(cause.message, "warning")
+          return
+        }
         if (mutation && !(cause instanceof StaticSiteInputRejected))
           setOutcomeUnknown(true)
         if (currentRead()) {

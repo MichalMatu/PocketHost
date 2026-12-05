@@ -6,6 +6,8 @@ import { decodeSiteFolder, decodeSiteZip, MAX_UPLOAD_BYTES } from "../../../src/
 import type { IncomingMessage } from "node:http"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
 
+class ActivePublicationConflict extends Error {}
+
 /**
  * H2: explicit user-created STATIC sites only. All writes require an
  * interactive same-origin intent; no process IDs, paths, commands or
@@ -195,7 +197,7 @@ export function ownedSiteFleetApi(
             const current = id ? publication?.status(id) : null
             if (current?.siteId === id && current && !["stopped", "failed"].includes(current.state) &&
                 (remove || action === "stop" || action === "restart"))
-              throw new Error("Unpublish before stopping or replacing the site process")
+              throw new ActivePublicationConflict("Unpublish before stopping or replacing the site process")
             if (create) {
               const data = await body(request, 1024)
               const parsed: unknown = JSON.parse(data.toString("utf8"))
@@ -265,7 +267,8 @@ export function ownedSiteFleetApi(
         } catch (error) {
           response.statusCode = error instanceof RangeError || error instanceof SyntaxError ? 400 : 409
           response.end(JSON.stringify({
-            error: response.statusCode === 400 ? "invalid-static-site-input" : "owned-site-operation-rejected",
+            error: error instanceof ActivePublicationConflict ? "active-publication" :
+              response.statusCode === 400 ? "invalid-static-site-input" : "owned-site-operation-rejected",
           }))
         }
       })

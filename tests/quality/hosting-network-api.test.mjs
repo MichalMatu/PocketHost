@@ -283,8 +283,13 @@ test('public static publication requires separate intent and verified running si
       ['First', 'Second'],
     );
     const siteIntent = { ...intent, 'x-pockethost-intent': 'owned-sites' };
-    assert.equal((await call(route + '/stop', 'POST', siteIntent)).status, 409);
-    assert.equal((await call(secondRoute + '/stop', 'POST', siteIntent)).status, 409);
+    for (const target of [route, secondRoute]) {
+      for (const action of ['stop', 'restart']) {
+        const denied = await call(target + '/' + action, 'POST', siteIntent);
+        assert.equal(denied.status, 409);
+        assert.deepEqual(json(denied), { error: 'active-publication' });
+      }
+    }
     assert.equal((await call(route + '/unpublish-public', 'POST', intent)).status, 200);
     assert.equal(json(await call('/publication')).publication.siteId, second);
     assert.equal((await call(route + '/stop', 'POST', siteIntent)).status, 200);

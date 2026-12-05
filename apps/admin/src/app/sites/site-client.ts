@@ -13,6 +13,13 @@ export class StaticSiteInputRejected extends Error {
   }
 }
 
+export class StaticPublicationConflict extends Error {
+  constructor() {
+    super("Unpublish the public site before stopping or restarting it.")
+    this.name = "StaticPublicationConflict"
+  }
+}
+
 export function validateStaticZipSelection(file: Pick<File, "name" | "size">): string | null {
   if (!/\.zip$/i.test(file.name)) return "Choose a .zip archive for static hosting."
   if (file.size === 0) return "The selected ZIP is empty."
@@ -197,6 +204,11 @@ export async function mutate(url: string, method: "POST" | "PUT" | "DELETE", bod
       if (method === "POST" && url === endpoint + "/")
         throw new StaticSiteInputRejected("The site name was rejected. Choose a valid name of 2–60 characters.")
       throw new StaticSiteInputRejected()
+    }
+    if (response.status === 409 && method === "POST" && /\/(stop|restart)$/.test(url)) {
+      const receipt: unknown = await Promise.resolve().then(() => response.json()).catch(() => null)
+      if (receipt && typeof receipt === "object" && "error" in receipt &&
+          receipt.error === "active-publication") throw new StaticPublicationConflict()
     }
     throw new Error("Operation was safely refused. Check the process identity, site port and release.")
   }

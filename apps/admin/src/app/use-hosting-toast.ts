@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react"
 import { toast } from "@/components/ui/toast"
 
-type Tone = "success" | "info"
+type Tone = "success" | "info" | "warning"
 
 /** Route transient operation receipts to the existing global Toaster, not card content. */
 export function useHostingToast(defaultTone: Tone = "info") {
