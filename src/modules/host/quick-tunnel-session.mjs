@@ -104,14 +104,20 @@ export async function probePublicHttps(
                 bounded.aborted ||
                 !['ENOTFOUND', 'EAI_AGAIN'].includes(error.code) ||
                 options.family === 6
-              )
+              ) {
                 return callback(error);
+              }
               resolver = createResolver();
               resolver.resolve4(hostname, (failure, addresses) => {
-                if (failure || !addresses?.length || bounded.aborted)
+                if (failure || !addresses?.length || bounded.aborted) {
                   return callback(failure ?? error);
-                if (options.all)
-                  return callback(null, addresses.map((address) => ({ address, family: 4 })));
+                }
+                if (options.all) {
+                  return callback(
+                    null,
+                    addresses.map((address) => ({ address, family: 4 })),
+                  );
+                }
                 callback(null, addresses[0], 4);
               });
             });
