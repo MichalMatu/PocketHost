@@ -136,7 +136,7 @@ test('failed origin never starts a connector', async () => {
   assert.equal(manager.status().reason, 'launch-rejected');
 });
 
-test('eight independent publications retain separate addresses and stop only the selected child', async () => {
+test('eight independent publications isolate addresses and child stops', async () => {
   const ids = Array.from({ length: 9 }, (_, i) => 'site-' + i.toString(16).repeat(32));
   const fixtures = [];
   const registry = new QuickTunnelRegistry({
@@ -170,7 +170,10 @@ test('eight independent publications retain separate addresses and stop only the
 test('uncertain stop retains its slot without blocking unrelated publications', async () => {
   const fixtures = [fixture({ stopMs: 5, acknowledgeStop: false }), fixture({ siteId: other })];
   let index = 0;
-  const registry = new QuickTunnelRegistry({ limit: 2, createSession: () => fixtures[index++].manager });
+  const registry = new QuickTunnelRegistry({
+    limit: 2,
+    createSession: () => fixtures[index++].manager,
+  });
   await registry.start(id);
   const stopped = registry.stop(id);
   await new Promise((resolve) => setTimeout(resolve, 40));

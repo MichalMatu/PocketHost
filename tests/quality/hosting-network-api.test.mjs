@@ -210,17 +210,18 @@ test('public static publication requires separate intent and verified running si
   const states = new Map();
   const stopped = (siteId = null) => ({ siteId, state: 'stopped', url: null, reason: null });
   const publication = {
-    status: (siteId) =>
-      siteId
-        ? (states.get(siteId) ?? stopped(siteId))
-        : ([...states.values()].find((item) => item.state !== 'stopped') ?? stopped()),
+    status: (siteId) => {
+      if (siteId) return states.get(siteId) ?? stopped(siteId);
+      return [...states.values()].find((item) => item.state !== 'stopped') ?? stopped();
+    },
     statuses: () => [...states.values()],
     start: async (siteId) => {
       calls.push('start:' + siteId);
       const state = {
         siteId,
         state: 'url-assigned',
-        url: siteId === id ? 'https://fixture.trycloudflare.com' : 'https://second.trycloudflare.com',
+        url:
+          siteId === id ? 'https://fixture.trycloudflare.com' : 'https://second.trycloudflare.com',
         reason: null,
       };
       states.set(siteId, state);
