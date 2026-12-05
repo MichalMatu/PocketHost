@@ -21,7 +21,7 @@ or QA.
 | CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Deferred                                          |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
 
-## CF1 multi-site MVP — active
+## CF1 multi-site MVP — deployed; owner acceptance pending
 
 - Up to eight independent Quick Tunnels, one per owned running static site.
   Reuse the existing isolated public origin and child-process lifecycle.
@@ -38,10 +38,19 @@ or QA.
 - Node hosting, named tunnels, accounts, DNS and persistent runit connectors
   are outside this MVP. Eight concurrent live tunnels are not yet qualified
   for A8 endurance or resource consumption.
-- Source implementation is in progress; exact-source QA and guarded DEV
-  deployment are pending. The owner must explicitly unpublish existing
-  temporary sessions before a panel restart. Real two-site publication and
-  independent unpublish are owner acceptance steps.
+- Scoped A8 QA: [format, both typechecks and backend PASS](https://github.com/MichalMatu/local-agent/commit/d2540fffb1903a13cab0c71065f711b24f9e2366) at
+  `530fb22`; UI stopped on selector failures. [Corrected site-fleet UI PASS](https://github.com/MichalMatu/local-agent/commit/8bbd5b64c3ad04d6007c6a39f3d981d318514771)
+  at `458c810`; the direct npm invocation failed before remaining tests.
+  [Remaining UI](https://github.com/MichalMatu/local-agent/commit/9e726b15559b06bead3518d539176ad96f3228ec) recorded 46/48 PASS; [clipboard correction](https://github.com/MichalMatu/local-agent/commit/613a0b3204e9a53c9734da5f9629f8e92c7b1150)
+  recorded 13/14 PASS, leaving a CSS input fixture error. [Final editor/format PASS](https://github.com/MichalMatu/local-agent/commit/c62481d2b3ca86ff109841e9bfd02d1b9c6f57bf)
+  at `c6257d9`. Subsequent changes were test-only; this is scoped incremental
+  evidence, not a new whole-product clean-head QA or standalone build.
+- [Guarded DEV deployment and live readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-static-multitunnel-deploy-c6257d9-20261205-v1.json) PASS at
+  `c6257d9`: UX-LOCK 40 paths, protected services unchanged, HTTP reachable,
+  live API limit 8 and zero active publications. No real tunnel was started
+  or stopped. Real two-site publication, independent unpublish and visual
+  owner acceptance remain pending; eight live tunnels/endurance unqualified.
+  Do not interrupt an active or uncertain publication for panel restart.
 
 ## CF1 implementation and acceptance
 
