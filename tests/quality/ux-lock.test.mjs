@@ -55,16 +55,16 @@ test('owner-approved confirmation paths are exact and still checked for risky UX
   assert.ok(uxPathPolicy(added, 'M'));
   assert.ok(uxPathPolicy(legacy, 'A'));
   assert.ok(uxPathPolicy('apps/admin/src/components/ui/dialog.tsx', 'M'));
-  for (const [file, status] of [[added, 'A'], [legacy, 'M']]) {
-    const changes = [{ file, status }];
-    assert.deepEqual(
-      inspectUxChanges(changes, () => '<Button />', () => '<Dialog><Button /></Dialog>'),
-      [],
-    );
-    assert.ok(
-      inspectUxChanges(changes, () => '<Button />', () => '<div style={{ color: "red" }} />')
-        .length,
-    );
+  const approved = [
+    { file: added, status: 'A' },
+    { file: legacy, status: 'M' },
+  ];
+  for (const change of approved) {
+    const before = () => '<Button />';
+    const valid = () => '<Dialog><Button /></Dialog>';
+    const invalid = () => '<div style={{ color: "red" }} />';
+    assert.deepEqual(inspectUxChanges([change], before, valid), []);
+    assert.ok(inspectUxChanges([change], before, invalid).length);
   }
 });
 
