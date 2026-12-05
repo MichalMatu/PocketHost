@@ -81,11 +81,13 @@ function validStatus(value) {
   return (
     value &&
     typeof value === 'object' &&
-    (value.siteId === null || ID.test(value.siteId)) &&
+    (value.siteId === null || (typeof value.siteId === 'string' && ID.test(value.siteId))) &&
     STATES.includes(value.state) &&
     (value.reason === null || (typeof value.reason === 'string' && value.reason.length <= 80)) &&
     (value.state === 'url-assigned'
-      ? typeof value.url === 'string' && URL.test(value.url) && value.url !== 'https://api.trycloudflare.com'
+      ? typeof value.url === 'string' &&
+        URL.test(value.url) &&
+        value.url !== 'https://api.trycloudflare.com'
       : value.url === null)
   );
 }
@@ -169,14 +171,15 @@ export class DetachedQuickTunnelRegistry {
   async start(siteId) {
     if (!ID.test(siteId)) throw new RangeError('Invalid site identity');
     const control = this.control(true);
-    let status = await readOrAbsent(control, '/status', null);
-    if (status === null) {
+    const missing = Symbol('worker-absent');
+    let status = await readOrAbsent(control, '/status', missing);
+    if (status === missing) {
       this.launch();
       const deadline = Date.now() + 5000;
       do {
         await delay(50);
-        status = await readOrAbsent(control, '/status', null);
-      } while (status === null && Date.now() < deadline);
+        status = await readOrAbsent(control, '/status', missing);
+      } while (status === missing && Date.now() < deadline);
     }
     checked(status);
     // Never replay a mutation on timeout or lost receipt.

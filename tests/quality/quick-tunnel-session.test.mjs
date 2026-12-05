@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { EventEmitter, once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import {
   QuickTunnelSession,
   QuickTunnelRegistry,
+  DetachedQuickTunnelRegistry,
   quickTunnelUrl,
   probePublicHttps,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
@@ -367,4 +374,111 @@ test('DNS resolution alone never verifies HTTPS; non-200 or failed TLS remains u
     probePublicHttps(url, signal, { requestHttps: makeRequest(null, new Error('TLS refused')) }),
     /TLS refused/,
   );
+});
+
+test('detached registry survives the launching panel process and keeps two origins independent', async (t) => {
+  const marker = randomUUID();
+  const control = { socketPath: '\0pockethost-test-' + marker, secret: marker };
+  const upstream = createServer((req, res) => res.end('fixture-origin'));
+  upstream.listen(0, '127.0.0.1');
+  await once(upstream, 'listening');
+  t.after(() => {
+    upstream.closeAllConnections();
+    upstream.close();
+  });
+  const controlModule = new URL(
+    '../../src/modules/host/quick-tunnel-control.mjs',
+    import.meta.url,
+  ).href;
+  const sessionModule = new URL(
+    '../../src/modules/host/quick-tunnel-session.mjs',
+    import.meta.url,
+  ).href;
+  // No cloudflared or public DNS: only synthetic child streams and local HTTP.
+  const worker = [
+    "import { EventEmitter } from 'node:events';",
+    "import { PassThrough } from 'node:stream';",
+    'import { QuickTunnelRegistry, QuickTunnelSession } from ' + JSON.stringify(sessionModule) + ';',
+    'import { serveQuickTunnelRegistry } from ' + JSON.stringify(controlModule) + ';',
+    'const control = ' + JSON.stringify(control) + ';',
+    'let sequence = 0;',
+    'const registry = new QuickTunnelRegistry({ createSession: () => {',
+    '  const index = ++sequence;',
+    '  return new QuickTunnelSession({',
+    '    resolveSite: (route) => ({ port: ' + upstream.address().port + ', path: route.slice(41) || "/" }),',
+    '    launch: (port) => {',
+    '      const child = new EventEmitter();',
+    '      Object.assign(child, { pid: 42, exitCode: null, signalCode: null, stdout: new PassThrough(), stderr: new PassThrough() });',
+    '      child.kill = () => { queueMicrotask(() => child.emit("close")); return true; };',
+    '      setImmediate(() => child.stdout.write("https://fixture-" + index + "-" + port + ".trycloudflare.com\\n"));',
+    '      return child;',
+    '    },',
+    '    probeHttps: async () => true,',
+    '  });',
+    '} });',
+    'const server = await serveQuickTunnelRegistry(registry, control);',
+    'process.once("SIGTERM", async () => {',
+    '  await Promise.allSettled(registry.statuses().filter(s => s.state !== "stopped" && s.state !== "failed").map(s => registry.stop(s.siteId)));',
+    '  server.close(); process.exit(0);',
+    '});',
+    'setTimeout(() => process.exit(0), 30000).unref();',
+  ].join('\n');
+  const panel = [
+    "import { spawn } from 'node:child_process';",
+    'import { DetachedQuickTunnelRegistry } from ' + JSON.stringify(controlModule) + ';',
+    'const control = ' + JSON.stringify(control) + ';',
+    'const client = new DetachedQuickTunnelRegistry({ control: () => control, launch: () => {',
+    '  const child = spawn(process.execPath, ["--input-type=module", "-e", ' + JSON.stringify(worker) + '], { detached: true, stdio: "ignore" });',
+    '  console.log(child.pid); child.unref();',
+    '} });',
+    'await client.start(' + JSON.stringify(id) + ');',
+    'await client.start(' + JSON.stringify(other) + ');',
+  ].join('\n');
+  let pid;
+  try {
+    const { stdout } = await promisify(execFile)(
+      process.execPath,
+      ['--input-type=module', '-e', panel],
+      { timeout: 12000 },
+    );
+    pid = Number(stdout.trim());
+  } catch (error) {
+    pid = Number(error.stdout?.trim());
+    throw error;
+  } finally {
+    t.after(() => {
+      if (!Number.isSafeInteger(pid) || pid < 2) return;
+      try {
+        if (readFileSync('/proc/' + pid + '/cmdline', 'utf8').includes(marker))
+          process.kill(pid, 'SIGTERM');
+      } catch {
+        // The isolated worker has already exited.
+      }
+    });
+  }
+  assert(Number.isSafeInteger(pid) && pid > 1);
+  // execFile has returned: the original panel process no longer exists.
+  const reconnected = new DetachedQuickTunnelRegistry({
+    control: () => control,
+    launch: () => assert.fail('must not launch another worker'),
+  });
+  let before;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    before = await reconnected.statuses();
+    if (before.length === 2 && before.every((item) => item.state === 'url-assigned')) break;
+    await delay(50);
+  }
+  assert.equal(before.length, 2);
+  assert(before.every((item) => item.state === 'url-assigned'));
+  assert.notEqual(before[0].url, before[1].url);
+  const localUrl = (item) => 'http://127.0.0.1:' + /-(\d+)\.trycloudflare\.com$/.exec(item.url)[1];
+  for (const item of before) {
+    const response = await fetch(localUrl(item), { signal: AbortSignal.timeout(2000) });
+    assert.equal(await response.text(), 'fixture-origin');
+  }
+  assert.equal((await reconnected.stop(id)).state, 'stopped');
+  assert.deepEqual(await reconnected.status(other), before.find((item) => item.siteId === other));
+  const response = await fetch(localUrl(before[1]), { signal: AbortSignal.timeout(2000) });
+  assert.equal(await response.text(), 'fixture-origin');
+  assert.equal((await reconnected.stop(other)).state, 'stopped');
 });

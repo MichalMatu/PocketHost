@@ -307,3 +307,35 @@ test('public static publication requires separate intent and verified running si
     ]);
   });
 });
+
+test('closing and reopening the panel does not stop or recreate an active publication', async (t) => {
+  flags(t, true);
+  const id = 'site-' + 'a'.repeat(32);
+  const active = {
+    siteId: id,
+    state: 'url-assigned',
+    url: 'https://fixture.trycloudflare.com',
+    reason: 'public-https-verified',
+  };
+  const publication = {
+    status: async () => active,
+    statuses: async () => [active],
+    start: async () => assert.fail('panel must not publish on startup'),
+    stop: async () => assert.fail('panel must not stop on shutdown'),
+  };
+  const plugin = () =>
+    ownedSiteFleetApi(
+      () => ({ inspect: () => ({ name: 'Fixture' }) }),
+      () => {},
+      () => publication,
+    );
+  for (let i = 0; i < 2; i++) {
+    await withApi(plugin(), '/api/v1/sites', async (call) => {
+      assert.deepEqual(json(await call('/' + id + '/publication')), { publication: active });
+      assert.deepEqual(json(await call('/publications')), {
+        publications: [{ ...active, siteName: 'Fixture' }],
+        limit: 8,
+      });
+    });
+  }
+});
