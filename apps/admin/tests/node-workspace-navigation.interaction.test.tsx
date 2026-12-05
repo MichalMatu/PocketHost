@@ -1,6 +1,7 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { act, render, screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -155,7 +156,8 @@ it("shows explicit readiness in the runtime operations card without a duplicate 
   expect(operations?.contains(screen.getByRole("button", { name: "Check live readiness" }))).toBe(true)
   await user.click(screen.getByRole("button", { name: "Review plan" }))
   const feedback = await screen.findByText("Runtime status and plan refreshed.")
-  expect(operations?.contains(feedback)).toBe(true)
+  expect(operations?.contains(feedback)).toBe(false)
+  expect(feedback.closest('[data-slot="toast"]')).toBeTruthy()
   expect(operations?.contains(screen.getByLabelText("Node runtime plan"))).toBe(true)
   expect(screen.queryByText("Current Node readiness checked against verified local ownership.")).toBeNull()
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
@@ -269,4 +271,28 @@ it("keeps the catalog free of diagnostic reads on entry and refresh", async () =
   await user.click(screen.getByRole("button", { name: "Refresh" }))
   await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url) === api)).toHaveLength(2))
   expect(requests.mock.calls.every(([url, options]) => String(url) === api && options?.method !== "POST")).toBe(true)
+})
+
+it("retains review-plan controls while a runtime read is pending", async () => {
+  let gate: Promise<void> | undefined
+  let finish!: () => void
+  const requests = setup("/projects/" + id, release, async () => { await gate })
+  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
+  const summary = screen.getByLabelText("Node runtime summary")
+  const plan = screen.getByLabelText("Node runtime plan")
+  const original = summary.textContent
+  const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
+  gate = new Promise(resolve => { finish = resolve })
+  await userEvent.setup().click(screen.getByRole("button", { name: "Review plan" }))
+  await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
+  expect(screen.getByRole("button", { name: "Start", exact: true })).toBe(start)
+  expect(start.disabled).toBe(true)
+  expect(screen.getByLabelText("Node runtime summary")).toBe(summary)
+  expect(summary.textContent).toBe(original)
+  expect(screen.getByLabelText("Node runtime plan")).toBe(plan)
+  expect(screen.queryByRole("button", { name: "Publish update" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Deploy selected release" })).toBeNull()
+  await act(async () => { finish() })
+  await waitFor(() => expect(start.disabled).toBe(false))
+  expect(await screen.findByText("Runtime status and plan refreshed.")).toBeTruthy()
 })

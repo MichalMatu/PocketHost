@@ -1,6 +1,7 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 

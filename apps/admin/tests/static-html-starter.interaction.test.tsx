@@ -1,6 +1,7 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { screen } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
 import { MemoryRouter } from "react-router-dom"
 import userEvent from "@testing-library/user-event"
 vi.mock("@/components/layouts/base-layout", () => ({

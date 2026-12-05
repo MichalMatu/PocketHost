@@ -1,3 +1,4 @@
+import { Toaster } from "@/components/ui/toast"
 import { useNodeProjectController } from "@/app/projects/state/use-node-project-controller"
 import { NodeLifecycleActions } from "@/app/projects/node-lifecycle-actions"
 import { NodeRuntimeHistory } from "@/app/projects/node-runtime-history"
@@ -20,7 +21,7 @@ import { NodeReleasesView } from "@/app/projects/views/node-releases-view"
 export default function NodeProjectWorkflowHarness() {
   const c = useNodeProjectController()
   const current = c.selected && c.catalogState === "ready" ? { ...c, selected: c.selected } : null
-  return <main>
+  return <Toaster><main>
     <div className="space-y-4 px-4 pb-8 lg:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Node.js applications</h1>
@@ -56,5 +57,5 @@ export default function NodeProjectWorkflowHarness() {
       <NodeDataView controller={c} />
       <NodeBackupsView controller={c} />
     </div>
-  </main>
+  </main></Toaster>
 }

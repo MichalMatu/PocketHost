@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
 import { afterEach, expect, it, vi } from "vitest"
 import { MemoryRouter, useLocation } from "react-router-dom"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
@@ -162,7 +163,9 @@ it("retains the visible-address copy fallback on private HTTP", async () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Copy link" })) })
     expect(copy).toHaveBeenCalledWith("copy")
     expect(selectedAddress).toBe(url)
-    await screen.findByText("Link copied.")
+    const feedback = await screen.findByText("Link copied.")
+    expect(feedback.closest('[data-slot="toast"]')).toBeTruthy()
+    expect(feedback.closest('[data-slot="card"]')).toBeNull()
   } finally {
     if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard)
     else Reflect.deleteProperty(navigator, "clipboard")

@@ -1,6 +1,7 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, screen, waitFor } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 
@@ -299,7 +300,9 @@ describe("H2 browser site-manager lifecycle", () => {
     const zip = new File(["ZIP-FIXTURE-CONTENTS"], "site.zip", { type: "application/zip" })
     await user.click(await screen.findByRole("tab", { name: "Files" }))
     await user.upload(screen.getByLabelText("Upload static ZIP"), zip)
-    await screen.findByText("ZIP was published as a new immutable release.")
+    const receipt = await screen.findByText("ZIP was published as a new immutable release.")
+    expect(receipt.closest('[data-slot="toast"]')).toBeTruthy()
+    expect(receipt.closest('[data-project-workspace]')).toBeNull()
     expect(requests.mock.calls.filter(([, options]) => options?.method === "PUT")).toHaveLength(1)
     expect(requests.mock.calls.some(([url, options]) =>
       String(url) === "/api/v1/sites/" + ID && !options?.method)).toBe(true)
