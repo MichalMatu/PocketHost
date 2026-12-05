@@ -17,12 +17,13 @@ type ObservationContext = {
   httpPort: string
   httpPath: string
   setHttpResult: (value: HttpReadinessResult | null) => void
+  beginInspection: () => (result: RunitHealth, elapsedMs: number) => void
 }
 
 /** Read-only observations preserve the original inventory and response checks. */
 export function createRunitHealthObservations({
   services, busy, readback, setBusy, setError, setNotice, setOverview,
-  setReadback, setRecovery, httpPort, httpPath, setHttpResult,
+  setReadback, setRecovery, httpPort, httpPath, setHttpResult, beginInspection,
 }: ObservationContext) {
   const refreshOverview = async () => {
     if (busy !== null || services === null) return
@@ -84,6 +85,8 @@ export function createRunitHealthObservations({
     setHttpResult(null)
     setRecovery(null)
     setNotice(null)
+    const record = beginInspection()
+    const started = performance.now()
     try {
       const result = await getJson<RunitHealth>(
         "?mode=service-health&name=" + encodeURIComponent(service.name))
@@ -110,6 +113,7 @@ export function createRunitHealthObservations({
         throw new Error("Untrusted service health response")
       }
       setReadback(result)
+      record(result, Math.max(0, Math.round(performance.now() - started)))
     } catch {
       setError("Health observation refused or unavailable; do not infer readiness.")
     } finally {

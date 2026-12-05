@@ -9,6 +9,7 @@ import {
 } from "./runit-health-contract"
 import { createRunitHealthObservations } from "./runit-health-observations"
 import { createRunitHealthRecovery } from "./runit-health-recovery"
+import { appendWorkerInspection, RunitInspectionHistory, type WorkerInspectionHistory } from "./runit-inspection-history"
 
 export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy = false) {
   const [healthBusy, setBusy] = React.useState<string | null>(null)
@@ -20,10 +21,24 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
   const [httpPort, setHttpPort] = React.useState("")
   const [httpPath, setHttpPath] = React.useState("/health")
   const [httpResult, setHttpResult] = React.useState<HttpReadinessResult | null>(null)
+  const [history, setHistory] = React.useState<WorkerInspectionHistory | null>(null)
+  const historyEpoch = React.useRef(0)
+  const clearHistory = React.useCallback(() => {
+    historyEpoch.current += 1
+    setHistory(null)
+  }, [])
+  const beginInspection = () => {
+    const epoch = historyEpoch.current
+    return (result: RunitHealth, elapsedMs: number) => {
+      if (epoch === historyEpoch.current)
+        setHistory(previous => appendWorkerInspection(previous, result, elapsedMs))
+    }
+  }
 
 
   const busy = lifecycleBusy ? "__lifecycle__" : healthBusy
   const reset = React.useCallback((preserveFeedback = false) => {
+    clearHistory()
     setOverview(null)
     setHttpResult(null)
     setReadback(null)
@@ -34,11 +49,11 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
       setNotice(null)
       setError(null)
     }
-  }, [])
+  }, [clearHistory])
 
   const { refreshOverview, inspect, inspectHttp } = createRunitHealthObservations({
     services, busy, readback, setBusy, setError, setNotice, setOverview,
-    setReadback, setRecovery, httpPort, httpPath, setHttpResult,
+    setReadback, setRecovery, httpPort, httpPath, setHttpResult, beginInspection,
   })
   const confirmation = useActionConfirmation(
     JSON.stringify([services, recovery]), busy === null && services !== null,
@@ -93,7 +108,7 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
                 (choice !== "disabled" && readback.heartbeat.staleAfterSeconds === Number(choice))
                   ? "secondary" : "outline"}
               disabled={busy !== null}
-              onClick={() => { setOverview(null); void setHeartbeat(readback.name, choice) }}>
+              onClick={() => { clearHistory(); setOverview(null); void setHeartbeat(readback.name, choice) }}>
               {choice === "disabled" ? "Off" : Number(choice) / 60 + " min"}
             </Button>)}
           </div>
@@ -158,10 +173,15 @@ export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy
       </p>
     </div>}
 
+    {history?.name === name && services?.some(service => service.name === name) &&
+      <RunitInspectionHistory samples={history.samples} />}
   </>
   const renderActions = (service: VerifiedService) => <div className="flex flex-wrap gap-2">
     <Button variant="outline" disabled={busy !== null}
-      onClick={() => { setHttpPort(""); setHttpPath("/health"); void inspect(service) }}>
+      onClick={() => {
+        if (history && history.name !== service.name) clearHistory()
+        setHttpPort(""); setHttpPath("/health"); void inspect(service)
+      }}>
       {busy === service.name ? "Inspecting…" : "Inspect health"}
     </Button>
     {(service.template === "heartbeat-worker-v1" || service.template === "python-heartbeat-v1") &&
