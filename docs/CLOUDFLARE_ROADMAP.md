@@ -32,11 +32,17 @@ a transient readiness delay but does not establish its exact cause. Prior
 fixture QA and deployed limit readback do not prove two publicly reachable
 sites. First inspect existing exact-owned sessions, loopback origins,
 connector processes and DNS/HTTPS read-only; do not restart, unpublish,
-republish or alter DNS to diagnose. The current connector marks `url-assigned`
-on the URL log line, before edge readiness is proven. Distinguish readiness,
-DNS propagation and connector failure; fix the proven cause and add targeted
-regression coverage. Do not claim public reachability from a URL alone.
-Owner acceptance requires two distinct reachable sites and independent stop.
+republish or alter DNS to diagnose. The previous connector marked `url-assigned` on the URL log line before
+edge readiness was proven. The deployed correction waits for a bounded
+HTTPS HEAD readiness probe, with a 45-second deadline and an explicit
+unconfirmed outcome retaining the assigned URL if verification fails.
+The exact transient DNS cause remains unproven. Scoped backend/UI QA
+passed at `34b45f8`; quiet-polling regressions passed through `5942a74`.
+[Guarded correction deployment](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-deploy-5fcc458-20261205-v1.json) PASS at `5fcc458` with
+HTTP reachable, protected services unchanged, exact live SHA, limit eight
+and zero active publications. This is not a new live public acceptance:
+the owner must confirm two distinct reachable sites and independent stop.
+Do not claim public reachability from a URL alone.
 
 - Up to eight independent Quick Tunnels, one per owned running static site.
   Reuse the existing isolated public origin and child-process lifecycle.

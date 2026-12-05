@@ -11,12 +11,41 @@ purpose: Detailed UX sprint acceptance checklist
 
 ## Current owner feedback — queued corrections (5 December)
 
-**IN PROGRESS — owner authorized analysis, fixes and tests.** The accepted 4 December visual baseline remains
+**DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains
 in force except for the following owner-requested follow-up. Start with the functional two-site failure below; then address the four UX
 items. See the [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) for functional
 investigation and acceptance.
 
-### 5 December — scoped QA complete; dialog migration admission
+### 5 December — deployed corrections and scoped qualification
+
+Verified A8 live source: `5fcc4584a2738857d578d60c01b9a1812ab438ef`.
+[Guarded deployment and live readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-deploy-5fcc458-20261205-v1.json) PASS:
+28.401s total, 18.414s guarded refresh, UX-LOCK 71 checked paths, exact
+clean live source and HTTP reachable, protected services unchanged, limit
+eight and zero active publications. No tests were repeated in deployment.
+
+| Dialog scope | Qualified source | Focused A8 result |
+| --- | --- | --- |
+| Common confirmation contract, UX-LOCK, publication | `a2a62cd` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-publication-qa-a2a62cd-20261205-v1.json) |
+| Static lifecycle, release and removal | `e09f720` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-static-sites-qa-e09f720-20261205-v1.json) |
+| Node Hosting | `ce46a26` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-node-qa-ce46a26-20261205-v1.json) |
+| Local Agent, SSH, Android, owned demo | `622d469` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-agent-ssh-android-qa-622d469-20261205-v1.json) |
+| Termux files, packages, backups and terminal | `7f0956a` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-termux-qa-7f0956a-20261205-v1.json) |
+| Runit lifecycle, recovery and typed source actions | `5fcc458` | [PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-dialog-runit-qa-5fcc458-20261205-v1.json) |
+
+Final runit receipt includes admin typecheck and a zero-match scan for
+direct `window.confirm/prompt/alert` calls under admin source. This does
+not certify every possible alias or live interaction. Preserve the typed
+identity and second decision for previously two-stage operations.
+Scoped receipts carry forward unchanged checks; whole-product regression,
+standalone build and visual acceptance are not claimed. No real service
+mutation or public publication was performed by automated QA. The
+deployment task checked zero active publication sessions before refresh
+and again after it; that guard remains external to the restart script.
+Do not start a new security/tooling scope or repeat qualified checks
+without owner direction.
+
+### 5 December — historical diagnosis and dialog admission
 
 - Public HTTPS readiness at `34b45f8`: scoped A8 format, admin types,
   backend and mapped UI PASS. Live read-only diagnostic confirmed two
@@ -26,7 +55,7 @@ investigation and acceptance.
   navigation fixture expected Publish enabled for a stopped site and failed.
   Test-only correction `5942a74`: focused navigation QA PASS. The production
   code is unchanged by that correction. Combined scoped evidence covers
-  items 1, 3 and 4 below. No deployment yet.
+  items 1, 3 and 4 below. Subsequently deployed at the source above.
 - FAST FLOW focused-file selector qualified at `0d03c9b`; the A8 QA and
   DEV checkouts have no active Git hooks. Continue with named mapped files,
   not blanket test repetition.
@@ -37,7 +66,7 @@ investigation and acceptance.
   lifecycle/recovery/source actions. Five typed prompts must retain exact
   identity matching and subsequent confirmation. The legacy shared
   `components/public-access-panel.tsx` has only a test consumer in this
-  inventory, not an active route; its native confirmation still exists.
+  inventory, not an active route; its native confirmation was migrated in the qualified first slice.
   This is a direct-call grep, not proof against every possible alias.
 - **Owner approved the narrow shared dialog exception (5 December).**
   Permit only `components/action-confirmation.tsx` (new) and
@@ -46,7 +75,7 @@ investigation and acceptance.
   Dialog/Button/Input primitives or other shared components. First slice:
   common confirmation contract, active static publication and legacy
   publication; remaining feature calls migrate in scoped groups.
-  Proposed shared component uses existing Base UI Dialog and Button/Input,
+  Implemented shared component uses existing Base UI Dialog and Button/Input,
   cancel/escape, operation-specific labels, exact typed-value confirmation,
   revalidation after asynchronous confirmation, and exactly-once execution.
   No global styles, new dependencies, backend changes or blanket permissions.
