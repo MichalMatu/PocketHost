@@ -96,15 +96,6 @@ components, CSS, theme, layout, navigation, dependencies and operational
 guards remain frozen. No additional confirmation or authorization gates.
 Preserve existing typed identity requirements and exact action semantics.
 
-**5 December owner-approved S8C latency exception:** permit only `M` for
-`apps/admin/src/components/traffic-panel.tsx` and
-`apps/admin/src/lib/traffic-analytics.ts` relative to the unchanged UX baseline.
-Reuse the current Traffic Analytics card, range and refresh flow; display mean,
-maximum and measured response coverage, including missing/partial samples.
-Apply the existing risky-source scan and targeted UX-LOCK/UI tests. No new CSS,
-components, polling, endpoint, dependency, navigation or backend changes. All
-other frozen paths and guards remain unchanged.
-
 - Backend-first; feature-local UI only under `apps/admin/src/app/`. Reuse native components and existing styles. Never change global CSS, shared UI/layouts, navigation, refresh/loading, theme, assets or dependency manifests/lockfiles. No new custom CSS, inline styles, arbitrary Tailwind values/variants, important overrides, external UI, raw HTML or style injection. Do not copy upstream frontends.
 - Mandatory immutable-baseline `scripts/quality/check-ux-lock.mjs` gate in changed-source planning, fast-flow, refresh and UI sync. No bypass via old live scripts, direct Git switch or HMR. Do not edit the guard, baseline, call sites or tests to force a PASS. HOLD on any failure. No runtime restart for lock-only tooling.
 - One feature, one canonical location; no filler, duplicate navigation, descriptions, badges or extra refresh controls. Keep card geometry stable, previous verified data on refresh and honest error states. Run mapped A8 tests and existing presentation/code-budget checks; use [visual regression rules](docs/DEV_ITERATION.md#ux-lock-after-accepted-closeout). No redesign or unrelated cleanup.

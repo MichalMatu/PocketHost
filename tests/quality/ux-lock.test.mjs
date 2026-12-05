@@ -76,13 +76,11 @@ test('owner-approved S8C paths admit modifications only and retain the risky sou
     assert.equal(uxPathPolicy(target, 'M'), null);
     for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
     const change = [{ file: target, status: 'M' }];
-    assert.deepEqual(
-      inspectUxChanges(change, () => 'const n = 1;', () => 'const n = 2;'),
-      [],
-    );
-    assert.ok(
-      inspectUxChanges(change, () => 'const n = 1;', () => 'const p = { style: {} };').length,
-    );
+    const before = () => 'const n = 1;';
+    const valid = () => 'const n = 2;';
+    const invalid = () => 'const p = { style: {} };';
+    assert.deepEqual(inspectUxChanges(change, before, valid), []);
+    assert.ok(inspectUxChanges(change, before, invalid).length);
   }
   assert.ok(uxPathPolicy('apps/admin/src/components/refresh-status.tsx', 'M'));
 });
