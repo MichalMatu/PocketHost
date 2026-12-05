@@ -104,7 +104,7 @@ describe("Termux filesystem and administration", () => {
       new File(["a"], "a.txt"), new File(["b"], "b.txt"), new File(["c"], "c.txt"),
     ])
     await screen.findByText("Imported 1/3 files: a.txt. Not attempted: 1")
-    expect(await screen.findByRole("alert")).toHaveTextContent("Upload result unconfirmed: b.txt")
+    expect((await screen.findByRole("alert")).textContent).toContain("Upload result unconfirmed: b.txt")
     expect(posts).toEqual(["a.txt", "b.txt"])
   })
 
@@ -130,9 +130,35 @@ describe("Termux filesystem and administration", () => {
     ])
     await waitFor(() => expect(posts).toEqual(["a.txt"]))
     await user.click(screen.getByRole("button", { name: "Stop import" }))
-    expect(screen.getByRole("button", { name: "Stopping import…" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Stopping import…" }).hasAttribute("disabled")).toBe(true)
     finish()
     await screen.findByText("Imported 1/2 files: a.txt. Not attempted: 1. Import stopped.")
+    expect(posts).toEqual(["a.txt"])
+  })
+
+  it("stops further uploads when the File Manager is left during a pending request", async () => {
+    const user = userEvent.setup()
+    const posts: string[] = []
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+      if (options?.method === "POST") {
+        posts.push(JSON.parse(String(options.body)).path as string)
+        await pending
+        return { ok: true, json: async () => ({ changed: true }) }
+      }
+      return { ok: true, json: async () => url.includes("mode=file-roots")
+        ? { roots: [{ id: "home", available: true }] }
+        : { path: "", entries: [], truncated: false } }
+    }))
+    const view = render(<TermuxFileExplorer />)
+    await screen.findByText("No files in this directory.")
+    await user.upload(screen.getByLabelText("Import Termux file"), [
+      new File(["a"], "a.txt"), new File(["b"], "b.txt"),
+    ])
+    await waitFor(() => expect(posts).toEqual(["a.txt"]))
+    view.unmount()
+    await act(async () => { finish(); await pending })
     expect(posts).toEqual(["a.txt"])
   })
 
@@ -149,12 +175,12 @@ describe("Termux filesystem and administration", () => {
     await screen.findByText("No files in this directory.")
     const input = screen.getByLabelText("Import Termux file")
     await user.upload(input, [new File(["a"], "same.txt"), new File(["b"], "SAME.txt")])
-    expect(await screen.findByRole("alert")).toHaveTextContent("Duplicate filenames")
+    expect((await screen.findByRole("alert")).textContent).toContain("Duplicate filenames")
     await user.upload(input, Array.from({ length: 11 }, (_, i) => new File(["a"], i + ".txt")))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Maximum 10 files")
+    expect((await screen.findByRole("alert")).textContent).toContain("Maximum 10 files")
     const bytes = new Uint8Array(2 * 1024 * 1024)
     await user.upload(input, Array.from({ length: 5 }, (_, i) => new File([bytes], i + ".bin")))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Maximum total import is 8 MiB")
+    expect((await screen.findByRole("alert")).textContent).toContain("Maximum total import is 8 MiB")
     expect(posts).not.toHaveBeenCalled()
   })
 

@@ -43,7 +43,8 @@ function validateUploads(files: File[], folder: string, listing: Listing | null)
     const name = file.name
     const relative = [folder, name].filter(Boolean).join("/")
     if (!name || name === "." || name === ".." || name.length > 255 ||
-      /[/\\\u0000]/.test(name) || relative.length > 1024 || relative.split("/").length > 32)
+      name.includes("/") || name.includes("\\") || name.includes("\0") ||
+      relative.length > 1024 || relative.split("/").length > 32)
       return "Invalid upload filename."
     const key = name.toLowerCase()
     if (names.has(key)) return "Duplicate filenames in import."
@@ -104,7 +105,7 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
   const listingEpoch = React.useRef(0)
   const [batchActive, setBatchActive] = React.useState(false)
   const [batchStopping, setBatchStopping] = React.useState(false)
-  React.useEffect(() => () => {
+  React.useLayoutEffect(() => () => {
     if (uploadJob.current) {
       uploadJob.current.stopped = true
       uploadJob.current.detached = true
