@@ -5,9 +5,24 @@ import type { NodeProjectDataScope } from './node-project-data-scope.ts';
 // the aggregate runtime and native SQLite heap; no SQL or path comes from HTTP.
 const reader = `
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
+import { closeSync, openSync, readFileSync, readSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 for (const filename of JSON.parse(readFileSync(0, 'utf8'))) {
+  // SQLite can treat a zero-byte file as an empty database. A checked
+  // backup must contain a real, initialized standalone database image.
+  const header = Buffer.alloc(100);
+  const fd = openSync(filename, 'r');
+  try {
+    if (readSync(fd, header, 0, header.length, 0) !== header.length ||
+        !header.subarray(0, 15).equals(Buffer.from('SQLite format 3')) ||
+        header[15] !== 0 ||
+        ![1, 2].includes(header[18]) || ![1, 2].includes(header[19])) {
+      process.exitCode = 1;
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (process.exitCode) break;
   const target = pathToFileURL(filename);
   target.search = 'immutable=1&mode=ro';
   const db = new DatabaseSync(target, { readOnly: true, allowExtension: false });

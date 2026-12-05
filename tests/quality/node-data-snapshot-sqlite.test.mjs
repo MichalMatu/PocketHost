@@ -71,6 +71,20 @@ test('checked capture refuses corrupt databases, unknown formats and SQLite side
   assert.equal(host.listSnapshots(project.id).length, 0);
 });
 
+test('checked capture rejects uninitialized or truncated SQLite files', (t) => {
+  const { project, database, archive, host } = fixture(t);
+  databaseFile(database);
+  const valid = readFileSync(database);
+  for (const invalid of [Buffer.alloc(0), valid.subarray(0, 99)]) {
+    writeFileSync(database, invalid);
+    assert.throws(() => host.createChecked(project.id, true, () => true), /integrity check/);
+    assert.deepEqual(readdirSync(archive), []);
+    assert.deepEqual(readFileSync(database), invalid);
+  }
+  writeFileSync(database, valid);
+  assert.equal(host.createChecked(project.id, true, () => true).files, 1);
+});
+
 test('checked capture supports files-only data and refuses a lost offline proof before publish', (t) => {
   const { project, folder, archive, host, projects, source } = fixture(t);
   mkdirSync(path.join(folder, 'state'), { mode: 0o700 });
