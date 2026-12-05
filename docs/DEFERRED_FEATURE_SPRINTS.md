@@ -7,7 +7,9 @@ purpose: Deferred feature sprint dependencies and acceptance requirements
 
 # Deferred post-UX feature backlog
 
-## Sprint 8 — HTTP performance and traffic latency (DEFERRED AFTER UX-07 — TODO)
+## Sprint 8 — HTTP performance and traffic latency (AUTHORIZED — S8A first)
+
+Owner direction (2026-12-05): preserve both existing external Cloudflare tunnels (Raspberry Pi Zero and Samsung S20) and all domain/DNS settings. The owner identifies wreckscanner.pl and dlugostoi.pl as available for future reuse; this is not a DNS inventory or cutover authorization. PocketHost remains a general-purpose hosting panel; an optional future purchased-subdomain provider is a separate side idea, not a platform redesign. Defer real Cloudflare operations and CF2/CF4/CF5 until the owner returns to configure them. Proceed autonomously with bounded local work through Chat Bridge: S8, S9, S10, then fixture-only S11 and review of existing persistent-data backup contracts. Preserve all independent external services, no package installation, real webhook/notification delivery, real-data mutation, reboot or off-device transfer. One coherent batch at a time; FAST FLOW and UX-LOCK remain mandatory.
 
 Extends S3 and S5 without changing process ownership.
 

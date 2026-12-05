@@ -96,11 +96,17 @@ Reviewed exact source `b71490550d888565cbe1eb746bc936c54e5bad60` (complete Git t
 
 Keep UX-LOCK, trusted LAN, protected services and independent Local Agent unchanged. Preserve historical evidence and deferred S8–S12 / CF2, CF4–CF5. No real-data or physical operations. No repeated measurement or QA loops, no scope expansion. Unknown results HOLD for owner review; docs-only changes need no QA/build/restart.
 
-## Deferred pending next owner-authorized scope
+## Autonomous local continuation — 5 December
+
+Owner direction (2026-12-05): preserve both existing external Cloudflare tunnels (Raspberry Pi Zero and Samsung S20) and all domain/DNS settings. The owner identifies wreckscanner.pl and dlugostoi.pl as available for future reuse; this is not a DNS inventory or cutover authorization. PocketHost remains a general-purpose hosting panel; an optional future purchased-subdomain provider is a separate side idea, not a platform redesign. Defer real Cloudflare operations and CF2/CF4/CF5 until the owner returns to configure them. Proceed autonomously with bounded local work through Chat Bridge: S8, S9, S10, then fixture-only S11 and review of existing persistent-data backup contracts. Preserve all independent external services, no package installation, real webhook/notification delivery, real-data mutation, reboot or off-device transfer. One coherent batch at a time; FAST FLOW and UX-LOCK remain mandatory.
+
+S8A is the active first batch. All subsequent local batches remain gated on prior evidence and scope. No Cloudflare configuration changes.
+
+## Remaining feature scopes
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
 
-- [ ] S8 — HTTP performance and traffic latency.
+- [ ] S8 — HTTP performance and traffic latency (authorized; S8A first).
 - [ ] S9 — File Manager Pro and project dependencies.
 - [ ] S10 — Monitoring and optional notifications.
 - [ ] S11 — GitHub Auto Deploy (gated).
