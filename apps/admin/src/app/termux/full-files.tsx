@@ -13,7 +13,7 @@ import { ChevronDownIcon, FolderIcon } from "lucide-react"
 import { FileListRows } from "./file-list"
 import { ZipPreview, type ZipPreviewRequest } from "./zip-preview"
 import { canPreviewZip } from "./zip-inventory"
-import { buildCopyPlan, canSelectCopy, copyFiles, maxCopyCount, type FileEntry } from "./file-copy"
+import { buildCopyPlan, canSelectCopy, copyFiles, maxCopyCount } from "./file-copy"
 
 import { api, browse, operate, exportSingleFile, type Root, type Listing } from "./file-transport"
 import { createSelectedZip, downloadZip } from "./zip-create"
