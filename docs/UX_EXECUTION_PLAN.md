@@ -16,6 +16,42 @@ in force except for the following owner-requested follow-up. Start with the func
 items. See the [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) for functional
 investigation and acceptance.
 
+### 5 December — scoped QA complete; dialog migration admission
+
+- Public HTTPS readiness at `34b45f8`: scoped A8 format, admin types,
+  backend and mapped UI PASS. Live read-only diagnostic confirmed two
+  independent connectors and public HTTPS HEAD 200; exact transient cause
+  remains unproven.
+- Quiet static publication UI at `3daa9cd`: component tests passed,
+  navigation fixture expected Publish enabled for a stopped site and failed.
+  Test-only correction `5942a74`: focused navigation QA PASS. The production
+  code is unchanged by that correction. Combined scoped evidence covers
+  items 1, 3 and 4 below. No deployment yet.
+- FAST FLOW focused-file selector qualified at `0d03c9b`; the A8 QA and
+  DEV checkouts have no active Git hooks. Continue with named mapped files,
+  not blanket test repetition.
+- [Native dialog inventory](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-confirmation-inventory-5942a74-20261205-v1.json)
+  completed on exact `5942a74`. Direct browser confirm/prompt calls occur
+  in Static release/lifecycle/publication, Node, Local Agent/SSH, Android
+  actions, Termux files/packages/backups/terminal/workspace and runit
+  lifecycle/recovery/source actions. Five typed prompts must retain exact
+  identity matching and subsequent confirmation. The legacy shared
+  `components/public-access-panel.tsx` has only a test consumer in this
+  inventory, not an active route; its native confirmation still exists.
+  This is a direct-call grep, not proof against every possible alias.
+- **HOLD only on shared dialog admission.** UX-LOCK currently rejects
+  every shared components path, including a new common action-confirmation
+  component and any migration of the legacy shared panel. Obtain explicit
+  owner authorization for the exact shared paths and a narrowly reviewed
+  policy admission, or leave the legacy component unchanged and agree a
+  feature-local scope. Do not relocate shared foundation code under app
+  merely to evade the lock, modify the baseline, or weaken other guards.
+  Proposed shared component uses existing Base UI Dialog and Button/Input,
+  cancel/escape, operation-specific labels, exact typed-value confirmation,
+  revalidation after asynchronous confirmation, and exactly-once execution.
+  No global styles, new dependencies, backend changes or blanket permissions.
+  Keep actual live publications intact until a permitted deployment window.
+
 1. **Static Public access: remove redundant stopped-state text.** For a
    confirmed stopped publication, the existing Publish to Internet button
    conveys the state; omit the visible "Not published" line and unnecessary
