@@ -57,7 +57,15 @@ function latencySummary({ samples, totalUs, maxUs }) {
 }
 
 function newBucket(at) {
-  return { at, requests: 0, bytes: 0, statuses: [], paths: [], otherPaths: 0, latency: emptyLatency() };
+  return {
+    at,
+    requests: 0,
+    bytes: 0,
+    statuses: [],
+    paths: [],
+    otherPaths: 0,
+    latency: emptyLatency(),
+  };
 }
 
 function sum(rows) {
@@ -182,11 +190,7 @@ export class TrafficHistory {
     bucket.requests++;
     bucket.bytes += bytes;
     const latency = bucket.latency;
-    if (
-      count(durationUs) &&
-      durationUs <= MAX_DURATION_US &&
-      count(latency.totalUs + durationUs)
-    ) {
+    if (count(durationUs) && durationUs <= MAX_DURATION_US && count(latency.totalUs + durationUs)) {
       latency.samples++;
       latency.totalUs += durationUs;
       latency.maxUs = Math.max(latency.maxUs, durationUs);
