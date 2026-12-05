@@ -23,7 +23,7 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>) {
+function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>) {
   let running = false
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
@@ -48,7 +48,10 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
     if (endpoint === api + "/" + id + "/traffic?range=24h") return ok({ projectId: id, state: "missing" })
     if (endpoint === api + "/" + id + "/check-build" && options?.method === "POST")
       return ok({ buildCheck: { release, status: "syntax-valid", executed: false } })
-    if (endpoint === api + "/" + id + "/health") return ok({ health: { state: runtime().state, release, ready: running } })
+    if (endpoint === api + "/" + id + "/health") {
+      await beforeHealth?.()
+      return ok({ health: { state: runtime().state, release, ready: running } })
+    }
     if (endpoint === api + "/" + id + "/start" && options?.method === "POST") {
       expect(JSON.parse(String(options.body))).toEqual({ approved: true })
       running = true
@@ -134,11 +137,17 @@ it("separates the catalog, create screen and application workspace tabs", async 
 })
 
 it("shows explicit readiness in the runtime operations card without a duplicate success sentence", async () => {
-  const requests = setup("/projects/" + id)
+  let finish!: () => void
+  const gate = new Promise<void>(resolve => { finish = resolve })
+  const requests = setup("/projects/" + id, release, undefined, () => gate)
   const user = userEvent.setup()
   await screen.findByRole("button", { name: "Start", exact: true })
+  const initial = screen.getByText("HTTP: Not checked")
   await user.click(screen.getByRole("button", { name: "Check live readiness" }))
+  expect(screen.getByText("HTTP: Checking")).toBe(initial)
+  await act(async () => { finish() })
   const badge = await screen.findByText("HTTP: Not ready")
+  expect(badge).toBe(initial)
   expect(badge.getAttribute("data-slot")).toBe("badge")
   expect(screen.getByLabelText("Node runtime summary").contains(badge)).toBe(false)
   const operations = screen.getByRole("heading", { name: "Runtime operations" }).closest('[data-slot="card"]')

@@ -155,7 +155,7 @@ export default function OwnedSitePage() {
             <RefreshCw className={loading ? "animate-spin" : ""} /> Refresh
           </Button>
         </div>
-        {loading && <p role="status" className="text-muted-foreground">Reading project and checking HTTP…</p>}
+        {loading && !project && <p role="status" className="text-muted-foreground">Reading project and checking HTTP…</p>}
         {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
         {success && <p role="status" className="text-sm">{success}</p>}
         {state && !state.enabled && (
@@ -177,7 +177,7 @@ export default function OwnedSitePage() {
                 <div className="flex flex-wrap gap-2">
                   <Badge variant="secondary">Status: {project.state}</Badge>
                   <Badge variant="outline">{project.type}</Badge>
-                  <Badge variant="outline">HTTP: {health === null ? "not checked" : health ? "healthy" : "unavailable"}</Badge>
+                  <Badge variant="outline" role="status">HTTP: {loading ? "checking" : health === null ? "not checked" : health ? "healthy" : "unavailable"}</Badge>
                 </div>
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div><dt className="text-muted-foreground">Project ID</dt><dd className="font-mono">{project.id}</dd></div>

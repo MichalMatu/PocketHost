@@ -6,6 +6,7 @@ import {
   QuickTunnelSession,
   QuickTunnelRegistry,
   quickTunnelUrl,
+  probePublicHttps,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
 
 const id = 'site-' + 'a'.repeat(32);
@@ -299,4 +300,66 @@ test('stopping a site aborts its pending public readiness check', async () => {
   await Promise.resolve();
   assert.equal(manager.status().state, 'stopped');
   assert.equal(manager.status().url, null);
+});
+
+test('HTTPS readiness uses direct DNS only when system lookup fails, retaining TLS hostname', async () => {
+  let fallbackCalls = 0;
+  let received;
+  const createResolver = () => ({
+    resolve4(hostname, callback) {
+      fallbackCalls++;
+      assert.equal(hostname, 'demo-one.trycloudflare.com');
+      callback(null, ['203.0.113.1']);
+    },
+    cancel() {},
+  });
+  const requestHttps = (target, options, response) => {
+    assert.equal(target, url);
+    assert.equal(options.method, 'HEAD');
+    assert.equal(options.rejectUnauthorized, true);
+    assert.equal(options.agent, false);
+    const req = new EventEmitter();
+    req.end = () => {
+      options.lookup('demo-one.trycloudflare.com', { all: true }, (error, addresses) => {
+        if (error) req.emit('error', error);
+        else {
+          received = addresses;
+          response({ statusCode: 200, resume() {} });
+        }
+      });
+    };
+    return req;
+  };
+  const signal = new AbortController().signal;
+  assert.equal(await probePublicHttps(url, signal, {
+    requestHttps,
+    createResolver,
+    systemLookup: (_host, _options, callback) => callback(null, [{ address: '203.0.113.2', family: 4 }]),
+  }), true);
+  assert.equal(fallbackCalls, 0);
+  assert.deepEqual(received, [{ address: '203.0.113.2', family: 4 }]);
+  assert.equal(await probePublicHttps(url, signal, {
+    requestHttps,
+    createResolver,
+    systemLookup: (_host, _options, callback) => callback(Object.assign(new Error('lookup'), { code: 'ENOTFOUND' })),
+  }), true);
+  assert.equal(fallbackCalls, 1);
+  assert.deepEqual(received, [{ address: '203.0.113.1', family: 4 }]);
+});
+
+test('DNS resolution alone never verifies HTTPS; non-200 or failed TLS remains unconfirmed', async () => {
+  const signal = new AbortController().signal;
+  const makeRequest = (statusCode, error) => (_url, _options, respond) => {
+    const req = new EventEmitter();
+    req.end = () => {
+      if (error) req.emit('error', error);
+      else respond({ statusCode, resume() {} });
+    };
+    return req;
+  };
+  assert.equal(await probePublicHttps(url, signal, { requestHttps: makeRequest(302) }), false);
+  assert.equal(await probePublicHttps(url, signal, { requestHttps: makeRequest(503) }), false);
+  await assert.rejects(probePublicHttps(url, signal, {
+    requestHttps: makeRequest(null, new Error('TLS refused')),
+  }), /TLS refused/);
 });

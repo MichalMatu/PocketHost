@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process';
+import { lookup, Resolver } from 'node:dns';
+import { request } from 'node:https';
 import { lstatSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { startPublicStaticOrigin } from './public-static-origin.mjs';
@@ -67,14 +69,65 @@ function launchConnector(port) {
   }
 }
 
-async function probePublicHttps(url, signal) {
-  const response = await fetch(url, {
-    method: 'HEAD',
-    redirect: 'error',
-    cache: 'no-store',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(4000)]),
-  });
-  return response.status === 200;
+/** Use ordinary system lookup first; Termux may return ENOTFOUND despite a
+ * valid DNS answer. Retry resolution via the configured DNS servers, keeping
+ * the original HTTPS hostname, TLS verification and one shared time budget. */
+export async function probePublicHttps(
+  url,
+  signal,
+  {
+    requestHttps = request,
+    systemLookup = lookup,
+    createResolver = () => new Resolver({ timeout: 3000, tries: 1 }),
+  } = {},
+) {
+  if (quickTunnelUrl(url) !== url) return false;
+  const bounded = AbortSignal.any([signal, AbortSignal.timeout(4000)]);
+  bounded.throwIfAborted();
+  let resolver;
+  const cancel = () => resolver?.cancel();
+  bounded.addEventListener('abort', cancel, { once: true });
+  try {
+    return await new Promise((resolve, reject) => {
+      const req = requestHttps(
+        url,
+        {
+          method: 'HEAD',
+          agent: false,
+          rejectUnauthorized: true,
+          signal: bounded,
+          lookup(hostname, options, callback) {
+            systemLookup(hostname, options, (error, address, family) => {
+              if (!error) return callback(null, address, family);
+              if (
+                bounded.aborted ||
+                !['ENOTFOUND', 'EAI_AGAIN'].includes(error.code) ||
+                options.family === 6
+              )
+                return callback(error);
+              resolver = createResolver();
+              resolver.resolve4(hostname, (failure, addresses) => {
+                if (failure || !addresses?.length || bounded.aborted)
+                  return callback(failure ?? error);
+                if (options.all)
+                  return callback(null, addresses.map((address) => ({ address, family: 4 })));
+                callback(null, addresses[0], 4);
+              });
+            });
+          },
+        },
+        (response) => {
+          response.resume();
+          resolve(response.statusCode === 200);
+        },
+      );
+      req.once('error', reject);
+      req.end();
+    });
+  } finally {
+    bounded.removeEventListener('abort', cancel);
+    cancel();
+  }
 }
 
 function closeOrigin(server) {

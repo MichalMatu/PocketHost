@@ -36,7 +36,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   const readEpoch = React.useRef(0)
   const [error, setError] = React.useState<string | null>(null)
   const [message, setMessage] = React.useState<string | null>(null)
-  const [health, setHealth] = React.useState<boolean | null>(null)
+  const [health, setHealth] = React.useState<boolean | "error" | null>(null)
+  const [verifying, setVerifying] = React.useState(false)
   const [logSnapshot, setLogSnapshot] = React.useState<{ site: FleetSite; lines: string[] | null } | null>(null)
   const currentLogs = logSnapshot?.site === site ? logSnapshot : null
   const registerRead = usePageReadRegistration()
@@ -194,16 +195,27 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
   const { zip, folder, publishHtml } = useSiteReleaseImport({
     site, busy, outcomeUnknown, html, editorReady, execute, setError, setMessage, confirm: confirmation.confirm,
   })
-  const verify = () => {
+  const verify = async () => {
+    if (operationInFlight.current || busy) return
+    operationInFlight.current = true
     const revision = readEpoch.current
-    void execute(async () => {
+    setBusy(true)
+    setVerifying(true)
+    setHealth(null)
+    try {
       const response = await fetch(endpoint + "/" + site.id + "/health", {
         credentials: "same-origin", cache: "no-store", signal: readSignal(),
       })
       if (!response.ok) throw new Error("HTTP verification is unavailable.")
       const ready = parseFleetHealth(await response.json())
       if (revision === readEpoch.current) setHealth(ready)
-    }, null)
+    } catch {
+      if (revision === readEpoch.current) setHealth("error")
+    } finally {
+      operationInFlight.current = false
+      setBusy(false)
+      setVerifying(false)
+    }
   }
   React.useEffect(() => {
     if (tab !== "Logs") return
@@ -236,7 +248,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
           <span>127.0.0.1:{site.port}</span>
           <span>{site.fileCount} files · {formatBytes(site.bytes)}</span>
           <span>{site.releases} releases</span>
-          {health !== null && <Badge variant="outline" role="status">HTTP: {health ? "healthy" : "unavailable"}</Badge>}
+          <span className="min-w-36 shrink-0">
+            <Badge variant="outline" role={health === "error" ? "alert" : "status"}>
+              HTTP: {verifying ? "checking" : health === null ? "not checked" :
+                health === "error" ? "check failed" : health ? "healthy" : "unavailable"}
+            </Badge>
+          </span>
         </div>
         {site.state === "unknown" && <p role="alert" className="text-destructive text-sm">
           Process identity is uncertain. All mutations are blocked; no unverified process is signalled.
@@ -252,7 +269,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
             onClick={() => action("rollback")}><History /> Rollback</Button>
           <Button variant="outline" disabled={busy} onClick={verify}><Activity /> Verify HTTP</Button>
         </div>
-        {busy && <p role="status" className="text-sm">Working with this owned site…</p>}
+        {busy && !verifying && <p role="status" className="text-sm">Working with this owned site…</p>}
         {outcomeUnknown && <p role="alert" className="text-destructive text-sm">
           Write actions are paused for this site until the owned inventory is refreshed.
           Read-only logs and HTTP checks remain available.

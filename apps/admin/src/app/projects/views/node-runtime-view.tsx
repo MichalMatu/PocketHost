@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { RefreshCw, Eye, Activity } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -9,6 +10,7 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 
 export function NodeRuntimeView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
   const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, setHealth, readScoped, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadLogs, executionEnabled, preview, health, logLines, logsLoading, logsError, logsChecked } = controller
+  const [checking, setChecking] = useState(false)
   return <>
     {!ownerAuthorized && <p role="status" className="text-xs text-muted-foreground">
       Read-only · <a href="#node-owner-access" className="underline underline-offset-4">Unlock owner access</a>
@@ -34,28 +36,31 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
             "Owned Node release started and readiness verified by host.")
         })}>{runtime?.activeRelease ? "Publish update" : "Deploy selected release"}</Button>}
       <Button variant="outline" disabled={busy} onClick={() => action(async () => {
-        // A failed or pending GET must not keep the previous probe marked ready.
+        // Keep the result slot mounted without presenting a stale readiness result.
+        setChecking(true)
         setHealth(null)
-        const response = await readScoped(selected.id, "health")
-        if (!response) return
-        const observed = parseNodeHealth(response.health)
-        // A host may have switched releases or stopped since the last
-        // runtime read. Any changed state or release invalidates the
-        // old plan, even when readiness was not probed.
-        const runtimeChanged = runtime !== null && (
-          observed.release !== runtime.activeRelease ||
-          observed.state !== runtime.state
-        )
-        if (runtimeChanged ||
-            (observed.ready === true && runtime?.state !== "running")) {
-          invalidateRead()
-          beginInspection()
-          resetLogs()
-          setApproved(false)
-          setPreview(null)
-          throw new Error("Node runtime changed since review. Inspect runtime again before acting.")
-        }
-        setHealth(observed)
+        try {
+          const response = await readScoped(selected.id, "health")
+          if (!response) return
+          const observed = parseNodeHealth(response.health)
+          // A host may have switched releases or stopped since the last
+          // runtime read. Any changed state or release invalidates the
+          // old plan, even when readiness was not probed.
+          const runtimeChanged = runtime !== null && (
+            observed.release !== runtime.activeRelease ||
+            observed.state !== runtime.state
+          )
+          if (runtimeChanged ||
+              (observed.ready === true && runtime?.state !== "running")) {
+            invalidateRead()
+            beginInspection()
+            resetLogs()
+            setApproved(false)
+            setPreview(null)
+            throw new Error("Node runtime changed since review. Inspect runtime again before acting.")
+          }
+          setHealth(observed)
+        } finally { setChecking(false) }
       })}><Activity aria-hidden="true" />Check live readiness</Button>
       <Button variant="outline" disabled={busy || !ownerAuthorized ||
         runtime?.state !== "running" || !runtime?.activeRelease}
@@ -87,7 +92,8 @@ export function NodeRuntimeView({ controller, standalone = false }: { controller
     {standalone && plan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan">
       Plan: {plan.reason} · Dependencies: {plan.dependencyCount ?? "unknown"} · Node: {plan.nodeVersion ?? "unknown"} · npm: {plan.npmVersion ?? "unknown"}
     </p>}
-    {standalone && health && <div><Badge variant="outline" role="status">HTTP: {health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
+    {standalone && <div><Badge variant="outline" role="status">HTTP: {checking ? "Checking" :
+      !health ? "Not checked" : health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
     {!executionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
       Execution unavailable; review runtime permissions.
     </p>}
