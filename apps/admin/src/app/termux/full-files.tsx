@@ -1,5 +1,6 @@
 import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
+import { encodeUpload, validateUploads, type UploadJob } from "./file-import"
 import { ContentLoading } from "@/components/content-loading"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -30,45 +31,6 @@ const quickLocationCandidates: QuickLocation[] = [
 ]
 const api = "/api/v1/termux-admin"
 const headers = { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" }
-const maxUploadFile = 2 * 1024 * 1024
-const maxUploadBatch = 8 * 1024 * 1024
-const maxUploadCount = 10
-type UploadJob = { stopped: boolean; detached: boolean }
-
-function validateUploads(files: File[], folder: string, listing: Listing | null): string | null {
-  if (files.length > maxUploadCount) return "Maximum 10 files per import."
-  const names = new Set<string>()
-  let total = 0
-  for (const file of files) {
-    const name = file.name
-    const relative = [folder, name].filter(Boolean).join("/")
-    if (!name || name === "." || name === ".." || name.length > 255 ||
-      name.includes("/") || name.includes("\\") || name.includes("\0") ||
-      relative.length > 1024 || relative.split("/").length > 32)
-      return "Invalid upload filename."
-    const key = name.toLowerCase()
-    if (names.has(key)) return "Duplicate filenames in import."
-    names.add(key)
-    if (listing?.entries.some(entry => entry.name === name)) return "Destination already exists: " + name
-    if (file.size > maxUploadFile) return "Maximum file upload is 2 MiB."
-    total += file.size
-    if (total > maxUploadBatch) return "Maximum total import is 8 MiB."
-  }
-  return null
-}
-
-async function encodeUpload(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error("File read failed"))
-    reader.onabort = () => reject(new Error("File read canceled"))
-    reader.onload = () => typeof reader.result === "string" && reader.result.includes(",")
-      ? resolve(reader.result.slice(reader.result.indexOf(",") + 1))
-      : reject(new Error("File data missing"))
-    reader.readAsDataURL(file)
-  })
-}
-
 async function browse(root: Root, folder: string): Promise<Listing> {
   const response = await fetch(api + "?mode=browse-root&root=" + root + "&path=" + encodeURIComponent(folder),
     { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10_000) })
