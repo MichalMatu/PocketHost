@@ -52,23 +52,21 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
           {creating && <p role="status" className="text-sm text-muted-foreground">
             Creating site and verifying readback…
           </p>}
-          <fieldset disabled={creating || loading} className="space-y-2">
-            <legend className="text-sm font-medium">Source</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {([
-                ["zip", "Import ZIP"],
-                ["folder", "Import folder"],
-                ["starter", "Starter template"],
-                ["empty", "Empty project"],
-              ] as const).map(([value, label]) => (
-                <label key={value} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-                  <input type="radio" name="site-source" className="size-4"
-                    checked={source === value} onChange={() => chooseSource(value)} />
-                  {label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <div className="space-y-1">
+            <label htmlFor="site-source" className="text-sm font-medium">Source</label>
+            <select id="site-source" className="w-full rounded-md border bg-background p-2 text-sm"
+              disabled={creating || loading} value={source}
+              onChange={event => {
+                const next = event.currentTarget.value
+                if (next === "zip" || next === "folder" || next === "starter" || next === "empty")
+                  chooseSource(next)
+              }}>
+              <option value="zip">Import ZIP</option>
+              <option value="folder">Import folder</option>
+              <option value="starter">Starter template</option>
+              <option value="empty">Empty project</option>
+            </select>
+          </div>
           {source === "zip" && <div className="space-y-1">
             <label htmlFor="initial-owned-site-zip" className="text-sm font-medium">ZIP file</label>
             <Input id="initial-owned-site-zip" type="file" ref={initialZipInput}
