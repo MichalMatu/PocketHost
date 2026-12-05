@@ -108,7 +108,7 @@ Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEA
 
 - [ ] S8 — HTTP performance and traffic latency (S8A PASS; S8B deferred; S8C backend deployed; UI HOLD; S8D scoped PASS, real-project adoption pending).
 - [x] S9 — File Manager Pro and project dependencies (S9A closed scoped; S9B.1–4 deployed scoped; S9B.5 deferred; S9C deployed scoped, visual deferred).
-- [ ] S10 — Monitoring and optional notifications (S10A.1 manual Node history deployed scoped; live detail visual deferred; S10A.2 owned worker observations next).
+- [ ] S10 — Monitoring and optional notifications (S10A.1 manual Node history deployed scoped; live detail visual deferred; S10A.2 worker history deployed scoped with default-screen visual PASS; S10B fixture-only notification review next).
 - [ ] S11 — GitHub Auto Deploy (gated).
 - [ ] S12 — Python/PHP Hosting (gated).
 - [x] CF3 — account setup deployed; owner real-account read and save/reload acceptance passed.
