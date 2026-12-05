@@ -22,12 +22,12 @@ export function ZipPreview({ request, onClose }: { request: ZipPreviewRequest; o
     <DialogContent showCloseButton={false} initialFocus={closeRef}>
       <DialogHeader>
         <DialogTitle>ZIP preview</DialogTitle>
-        <DialogDescription>Read-only metadata for {request.name}. File contents and CRC are not verified.</DialogDescription>
+        <DialogDescription className="break-all">{request.name} · Read-only metadata. File contents and CRC are not verified.</DialogDescription>
       </DialogHeader>
       {failed ? <p role="alert">Cannot preview this ZIP. It may have changed, exceed supported limits, or use unsupported metadata.</p> :
         inventory === null ? <ContentLoading label="Reading ZIP metadata…" rows={3} /> : <>
           <p role="status">{inventory.entries.length} entries · {inventory.declaredBytes} declared uncompressed bytes</p>
-          <div className="max-h-60 overflow-auto rounded-md border" aria-label="ZIP entries">
+          <div className="max-h-48 overflow-auto rounded-md border" aria-label="ZIP entries">
             {inventory.entries.length === 0 ? <p className="p-3">Empty archive.</p> :
               <ul className="divide-y">{inventory.entries.map(entry => <li key={entry.name} className="p-2">
                 <p className="break-all">{entry.name}</p>

@@ -14,7 +14,7 @@ function invalid(): never { throw new RangeError("Invalid or unsupported ZIP met
 
 function readName(bytes: Uint8Array, utf8: boolean) {
   if (!utf8 && bytes.some(byte => byte > 127)) invalid()
-  const name = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+  const name = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes)
   const path = name.endsWith("/") ? name.slice(0, -1) : name
   const parts = path.split("/")
   if (!path || path.length > 1024 || parts.length > 32 ||
