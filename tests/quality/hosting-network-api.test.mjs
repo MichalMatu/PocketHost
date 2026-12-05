@@ -278,7 +278,10 @@ test('public static publication requires separate intent and verified running si
     );
     const overview = json(await call('/publications'));
     assert.equal(overview.limit, 8);
-    assert.deepEqual(overview.publications.map((item) => item.siteName), ['First', 'Second']);
+    assert.deepEqual(
+      overview.publications.map((item) => item.siteName),
+      ['First', 'Second'],
+    );
     const siteIntent = { ...intent, 'x-pockethost-intent': 'owned-sites' };
     assert.equal((await call(route + '/stop', 'POST', siteIntent)).status, 409);
     assert.equal((await call(secondRoute + '/stop', 'POST', siteIntent)).status, 409);
