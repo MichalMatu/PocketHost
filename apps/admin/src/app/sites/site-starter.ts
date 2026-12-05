@@ -36,9 +36,9 @@ button.addEventListener("click", () => {
 
 /** Samples are served as real static files, not executed inside the admin panel. */
 export function createStarterFiles(kind: StarterKind): StarterFile[] {
-  const html = kind === "html" ? starterHtml.replace(/  <style>[\\s\\S]*?<\\/style>\\n/, "") :
+  const html = kind === "html" ? starterHtml.replace(/  <style>[\s\S]*?<\/style>\n/, "") :
     kind === "html-css-js" ? multiFileStarterHtml.replace(
-      "</body>", '  <button id="counter" type="button">Clicks: 0</button>\\n  <script src="script.js"></script>\\n</body>',
+      "</body>", '  <button id="counter" type="button">Clicks: 0</button>\n  <script src="script.js"></script>\n</body>',
     ) : multiFileStarterHtml
   return [
     { name: "index.html", content: html },

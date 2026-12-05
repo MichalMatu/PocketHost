@@ -1,4 +1,5 @@
 import * as React from "react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { workspaceListClass, workspaceTriggerClass } from "@/components/workspace-navigation"
@@ -37,7 +38,7 @@ export function SiteStarterEditor({ kind, files, onKind, onEdit, disabled }: {
       if (file) setSelected(file.name)
     }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <TabsList aria-label="Template files" className={workspaceListClass}>
+        <TabsList aria-label="Template files" className={cn(workspaceListClass, "w-auto")}>
           {files.map(file => <TabsTrigger key={file.name} value={file.name}
             disabled={disabled} className={workspaceTriggerClass}>{file.name}</TabsTrigger>)}
         </TabsList>
