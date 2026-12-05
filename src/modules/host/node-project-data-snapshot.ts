@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectDataScope } from './node-project-data-scope.ts';
 import { NodeProjectHost } from './node-project-host.ts';
+import { verifyDetachedSqlite } from './node-data-snapshot-sqlite.ts';
 
 const SNAPSHOT_ID = /^snapshot-[a-f0-9]{32}$/;
 const MAX_MANIFEST_BYTES = 64 * 1024;
@@ -70,7 +71,7 @@ export interface NodeDataSnapshotResult {
 /**
  * Local, detached, offline-only Node app data snapshots. Never copies source
  * releases, activates an app, or restores into the running data directory.
- * Mutations are not exposed by the PocketHost API.
+ * API creation must use the checked path; legacy byte-only capture is not a DB proof.
  */
 export class NodeProjectDataSnapshots {
   private readonly sourceRoot: string;
@@ -420,6 +421,24 @@ export class NodeProjectDataSnapshots {
     approved: boolean,
     assertOffline: () => boolean,
   ): NodeDataSnapshotResult {
+    return this.capture(projectId, approved, assertOffline, false);
+  }
+
+  /** Check only the detached bytes before publishing, never open the live database. */
+  createChecked(
+    projectId: string,
+    approved: boolean,
+    assertOffline: () => boolean,
+  ): NodeDataSnapshotResult {
+    return this.capture(projectId, approved, assertOffline, true);
+  }
+
+  private capture(
+    projectId: string,
+    approved: boolean,
+    assertOffline: () => boolean,
+    checkDatabase: boolean,
+  ): NodeDataSnapshotResult {
     if (approved !== true) throw new Error('Explicit Node data backup approval required');
     if (typeof assertOffline !== 'function' || !assertOffline()) {
       throw new Error('Verified offline Node project state required');
@@ -428,6 +447,9 @@ export class NodeProjectDataSnapshots {
       throw new Error('Node app data is not provisioned');
     }
     this.ownedStorage(true);
+    if (readdirSync(this.snapshotRoot).length >= MAX_SNAPSHOT_ENTRIES - 1) {
+      throw new RangeError('Node snapshot storage limit reached');
+    }
     const id = 'snapshot-' + randomUUID().replaceAll('-', '');
     const pending = path.join(this.snapshotRoot, '.pending-' + id);
     mkdirSync(pending, { mode: 0o700 });
@@ -442,11 +464,18 @@ export class NodeProjectDataSnapshots {
         createdAt: new Date().toISOString(),
         ...copied,
       };
+      if (checkDatabase) {
+        verifyDetachedSqlite(new NodeProjectDataScope(this.projectsRoot, data), projectId);
+        if (JSON.stringify(this.collect(data, projectId)) !== JSON.stringify(copied)) {
+          throw new Error('Detached Node data changed during database verification');
+        }
+      }
       if (!assertOffline()) throw new Error('Node project became active during backup');
       const second = this.collect(this.sourceRoot, projectId);
       if (JSON.stringify(second) !== JSON.stringify(copied)) {
         throw new Error('Node data changed during snapshot');
       }
+      if (!assertOffline()) throw new Error('Node project became active during backup');
       writeFileSync(path.join(pending, 'manifest.json'), JSON.stringify(manifest), {
         flag: 'wx',
         mode: 0o600,
