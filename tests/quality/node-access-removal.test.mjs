@@ -280,24 +280,26 @@ test(
       async ({ call, root, serviceRoot, logRoot, startSupervisor }) => {
         await startSupervisor();
         runtime = new NodeRunitHost(root, serviceRoot, logRoot);
-        const p = (await call('/', { name: 'Isolated runtime fixture' })).body.project;
+        const created = await call('/', { name: 'Isolated runtime fixture' });
+        assert.equal(created.status, 201, 'create: ' + JSON.stringify(created.body));
+        const p = created.body.project;
         const staged = await call('/' + p.id + '/stage', {
           ...source,
           expectedCandidate: null,
           expectedRevision: 0,
         });
-        assert.equal(staged.status, 200);
+        assert.equal(staged.status, 200, 'stage: ' + JSON.stringify(staged.body));
         const project = staged.body.project;
         const release = project.candidateRelease;
         const deployed = await call('/' + p.id + '/deploy', { approved: true, release });
-        assert.equal(deployed.status, 200, JSON.stringify(deployed.body));
+        assert.equal(deployed.status, 200, 'deploy: ' + JSON.stringify(deployed.body));
         assert.equal(deployed.body.runtime.state, 'running');
         assert.equal((await call('/' + p.id + '/health')).body.health.ready, true);
         const route = '/' + p.id;
         const target = await runtime.publicationTarget(p.id);
         assert.deepEqual(target, { projectId: p.id, port: deployed.body.runtime.port });
         const published = await call(route + '/publish-public', { approved: true });
-        assert.equal(published.status, 200, JSON.stringify(published.body));
+        assert.equal(published.status, 200, 'publish: ' + JSON.stringify(published.body));
         let observed;
         for (let attempt = 0; attempt < 30; attempt++) {
           observed = (await call(route + '/publication')).body.publication;
@@ -329,6 +331,7 @@ test(
         assert.equal(refused.status, 503);
         await refused.text();
         const unpublished = await call(route + '/unpublish-public', { approved: true });
+        assert.equal(unpublished.status, 200, 'unpublish: ' + JSON.stringify(unpublished.body));
         assert.equal(unpublished.body.publication.state, 'stopped');
         assert.equal((await call('/' + p.id + '/remove', approval(project, release))).status, 409);
         assert.equal(
@@ -344,7 +347,7 @@ test(
           'stopped',
         );
         const removed = await call('/' + p.id + '/remove', approval(project, release));
-        assert.equal(removed.status, 200, JSON.stringify(removed.body));
+        assert.equal(removed.status, 200, 'remove: ' + JSON.stringify(removed.body));
         assert.deepEqual((await call('/')).body.projects, []);
         const unit = nodeHostingUnitName(p.id);
         assert.equal(existsSync(path.join(serviceRoot, unit)), false);
