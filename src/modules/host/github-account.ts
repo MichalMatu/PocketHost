@@ -227,12 +227,13 @@ export class GitHubAccountHost {
         mode: 0o600,
       });
       renameSync(tmp, this.file);
-    } finally {
+    } catch (error) {
       try {
         unlinkSync(tmp);
-      } catch (error) {
-        if (!missing(error)) throw error;
+      } catch (cleanupError) {
+        if (!missing(cleanupError)) throw cleanupError;
       }
+      throw error;
     }
     return inventory;
   }
