@@ -195,3 +195,19 @@ test('mutable Node data refuses hardlinked files when the filesystem supports ha
   }
   assert.throws(() => inspector.inspect(project.id), /Unverified/);
 });
+
+test('explicit data provisioning creates only private categories and preserves existing bytes', (t) => {
+  const { project, inspector, ownedData } = fixture(t);
+  assert.throws(() => inspector.provision(project.id, false), /approval/);
+  const first = inspector.provision(project.id, true);
+  assert.equal(first.state, 'owned-private');
+  assert.deepEqual(Object.values(first.categories).map((entry) => entry.directoryCount), [1, 1, 1]);
+  writeFileSync(path.join(ownedData, 'state', 'existing.txt'), 'fixture', { mode: 0o600 });
+  const second = inspector.provision(project.id, true);
+  assert.equal(second.fileCount, 1);
+  assert.equal(second.totalBytes, 7);
+  assert.throws(() => inspector.provision('node-' + 'f'.repeat(32), true), /Node|project/i);
+  rmSync(path.join(ownedData, 'uploads'), { recursive: true });
+  symlinkSync(path.join(ownedData, 'db'), path.join(ownedData, 'uploads'));
+  assert.throws(() => inspector.provision(project.id, true), /Unverified|category/);
+});

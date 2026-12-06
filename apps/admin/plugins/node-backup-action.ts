@@ -1,4 +1,5 @@
-import { createStoppedNodeDataSnapshot } from "../../../src/modules/host/node-data-backup-lifecycle.ts"
+import { createStoppedNodeDataSnapshot, provisionOfflineNodeData } from "../../../src/modules/host/node-data-backup-lifecycle.ts"
+import type { NodeProjectDataScope } from "../../../src/modules/host/node-project-data-scope.ts"
 import type { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import path from "node:path"
 import os from "node:os"
@@ -119,4 +120,11 @@ async function runMigrationAction(operation: "migration-export" | "migration-res
     roots, archive: path.join(exportRoot, input.name), state, stagingRoot, approved: true,
   })
   return { ...receipt, stagingId: path.basename(restoredTo) }
+}
+
+export function runNodeDataProvision(scope: NodeProjectDataScope, root: string, runtime: NodeRunitHost, projectId: string, body: unknown) {
+  if (!body || typeof body !== "object" || Array.isArray(body) ||
+      Object.keys(body).join(",") !== "approved" || (body as Record<string, unknown>).approved !== true)
+    throw new RangeError("Explicit private data provisioning approval required")
+  return { data: provisionOfflineNodeData(scope, root, projectId, id => runtime.status(id), true) }
 }

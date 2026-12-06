@@ -1,4 +1,4 @@
-import { lstatSync, opendirSync, readdirSync, realpathSync, type Stats } from 'node:fs';
+import { lstatSync, mkdirSync, opendirSync, readdirSync, realpathSync, type Stats } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from './node-project-host.ts';
@@ -186,6 +186,29 @@ export class NodeProjectDataScope {
     };
     visit(dbRoot, 1);
     return { configured: true, files };
+  }
+
+  /** Create missing category directories only; never replace or chmod existing data. */
+  provision(projectId: string, approved: boolean): NodeProjectDataScopeReport {
+    if (approved !== true) throw new RangeError('Explicit private data provisioning approval required');
+    const before = this.inspect(projectId);
+    if (!this.stat(this.dataRoot)) {
+      this.privateEntry(path.dirname(this.dataRoot), true);
+      mkdirSync(this.dataRoot, { mode: 0o700 });
+    }
+    this.privateEntry(this.dataRoot, true);
+    const owned = path.join(this.dataRoot, projectId);
+    if (before.state === 'not-configured') mkdirSync(owned, { mode: 0o700 });
+    this.privateEntry(owned, true);
+    for (const name of DATA_FOLDERS) {
+      const folder = path.join(owned, name);
+      if (!this.stat(folder)) mkdirSync(folder, { mode: 0o700 });
+      this.privateEntry(folder, true);
+    }
+    const after = this.inspect(projectId);
+    if (after.state !== 'owned-private' || Object.values(after.categories).some((entry) => entry.directoryCount < 1))
+      throw new Error('Private data provisioning not confirmed');
+    return after;
   }
 
   inspect(projectId: string): NodeProjectDataScopeReport {

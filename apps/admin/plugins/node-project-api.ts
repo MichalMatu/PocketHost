@@ -9,7 +9,7 @@ import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
-import { runNodeBackupAction, runNodeDataAction, readMigrationArchives } from "./node-backup-action.ts"
+import { runNodeBackupAction, runNodeDataAction, readMigrationArchives, runNodeDataProvision } from "./node-backup-action.ts"
 import { NodeProjectDataScope, reviewNodeDataOfflinePrerequisites } from "../../../src/modules/host/node-project-data-scope.ts"
 import { NodeProjectDataSnapshots } from "../../../src/modules/host/node-project-data-snapshot.ts"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -196,7 +196,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         const installDependencies = request.method === "POST" && !!id && op === "install-dependencies"
         const executeBuild = request.method === "POST" && !!id && op === "build"
         const backupOp = request.method === "POST" ? /^\/backup\/(create|restore|export|delete|migration-export|migration-restore)$/.exec(route)?.[1] : undefined
-        const dataAction = request.method === "POST" && !!id && (op === "data-snapshots" || !!snap && op === "restore")
+        const dataAction = request.method === "POST" && !!id && (op === "data-scope" || op === "data-snapshots" || !!snap && op === "restore")
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !resolveLock && !installDependencies && !executeBuild &&
             !backupOp && !dataAction && !publish && !unpublish) {
@@ -236,6 +236,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 throw new Error("Unpublish Node project before changing runtime")
             }
             if (dataAction) {
+              if (op === "data-scope") return runNodeDataProvision(nodeData!, nodeRoot, runtime!, id!, await readJson(request, 1024))
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
               return runNodeDataAction(dataSnapshots!, nodeRoot, runtime!, id!, snap?.[2], await readJson(request, 1024))
             }
