@@ -35,3 +35,30 @@ it("loads only the exact pinned source into the draft and rejects a different di
   await expect(reviewGithubSource(controller, selection)).rejects.toThrow("Invalid GitHub Node source preview")
   expect(setSource).toHaveBeenCalledTimes(1)
 })
+
+it("loads an explicitly requested missing-lock draft without a fabricated lock or execution approval", async () => {
+  const draft = { ...selection, draftWithoutLock: true as const }
+  expect(readGitHubNodeSelection(draft)).toEqual(draft)
+  expect(readGitHubNodeSelection({ ...draft, draftWithoutLock: false })).toBeUndefined()
+  const preview = { ...draft, source: { packageJson: { name: "fixture" }, packageLock: null, serverSource: "console.log('fixture')" }, plan: null }
+  const getJson = vi.fn().mockResolvedValueOnce({ preview }).mockResolvedValueOnce({ preview: { ...preview, plan: {} } }).mockResolvedValueOnce({ preview })
+  const setLockfile = vi.fn()
+  const setExecutionEnabled = vi.fn()
+  const setEditorDirty = vi.fn()
+  const resetRuntimeReviews = vi.fn()
+  const controller = {
+    getJson, selected: { candidateRelease: null }, githubRepository: "",
+    setSource: vi.fn(), setGithubReview: vi.fn(), setMessage: vi.fn(), setExtraFiles: vi.fn(),
+    setAssetFiles: vi.fn(), setManifest: vi.fn(), setLockfile, setSourceOrigin: vi.fn(),
+    setApproved: vi.fn(), setBuildCheck: vi.fn(), setPlan: vi.fn(), setPreview: vi.fn(),
+    setDependencyReview: vi.fn(), setExecutionEnabled, setEditorDirty, resetRuntimeReviews,
+  } as unknown as SelectedNodeController
+  await reviewGithubSource(controller, draft)
+  expect(setLockfile).toHaveBeenCalledWith("")
+  expect(setExecutionEnabled).toHaveBeenCalledWith(false)
+  expect(setEditorDirty).toHaveBeenCalledWith(true)
+  expect(resetRuntimeReviews).toHaveBeenCalledOnce()
+  await expect(reviewGithubSource(controller, draft)).rejects.toThrow("Invalid GitHub missing-lock draft preview")
+  await expect(reviewGithubSource(controller, selection)).rejects.toThrow("Unexpected missing-lock draft preview")
+  expect(setLockfile).toHaveBeenCalledOnce()
+})

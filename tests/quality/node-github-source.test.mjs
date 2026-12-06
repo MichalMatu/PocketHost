@@ -494,6 +494,34 @@ test('pinned GitHub preview selects only regular files in the chosen project dir
       .filter((url) => url.includes('/contents/'))
       .every((url) => url.includes('/contents/ops/') && url.endsWith('?ref=' + sha)),
   );
+  await assert.rejects(
+    previewPinnedGitHubNodeSource('example/private', sha, 'ops', get, true),
+    /existing package manager lock/,
+  );
+  delete files['package-lock.json'];
+  seen.length = 0;
+  await assert.rejects(
+    previewPinnedGitHubNodeSource('example/private', sha, 'ops', get),
+    /regular manifest, lockfile and entrypoint/,
+  );
+  const draft = await previewPinnedGitHubNodeSource('example/private', sha, 'ops', get, true);
+  assert.equal(draft.draftWithoutLock, true);
+  assert.equal(draft.plan, null);
+  assert.equal(draft.source.packageLock, null);
+  assert.deepEqual(draft.source.packageJson, manifest);
+  assert.deepEqual(draft.source.extraFiles, { 'src/handler.js': files['src/handler.js'] });
+  assert.ok(!seen.some((url) => url.includes('/contents/ops/package-lock.json')));
+  files['pnpm-lock.yaml'] = 'lockfileVersion: 9';
+  await assert.rejects(
+    previewPinnedGitHubNodeSource('example/private', sha, 'ops', get, true),
+    /existing package manager lock/,
+  );
+  delete files['pnpm-lock.yaml'];
+  files['package.json'] = JSON.stringify({ ...manifest, packageManager: 'pnpm@9.0.0' });
+  await assert.rejects(
+    previewPinnedGitHubNodeSource('example/private', sha, 'ops', get, true),
+    /ordinary npm/,
+  );
 });
 
 test('pinned preview rejects hostile directory and unpinned reference before any fetch', async () => {
