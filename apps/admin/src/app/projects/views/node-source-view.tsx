@@ -1,6 +1,7 @@
 import { WorkspaceCard } from "@/components/project-workspace"
 import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { NodeFeedback } from "./node-feedback"
+import { NodeRuntimeConfigView } from "./node-runtime-config-view"
 import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -143,6 +144,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
       </div>
     </details>
+    <NodeRuntimeConfigView controller={controller} />
     <p className="text-muted-foreground text-xs" aria-label="Imported frontend files">
       Extra source files: {Object.keys(extraFiles).length ?
         Object.keys(extraFiles).sort().join(", ") : "none"}
