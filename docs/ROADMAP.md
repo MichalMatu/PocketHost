@@ -1,7 +1,7 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-04
+last_reviewed: 2026-12-06
 purpose: Ordered post-v1 sprint backlog and completion evidence
 ---
 
@@ -111,6 +111,7 @@ Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEA
 - [x] S10 — Monitoring and optional notifications (local monitoring deployed scoped; S10B fixture PASS; external delivery deferred).
 - [ ] S11 — GitHub Auto Deploy (S11A–B fixtures PASS; actual ingress and automatic apply gated).
 - [x] Node persistent-data backups — checked offline capture, verification, staging-only restore and existing panel integration deployed scoped; live `2bf5e5b`; synthetic QA PASS, owner visual and real-data recovery acceptance pending.
+- [x] Backup & Migration MVP — BM1–BM4B CLOSED_SCOPED, live `45db2497`; exact-source QA and guarded deployment PASS; Backups responsive read-only render checked, one small-control warning per viewport, Data detail visual deferred. Off-device recovery, key custody and live activation remain separate owner scope. [Evidence](DEFERRED_FEATURE_SPRINTS.md#backup--migration-mvp--owner-approved-6-december-closed_scoped--visual_review_partial).
 - [ ] S12 — Python/PHP Hosting (gated).
 - [x] CF3 — account setup deployed; owner real-account read and save/reload acceptance passed.
 - [x] CF3 follow-ups — [token link, optional domain and precise status](CLOUDFLARE_ROADMAP.md#cf3-follow-ups--deployed-scoped), deployed with scoped QA and visual measurements; owner review pending.
