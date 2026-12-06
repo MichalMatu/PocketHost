@@ -1,0 +1,130 @@
+import http from 'node:http';
+
+const ID = /^node-[a-f0-9]{32}$/;
+const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+const HOP_HEADERS = [
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+];
+
+function applicationPath(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) return null;
+  try {
+    const pathname = decodeURIComponent(raw.split('?')[0]);
+    if (
+      pathname.includes('\\') ||
+      pathname.includes('%') ||
+      pathname.includes('#') ||
+      pathname.includes('?') ||
+      pathname.includes('//') ||
+      /[\x00-\x20\x7f]/.test(pathname) ||
+      pathname.split('/').some((part) => part === '.' || part === '..') ||
+      pathname.toLowerCase().startsWith('/__pockethost')
+    )
+      return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+function applicationHeaders(headers) {
+  const named = String(headers.connection ?? '')
+    .toLowerCase()
+    .split(',')
+    .map((name) => name.trim());
+  return Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name]) =>
+        !HOP_HEADERS.includes(name) &&
+        !named.includes(name) &&
+        !name.startsWith('x-pockethost-') &&
+        !name.startsWith('x-forwarded-') &&
+        name !== 'forwarded' &&
+        name !== 'host',
+    ),
+  );
+}
+
+function reject(response, status) {
+  if (response.headersSent) {
+    response.destroy();
+    return;
+  }
+  response.setHeader('Cache-Control', 'no-store');
+  if (status === 405) response.setHeader('Allow', METHODS.join(', '));
+  response.writeHead(status);
+  response.end();
+}
+
+/**
+ * One loopback-only origin for one Node project. The caller must provide a
+ * trusted host-side resolver, never a browser-selected destination. This
+ * module does not start a connector, discover a process or grant ownership.
+ */
+export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
+  if (!ID.test(projectId) || typeof resolveOwnedNode !== 'function')
+    throw new RangeError('Invalid public Node origin');
+  const server = http.createServer(async (request, response) => {
+    if (!METHODS.includes(request.method)) return reject(response, 405);
+    const route = applicationPath(request.url);
+    if (route === null) return reject(response, 404);
+    let target;
+    try {
+      target = await resolveOwnedNode(projectId);
+    } catch {
+      return reject(response, 503);
+    }
+    if (request.aborted || response.destroyed) return;
+    if (
+      !target ||
+      target.projectId !== projectId ||
+      !Number.isSafeInteger(target.port) ||
+      target.port < 1024 ||
+      target.port > 65535
+    )
+      return reject(response, 503);
+
+    const upstream = http.request(
+      {
+        host: '127.0.0.1',
+        port: target.port,
+        path: route,
+        method: request.method,
+        headers: { ...applicationHeaders(request.headers), host: '127.0.0.1:' + target.port },
+        agent: false,
+        timeout: 10000,
+      },
+      (incoming) => {
+        response.writeHead(incoming.statusCode ?? 502, applicationHeaders(incoming.headers));
+        incoming.on('error', () => response.destroy());
+        incoming.pipe(response);
+      },
+    );
+    upstream.on('timeout', () => upstream.destroy());
+    upstream.on('error', () => reject(response, 502));
+    request.on('error', () => upstream.destroy());
+    response.on('close', () => upstream.destroy());
+    request.pipe(upstream);
+  });
+  server.on('upgrade', (_request, socket) => socket.destroy());
+  server.on('connect', (_request, socket) => socket.destroy());
+  server.maxConnections = 64;
+  server.requestTimeout = 30000;
+  server.headersTimeout = 5000;
+  server.keepAliveTimeout = 2000;
+  await new Promise((resolve, rejectStart) => {
+    server.once('error', rejectStart);
+    server.listen(0, '127.0.0.1', () => {
+      server.off('error', rejectStart);
+      resolve();
+    });
+  });
+  return server;
+}
