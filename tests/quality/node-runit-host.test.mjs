@@ -666,7 +666,10 @@ test('read-only plan uses asynchronous version evidence and re-inspects the curr
   assert.deepEqual(readdirSync(serviceRoot), []);
   const next = host.previewForRead(project.id);
   assert.equal(probes, 2);
-  writeFileSync(path.join(root, project.id, 'releases', updated.candidateRelease, 'server.mjs'), 'changed');
+  writeFileSync(
+    path.join(root, project.id, 'releases', updated.candidateRelease, 'server.mjs'),
+    'changed',
+  );
   finish({ nodeVersion: 'v26.13.0', npmVersion: '11.6.2' });
   await assert.rejects(next, /digest mismatch/);
 });
