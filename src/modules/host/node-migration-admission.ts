@@ -49,10 +49,7 @@ export function admitRestoredMigrationPayload(job: string, payload: string) {
     'consistency,data,projectId,source,status,version',
   );
   const sourceProof = object(proof.source, 'name,release,sha256');
-  const dataProof = object(
-    proof.data,
-    'bytes,createdAt,directories,files,sha256,snapshot,sqlite',
-  );
+  const dataProof = object(proof.data, 'bytes,createdAt,directories,files,sha256,snapshot,sqlite');
   if (
     proof.version !== 1 ||
     proof.consistency !== 'independently-verified' ||
@@ -86,10 +83,7 @@ export function admitRestoredMigrationPayload(job: string, payload: string) {
   ) {
     throw new Error('Invalid migration source envelope');
   }
-  const manifest = object(
-    JSON.parse(manifestText),
-    'createdAt,directories,files,projectId,schema',
-  );
+  const manifest = object(JSON.parse(manifestText), 'createdAt,directories,files,projectId,schema');
   if (
     manifest.schema !== 2 ||
     manifest.projectId !== proof.projectId ||

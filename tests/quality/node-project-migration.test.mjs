@@ -267,6 +267,20 @@ test('native Restic migration archive recovers selected source and standalone SQ
   mkdirSync(stagingRoot, { mode: 0o700 });
   const recovery = { roots: options.roots, archive, state, stagingRoot, approved: true };
   await assert.rejects(restoreNodeMigration({ ...recovery, approved: false }), /approval/);
+  const invalidListing = async (binary, args, opts) => {
+    if (args.includes('restore')) assert.fail('Invalid listing reached native restore');
+    if (args.includes('ls')) {
+      const header = { struct_type: 'snapshot', id: receipt.snapshot };
+      const node = { struct_type: 'node', type: 'symlink', path: '/unexpected' };
+      return { exit: 0, output: JSON.stringify(header) + '\n' + JSON.stringify(node) };
+    }
+    return executeFixed(binary, args, opts);
+  };
+  await assert.rejects(
+    restoreNodeMigration({ ...recovery, run: invalidListing }),
+    /Unexpected migration restore member/,
+  );
+  assert.deepEqual(readdirSync(stagingRoot), []);
   const result = await restoreNodeMigration(recovery);
   assert.equal(result.status, 'staged-not-active');
   assert.equal(result.runtime, 'not-provisioned');
