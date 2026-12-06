@@ -1022,6 +1022,30 @@ export class NodeRunitHost {
     }
     return { state: 'running', release, ready };
   }
+  /** Reuse exact owned runtime and nonce readiness; never accept an external port. */
+  async publicationTarget(id: string): Promise<{ projectId: string; port: number } | null> {
+    const before = this.record(id);
+    if (!before?.activeRelease || !before.process || before.desired !== 'running') return null;
+    const health = await this.health(id, performance.now() + 5000);
+    if (
+      health.state !== 'running' ||
+      health.ready !== true ||
+      health.release !== before.activeRelease
+    )
+      return null;
+    const after = this.record(id);
+    if (
+      !after ||
+      after.desired !== 'running' ||
+      after.activeRelease !== before.activeRelease ||
+      after.port !== before.port ||
+      after.readinessNonce !== before.readinessNonce ||
+      after.process?.pid !== before.process.pid ||
+      after.process.ticks !== before.process.ticks
+    )
+      return null;
+    return { projectId: id, port: after.port };
+  }
   /** Source output remains private to direct-loopback admin sessions. */
   async previewLocalResponse(id: string): Promise<{
     release: string;

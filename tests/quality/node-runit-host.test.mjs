@@ -622,3 +622,9 @@ test('installed dependencies become deployable only after SHA-256 attestation', 
   assert.equal(host.preview(project.id).allowed, false);
   assert.equal(host.reviewDependencySetup(project.id).status, 'review-required');
 });
+
+test('public Node target refuses an unprovisioned owned project', async (t) => {
+  const { host, project } = fixture(t);
+  assert.equal(await host.publicationTarget(project.id), null);
+  await assert.rejects(host.publicationTarget('foreign'));
+});

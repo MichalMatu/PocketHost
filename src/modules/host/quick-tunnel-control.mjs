@@ -6,7 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const ID = /^site-[a-f0-9]{32}$/;
+function identityPattern(kind) {
+  if (kind === 'site') return /^site-[a-f0-9]{32}$/;
+  if (kind === 'node') return /^node-[a-f0-9]{32}$/;
+  throw new RangeError('Invalid publication kind');
+}
 const URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/;
 const STATES = ['stopped', 'starting', 'url-assigned', 'stopping', 'failed', 'unknown'];
 const WORKER = path.resolve(import.meta.dirname, 'quick-tunnel-worker.mjs');
@@ -15,8 +19,13 @@ const absent = (siteId = null) => ({ siteId, state: 'stopped', url: null, reason
 /** A private local capability, independent of the panel PID and source revision.
  * Abstract Unix sockets disappear on owner exit, without stale socket unlinking.
  * No TCP listener, public control endpoint or PID-based process adoption. */
-export function publicationControl(create = false) {
-  const folder = path.join(os.homedir(), '.local/state/pockethost/publication-control');
+export function publicationControl(create = false, kind = 'site') {
+  identityPattern(kind);
+  const folder = path.join(
+    os.homedir(),
+    '.local/state/pockethost',
+    kind === 'site' ? 'publication-control' : 'node-publication-control',
+  );
   const key = path.join(folder, 'key');
   if (create) mkdirSync(folder, { recursive: true, mode: 0o700 });
   let info;
@@ -61,13 +70,16 @@ export function publicationControl(create = false) {
   const secret = readFileSync(key, 'utf8');
   if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('Invalid publication control key');
   return {
-    socketPath: '\0pockethost-public-' + createHash('sha256').update(secret).digest('hex'),
+    socketPath:
+      (kind === 'site' ? '\0pockethost-public-' : '\0pockethost-node-public-') +
+      createHash('sha256').update(secret).digest('hex'),
     secret,
   };
 }
 
-function launchWorker() {
-  const child = spawn(process.execPath, [WORKER], {
+function launchWorker(kind) {
+  const args = kind === 'node' ? [WORKER, '--node'] : [WORKER];
+  const child = spawn(process.execPath, args, {
     cwd: os.homedir(),
     detached: true,
     stdio: 'ignore',
@@ -77,11 +89,11 @@ function launchWorker() {
   child.unref();
 }
 
-function validStatus(value) {
+function validStatus(value, identity) {
   return (
     value &&
     typeof value === 'object' &&
-    (value.siteId === null || (typeof value.siteId === 'string' && ID.test(value.siteId))) &&
+    (value.siteId === null || (typeof value.siteId === 'string' && identity.test(value.siteId))) &&
     STATES.includes(value.state) &&
     (value.reason === null || (typeof value.reason === 'string' && value.reason.length <= 80)) &&
     (value.state === 'url-assigned'
@@ -136,23 +148,29 @@ async function readOrAbsent(control, route, fallback) {
   }
 }
 
-function checked(value, siteId) {
-  if (!validStatus(value) || (siteId !== undefined && value.siteId !== siteId))
+function checked(value, identity, siteId) {
+  if (!validStatus(value, identity) || (siteId !== undefined && value.siteId !== siteId))
     throw new Error('Invalid publication worker status');
   return value;
 }
 
 /** Panel-side client. Only explicit Publish may launch the independent worker. */
 export class DetachedQuickTunnelRegistry {
-  constructor({ control = publicationControl, launch = launchWorker } = {}) {
-    this.control = control;
-    this.launch = launch;
+  constructor({ kind = 'site', control, launch } = {}) {
+    this.identity = identityPattern(kind);
+    this.control = control ?? ((create) => publicationControl(create, kind));
+    this.launch = launch ?? (() => launchWorker(kind));
   }
 
   async status(siteId) {
-    if (siteId !== undefined && !ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (siteId !== undefined && !this.identity.test(siteId))
+      throw new RangeError('Invalid site identity');
     const route = siteId === undefined ? '/status' : '/status/' + siteId;
-    return checked(await readOrAbsent(this.control(), route, absent(siteId)), siteId);
+    return checked(
+      await readOrAbsent(this.control(), route, absent(siteId)),
+      this.identity,
+      siteId,
+    );
   }
 
   async statuses() {
@@ -160,7 +178,7 @@ export class DetachedQuickTunnelRegistry {
     if (
       !Array.isArray(values) ||
       values.length > 8 ||
-      !values.every((value) => validStatus(value) && value.siteId !== null) ||
+      !values.every((value) => validStatus(value, this.identity) && value.siteId !== null) ||
       new Set(values.map((value) => value.siteId)).size !== values.length
     ) {
       throw new Error('Invalid publication worker inventory');
@@ -169,7 +187,7 @@ export class DetachedQuickTunnelRegistry {
   }
 
   async start(siteId) {
-    if (!ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     const control = this.control(true);
     const missing = Symbol('worker-absent');
     let status = await readOrAbsent(control, '/status', missing);
@@ -181,21 +199,22 @@ export class DetachedQuickTunnelRegistry {
         status = await readOrAbsent(control, '/status', missing);
       } while (status === missing && Date.now() < deadline);
     }
-    checked(status);
+    checked(status, this.identity);
     // Never replay a mutation on timeout or lost receipt.
-    return checked(await rpc(control, '/start/' + siteId, 'POST'), siteId);
+    return checked(await rpc(control, '/start/' + siteId, 'POST'), this.identity, siteId);
   }
 
   async stop(siteId) {
-    if (!ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     const control = this.control();
     if (!control) throw new Error('No matching owned session');
-    return checked(await rpc(control, '/stop/' + siteId, 'POST'), siteId);
+    return checked(await rpc(control, '/stop/' + siteId, 'POST'), this.identity, siteId);
   }
 }
 
 /** Worker-side local IPC. Kernel bind exclusivity permits exactly one registry. */
-export async function serveQuickTunnelRegistry(registry, control) {
+export async function serveQuickTunnelRegistry(registry, control, kind = 'site') {
+  const identity = identityPattern(kind);
   let writes = Promise.resolve();
   const server = createServer(async (req, res) => {
     res.setHeader('content-type', 'application/json');
@@ -207,7 +226,8 @@ export async function serveQuickTunnelRegistry(registry, control) {
       reply(403, { error: 'forbidden' });
       return;
     }
-    const match = /^\/(status|start|stop)\/(site-[a-f0-9]{32})$/.exec(req.url ?? '');
+    const route = /^\/(status|start|stop)\/([^/]+)$/.exec(req.url ?? '');
+    const match = route && identity.test(route[2]) ? route : null;
     try {
       if (req.method === 'GET') {
         if (req.url === '/statuses') return reply(200, registry.statuses());

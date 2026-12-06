@@ -49,7 +49,7 @@ export class QuickTunnelRegistry implements QuickTunnelRegistryController {
 }
 
 export class DetachedQuickTunnelRegistry implements QuickTunnelRegistryController {
-  constructor();
+  constructor(options?: { kind?: 'site' | 'node' });
   status(siteId?: string): Promise<QuickTunnelStatus>;
   statuses(): Promise<QuickTunnelStatus[]>;
   start(siteId: string): Promise<QuickTunnelStatus>;
