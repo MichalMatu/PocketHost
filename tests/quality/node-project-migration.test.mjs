@@ -188,6 +188,8 @@ test('migration data staging rejects stale proof and existing destination withou
   const proof = prepareNodeMigration(roots, selection);
   mkdirSync(destination, { mode: 0o700 });
   writeFileSync(path.join(destination, 'sentinel'), 'keep', { mode: 0o600 });
-  assert.throws(() => snapshots.stageMigrationData(projectId, snapshot, proof.data.sha256, destination));
+  const stageAgain = () =>
+    snapshots.stageMigrationData(projectId, snapshot, proof.data.sha256, destination);
+  assert.throws(stageAgain);
   assert.equal(readFileSync(path.join(destination, 'sentinel'), 'utf8'), 'keep');
 });
