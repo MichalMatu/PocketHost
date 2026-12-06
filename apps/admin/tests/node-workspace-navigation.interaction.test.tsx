@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { act, screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor } from "@testing-library/react"
 import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
@@ -26,9 +26,10 @@ afterEach(() => vi.unstubAllGlobals())
 
 function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null) {
   let running = false
+  let activeRelease = release
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
-    port: 19300, activeRelease: release, lastGoodRelease: release,
+    port: 19300, activeRelease, lastGoodRelease: activeRelease,
     previousGoodRelease, history: [],
   })
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
@@ -42,7 +43,7 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
     if (endpoint === api + "/toolchain") return ok({ toolchain: { nodeVersion: "v26.13.0", npmVersion: "11.6.2" } })
     if (endpoint === api + "/registry") return ok({ registries: { modules: [{}], services: [], projects: [] } })
     if (endpoint === api + "/" + id + "/plan") return ok({
-      executionEnabled: true, plan: { release, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
+      executionEnabled: true, plan: { release: candidateRelease, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
     if (endpoint === api + "/" + id + "/publication") return ok({
@@ -54,13 +55,35 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
       return ok({ buildCheck: { release, status: "syntax-valid", executed: false } })
     if (endpoint === api + "/" + id + "/health") {
       await beforeHealth?.()
-      return ok({ health: { state: runtime().state, release, ready: running } })
+      return ok({ health: { state: runtime().state, release: activeRelease, ready: running } })
     }
     if (endpoint === api + "/" + id + "/start" && options?.method === "POST") {
       expect(JSON.parse(String(options.body))).toEqual({ approved: true })
       running = true
       return ok({ runtime: runtime() })
     }
+    if (endpoint === api + "/" + id + "/deploy" && options?.method === "POST") {
+      expect(JSON.parse(String(options.body))).toEqual({ approved: true, release: candidateRelease })
+      activeRelease = candidateRelease
+      running = true
+      return ok({ runtime: runtime() })
+    }
+    if (endpoint === api + "/" + id + "/rollback" && options?.method === "POST" && previousGoodRelease) {
+      expect(JSON.parse(String(options.body))).toEqual({ approved: true })
+      activeRelease = previousGoodRelease
+      running = true
+      return ok({ runtime: runtime() })
+    }
+    if (endpoint === api + "/" + id + "/dependency-review") return ok({
+      dependencyInstallEnabled: true, review: { release: candidateRelease, status: "not-required",
+        dependencyCount: 0, installRequired: false, buildRequired: false, blockers: [],
+        installCommand: null, buildCommand: null, executed: false },
+    })
+    if (endpoint === api + "/" + id + "/build-review") return ok({
+      buildEnabled: true, review: { release: candidateRelease, status: "not-required",
+        dependencyCount: 0, buildRequired: false, dependenciesPrepared: true,
+        artifactVerified: false, script: null, blockers: [] },
+    })
     throw new Error("Unexpected endpoint " + endpoint)
   })
   vi.stubGlobal("fetch", requests)
@@ -136,7 +159,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(summaryRow?.classList.contains("space-y-4")).toBe(true)
   expect(summary.nextElementSibling).toBe(actions)
   expect(actions.contains(screen.getByRole("button", { name: "Start", exact: true }))).toBe(true)
-  const rollback = screen.getByRole("button", { name: "Review rollback", exact: true }) as HTMLButtonElement
+  const rollback = screen.getByRole("button", { name: "Rollback", exact: true }) as HTMLButtonElement
   expect(actions.contains(rollback)).toBe(true)
   expect(rollback.disabled).toBe(true)
   const sections = screen.getByRole("tablist", { name: "Application sections" })
@@ -156,8 +179,8 @@ it("separates the catalog, create screen and application workspace tabs", async 
   const deps = await screen.findByRole("heading", { name: "Dependencies", exact: true })
   const build = screen.getByRole("heading", { name: "Build", exact: true })
   expect(deps.closest('[data-slot="card"]')).not.toBe(build.closest('[data-slot="card"]'))
-  expect(screen.getByRole("button", { name: "Review dependency setup" }).closest('[data-slot="card"]')).toBe(deps.closest('[data-slot="card"]'))
-  expect(screen.getByRole("button", { name: "Review Node build" }).closest('[data-slot="card"]')).toBe(build.closest('[data-slot="card"]'))
+  expect(screen.getByRole("button", { name: "Install dependencies" }).closest('[data-slot="card"]')).toBe(deps.closest('[data-slot="card"]'))
+  expect(screen.getByRole("button", { name: "Build" }).closest('[data-slot="card"]')).toBe(build.closest('[data-slot="card"]'))
   expect(document.querySelector('details[data-testid="node-advanced-setup"]')).toBeNull()
   expect(screen.queryByRole("heading", { name: "Technical details" })).toBeNull()
   await user.click(screen.getByRole("button", { name: "Check Node build syntax" }))
@@ -165,7 +188,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   await user.click(screen.getByRole("tab", { name: "Deployments" }))
   expect(await screen.findByRole("heading", { name: "Releases" })).toBeTruthy()
   expect(screen.getByRole("tabpanel").classList.contains("md:space-y-6")).toBe(true)
-  expect(screen.getByText("No previous verified release to roll back to.")).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Rollback", exact: true }) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.queryByRole("heading", { name: "Rollback approval" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Refresh releases" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Settings" }))
@@ -173,19 +196,16 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(await screen.findByRole("button", { name: /Archive project/i })).toBeTruthy()
 })
 
-it("opens the existing rollback review without approving or mutating a release", async () => {
+it("rolls back directly on trusted LAN without a redundant approval step", async () => {
   const prior = "r-" + "c".repeat(32)
   const requests = setup("/projects/" + id, release, undefined, undefined, prior)
   await screen.findByRole("button", { name: "Start", exact: true })
-  const review = screen.getByRole("button", { name: "Review rollback", exact: true }) as HTMLButtonElement
-  expect(review.disabled).toBe(false)
-  await userEvent.setup().click(review)
-  expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true")
-  expect(screen.getByRole("button", { name: "Review rollback", exact: true })).toBe(review)
-  expect(screen.getByRole("button", { name: "Review rollback target" })).toBeTruthy()
-  expect((screen.getByRole("button", { name: "Rollback active release" }) as HTMLButtonElement).disabled).toBe(true)
-  expect((screen.getByRole("checkbox", { name: "Approve local Node execution" }) as HTMLInputElement).checked).toBe(false)
-  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+  const rollback = screen.getByRole("button", { name: "Rollback", exact: true }) as HTMLButtonElement
+  expect(rollback.disabled).toBe(false)
+  expect(screen.queryByRole("checkbox", { name: "Approve local Node execution" })).toBeNull()
+  await userEvent.setup().click(rollback)
+  await screen.findByRole("button", { name: "Stop", exact: true })
+  expect(requests.mock.calls.filter(([url, options]) => String(url).endsWith("/rollback") && options?.method === "POST")).toHaveLength(1)
   expect(requests.mock.calls.every(([url]) => !String(url).endsWith("/rollback-preview"))).toBe(true)
 })
 
@@ -214,10 +234,7 @@ it("shows one persistent Verify HTTP action and result in the common project sum
   await user.click(screen.getByRole("tab", { name: "Overview" }))
   expect(screen.getByText("Readiness observations (1/20)")).toBeTruthy()
   const currentOperations = screen.getByRole("heading", { name: "Runtime operations" }).closest('[data-slot="card"]')
-  await user.click(screen.getByRole("button", { name: "Review plan" }))
-  const feedback = await screen.findByText("Runtime status and plan refreshed.")
-  expect(currentOperations?.contains(feedback)).toBe(false)
-  expect(feedback.closest('[data-slot="toast"]')).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Review plan" })).toBeNull()
   expect(currentOperations?.contains(screen.getByLabelText("Node runtime plan"))).toBe(true)
   expect(screen.queryByText("Current Node readiness checked against verified local ownership.")).toBeNull()
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
@@ -230,34 +247,40 @@ it("rejects unknown IDs without inspecting another application", async () => {
   expect(requests.mock.calls.map(([url]) => String(url))).toEqual([api])
 })
 
-it("keeps legacy deep links and confirms lifecycle mutations at the action", async () => {
+it("keeps legacy deep links and starts directly on trusted LAN", async () => {
   const requests = setup("/projects?project=" + id)
   const user = userEvent.setup()
   await screen.findByRole("heading", { name: "Workspace demo" })
   await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
-  const dialog = await screen.findByRole("dialog", { name: "Start Node application" })
-  expect(within(dialog).getByText(/Workspace demo/)).toBeTruthy()
-  expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
-  await user.click(within(dialog).getByRole("button", { name: "Cancel" }))
-  await user.click(screen.getByRole("button", { name: "Start", exact: true }))
-  await user.click(within(await screen.findByRole("dialog", { name: "Start Node application" })).getByRole("button", { name: "Start", exact: true }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
+  expect(screen.queryByRole("dialog")).toBeNull()
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 
-it("keeps the Node approval target comfortably clickable without invoking a mutation", async () => {
+it("deploys a prepared trusted-LAN candidate without an approval checkbox", async () => {
   const requests = setup("/projects/" + id, "r-" + "c".repeat(32))
+  const publish = await screen.findByRole("button", { name: "Publish update" }) as HTMLButtonElement
+  expect(publish.disabled).toBe(false)
+  expect(screen.queryByRole("checkbox", { name: "Approve local Node execution" })).toBeNull()
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+  await userEvent.setup().click(publish)
+  await screen.findByRole("button", { name: "Stop", exact: true })
+  expect(requests.mock.calls.filter(([url, options]) => String(url).endsWith("/deploy") && options?.method === "POST")).toHaveLength(1)
+})
+
+it("automatically checks dependency and build requirements without separate approval clicks", async () => {
+  const requests = setup("/projects/" + id + "?tab=build")
   const user = userEvent.setup()
-  const approval = await screen.findByRole("checkbox", { name: "Approve local Node execution" }) as HTMLInputElement
-  const label = approval.closest("label")
-  expect(label?.classList.contains("min-h-11")).toBe(true)
-  expect(approval.classList.contains("size-4")).toBe(true)
-  expect(approval.checked).toBe(false)
-  await user.click(screen.getByText("Approve running this trusted application."))
-  expect(approval.checked).toBe(true)
-  await user.click(screen.getByText("Approve running this trusted application."))
-  expect(approval.checked).toBe(false)
-  expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
+  const install = await screen.findByRole("button", { name: "Install dependencies", exact: true })
+  expect(screen.queryByRole("checkbox", { name: "Approve Node dependency install" })).toBeNull()
+  expect(screen.queryByRole("checkbox", { name: "Approve Node build execution" })).toBeNull()
+  await user.click(install)
+  await screen.findByText("No dependency installation required.")
+  await user.click(screen.getByRole("button", { name: "Build", exact: true }))
+  await screen.findByText("No build required.")
+  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review"))).toHaveLength(1)
+  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review"))).toHaveLength(1)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
 it("loads only active Node observation tabs and uses one master refresh", async () => {
@@ -373,28 +396,12 @@ it("discards the previous plan and presentation when master refresh fails", asyn
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
-it("retains review-plan controls while a runtime read is pending", async () => {
-  const gate: { current?: Promise<void> } = {}
-  let finish!: () => void
-  const requests = setup("/projects/" + id, release, async () => { await gate.current })
-  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
-  const summary = screen.getByLabelText("Node runtime summary")
-  const plan = screen.getByLabelText("Node runtime plan")
-  const original = summary.textContent
-  const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
-  gate.current = new Promise(resolve => { finish = resolve })
-  await userEvent.setup().click(screen.getByRole("button", { name: "Review plan" }))
-  await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
-  expect(screen.getByRole("button", { name: "Start", exact: true })).toBe(start)
-  expect(start.disabled).toBe(true)
-  expect(screen.getByLabelText("Node runtime summary")).toBe(summary)
-  expect(summary.textContent).toBe(original)
-  expect(screen.getByLabelText("Node runtime plan")).toBe(plan)
-  expect(screen.queryByRole("button", { name: "Publish update" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Deploy selected release" })).toBeNull()
-  await act(async () => { finish() })
-  await waitFor(() => expect(start.disabled).toBe(false))
-  expect(await screen.findByText("Runtime status and plan refreshed.")).toBeTruthy()
+it("uses the single route Refresh instead of a separate trusted-LAN review plan action", async () => {
+  const requests = setup("/projects/" + id)
+  await screen.findByRole("button", { name: "Start", exact: true })
+  expect(screen.queryByRole("button", { name: "Review plan" })).toBeNull()
+  expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
 it("opens the Node public access deep link without starting a publication", async () => {

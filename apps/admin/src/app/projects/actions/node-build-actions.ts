@@ -1,7 +1,7 @@
 import { api, validDependencyRows, type DependencyReview, type BuildReview } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export async function reviewDependencies(controller: SelectedNodeController) {
+export async function reviewDependencies(controller: SelectedNodeController, notify = true) {
   const { setDependencyReview, setDependencyApproved, setDependencyInstallEnabled, getJson, selected, setMessage } = controller
   setDependencyReview(null)
   setDependencyApproved(false)
@@ -33,15 +33,18 @@ export async function reviewDependencies(controller: SelectedNodeController) {
     throw new Error("Invalid Node dependency review")
   setDependencyReview(review as DependencyReview)
   setDependencyInstallEnabled(result.dependencyInstallEnabled === true)
-  setMessage(review.status === "prepared"
+  if (notify) setMessage(review.status === "prepared"
     ? "Installed Node packages verified against the pinned release."
     : "Dependency setup reviewed without running npm or build.")
+  return { review: review as DependencyReview, enabled: result.dependencyInstallEnabled === true }
 }
 
-export async function installDependencies(controller: SelectedNodeController) {
-  const { selected, dependencyReview, setDependencyApproved, setDependencyReview, setDependencyInstallEnabled, getJson, loadRuntime, setMessage } = controller
+export async function installDependencies(controller: SelectedNodeController, checkedReview = controller.dependencyReview) {
+  const { selected, setDependencyApproved, setDependencyReview, setDependencyInstallEnabled, getJson, loadRuntime, setMessage } = controller
   const release = selected.candidateRelease!
-  const expectedCount = dependencyReview!.dependencyCount
+  if (!checkedReview || checkedReview.release !== release || checkedReview.status !== "review-required" ||
+      !checkedReview.installRequired || checkedReview.blockers.length) throw new Error("Dependencies are not installable for this release.")
+  const expectedCount = checkedReview.dependencyCount
   setDependencyApproved(false)
   setDependencyReview(null)
   setDependencyInstallEnabled(false)
@@ -69,7 +72,7 @@ export async function installDependencies(controller: SelectedNodeController) {
     : "Owned Node packages installed and SHA-256 integrity verified. Review deploy plan.")
 }
 
-export async function reviewBuild(controller: SelectedNodeController) {
+export async function reviewBuild(controller: SelectedNodeController, notify = true) {
   const { setBuildReview, setBuildApproved, setBuildEnabled, getJson, selected, setMessage } = controller
   setBuildReview(null)
   setBuildApproved(false)
@@ -107,9 +110,10 @@ export async function reviewBuild(controller: SelectedNodeController) {
     throw new Error("Invalid Node build review")
   setBuildReview(review as BuildReview)
   setBuildEnabled(result.buildEnabled === true)
-  setMessage(review.status === "verified"
+  if (notify) setMessage(review.status === "verified"
     ? "Build artifact verified. Review the deployment plan."
     : "Build reviewed without running project code.")
+  return { review: review as BuildReview, enabled: result.buildEnabled === true }
 }
 
 export async function executeBuild(controller: SelectedNodeController) {
@@ -144,6 +148,29 @@ export async function executeBuild(controller: SelectedNodeController) {
   setBuildReview(review as BuildReview)
   setBuildEnabled(checked.buildEnabled === true)
   setMessage("Node build published privately and artifact integrity verified. Review deploy plan.")
+}
+
+/** Trusted-LAN buttons express the operation intent directly; no separate consent state. */
+export async function prepareDependencies(controller: SelectedNodeController) {
+  const { review, enabled } = await reviewDependencies(controller, false)
+  if (review.status === "prepared" || review.status === "not-required") {
+    controller.setMessage(review.status === "prepared" ? "Dependencies already installed and verified." : "No dependency installation required.")
+    return
+  }
+  if (!enabled || review.status !== "review-required" || !review.installRequired || review.blockers.length)
+    throw new Error(review.blockers.join(", ") || "Dependency installation is unavailable for this release.")
+  await installDependencies(controller, review)
+}
+
+export async function prepareBuild(controller: SelectedNodeController) {
+  const { review, enabled } = await reviewBuild(controller, false)
+  if (review.status === "verified" || review.status === "not-required") {
+    controller.setMessage(review.status === "verified" ? "Build already verified." : "No build required.")
+    return
+  }
+  if (!enabled || review.status !== "ready-to-build" || !review.dependenciesPrepared || !review.buildRequired || review.blockers.length)
+    throw new Error(review.blockers.join(", ") || "Prepare dependencies before building this release.")
+  await executeBuild(controller)
 }
 
 export async function checkBuildSyntax(controller: SelectedNodeController) {

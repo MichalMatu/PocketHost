@@ -3,15 +3,18 @@ import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventor
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import { Button } from "@/components/ui/button"
 import { NodeRequirementsView } from "./node-requirements-view"
-import { reviewDependencies, installDependencies, reviewBuild, executeBuild, checkBuildSyntax } from "../actions/node-build-actions"
+import { reviewDependencies, installDependencies, reviewBuild, executeBuild, checkBuildSyntax, prepareDependencies, prepareBuild } from "../actions/node-build-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export function NodeBuildView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
   const { busy, ownerAuthorized, editorDirty, selected, dependencyApproved, setDependencyApproved, dependencyInstallEnabled, dependencyReview, buildApproved, setBuildApproved, buildEnabled, buildReview, plan, buildCheck } = controller
+  const direct = standalone && controller.accessMode === "trusted-lan"
   const depsController = standalone ? scopedNodeController(controller, "dependencies") : controller
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
   const dependencies = <div className="grid justify-items-start gap-3">
       <NodeRequirementsView key={selected.id} controller={depsController} />
+      {direct ? <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
+        onClick={() => depsController.action(() => prepareDependencies(depsController))}>Install dependencies</Button> : <>
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => depsController.action(async () => {
           await reviewDependencies(depsController)
@@ -29,9 +32,11 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
         dependencyReview.blockers.length > 0}
         onClick={() => depsController.action(async () => {
           await installDependencies(depsController)
-        })}>Install approved dependencies</Button>
+        })}>Install approved dependencies</Button></>}
   </div>
   const build = <div className="grid justify-items-start gap-3">
+      {direct ? <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
+        onClick={() => buildController.action(() => prepareBuild(buildController))}>Build</Button> : <>
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => buildController.action(async () => {
           await reviewBuild(buildController)
@@ -51,7 +56,7 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
         buildReview.blockers.length > 0}
         onClick={() => buildController.action(async () => {
           await executeBuild(buildController)
-        })}>Execute approved Node build</Button>
+        })}>Execute approved Node build</Button></>}
       <Button disabled={busy || !ownerAuthorized || editorDirty || !plan?.allowed || !selected.candidateRelease}
         variant="outline" onClick={() => buildController.action(async () => {
           await checkBuildSyntax(buildController)

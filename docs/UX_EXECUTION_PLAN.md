@@ -58,6 +58,25 @@ authorized private LAN Node ingress design is required before adding a
 remote-browser link. No WAN, public publication, admin-origin proxy,
 or relaxed ownership checks are implied.
 
+### Owner direction — 6 December, trusted LAN functional MVP
+
+Owner explicitly confirmed private LAN access to Node applications,
+the Static Hosting equivalent open link and an available publication
+action. Remove redundant manual review/consent interactions for trusted
+LAN operations; the operation button itself expresses intent. No separate
+security sprint until the functional MVP is finished. Keep automatic
+ownership, release identity, dirty-draft, single-flight and readback
+checks; do not make real public publication or destructive fixture
+changes part of automatic QA. Protected mode remains an optional host
+policy, not the current trusted-LAN workflow.
+
+First simplification: direct trusted-LAN lifecycle/deploy/rollback
+and dependency/build buttons with automatic exact-release review.
+Separate private LAN application origin is still to implement, preserving
+root-relative frontend assets and application API methods. Reuse existing
+Node publication integration; expose the option without automatically
+publishing BizPage. Qualify each slice on A8, no full suite.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

@@ -108,7 +108,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   }
   const selected = projects.find((project) => project.id === selectedId)
   const canPublish = Boolean(
-    catalogState === "ready" && selected && !busy && ownerAuthorized && !editorDirty && approved && executionEnabled &&
+    catalogState === "ready" && selected && !busy && ownerAuthorized && !editorDirty && (accessMode === "trusted-lan" || approved) && executionEnabled &&
     plan?.allowed && selected.candidateRelease &&
     plan.release === selected.candidateRelease &&
     runtime?.activeRelease !== selected.candidateRelease

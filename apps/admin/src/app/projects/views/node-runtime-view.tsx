@@ -32,12 +32,12 @@ export function NodeRuntimeOperations({ controller, readiness, standalone = fals
         ...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? []),
       ].join(", ")}</p>}
     <div className="flex flex-wrap gap-2">
-      <Button disabled={busy} variant="outline" onClick={() => action(async () => {
+      {(!standalone || controller.accessMode !== "trusted-lan") && <Button disabled={busy} variant="outline" onClick={() => action(async () => {
         await loadRuntime(selected.id); setMessage("Runtime status and plan refreshed.")
-      })}><RefreshCw aria-hidden="true" />Review plan</Button>
+      })}><RefreshCw aria-hidden="true" />Review plan</Button>}
       {(!standalone || selected.candidateRelease !== displayRuntime?.activeRelease) && <Button disabled={!canPublish} variant={canPublish ? "default" : "outline"}
         className={!canPublish ? "cursor-not-allowed opacity-35" : undefined}
-        title={!canPublish ? "Unlock owner access, review the plan, approve execution and select an eligible staged release." : "Publish the reviewed release"}
+        title={!canPublish ? "A prepared staged release and available runtime are required." : "Deploy the staged release"}
         onClick={() => action(async () => {
           await runRuntimeAction(selected.id, "deploy",
             { approved: true, release: selected.candidateRelease },

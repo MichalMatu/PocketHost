@@ -41,6 +41,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
+  const direct = c.accessMode === "trusted-lan"
   const readiness = useNodeReadiness(scopedNodeController(c, "readiness"))
   useEffect(() => {
     if (tab !== "logs") return
@@ -68,11 +69,12 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
           <Badge variant="outline" role="status">HTTP: {readiness.checking ? "Checking" :
             !c.health ? "Not checked" : c.health.ready === true ? "Ready" : c.health.ready === false ? "Not ready" : "Not probed"}</Badge>
         </span>} />
-        <NodeLifecycleActions compact projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
+        <NodeLifecycleActions compact direct={direct} projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
-          <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease || runtime.state === "unknown"}
-            onClick={() => onTab("deployments")}><History aria-hidden="true" />Review rollback</Button>
+          <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease || runtime.state === "unknown" || (direct && !executionEnabled)}
+            onClick={() => direct ? action(() => runRuntimeAction(selected.id, "rollback", { approved: true },
+              "Previous verified Node release restored by host.")) : onTab("deployments")}><History aria-hidden="true" />{direct ? "Rollback" : "Review rollback"}</Button>
           <Button variant="outline" disabled={busy} onClick={readiness.verify}><Activity aria-hidden="true" />Verify HTTP</Button>
         </NodeLifecycleActions>
       </div>
@@ -82,7 +84,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <ProjectWorkspacePanel value="overview">
         {tab === "overview" && <>
           <WorkspaceCard title="Runtime operations">
-            {summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
+            {!direct && summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
             <NodeRuntimeOperations controller={scopedNodeController(c, "runtime")} readiness={readiness} standalone
               displayRuntime={summaryRuntime} displayPlan={plan ?? sample?.plan ?? pending?.plan ?? null}
               displayExecutionEnabled={sample?.executionEnabled ?? pending?.executionEnabled ?? executionEnabled} />
@@ -97,7 +99,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="deployments">{tab === "deployments" && <>
         <NodeReleasesView controller={c} standalone />
-        <NodeRecoveryView controller={scopedNodeController(c, "rollback")} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />
+        {!direct && <NodeRecoveryView controller={scopedNodeController(c, "rollback")} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />}
         <NodeRuntimeHistory standalone history={runtime?.history ?? []} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="logs">{tab === "logs" && <>

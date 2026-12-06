@@ -6,10 +6,10 @@ import type { RuntimeState } from "./node-project-client"
 
 type Operation = "start" | "stop" | "restart"
 
-export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId, children }: {
+export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId, children, direct = false }: {
   runtime: RuntimeState | null; approved: boolean; onApprove: (value: boolean) => void
   projectName?: string; projectId?: string
-  children?: ReactNode; compact?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
+  children?: ReactNode; compact?: boolean; direct?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
 }) {
   const drift = runtime?.state === "stopped" && runtime.desired === "running"
   const blocked = disabled || (!compact && !approved)
@@ -19,7 +19,7 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
   )
   const invoke = async (operation: Operation, message: string, label: string) => {
     const target = projectName ? projectName + " (trusted Node application)" : "this trusted Node application"
-    if (!compact || await confirmation.confirm({
+    if (direct || !compact || await confirmation.confirm({
       title: operation === "start" ? "Start Node application" : operation === "restart" ? "Restart Node application" : drift ? "Confirm stopped state" : "Stop Node application",
       description: label + " " + target + "?",
       confirmLabel: operation === "stop" && drift ? "Confirm stopped state" : operation[0].toUpperCase() + operation.slice(1),
