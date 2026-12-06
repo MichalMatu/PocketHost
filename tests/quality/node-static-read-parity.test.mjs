@@ -44,7 +44,8 @@ async function withReadApi(plugin, run) {
           res.once('error', reject);
           res.once('end', () => {
             try {
-              resolve({ status: res.statusCode, data: JSON.parse(Buffer.concat(chunks).toString()) });
+              const data = JSON.parse(Buffer.concat(chunks).toString());
+              resolve({ status: res.statusCode, data });
             } catch (error) {
               reject(error);
             }
@@ -100,7 +101,7 @@ function source(version, label) {
   };
 }
 
-test('Node and Static read contracts preserve owned release, data and publication boundaries', async (t) => {
+test('Node and Static read contracts preserve owned project boundaries', async (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-read-parity-'));
   const flags = {
     HOME: home,
@@ -134,7 +135,8 @@ test('Node and Static read contracts preserve owned release, data and publicatio
   const first = nodes.stage(a.id, source('1.0.0', 'old')).project;
   const second = nodes.stage(a.id, source('1.0.1', 'current')).project;
   const other = nodes.stage(b.id, source('1.0.0', 'other')).project;
-  const upload = path.join(home, '.local', 'state', 'pockethost', 'node-project-data', a.id, 'uploads');
+  const dataRoot = path.join(home, '.local', 'state', 'pockethost', 'node-project-data');
+  const upload = path.join(dataRoot, a.id, 'uploads');
   mkdirSync(upload, { recursive: true, mode: 0o700 });
   writeFileSync(path.join(upload, 'fixture.txt'), 'abc', { mode: 0o600 });
 
@@ -181,7 +183,10 @@ test('Node and Static read contracts preserve owned release, data and publicatio
         assert.equal(snapshots.snapshotRestoreEnabled, false);
         const { publication, enabled } = await owned(project.id, 'publication');
         assert.deepEqual(publication, {
-          siteId: project.id, state: 'stopped', url: null, reason: null,
+          siteId: project.id,
+          state: 'stopped',
+          url: null,
+          reason: null,
         });
         assert.equal(enabled, false);
       }
@@ -200,7 +205,11 @@ test('Node and Static read contracts preserve owned release, data and publicatio
   );
 
   await withReadApi(
-    ownedSiteFleetApi(() => fleet, () => assert.fail('Unexpected write event'), () => staticPublication),
+    ownedSiteFleetApi(
+      () => fleet,
+      () => assert.fail('Unexpected write event'),
+      () => staticPublication,
+    ),
     async (read) => {
       const base = '/' + site.id;
       const { status, data } = await read(base + '/releases');
@@ -209,11 +218,15 @@ test('Node and Static read contracts preserve owned release, data and publicatio
       assert.equal(data.releases.find((r) => r.id === s1.activeRelease).rollbackTarget, true);
       assert.equal(data.releases.find((r) => r.id === s2.activeRelease).active, true);
       assert.deepEqual((await read(base + '/html')).data, {
-        release: s2.activeRelease, html: 'new page',
+        release: s2.activeRelease,
+        html: 'new page',
       });
       assert.deepEqual((await read(base + '/logs')).data.logs, ['static fixture log']);
       assert.deepEqual((await read(base + '/publication')).data.publication, {
-        siteId: site.id, state: 'stopped', url: null, reason: null,
+        siteId: site.id,
+        state: 'stopped',
+        url: null,
+        reason: null,
       });
       assert.equal((await read('/' + a.id + '/releases')).status, 404);
     },
