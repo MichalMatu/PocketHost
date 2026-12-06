@@ -8,6 +8,26 @@ export async function reviewGithubSource(controller: SelectedNodeController, sel
   const result = await getJson(api + "/github/preview", "POST", selection ?? { repository })
   const data = result.preview as Record<string, unknown> | undefined
   const contents = data?.source as Record<string, unknown> | undefined
+  if (selection?.draftWithoutLock === true) {
+    if (!data || data.draftWithoutLock !== true || data.plan !== null ||
+        data.repository !== selection.repository || data.commit !== selection.commit || data.directory !== selection.directory ||
+        !contents || !contents.packageJson || typeof contents.packageJson !== "object" || Array.isArray(contents.packageJson) ||
+        contents.packageLock !== null || typeof contents.serverSource !== "string" ||
+        !contents.serverSource.trim() || contents.serverSource.length > 65536)
+      throw new Error("Invalid GitHub missing-lock draft preview")
+    const extras = validatedExtras(contents.extraFiles)
+    const assets = validatedAssets(contents.assetFiles)
+    const draftManifest = JSON.stringify(contents.packageJson, null, 2)
+    if (draftManifest.length > 140000) throw new Error("GitHub draft manifest exceeds limit")
+    setManifest(draftManifest); setLockfile(""); setSource(contents.serverSource)
+    setExtraFiles(extras); setAssetFiles(assets); setSourceOrigin("github")
+    controller.resetRuntimeReviews()
+    setGithubReview(null); setApproved(false); setBuildCheck(null); setPlan(null); setPreview(null)
+    setDependencyReview(null); setExecutionEnabled(false); setEditorDirty(true)
+    setMessage("Pinned GitHub draft loaded without a lockfile. Resolve npm lock in Dependencies & build before staging. No code executed.")
+    return
+  }
+  if (data?.draftWithoutLock === true) throw new Error("Unexpected missing-lock draft preview")
   const sourcePlan = data?.plan as Record<string, unknown> | undefined
   const commands = sourcePlan?.commands as Record<string, unknown> | undefined
   if (!data || !sourcePlan || !commands ||

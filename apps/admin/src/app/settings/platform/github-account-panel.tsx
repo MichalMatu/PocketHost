@@ -178,6 +178,11 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
           {analysis && <GitHubProjectReview analysis={analysis} />}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
             onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
+          {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&
+            !analysis.locks.length && (analysis.packageManager === "npm" || analysis.declaredManager === null) && onSelectNode && <>
+            <p className="text-sm text-muted-foreground">Prepare an npm draft without a lockfile. Resolve and review the lock before staging; no packages will be installed.</p>
+            <Button variant="outline" disabled={disabled} onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory, draftWithoutLock: true })}>Prepare npm draft</Button>
+          </>}
         </>}
       </div>}
     </div>}

@@ -73,7 +73,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
       <p className="text-sm break-all">Selected GitHub source: {githubSelection.repository} · {githubSelection.directory || "/"} · {githubSelection.commit.slice(0, 12)}</p>
       <Button variant="outline" disabled={busy || !ownerAuthorized} onClick={() => action(async () => {
         await reviewGithubSource(controller, githubSelection)
-      })}>Load selected GitHub source</Button>
+      })}>{githubSelection.draftWithoutLock ? "Load selected npm draft" : "Load selected GitHub source"}</Button>
     </div>}
     {githubReview && <p className="text-muted-foreground text-xs"
       aria-label="GitHub source changes">
@@ -168,7 +168,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         onClick={() => action(async () => {
           await loadCandidateSource(controller)
         })}>Load staged source</Button>
-      <Button disabled={busy || !ownerAuthorized || (!!selected.candidateRelease && !editorDirty)}
+      {!lockfile.trim() && <p className="text-sm text-muted-foreground">Resolve npm lock in Dependencies &amp; build before staging this draft.</p>}
+      <Button disabled={busy || !ownerAuthorized || !lockfile.trim() || (!!selected.candidateRelease && !editorDirty)}
         onClick={() => action(async () => {
           await stageCandidateSource(controller)
       })}>Validate and stage source</Button>

@@ -136,6 +136,12 @@ export interface GitHubNodeSourcePreview {
   plan: NodeDependencyPlan;
 }
 
+export interface GitHubNodeDraftPreview extends Omit<GitHubNodeSourcePreview, 'plan' | 'source'> {
+  draftWithoutLock: true;
+  plan: null;
+  source: Omit<GitHubNodeSourcePreview['source'], 'packageLock'> & { packageLock: null };
+}
+
 /** Inspect only pinned public allowlisted files. Submodules and unknown formats
  * fail closed so a deployment never silently omits frontend resources.
  */
@@ -229,7 +235,7 @@ async function pinnedExtraFiles(
 export async function previewPublicGitHubNodeSource(
   repository: unknown,
   get: typeof fetch = fetch,
-): Promise<GitHubNodeSourcePreview> {
+): Promise<GitHubNodeSourcePreview | GitHubNodeDraftPreview> {
   const { owner, name } = repositoryParts(repository);
   const base = 'https://api.github.com/repos/' + owner + '/' + name;
   const info = record(await apiJson(base, 32000, get));
@@ -262,7 +268,7 @@ function commitTree(info: Record<string, unknown>): string {
 }
 
 /** Resolve one exact project directory without downloading a repository archive. */
-async function projectTree(base: string, root: string, directory: string, get: typeof fetch) {
+async function projectTree(base: string, root: string, directory: string, get: typeof fetch, draftWithoutLock: boolean) {
   let sha = root;
   for (const part of directory ? directory.split('/') : []) {
     const data = record(await apiJson(base + '/git/trees/' + sha, 256 * 1024, get));
@@ -285,7 +291,10 @@ async function projectTree(base: string, root: string, directory: string, get: t
   if (data.truncated !== false || !Array.isArray(data.tree) || data.tree.length > 1200)
     throw new RangeError('GitHub project tree is incomplete or too large');
   const entries = data.tree.map(record);
+  if (draftWithoutLock && entries.some((entry) => ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'].includes(String(entry.path))))
+    throw new RangeError('Missing-lock draft cannot replace an existing package manager lock');
   for (const file of FILES) {
+    if (draftWithoutLock && file === 'package-lock.json') continue;
     const matches = entries.filter((entry) => entry.path === file);
     const entry = matches[0];
     if (
@@ -305,7 +314,8 @@ export async function previewPinnedGitHubNodeSource(
   commit: unknown,
   directory: unknown,
   get: typeof fetch,
-): Promise<GitHubNodeSourcePreview & { directory: string }> {
+  draftWithoutLock = false,
+): Promise<(GitHubNodeSourcePreview | GitHubNodeDraftPreview) & { directory: string }> {
   const { owner, name } = repositoryParts(repository);
   if (typeof commit !== 'string' || !SHA.test(commit))
     throw new RangeError('GitHub commit SHA is invalid');
@@ -319,9 +329,9 @@ export async function previewPinnedGitHubNodeSource(
   const base = 'https://api.github.com/repos/' + owner + '/' + name;
   const info = record(await apiJson(base + '/commits/' + commit, 64000, get));
   if (info.sha !== commit) throw new RangeError('GitHub commit identity mismatch');
-  const tree = await projectTree(base, commitTree(info), directory, get);
+  const tree = await projectTree(base, commitTree(info), directory, get, draftWithoutLock);
   return {
-    ...(await readPinnedNodeSource(owner + '/' + name, base, commit, info, get, directory, tree)),
+    ...(await readPinnedNodeSource(owner + '/' + name, base, commit, info, get, directory, tree, draftWithoutLock)),
     directory,
   };
 }
@@ -334,11 +344,13 @@ async function readPinnedNodeSource(
   get: typeof fetch,
   directory = '',
   selectedTree?: string,
-): Promise<GitHubNodeSourcePreview> {
+  draftWithoutLock = false,
+): Promise<GitHubNodeSourcePreview | GitHubNodeDraftPreview> {
   const prefix = directory ? directory + '/' : '';
   const texts: string[] = [];
   let total = 0;
   for (const file of FILES) {
+    if (draftWithoutLock && file === 'package-lock.json') { texts.push('null'); continue; }
     const remotePath = prefix + file;
     const data = await apiJson(
       base +
@@ -365,7 +377,11 @@ async function readPinnedNodeSource(
   } catch {
     throw new RangeError('Invalid GitHub Node manifest or lockfile');
   }
-  const plan = planNodeDependencies(packageJson, packageLock);
+  const pkg = record(packageJson);
+  if (draftWithoutLock && pkg.packageManager !== undefined &&
+      (typeof pkg.packageManager !== 'string' || !/^npm@[0-9]+[.][0-9]+[.][0-9]+$/.test(pkg.packageManager)))
+    throw new RangeError('Only ordinary npm missing-lock drafts are supported');
+  const plan = draftWithoutLock ? null : planNodeDependencies(packageJson, packageLock);
   if ((packageJson as { scripts?: { start?: unknown } }).scripts?.start !== 'node server.mjs')
     throw new RangeError('GitHub Node entrypoint must be node server.mjs');
   if (!serverSource.trim() || serverSource.includes('\0'))
@@ -381,16 +397,13 @@ async function readPinnedNodeSource(
     MAX_TOTAL
   )
     throw new RangeError('GitHub Node source exceeds total budget');
-  return {
-    repository,
-    commit,
-    source: {
-      packageJson,
-      packageLock,
-      serverSource,
-      ...(Object.keys(extraFiles).length ? { extraFiles } : {}),
-      ...(Object.keys(assetFiles).length ? { assetFiles } : {}),
-    },
-    plan,
+  const source = {
+    packageJson,
+    serverSource,
+    ...(Object.keys(extraFiles).length ? { extraFiles } : {}),
+    ...(Object.keys(assetFiles).length ? { assetFiles } : {}),
   };
+  if (draftWithoutLock) return { repository, commit, source: { ...source, packageLock: null }, plan: null, draftWithoutLock: true };
+  if (!plan) throw new Error('Missing Node dependency plan');
+  return { repository, commit, source: { ...source, packageLock }, plan };
 }

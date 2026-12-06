@@ -220,11 +220,12 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
             }
             const input = body as Record<string, unknown>
             const keys = Object.keys(input).sort().join(",")
-            if (keys !== "repository" && keys !== "commit,directory,repository")
+            if (keys !== "repository" && keys !== "commit,directory,repository" &&
+                !(keys === "commit,directory,draftWithoutLock,repository" && input.draftWithoutLock === true))
               throw new RangeError("Invalid GitHub source preview request")
             const preview = keys === "repository"
               ? await previewPublicGitHubNodeSource(input.repository)
-              : await githubAccount.previewNodeSource(input.repository, input.commit, input.directory)
+              : await githubAccount.previewNodeSource(input.repository, input.commit, input.directory, input.draftWithoutLock === true)
             response.statusCode = 200
             response.end(JSON.stringify({ preview }))
             return
