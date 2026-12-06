@@ -19,6 +19,7 @@ const envKeys = [
   'POCKETHOST_ENABLE_OWNED_SITE_DEV',
   'POCKETHOST_ENABLE_NODE_HOSTING_DEV',
   'POCKETHOST_ENABLE_NODE_RUNTIME_DEV',
+  'POCKETHOST_ENABLE_NODE_PUBLIC_DEV',
   'POCKETHOST_NODE_ACCESS_MODE',
   'POCKETHOST_NODE_OWNER_TOKEN',
 ];
@@ -56,7 +57,7 @@ async function stopFixtureSupervisor(supervisor) {
   }
 }
 
-async function fixture(mode, secret, fn) {
+async function fixture(mode, secret, fn, publications) {
   const previous = envKeys.map((key) => process.env[key]);
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-remove-'));
   const serviceRoot = path.join(home, 'services');
@@ -68,10 +69,11 @@ async function fixture(mode, secret, fn) {
   process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV = '1';
   process.env.POCKETHOST_ENABLE_NODE_HOSTING_DEV = '1';
   process.env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV = '1';
+  delete process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV;
   process.env.POCKETHOST_NODE_ACCESS_MODE = mode;
   process.env.POCKETHOST_NODE_OWNER_TOKEN = secret;
   let handler;
-  nodeProjectApi({ serviceRoot, logRoot }).configureServer({
+  nodeProjectApi({ serviceRoot, logRoot, publications }).configureServer({
     middlewares: {
       use(_route, callback) {
         handler = callback;
@@ -293,3 +295,52 @@ test(
     );
   },
 );
+
+test('Node publication API protects reads and mutations, defaults off and blocks active removal', async () => {
+  let active = false;
+  let starts = 0;
+  let stops = 0;
+  const status = (siteId) => ({
+    siteId,
+    state: active ? 'url-assigned' : 'stopped',
+    reason: active ? 'public-https-verified' : null,
+    url: active ? 'https://node-fixture.trycloudflare.com' : null,
+  });
+  const publications = {
+    status,
+    statuses: () => [],
+    start: () => {
+      starts++;
+      assert.fail('disabled publication must not launch');
+    },
+    stop: (id) => {
+      stops++;
+      active = false;
+      return status(id);
+    },
+  };
+  await fixture(
+    'protected',
+    TOKEN,
+    async ({ call }) => {
+      const auth = { 'x-pockethost-node-owner': TOKEN };
+      const p = (await call('/', { name: 'Publication fixture' }, auth)).body.project;
+      const route = '/' + p.id;
+      assert.equal((await call('/publication')).status, 403);
+      assert.equal((await call(route + '/publication')).status, 403);
+      assert.equal((await call(route + '/publish-public', { approved: true })).status, 403);
+      assert.equal((await call(route + '/publish-public', {}, auth)).status, 400);
+      assert.equal((await call(route + '/publish-public', { approved: true }, auth)).status, 409);
+      const read = await call(route + '/publication', undefined, auth);
+      assert.deepEqual(read.body, { publication: status(p.id), enabled: false });
+      assert.equal(starts, 0);
+      active = true;
+      assert.equal((await call(route + '/remove', approval(p), auth)).status, 409);
+      assert.equal((await call(route + '/stop', { approved: true }, auth)).status, 409);
+      assert.equal((await call(route + '/unpublish-public', { approved: true }, auth)).status, 200);
+      assert.equal(stops, 1);
+      assert.equal((await call(route + '/remove', approval(p), auth)).status, 200);
+    },
+    publications,
+  );
+});

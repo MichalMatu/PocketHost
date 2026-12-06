@@ -1,4 +1,5 @@
-import { describeNodeDependencies } from "../../../src/shared/node-dependency-plan.ts"
+import { nodeReleaseReviews } from "./node-release-reviews.ts"
+import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { nodeOwnerAccess } from "../../../src/modules/host/node-owner-access.ts"
 import { createSqliteReadApi } from "./node-sqlite-api.ts"
 import { readNodeTraffic } from "../../../src/modules/host/traffic-runtime.ts"
@@ -18,7 +19,7 @@ import type { IncomingMessage } from "node:http"
 import type { Plugin } from "vite"
 
 /** Server-only Node hosting; LAN mutation requires an owner-held secret. */
-export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string }): Plugin {
+export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
   async function readJson(request: IncomingMessage, limit: number): Promise<unknown> {
@@ -55,6 +56,9 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
       const dataSnapshots = enabled ? new NodeProjectDataSnapshots() : null
       const sqlite = nodeData && createSqliteReadApi(nodeData, id => runtime!.status(id))
       const executionEnabled = process.env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV === "1"
+      const publications = roots?.publications ?? new DetachedQuickTunnelRegistry({ kind: "node" })
+      const publicEnabled = executionEnabled && (!roots || !!roots.publications) &&
+        process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV === "1"
       const dependencyInstallEnabled = process.env.POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV === "1"
       const buildEnabled = process.env.POCKETHOST_ENABLE_NODE_BUILD_DEV === "1"
       const releaseInUse = (projectId: string, releaseId: string): boolean => {
@@ -70,48 +74,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
       const builder = enabled ? new NodeBuildPreparer(
         host!, nodeRoot, releaseInUse,
       ) : null
-      const dependencyReview = (id: string) => {
-        const review = runtime!.reviewDependencySetup(id)
-        const candidate = host!.release(id, review.release)
-        if (candidate.project.candidateRelease !== review.release) throw new Error("Candidate changed")
-        const rows = describeNodeDependencies(JSON.parse(candidate.source.manifest), JSON.parse(candidate.source.lock))
-        if (rows.length !== review.dependencyCount || rows.length > 500) throw new Error("Invalid inventory")
-        return { ...review, rows }
-      }
-      const buildReview = (projectId: string) => {
-        const review = runtime!.reviewDependencySetup(projectId)
-        const { plan } = host!.release(projectId, review.release)
-        const buildRequired = plan.commands.build !== null
-        let dependenciesPrepared = plan.dependencyCount === 0
-        if (!dependenciesPrepared) {
-          try { preparer!.verifyPrepared(projectId, review.release); dependenciesPrepared = true }
-          catch { /* A missing or changed tree never receives approval. */ }
-        }
-        let artifactVerified = false
-        let artifact: { entries: number; bytes: number; files: string[]; truncated: boolean } | null = null
-        if (buildRequired) {
-          try {
-            const result = builder!.inspectBuilt(projectId, review.release)
-            artifact = {
-              entries: result.entries, bytes: result.bytes,
-              files: result.files, truncated: result.truncated,
-            }
-            artifactVerified = true
-          } catch { /* No verified output yet. */ }
-        }
-        const blockers = [...review.blockers]
-        if (releaseInUse(projectId, review.release)) blockers.push("release-in-use")
-        const status = !buildRequired ? "not-required" :
-          blockers.length ? "blocked" :
-          artifactVerified ? "verified" :
-          dependenciesPrepared ? "ready-to-build" : "requires-dependencies"
-        return {
-          release: review.release, status, buildRequired,
-          script: buildRequired ? builder!.buildScript(projectId, review.release) : null,
-          dependencyCount: plan.dependencyCount, dependenciesPrepared,
-          artifactVerified, artifact, blockers,
-        }
-      }
+      const { dependencyReview, buildReview } = nodeReleaseReviews(host, runtime, preparer, builder, releaseInUse)
       const reviewData = (id: string) => {
         const data = nodeData!.inspect(id)
         const recovery = reviewNodeDataOfflinePrerequisites(data, runtime!.status(id))
@@ -150,12 +113,12 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         }
         if (sqlite && await sqlite(request, response, ownerAuthorized(request))) return
         const route = request.url?.split("?")[0] ?? ""
-        const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic))?$/.exec(route)
+        const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)
         const snap = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/(verify|restore)$/.exec(route)
         const id = match?.[1] ?? snap?.[1]
         const op = match?.[2] ?? snap?.[3]
         if (request.method === "GET" &&
-            (route === "/backup/snapshots" || route === "/backup/migration" || op === "data-scope" ||
+            (route === "/publication" || op === "publication" || route === "/backup/snapshots" || route === "/backup/migration" || op === "data-scope" ||
               op === "data-snapshots" || op === "verify" ||
               op === "preview" || op === "source" ||
               op === "dependency-review" ||
@@ -170,6 +133,8 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             const data = route === "/owner-session" ?
               { configured: access.configured, authorized: ownerAuthorized(request), mode: access.mode } :
               route === "/" ? { projects: host.list(), accessMode: access.mode } :
+              route === "/publication" ? { publications: await publications.statuses(), limit: 8, enabled: publicEnabled } :
+              id && op === "publication" ? { publication: await publications.status(host.inspect(id).id), enabled: publicEnabled } :
               route === "/toolchain" ? { toolchain: runtime!.toolVersions() } :
               route === "/registry" ? { registries: runtime!.registryProjection() } :
               route === "/backup" ? { backup: nodeBackup!.status(), backupsEnabled: backupEnabled } :
@@ -219,6 +184,8 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const stage = request.method === "POST" && !!id && op === "stage"
         const restore = request.method === "POST" && !!id && op === "restore-candidate"
         const remove = request.method === "POST" && !!id && op === "remove"
+        const publish = request.method === "POST" && !!id && op === "publish-public"
+        const unpublish = request.method === "POST" && !!id && op === "unpublish-public"
         const deploy = request.method === "POST" && !!id && op === "deploy"
         const start = request.method === "POST" && !!id && op === "start"
         const stop = request.method === "POST" && !!id && op === "stop"
@@ -231,7 +198,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
         const dataAction = request.method === "POST" && !!id && (op === "data-snapshots" || !!snap && op === "restore")
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
             !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
-            !backupOp && !dataAction) {
+            !backupOp && !dataAction && !publish && !unpublish) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
           return
@@ -258,6 +225,21 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string })
             return
           }
           const result = await serial(async () => {
+            if (publish || unpublish) {
+              const body = await readJson(request, 1024)
+              if (!body || typeof body !== "object" || Array.isArray(body) ||
+                  Object.keys(body).join(",") !== "approved" || (body as { approved: unknown }).approved !== true)
+                throw new RangeError("Explicit publication approval required")
+              host.inspect(id!)
+              if (publish && (!publicEnabled || !await runtime!.publicationTarget(id!)))
+                throw new Error("Node publication disabled or runtime unverified")
+              return { publication: await (publish ? publications.start(id!) : publications.stop(id!)), enabled: publicEnabled }
+            }
+            if (remove || deploy || start || stop || restart || rollback) {
+              const publication = await publications.status(id!)
+              if (!["stopped", "failed"].includes(publication.state))
+                throw new Error("Unpublish Node project before changing runtime")
+            }
             if (dataAction) {
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
               return runNodeDataAction(dataSnapshots!, nodeRoot, runtime!, id!, snap?.[2], await readJson(request, 1024))
