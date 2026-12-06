@@ -41,17 +41,27 @@ test('resolves a lock without scripts, installation, staging or changing the pro
   const f = fixture(t, async (directory, args) => {
     count++;
     assert.deepEqual([...args], [
-      'install', '--package-lock-only', '--lockfile-version=3', '--ignore-scripts',
-      '--no-bin-links', '--no-audit', '--no-fund', '--workspaces=false',
+      'install',
+      '--package-lock-only',
+      '--lockfile-version=3',
+      '--ignore-scripts',
+      '--no-bin-links',
+      '--no-audit',
+      '--no-fund',
+      '--workspaces=false',
       '--registry=https://registry.npmjs.org',
     ]);
     assert.deepEqual(JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8')), {
-      name: pkg.name, version: pkg.version, dependencies: pkg.dependencies,
+      name: pkg.name,
+      version: pkg.version,
+      dependencies: pkg.dependencies,
     });
     writeFileSync(path.join(directory, 'package-lock.json'), JSON.stringify(lock));
   });
   assert.deepEqual(await f.preparer.resolveLock(f.project.id, f.request), {
-    packageLock: lock, candidateRelease: null, revision: 0,
+    packageLock: lock,
+    candidateRelease: null,
+    revision: 0,
   });
   assert.equal(count, 1);
   assert.deepEqual(f.projects.inspect(f.project.id), f.project);
@@ -61,7 +71,9 @@ test('resolves a lock without scripts, installation, staging or changing the pro
 
 test('refuses stale candidates, pnpm and non-registry declarations before invoking npm', async (t) => {
   let count = 0;
-  const f = fixture(t, async () => { count++; });
+  const f = fixture(t, async () => {
+    count++;
+  });
   for (const input of [
     { ...f.request, expectedRevision: 1 },
     { ...f.request, packageJson: { ...pkg, packageManager: 'pnpm@9.0.0' } },
@@ -75,9 +87,13 @@ test('refuses stale candidates, pnpm and non-registry declarations before invoki
 
 test('rejects incompatible npm lock output and removes only scratch state', async (t) => {
   const f = fixture(t, async (directory) => {
-    writeFileSync(path.join(directory, 'package-lock.json'), JSON.stringify({
-      ...lock, packages: { ...lock.packages, '': { ...lock.packages[''], dependencies: {} } },
-    }));
+    writeFileSync(
+      path.join(directory, 'package-lock.json'),
+      JSON.stringify({
+        ...lock,
+        packages: { ...lock.packages, '': { ...lock.packages[''], dependencies: {} } },
+      }),
+    );
   });
   await assert.rejects(f.preparer.resolveLock(f.project.id, f.request), /disagrees/);
   assert.deepEqual(f.projects.inspect(f.project.id), f.project);
