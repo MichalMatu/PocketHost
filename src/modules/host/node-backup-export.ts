@@ -71,7 +71,7 @@ export async function backupFileSha256(file: string): Promise<string> {
   return hash.digest('hex');
 }
 
-function snapshotRecord(output: string, expectedId?: string) {
+export function snapshotRecord(output: string, expectedId?: string) {
   const data: unknown = JSON.parse(output.trim());
   if (!Array.isArray(data) || data.length !== 1) throw new Error('Snapshot not uniquely verified');
   const record = data[0] as Record<string, unknown> | null;
@@ -87,6 +87,74 @@ function snapshotRecord(output: string, expectedId?: string) {
   )
     throw new Error('Invalid snapshot metadata');
   return { id: record.id, tree: record.tree, paths: record.paths as string[] };
+}
+
+type ArchiveMetadata = {
+  scope: 'pockethost-node' | 'pockethost-node-migration';
+  sourceSnapshot: string;
+  copiedSnapshot: string;
+  tree: string;
+};
+
+/** Package only an already checked encrypted repository, never its plaintext source. */
+export async function publishCheckedResticArchive(
+  stage: string,
+  exportRoot: string,
+  metadata: ArchiveMetadata,
+  end: number,
+  command: (binary: string, args: string[], cwd?: string) => Promise<string>,
+) {
+  const repository = path.join(stage, 'repo');
+  const archive = path.join(stage, 'archive.tar');
+  const prefix = metadata.scope === 'pockethost-node' ? 'node-backup-' : 'node-migration-';
+  const contents = inventory(repository);
+  const entries = [];
+  for (const file of contents.files) {
+    if (Date.now() >= end) throw new Error('Backup export time budget exceeded');
+    entries.push({ ...file, sha256: await backupFileSha256(path.join(repository, file.relative)) });
+  }
+  writeFileSync(
+    path.join(stage, 'manifest.json'),
+    JSON.stringify(
+      {
+        version: 1,
+        ...metadata,
+        files: entries,
+      },
+      null,
+      2,
+    ) + '\n',
+    { flag: 'wx', mode: 0o600 },
+  );
+  // The archive contains only the new encrypted repository and manifest, never the password.
+  writeFileSync(archive, '', { flag: 'wx', mode: 0o600 });
+  await command('tar', ['-cf', archive, '-C', stage, 'repo', 'manifest.json']);
+  await command('tar', ['-df', archive, '-C', stage]);
+  const sha256 = await backupFileSha256(archive);
+  const before = lstatSync(archive);
+  const bytes = before.size;
+  if (bytes <= 0 || Date.now() >= end) throw new Error('Incomplete backup archive');
+  ownedDirectory(exportRoot, true);
+  if ((lstatSync(exportRoot).mode & 0o077) !== 0)
+    throw new Error('Backup export directory must be private');
+  const name = prefix + randomUUID() + '-' + sha256 + '.tar';
+  const published = path.join(exportRoot, name);
+  // Android denies hard links. Native mv must neither overwrite nor fall back to copying.
+  // GNU mv can return success for a skipped collision: attest the actual moved inode.
+  await command('mv', ['--no-clobber', '--no-target-directory', '--no-copy', archive, published]);
+  if (existsSync(archive)) throw new Error('Backup archive publication refused');
+  const after = lstatSync(published);
+  if (
+    !after.isFile() ||
+    after.isSymbolicLink() ||
+    before.dev !== after.dev ||
+    before.ino !== after.ino ||
+    before.size !== after.size ||
+    before.mode !== after.mode ||
+    after.nlink !== 1
+  )
+    throw new Error('Backup archive publication unverified');
+  return { name, bytes, sha256 };
 }
 
 /** Copies one immutable, already-existing Node snapshot; never creates a source snapshot. */
@@ -144,7 +212,6 @@ export async function exportNodeResticSnapshot(options: {
   ownedDirectory(stageRoot, true);
   const stage = mkdtempSync(path.join(stageRoot, 'job-'));
   const dest = path.join(stage, 'repo');
-  const archive = path.join(stage, 'archive.tar');
   const end = Date.now() + 540000;
   const env = {
     ...process.env,
@@ -188,57 +255,19 @@ export async function exportNodeResticSnapshot(options: {
     if (copied.tree !== original.tree || copied.paths.join('\0') !== original.paths.join('\0'))
       throw new Error('Copied snapshot mismatch');
     await restic(dest, ['check', '--read-data']);
-    const contents = inventory(dest);
-    const entries = [];
-    for (const file of contents.files) {
-      if (Date.now() >= end) throw new Error('Backup export time budget exceeded');
-      entries.push({ ...file, sha256: await backupFileSha256(path.join(dest, file.relative)) });
-    }
-    writeFileSync(
-      path.join(stage, 'manifest.json'),
-      JSON.stringify(
-        {
-          version: 1,
-          scope: 'pockethost-node',
-          sourceSnapshot: original.id,
-          copiedSnapshot: copied.id,
-          tree: copied.tree,
-          files: entries,
-        },
-        null,
-        2,
-      ) + '\n',
-      { flag: 'wx', mode: 0o600 },
+    const receipt = await publishCheckedResticArchive(
+      stage,
+      exportRoot,
+      {
+        scope: 'pockethost-node',
+        sourceSnapshot: original.id,
+        copiedSnapshot: copied.id,
+        tree: copied.tree,
+      },
+      end,
+      command,
     );
-    // The archive contains only the new encrypted repository and manifest, never the password.
-    writeFileSync(archive, '', { flag: 'wx', mode: 0o600 });
-    await command('tar', ['-cf', archive, '-C', stage, 'repo', 'manifest.json']);
-    await command('tar', ['-df', archive, '-C', stage]);
-    const sha256 = await backupFileSha256(archive);
-    const before = lstatSync(archive);
-    const bytes = before.size;
-    if (bytes <= 0 || Date.now() >= end) throw new Error('Incomplete backup archive');
-    ownedDirectory(exportRoot, true);
-    if ((lstatSync(exportRoot).mode & 0o077) !== 0)
-      throw new Error('Backup export directory must be private');
-    const name = 'node-backup-' + randomUUID() + '-' + sha256 + '.tar';
-    const published = path.join(exportRoot, name);
-    // Android denies hard links. Native mv must neither overwrite nor fall back to copying.
-    // GNU mv can return success for a skipped collision: attest the actual moved inode.
-    await command('mv', ['--no-clobber', '--no-target-directory', '--no-copy', archive, published]);
-    if (existsSync(archive)) throw new Error('Backup archive publication refused');
-    const after = lstatSync(published);
-    if (
-      !after.isFile() ||
-      after.isSymbolicLink() ||
-      before.dev !== after.dev ||
-      before.ino !== after.ino ||
-      before.size !== after.size ||
-      before.mode !== after.mode ||
-      after.nlink !== 1
-    )
-      throw new Error('Backup archive publication unverified');
-    return { name, bytes, sha256, snapshot: original.id, copiedSnapshot: copied.id };
+    return { ...receipt, snapshot: original.id, copiedSnapshot: copied.id };
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }

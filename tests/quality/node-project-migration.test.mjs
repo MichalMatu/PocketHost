@@ -16,6 +16,12 @@ import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
 import { prepareNodeMigration } from '../../src/modules/host/node-project-migration.ts';
 import { withNodeMigrationPayload } from '../../src/modules/host/node-migration-payload.ts';
+import { exportNodeMigration } from '../../src/modules/host/node-migration-export.ts';
+import {
+  BACKUP_EXPORT_FOLDER,
+  backupFileSha256,
+} from '../../src/modules/host/node-backup-export.ts';
+import { executeFixed } from '../../src/modules/host/termux-admin.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-migration-'));
@@ -192,4 +198,121 @@ test('migration data staging rejects stale proof and existing destination withou
     snapshots.stageMigrationData(projectId, snapshot, proof.data.sha256, destination);
   assert.throws(stageAgain);
   assert.equal(readFileSync(path.join(destination, 'sentinel'), 'utf8'), 'keep');
+});
+
+function exportFixture(t) {
+  const input = fixture(t);
+  const home = path.dirname(input.roots.projects);
+  const state = path.join(home, 'node-restic');
+  const exportRoot = path.join(home, BACKUP_EXPORT_FOLDER);
+  mkdirSync(state, { mode: 0o700 });
+  const passwordFile = path.join(state, 'password');
+  writeFileSync(passwordFile, 'synthetic-migration-key-only-0123456789abcdef', { mode: 0o600 });
+  const options = {
+    roots: input.roots,
+    selection: input.selection,
+    state,
+    exportRoot,
+    approved: true,
+  };
+  const command = async (binary, args) => {
+    const result = await executeFixed('/data/data/com.termux/files/usr/bin/' + binary, args, {
+      timeout: 120000,
+      maxBuffer: 192000,
+      outputLimit: 170000,
+      env: {
+        ...process.env,
+        RESTIC_PASSWORD: undefined,
+        RESTIC_PASSWORD_COMMAND: undefined,
+        RESTIC_REPOSITORY: undefined,
+        RESTIC_PASSWORD_FILE: passwordFile,
+      },
+    });
+    assert.equal(result.exit, 0);
+    return result.output;
+  };
+  return { ...input, home, state, exportRoot, passwordFile, options, command };
+}
+
+test('migration export rejects missing approval, insufficient space and a missing key', async (t) => {
+  const { options, state, exportRoot, passwordFile } = exportFixture(t);
+  const run = async () => {
+    throw new Error('Native command must not run');
+  };
+  await assert.rejects(exportNodeMigration({ ...options, run, approved: false }), /approval/);
+  await assert.rejects(
+    exportNodeMigration({ ...options, run, freeBytes: () => 0 }),
+    /Insufficient/,
+  );
+  rmSync(passwordFile);
+  await assert.rejects(exportNodeMigration({ ...options, run }), /ENOENT/);
+  assert.deepEqual(readdirSync(state), []);
+  assert.equal(existsSync(exportRoot), false);
+});
+
+test('native Restic migration archive recovers selected source and standalone SQLite bytes', async (t) => {
+  const { options, home, state, exportRoot, command, database, selection, projects } =
+    exportFixture(t);
+  const before = readFileSync(database);
+  const receipt = await exportNodeMigration(options);
+  assert.match(receipt.name, /^node-migration-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/);
+  const archive = path.join(exportRoot, receipt.name);
+  assert.equal(await backupFileSha256(archive), receipt.sha256);
+  assert.deepEqual(readdirSync(state), ['password']);
+  assert.deepEqual(readdirSync(exportRoot), [receipt.name]);
+  const extracted = path.join(home, 'extracted');
+  mkdirSync(extracted, { mode: 0o700 });
+  // Trusted archive produced in this same synthetic fixture, not arbitrary import.
+  await command('tar', ['-xf', archive, '-C', extracted]);
+  assert.deepEqual(readdirSync(extracted).sort(), ['manifest.json', 'repo']);
+  const manifest = JSON.parse(readFileSync(path.join(extracted, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.scope, 'pockethost-node-migration');
+  assert.equal(manifest.copiedSnapshot, receipt.snapshot);
+  for (const entry of manifest.files) {
+    assert.equal(
+      await backupFileSha256(path.join(extracted, 'repo', entry.relative)),
+      entry.sha256,
+    );
+  }
+  const repo = path.join(extracted, 'repo');
+  const restic = (args) => command('restic', ['--no-cache', '-r', repo, ...args]);
+  await restic(['check', '--read-data']);
+  const restored = path.join(home, 'restore');
+  await restic(['restore', receipt.snapshot, '--target', restored]);
+  const names = readdirSync(restored);
+  assert.equal(names.length, 1);
+  const payload = path.join(restored, names[0]);
+  assert.deepEqual(readdirSync(payload).sort(), [
+    'data',
+    'data-manifest.json',
+    'migration.json',
+    'source.json',
+  ]);
+  assert.deepEqual(
+    JSON.parse(readFileSync(path.join(payload, 'source.json'), 'utf8')),
+    projects.release(selection.projectId, selection.release).source,
+  );
+  const recovered = path.join(payload, 'data', selection.projectId, 'db/app.sqlite');
+  assert.deepEqual(readFileSync(recovered), before);
+  const db = new DatabaseSync(recovered, { readOnly: true });
+  try {
+    assert.equal(db.prepare('SELECT x FROM sample').get().x, 42);
+  } finally {
+    db.close();
+  }
+  assert.deepEqual(
+    readdirSync(path.join(payload, 'data', selection.projectId, 'uploads/empty')),
+    [],
+  );
+  assert.deepEqual(readFileSync(database), before);
+});
+
+test('migration export removes private job after native command failure', async (t) => {
+  const { options, state, exportRoot } = exportFixture(t);
+  const run = async () => {
+    throw new Error('injected command failure');
+  };
+  await assert.rejects(exportNodeMigration({ ...options, run }), /injected command failure/);
+  assert.deepEqual(readdirSync(state), ['password']);
+  assert.equal(existsSync(exportRoot), false);
 });
