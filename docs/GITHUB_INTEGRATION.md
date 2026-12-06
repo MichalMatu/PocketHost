@@ -13,8 +13,23 @@ Page refresh reads local configuration only. Test connection reads the remote
 account and repository list. Select a repository and branch to inspect directories
 at the exact commit returned by GitHub; project markers are filenames, not
 executed code. No repository write, clone, deployment, package installation,
-webhook or background polling is performed. Public source imports retain their
-existing path until the project import wizard is connected to this integration.
+webhook or background polling is performed by account management.
+
+Add project → Import from GitHub uses the connected account for public/private
+repository, branch and directory selection and pinned manifest analysis.
+Compatible Node marker analysis permits Continue to application setup;
+unsupported types or missing npm lock/entrypoint are reported explicitly.
+Creating the private application and loading the selected GitHub source are
+separate owner actions. The source preview checks the exact repository, commit
+and directory, returns bounded allowlisted source into the existing draft editor,
+and uses the host-owned credential only for GitHub REST reads. Source staging,
+dependency preparation/build and execution remain explicit separate operations.
+Existing public root import remains available. Node ZIP/folder draft imports use
+the same existing source validation; ZIP supports classic STORE and DEFLATE
+with a 2 MiB archive limit and native browser decompression. No implicit
+dependency conversion, package installation or deployment.
+See [current handoff](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout)
+for scoped qualification and G5 acceptance boundaries.
 
 This uses the existing owner-approved trusted private LAN panel, not a public
 admin endpoint or new authentication layer. The account and token are configured

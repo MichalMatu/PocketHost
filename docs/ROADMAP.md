@@ -113,12 +113,13 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
       repositories, private BizPage branch and pinned directory reads verified.
       [Acceptance receipt](https://github.com/MichalMatu/local-agent/commit/0b877a7bb9c6bca923910f1b086de78deedba38e).
       No token or source transfer. See [integration contract](GITHUB_INTEGRATION.md).
-- [ ] G2 — project import wizard: reuse G1 for public/private GitHub sources;
-      branch and directory selection, ZIP and local-folder import, project analysis.
-      G2A: read-only pinned project analysis before creating a catalog entry;
-      G2B: source selection and review in the existing Add project workflow;
-      G2C: import compatible source using existing staging and archive contracts.
-      Unsupported source is reported explicitly, never treated as ready to deploy.
+- [x] G2 — project import wizard, CLOSED_SCOPED: G2A pinned read-only analysis,
+      G2B repository/branch/directory review, G2C compatible Node source draft
+      import from GitHub, ZIP and folder. Exact scoped QA and guarded deployment
+      PASS at `ca9b27e`; [receipts and limitations](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout).
+      Real private source staging, browser ZIP upload and BizPage E2E remain
+      unqualified. Unsupported source is reported, not treated as ready.
+      Stop at the G2/G3 handoff; G3 is the next coherent task.
 - [ ] G3 — requirements manager: inspect manifests and lockfiles, review and
       edit declared dependencies, resolve compatible locks and install through the
       existing reviewed Node preparation flow.
@@ -137,6 +138,13 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
 - [ ] Improve credential custody, expiry/rotation and reconnection handling;
       qualify least-privilege access and production transport separately.
 - [ ] Evaluate multi-account support only if required by the product.
+
+### Deferred — UX-LOCK refinement
+
+- [ ] After MVP, evaluate separating functional helper-library changes from
+      frozen UI foundations. Preserve strict theme, layout, shared controls and
+      notifications protection. Owner direction: keep the current guard and
+      baseline unchanged for G1–G5.
 
 Do not implement these deferred items during G1–G5. The current REST integration
 is account-independent and does not require the GitHub CLI or Local Agent.
