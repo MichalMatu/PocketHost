@@ -13,6 +13,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { retireNodeProject } from './node-project-retirement.ts';
+import { resolveNodeRuntimeEnvironment } from './node-runtime-environment.ts';
 import { NodeProjectHost } from './node-project-host.ts';
 import { NodeDependencyPreparer } from './node-dependency-preparer.ts';
 import { NodeBuildPreparer } from './node-build-preparer.ts';
@@ -200,8 +201,8 @@ export class NodeRunitHost {
     // script; only this trusted creator can update the registry binding.
     const runFile = path.join(service, 'run');
     const previousRun = absent(runFile) ? null : privateText(runFile);
-    const folder = this.projects.release(id, release).folder;
-    const source = runScript(folder, port, nonce);
+    const { folder, source: verified } = this.projects.release(id, release);
+    const source = runScript(folder, port, nonce, resolveNodeRuntimeEnvironment(this.projectRoot, id, verified.manifest));
     const logSource = nodeLogRun(path.join(this.logRoot, unitName(id)));
     if (privateText(path.join(service, 'log', 'run')) !== logSource)
       throw new Error('Owned Node log run script differs from fixed specification');
@@ -343,6 +344,12 @@ export class NodeRunitHost {
     const tools = this.toolchain(plan);
     const { nodeVersion, npmVersion } = tools;
     const clean = this.dependenciesReady(id, release, plan);
+    let environmentReady = true;
+    try {
+      resolveNodeRuntimeEnvironment(this.projectRoot, id, this.projects.release(id, release).source.manifest);
+    } catch {
+      environmentReady = false;
+    }
     const dependencyIssues = [
       ...plan.lockReview.missingDirectEntries.map((name) => 'missing-lock:' + name),
       ...plan.lockReview.unreviewedSources.map((name) => 'source-review:' + name),
@@ -357,11 +364,13 @@ export class NodeRunitHost {
       conflicts: tools.conflicts,
       dependencyIssues,
       dependencyCount: plan.dependencyCount,
-      allowed: tools.status !== 'blocked' && clean,
+      allowed: tools.status !== 'blocked' && clean && environmentReady,
       reason:
         tools.status === 'blocked'
           ? 'missing-or-unsupported-toolchain'
-          : clean
+          : !environmentReady
+            ? 'runtime-configuration-or-data-unverified'
+            : clean
             ? 'ready-for-explicit-local-deploy'
             : plan.commands.build !== null && this.packagesReady(id, release, plan)
               ? 'build-artifact-not-verified'
@@ -690,6 +699,7 @@ export class NodeRunitHost {
         throw new Error('Node source candidate changed during admission');
       }
       const source = this.projects.release(id, release); // Re-attest under lock.
+      resolveNodeRuntimeEnvironment(this.projectRoot, id, source.source.manifest);
       let state = this.record(id);
       // Reject a duplicate before expensive dependency/build reads: the owned
       // release identity is already known under the exclusive lifecycle lock.
@@ -711,6 +721,7 @@ export class NodeRunitHost {
       const recoveryRelease = state?.lastGoodRelease;
       if (recoveryRelease && recoveryRelease !== release) {
         const recovery = this.projects.release(id, recoveryRelease);
+        resolveNodeRuntimeEnvironment(this.projectRoot, id, recovery.source.manifest);
         if (
           !this.dependenciesReady(id, recoveryRelease, recovery.plan) ||
           this.toolchain(recovery.plan).status === 'blocked' ||
@@ -874,6 +885,7 @@ export class NodeRunitHost {
       return { release: target, allowed: false, reason: 'owned-process-identity-unknown' };
     try {
       const candidate = this.projects.release(id, target);
+      resolveNodeRuntimeEnvironment(this.projectRoot, id, candidate.source.manifest);
       if (!this.dependenciesReady(id, target, candidate.plan)) {
         return {
           release: target,

@@ -449,6 +449,13 @@ test('M3 runit launch drops inherited admin environment and validates fixed loop
   assert.match(script, /NODE_ENV=/);
   assert.doesNotMatch(script, /export PORT/);
   assert.doesNotMatch(script, /NODE_OPTIONS=/);
+  const configured = runScript(folder, 19301, 'e'.repeat(48), {
+    APP_LABEL: "a'b; $(echo never)",
+    POCKETHOST_DATA_DIR: '/private/data',
+  });
+  assert.ok(configured.includes("APP_LABEL='a'\\''b; $(echo never)'"));
+  assert.ok(configured.includes("POCKETHOST_DATA_DIR='/private/data'"));
+  assert.throws(() => runScript(folder, 19301, 'e'.repeat(48), { NODE_OPTIONS: '--import=x' }), /environment/);
   assert.throws(() => runScript(folder, 8000, 'e'.repeat(48)), /launch/);
   assert.throws(() => runScript(folder, 19301, 'bad'), /launch/);
 });

@@ -22,6 +22,8 @@ import {
   type NodeDependencyPlan,
 } from '../../shared/node-dependency-plan.ts';
 
+import { parseNodeRuntimeConfig } from '../../shared/node-runtime-config.ts';
+
 const PROJECT = /^node-[a-f0-9]{32}$/;
 const RELEASE = /^r-[a-f0-9]{32}$/;
 const MAX_PROJECTS = 8;
@@ -314,6 +316,7 @@ function cleanSource(input: unknown): {
   ) {
     throw new RangeError('Node project payload exceeds limit');
   }
+  parseNodeRuntimeConfig(source.packageJson);
   const plan = planNodeDependencies(source.packageJson, source.packageLock);
   const pkg = source.packageJson as { scripts?: { start?: unknown } };
   // Fixed entrypoint only; no hooks or custom commands.

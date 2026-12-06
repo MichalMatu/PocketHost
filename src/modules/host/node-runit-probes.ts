@@ -24,7 +24,7 @@ export function nodeLogRun(logFolder: string): string {
   );
 }
 /** A clean env blocks accidental inheritance of PocketHost admin credentials. */
-export function runScript(folder: string, port: number, readinessNonce: string): string {
+export function runScript(folder: string, port: number, readinessNonce: string, environment: Record<string, string> = {}): string {
   if (
     !path.isAbsolute(folder) ||
     !Number.isSafeInteger(port) ||
@@ -34,6 +34,12 @@ export function runScript(folder: string, port: number, readinessNonce: string):
   ) {
     throw new RangeError('Invalid owned Node process launch');
   }
+  const applicationEnvironment = Object.entries(environment).sort(([a], [b]) => a.localeCompare(b)).map(([name, value]) => {
+    if ((!/^APP_[A-Z][A-Z0-9_]{0,59}$/.test(name) && name !== 'POCKETHOST_DATA_DIR') ||
+        typeof value !== 'string' || /[\u0000-\u001f\u007f]/.test(value) || value.length > 1024)
+      throw new RangeError('Invalid application launch environment');
+    return ' ' + name + '=' + quote(value);
+  }).join('');
   const project = path.basename(path.dirname(path.dirname(folder)));
   const instrument =
     /^node-[a-f0-9]{32}$/.test(project) &&
@@ -81,6 +87,7 @@ export function runScript(folder: string, port: number, readinessNonce: string):
     ' POCKETHOST_READINESS_NONCE=' +
     quote(readinessNonce) +
     trafficEnv +
+    applicationEnvironment +
     ' ' +
     quote(PREFIX + '/bin/node') +
     ' "$@" ' +
