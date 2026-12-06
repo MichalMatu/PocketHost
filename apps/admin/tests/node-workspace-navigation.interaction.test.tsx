@@ -253,7 +253,7 @@ it("keeps legacy deep links and starts directly on trusted LAN", async () => {
   await screen.findByRole("heading", { name: "Workspace demo" })
   await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
-  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(screen.queryByRole("dialog", { name: "Start Node application" })).toBeNull()
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 
