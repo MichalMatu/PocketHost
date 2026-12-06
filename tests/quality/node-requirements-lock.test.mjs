@@ -40,17 +40,20 @@ test('resolves a lock without scripts, installation, staging or changing the pro
   let count = 0;
   const f = fixture(t, async (directory, args) => {
     count++;
-    assert.deepEqual([...args], [
-      'install',
-      '--package-lock-only',
-      '--lockfile-version=3',
-      '--ignore-scripts',
-      '--no-bin-links',
-      '--no-audit',
-      '--no-fund',
-      '--workspaces=false',
-      '--registry=https://registry.npmjs.org',
-    ]);
+    assert.deepEqual(
+      [...args],
+      [
+        'install',
+        '--package-lock-only',
+        '--lockfile-version=3',
+        '--ignore-scripts',
+        '--no-bin-links',
+        '--no-audit',
+        '--no-fund',
+        '--workspaces=false',
+        '--registry=https://registry.npmjs.org',
+      ],
+    );
     assert.deepEqual(JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8')), {
       name: pkg.name,
       version: pkg.version,
@@ -66,7 +69,9 @@ test('resolves a lock without scripts, installation, staging or changing the pro
   assert.equal(count, 1);
   assert.deepEqual(f.projects.inspect(f.project.id), f.project);
   assert.ok(!readdirSync(f.root).includes('.node-ports.lock'));
-  assert.ok(!readdirSync(path.join(f.root, f.project.id)).some((name) => name.startsWith('.node-lock-')));
+  assert.ok(
+    !readdirSync(path.join(f.root, f.project.id)).some((name) => name.startsWith('.node-lock-')),
+  );
 });
 
 test('refuses stale candidates, pnpm and non-registry declarations before invoking npm', async (t) => {
@@ -98,5 +103,7 @@ test('rejects incompatible npm lock output and removes only scratch state', asyn
   await assert.rejects(f.preparer.resolveLock(f.project.id, f.request), /disagrees/);
   assert.deepEqual(f.projects.inspect(f.project.id), f.project);
   assert.ok(!readdirSync(f.root).includes('.node-ports.lock'));
-  assert.ok(!readdirSync(path.join(f.root, f.project.id)).some((name) => name.startsWith('.node-lock-')));
+  assert.ok(
+    !readdirSync(path.join(f.root, f.project.id)).some((name) => name.startsWith('.node-lock-')),
+  );
 });
