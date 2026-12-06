@@ -201,7 +201,10 @@ test('explicit data provisioning creates only private categories and preserves e
   assert.throws(() => inspector.provision(project.id, false), /approval/);
   const first = inspector.provision(project.id, true);
   assert.equal(first.state, 'owned-private');
-  assert.deepEqual(Object.values(first.categories).map((entry) => entry.directoryCount), [1, 1, 1]);
+  assert.deepEqual(
+    Object.values(first.categories).map((entry) => entry.directoryCount),
+    [1, 1, 1],
+  );
   writeFileSync(path.join(ownedData, 'state', 'existing.txt'), 'fixture', { mode: 0o600 });
   const second = inspector.provision(project.id, true);
   assert.equal(second.fileCount, 1);

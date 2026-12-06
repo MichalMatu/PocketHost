@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
-import { createStoppedNodeDataSnapshot, provisionOfflineNodeData } from '../../src/modules/host/node-data-backup-lifecycle.ts';
+import {
+  createStoppedNodeDataSnapshot,
+  provisionOfflineNodeData,
+} from '../../src/modules/host/node-data-backup-lifecycle.ts';
 import { RUNTIME_MARKER } from '../../src/modules/host/node-runit-records.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
@@ -117,10 +120,16 @@ test('data provisioning uses both lifecycle locks and refuses unknown or running
     );
   }
   writeFileSync(runtimeLock, 'other operation', { mode: 0o600 });
-  assert.throws(() => provisionOfflineNodeData(scope, root, project.id, () => stopped, true), /EEXIST/);
+  assert.throws(
+    () => provisionOfflineNodeData(scope, root, project.id, () => stopped, true),
+    /EEXIST/,
+  );
   assert.equal(readFileSync(runtimeLock, 'utf8'), 'other operation');
   rmSync(runtimeLock);
-  assert.equal(provisionOfflineNodeData(scope, root, project.id, () => stopped, true), 'prepared');
+  assert.equal(
+    provisionOfflineNodeData(scope, root, project.id, () => stopped, true),
+    'prepared',
+  );
   assert.equal(calls, 1);
   assert.equal(existsSync(lock), false);
   assert.equal(existsSync(runtimeLock), false);

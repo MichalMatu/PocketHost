@@ -190,7 +190,8 @@ export class NodeProjectDataScope {
 
   /** Create missing category directories only; never replace or chmod existing data. */
   provision(projectId: string, approved: boolean): NodeProjectDataScopeReport {
-    if (approved !== true) throw new RangeError('Explicit private data provisioning approval required');
+    if (approved !== true)
+      throw new RangeError('Explicit private data provisioning approval required');
     const before = this.inspect(projectId);
     if (!this.stat(this.dataRoot)) {
       this.privateEntry(path.dirname(this.dataRoot), true);
@@ -206,7 +207,10 @@ export class NodeProjectDataScope {
       this.privateEntry(folder, true);
     }
     const after = this.inspect(projectId);
-    if (after.state !== 'owned-private' || Object.values(after.categories).some((entry) => entry.directoryCount < 1))
+    if (
+      after.state !== 'owned-private' ||
+      Object.values(after.categories).some((entry) => entry.directoryCount < 1)
+    )
       throw new Error('Private data provisioning not confirmed');
     return after;
   }

@@ -17,7 +17,8 @@ export function provisionOfflineNodeData(
   status: (id: string) => RuntimeStatus,
   approved: boolean,
 ) {
-  if (approved !== true) throw new RangeError('Explicit private data provisioning approval required');
+  if (approved !== true)
+    throw new RangeError('Explicit private data provisioning approval required');
   if (!/^node-[a-f0-9]{32}$/.test(projectId)) throw new RangeError('Invalid Node project ID');
   checkedDirectory(projectRoot);
   const global = path.join(projectRoot, '.node-ports.lock');
