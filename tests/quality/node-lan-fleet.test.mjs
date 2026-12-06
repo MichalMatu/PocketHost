@@ -47,10 +47,8 @@ test('eight allocations skip occupied and reserved ports without live binds', as
     allocated.push(port);
     reserved.add(port);
   }
-  assert.deepEqual(
-    allocated,
-    [2, 4, 5, 6, 7, 8, 9, 10].map((offset) => FIRST_PORT + offset),
-  );
+  const expected = [2, 4, 5, 6, 7, 8, 9, 10].map((offset) => FIRST_PORT + offset);
+  assert.deepEqual(allocated, expected);
   const inspected = [];
   await assert.rejects(
     selectUnreservedNodePort(reserved, async (candidate) => {
@@ -139,10 +137,8 @@ test('eight Node origins preserve exact identity across failure and release chan
   }
 
   await checkFleet();
-  assert.deepEqual(
-    targetCalls.slice().sort(),
-    projects.map(({ id }) => id).sort(),
-  );
+  const expectedIds = projects.map(({ id }) => id).sort();
+  assert.deepEqual(targetCalls.slice().sort(), expectedIds);
 
   // A stale readiness nonce blocks only the changing application.
   const changed = applications[3];
