@@ -47,8 +47,11 @@ revealing the token, use `GET /api/v1/node-projects/owner-session`:
 `{ "configured": true|false, "authorized": true|false }`. In protected mode, the browser stores
 the token only in the current tab's React state and clears it on Lock/unmount. Lock or token edits also discard all previously checked one-shot approvals and review state; asynchronous verification for a superseded token cannot unlock the tab. Lock does not revoke the host-configured token globally—rotate that token in the private panel environment to revoke access across tabs.
 
-The LAN gateway retains its exact private interface and origin policy;
-there is no WAN port or public Node ingress. A credential transmitted over
+The LAN gateway retains its exact private interface and origin policy.
+The 6 December trusted-LAN MVP now provides a separate application origin
+on the allocated port and an owner-triggered Quick Tunnel publication
+option; the administration panel remains private. The public feature
+flag is enabled by the trusted-LAN launcher, not by opening the page. A credential transmitted over
 plain HTTP is **not confidential against devices on the same LAN**. Only use
 this owner flow on a trusted private network; do not expose it over a public
 network. The Node process runs with the **Termux UID**, not in a sandbox.
@@ -80,10 +83,12 @@ Expected flow:
 6. Review rollback and restore the previous verified good release; or stop.
    Unknown PID/ownership, source integrity and readiness fail closed.
 
-The panel reports the local loopback address
-`http://127.0.0.1:<allocated-port>/`. This is reachable **on the A8 only**
-unless a separately authorized ingress design is implemented. It is not a
-WAN or laptop-browser URL.
+The application itself listens on the local loopback address
+`http://127.0.0.1:<allocated-port>/`. In trusted-LAN mode the Open application
+link uses the panel's private LAN host and the reported application port.
+Public access is separate: the owner can explicitly publish or unpublish
+an eligible running application using the existing Quick Tunnel workflow.
+Opening the LAN address does not start public publication.
 
 ## Mutable application data — scoped implementation boundary
 

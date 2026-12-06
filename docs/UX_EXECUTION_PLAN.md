@@ -90,6 +90,18 @@ project with a live listener. This supports root-relative HTML, JS, CSS
 and application HTTP methods without rewriting app source. No public
 connector is launched in this slice. Qualification pending.
 
+### NUX-03 A8 readback and publication follow-up
+
+Live `07158d1` passed focused QA and guarded deployment. The owner
+application link `http://192.168.0.16:19300/` returned HTTP 200 on all
+five actual BizPage routes: HTML, JS, CSS, health and companies API.
+The readback originated on the A8 LAN interface, not a separate
+client device. Publication was stopped and disabled; no data was
+changed. The next slice enables the existing Node Quick Tunnel feature
+in the trusted-LAN launcher, with the same deliberate public publish
+action as Static Hosting. Automated QA uses fixture connectors only.
+No actual BizPage publication or public admin access is requested.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

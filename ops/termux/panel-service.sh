@@ -40,6 +40,7 @@ case "${1:-}" in
     export POCKETHOST_ENABLE_NODE_RUNTIME_DEV=0
     export POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV=0
     export POCKETHOST_ENABLE_NODE_BUILD_DEV=0
+    export POCKETHOST_ENABLE_NODE_PUBLIC_DEV=0
     unset POCKETHOST_NODE_OWNER_TOKEN
     export POCKETHOST_NODE_ACCESS_MODE=protected
     node_token_file="$STATE/node-owner-token"
@@ -75,6 +76,9 @@ case "${1:-}" in
             export POCKETHOST_ENABLE_NODE_RUNTIME_DEV=1
             export POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV=1
             export POCKETHOST_ENABLE_NODE_BUILD_DEV=1
+            # Enable the existing user-triggered Quick Tunnel feature.
+            # Starting the panel does not publish an application.
+            export POCKETHOST_ENABLE_NODE_PUBLIC_DEV=1
             ;;
           protected) ;;
           *) export POCKETHOST_NODE_ACCESS_MODE=invalid ;;

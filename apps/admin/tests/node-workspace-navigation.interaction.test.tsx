@@ -24,9 +24,13 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null) {
+function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null, publicEnabled = false) {
   let running = false
   let activeRelease = release
+  let published = false
+  const publication = () => ({ siteId: id, state: published ? "url-assigned" : "stopped",
+    url: published ? "https://node-fixture.trycloudflare.com" : null,
+    reason: published ? "public-https-verified" : null })
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
     port: 19300, lanPort: running ? 19300 : null, activeRelease, lastGoodRelease: activeRelease,
@@ -47,8 +51,19 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
     if (endpoint === api + "/" + id + "/publication") return ok({
-      publication: { siteId: id, state: "stopped", url: null, reason: null }, enabled: false,
+      publication: publication(), enabled: publicEnabled,
     })
+    if (endpoint === api + "/" + id + "/publish-public" && options?.method === "POST") {
+      expect(publicEnabled && running).toBe(true)
+      expect(JSON.parse(String(options.body))).toEqual({ approved: true })
+      published = true
+      return ok({ publication: publication(), enabled: publicEnabled })
+    }
+    if (endpoint === api + "/" + id + "/unpublish-public" && options?.method === "POST") {
+      expect(JSON.parse(String(options.body))).toEqual({ approved: true })
+      published = false
+      return ok({ publication: publication(), enabled: publicEnabled })
+    }
     if (endpoint === api + "/" + id + "/logs") return ok({ logs: { lines: ["owned node log"] } })
     if (endpoint === api + "/" + id + "/traffic?range=24h") return ok({ projectId: id, state: "missing" })
     if (endpoint === api + "/" + id + "/check-build" && options?.method === "POST")
@@ -414,4 +429,28 @@ it("opens the Node public access deep link without starting a publication", asyn
   expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
   expect(requests.mock.calls.filter(([url]) => String(url) === api + "/" + id + "/publication")).toHaveLength(1)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("offers the existing publication flow when enabled without automatically publishing on entry", async () => {
+  const requests = setup("/projects/" + id, release, undefined, undefined, null, true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
+  await screen.findByRole("button", { name: "Stop", exact: true })
+  await user.click(screen.getByRole("tab", { name: "Public access" }))
+  const publish = await screen.findByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  await waitFor(() => expect(publish.disabled).toBe(false))
+  const writes = (operation: string) => requests.mock.calls.filter(([url, options]) =>
+    String(url).endsWith("/" + operation) && options?.method === "POST")
+  expect(writes("publish-public")).toHaveLength(0)
+  await user.click(publish)
+  const dialog = await screen.findByRole("dialog", { name: "Publish to Internet" })
+  expect(writes("publish-public")).toHaveLength(0)
+  expect(dialog).toBeTruthy()
+  await user.click(screen.getByRole("button", { name: "Publish", exact: true }))
+  const link = await screen.findByRole("link", { name: "Open public site" })
+  expect(link.getAttribute("href")).toBe("https://node-fixture.trycloudflare.com")
+  expect(writes("publish-public")).toHaveLength(1)
+  await user.click(screen.getByRole("button", { name: "Unpublish", exact: true }))
+  await waitFor(() => expect(writes("unpublish-public")).toHaveLength(1))
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull())
 })
