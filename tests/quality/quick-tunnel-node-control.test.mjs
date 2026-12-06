@@ -106,7 +106,8 @@ test('production Node worker can start empty and serve private IPC without launc
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-worker-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { HOME: home, PATH: process.env.PATH ?? '' };
-  const moduleUrl = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url).href;
+  const moduleUrl = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url)
+    .href;
   const workerUrl = new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url);
   const worker = fileURLToPath(workerUrl);
   const setup = [
