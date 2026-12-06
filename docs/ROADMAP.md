@@ -128,12 +128,12 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
   - [x] G3B — explicit non-runnable import preparation for missing npm locks;
         retain staging and execution gates. Non-npm/entrypoint compatibility
         remains explicit, not automatic conversion.
-- [ ] G4 — Node application deployment: startup configuration, environment,
+- [x] G4 — Node application deployment: startup configuration, environment,
       allocated ports, persistent data and visible progress; reuse existing
       release, readiness and runit lifecycle contracts.
   - [x] G4A — guided preparation progress, scoped QA and deployment.
   - [x] G4B.1 — private data provisioning, scoped QA and deployment.
-  - [ ] G4B.2 — reviewed release-bound non-secret environment and data path.
+  - [x] G4B.2 — reviewed release-bound non-secret environment and data path.
 - [ ] G5 — qualify the complete onboarding flow using BizPage as an owner
       test project, not a hardcoded product dependency. No public publication
       or real customer-data operations are implied.
