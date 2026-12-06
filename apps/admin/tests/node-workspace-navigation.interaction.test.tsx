@@ -298,12 +298,17 @@ it("automatically checks dependency and build requirements without separate appr
   const install = await screen.findByRole("button", { name: "Install dependencies", exact: true })
   expect(screen.queryByRole("checkbox", { name: "Approve Node dependency install" })).toBeNull()
   expect(screen.queryByRole("checkbox", { name: "Approve Node build execution" })).toBeNull()
+  await screen.findByLabelText("Node dependency setup")
+  await screen.findByLabelText("Node build setup")
+  const beforeInstall = requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review")).length
   await user.click(install)
   await screen.findByText("No dependency installation required.")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Build", exact: true }) as HTMLButtonElement).disabled).toBe(false))
+  const beforeBuild = requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review")).length
   await user.click(screen.getByRole("button", { name: "Build", exact: true }))
   await screen.findByText("No build required.")
-  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review"))).toHaveLength(1)
-  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review"))).toHaveLength(1)
+  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review")).length).toBeGreaterThan(beforeInstall)
+  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review")).length).toBeGreaterThan(beforeBuild)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
@@ -490,5 +495,26 @@ it("makes a failed automatic staged-source read explicit without staging a draft
   await screen.findByText("Example — staged source could not be loaded")
   expect((screen.getByRole("button", { name: "Load staged source" }) as HTMLButtonElement).disabled).toBe(false)
   expect((screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+
+it("observes dependency and build state on entry and route refresh without executing code", async () => {
+  const requests = setup("/projects/" + id)
+  const user = userEvent.setup()
+  await screen.findByRole("button", { name: "Start", exact: true })
+  const reads = (suffix: string) => requests.mock.calls.filter(([url]) => String(url).endsWith(suffix)).length
+  expect(reads("/dependency-review")).toBe(0)
+  expect(reads("/build-review")).toBe(0)
+  await user.click(screen.getByRole("tab", { name: "Dependencies & build" }))
+  expect((await screen.findByLabelText("Node dependency setup")).textContent).toContain("not-required")
+  expect((await screen.findByLabelText("Node build setup")).textContent).toContain("not-required")
+  expect(reads("/dependency-review")).toBe(1)
+  expect(reads("/build-review")).toBe(1)
+  await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => {
+    expect(reads("/dependency-review")).toBe(2)
+    expect(reads("/build-review")).toBe(2)
+  })
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })

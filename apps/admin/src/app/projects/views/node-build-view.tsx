@@ -1,3 +1,4 @@
+import { useNodeBuildObservation } from "../state/use-node-build-observation"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventory } from "../node-runtime-details"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
@@ -6,9 +7,10 @@ import { NodeRequirementsView } from "./node-requirements-view"
 import { reviewDependencies, installDependencies, reviewBuild, executeBuild, checkBuildSyntax, prepareDependencies, prepareBuild } from "../actions/node-build-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export function NodeBuildView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
+export function NodeBuildView({ controller, standalone = false, refreshVersion = 0 }: { controller: SelectedNodeController; standalone?: boolean; refreshVersion?: number }) {
   const { busy, ownerAuthorized, editorDirty, selected, dependencyApproved, setDependencyApproved, dependencyInstallEnabled, dependencyReview, buildApproved, setBuildApproved, buildEnabled, buildReview, plan, buildCheck } = controller
   const direct = standalone && controller.accessMode === "trusted-lan"
+  const observed = useNodeBuildObservation(controller, direct, refreshVersion)
   const depsController = standalone ? scopedNodeController(controller, "dependencies") : controller
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
   const dependencies = <div className="grid justify-items-start gap-3">
@@ -67,12 +69,14 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
   </div>
   if (standalone) return <>
     <WorkspaceCard title="Dependencies">{dependencies}
-      <NodeDependencyObservation dependencyReview={dependencyReview} />
-      <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />
+      {direct && <p className="text-muted-foreground text-xs" role="status">{observed.dependencyStatus}</p>}
+      <NodeDependencyObservation dependencyReview={direct ? observed.dependency : dependencyReview} />
+      <NodeDependencyInventory dependencyReview={direct ? observed.dependency : dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />
       <NodeFeedback controller={controller} showDiagnostics={false} scope="dependencies" />
     </WorkspaceCard>
     <WorkspaceCard title="Build">{build}
-      <NodeBuildObservation buildReview={buildReview} />
+      {direct && <p className="text-muted-foreground text-xs" role="status">{observed.buildStatus}</p>}
+      <NodeBuildObservation buildReview={direct ? observed.build : buildReview} />
       <NodeFeedback controller={controller} showDiagnostics={false} scope="build" />
     </WorkspaceCard>
   </>

@@ -136,6 +136,22 @@ draft or a selected GitHub import. A failed read is explicit and leaves
 the manual load action available. Existing loaded editors are not
 automatically replaced when a remote candidate changes. QA pending.
 
+### NUX-05 deployed observation and NUX-06 build entry
+
+Live `2e07a1e` passed focused QA, guarded deployment and nine read-only
+Mac captures. Common summary heights were unchanged (233/149/149 px);
+no JS errors, failed requests, overflow, overlap or unlabeled controls.
+Single first navigation was 9275 ms versus 11297 ms previously.
+Source tab readiness was 115 ms, not proof of editor contents.
+Visual owner acceptance remains open.
+
+NUX-06 first slice: trusted-LAN Dependencies & build automatically
+reads validated dependency and build observations on entry and refresh.
+The observation is presentation-only, scoped to the current candidate.
+Actual install/build still performs fresh review before mutation.
+No automatic npm command, build or source change is initiated.
+Protected mode remains unchanged. Qualification pending.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

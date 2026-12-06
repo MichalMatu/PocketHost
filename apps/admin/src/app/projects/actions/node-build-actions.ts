@@ -1,11 +1,7 @@
 import { api, validDependencyRows, type DependencyReview, type BuildReview } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export async function reviewDependencies(controller: SelectedNodeController, notify = true) {
-  const { setDependencyReview, setDependencyApproved, setDependencyInstallEnabled, getJson, selected, setMessage } = controller
-  setDependencyReview(null)
-  setDependencyApproved(false)
-  setDependencyInstallEnabled(false)
+export async function readDependencyReview(getJson: SelectedNodeController["getJson"], selected: SelectedNodeController["selected"]) {
   const result = await getJson(api + "/" + selected.id + "/dependency-review")
   const review = result.review as Partial<DependencyReview> | undefined
   if (!review || review.release !== selected.candidateRelease ||
@@ -31,12 +27,21 @@ export async function reviewDependencies(controller: SelectedNodeController, not
       (review.installRequired !== (review.installCommand !== null)) ||
       (review.buildRequired !== (review.buildCommand !== null)))
     throw new Error("Invalid Node dependency review")
-  setDependencyReview(review as DependencyReview)
-  setDependencyInstallEnabled(result.dependencyInstallEnabled === true)
+  return { review: review as DependencyReview, enabled: result.dependencyInstallEnabled === true }
+}
+
+export async function reviewDependencies(controller: SelectedNodeController, notify = true) {
+  const { setDependencyReview, setDependencyApproved, setDependencyInstallEnabled, getJson, selected, setMessage } = controller
+  setDependencyReview(null)
+  setDependencyApproved(false)
+  setDependencyInstallEnabled(false)
+  const { review, enabled } = await readDependencyReview(getJson, selected)
+  setDependencyReview(review)
+  setDependencyInstallEnabled(enabled)
   if (notify) setMessage(review.status === "prepared"
     ? "Installed Node packages verified against the pinned release."
     : "Dependency setup reviewed without running npm or build.")
-  return { review: review as DependencyReview, enabled: result.dependencyInstallEnabled === true }
+  return { review, enabled }
 }
 
 export async function installDependencies(controller: SelectedNodeController, checkedReview = controller.dependencyReview) {
@@ -72,11 +77,7 @@ export async function installDependencies(controller: SelectedNodeController, ch
     : "Owned Node packages installed and SHA-256 integrity verified. Review deploy plan.")
 }
 
-export async function reviewBuild(controller: SelectedNodeController, notify = true) {
-  const { setBuildReview, setBuildApproved, setBuildEnabled, getJson, selected, setMessage } = controller
-  setBuildReview(null)
-  setBuildApproved(false)
-  setBuildEnabled(false)
+export async function readBuildReview(getJson: SelectedNodeController["getJson"], selected: SelectedNodeController["selected"]) {
   const result = await getJson(api + "/" + selected.id + "/build-review")
   const review = result.review as Partial<BuildReview> | undefined
   if (!review || review.release !== selected.candidateRelease ||
@@ -108,12 +109,21 @@ export async function reviewBuild(controller: SelectedNodeController, notify = t
         typeof review.artifact.truncated !== "boolean"
       )))
     throw new Error("Invalid Node build review")
-  setBuildReview(review as BuildReview)
-  setBuildEnabled(result.buildEnabled === true)
+  return { review: review as BuildReview, enabled: result.buildEnabled === true }
+}
+
+export async function reviewBuild(controller: SelectedNodeController, notify = true) {
+  const { setBuildReview, setBuildApproved, setBuildEnabled, getJson, selected, setMessage } = controller
+  setBuildReview(null)
+  setBuildApproved(false)
+  setBuildEnabled(false)
+  const { review, enabled } = await readBuildReview(getJson, selected)
+  setBuildReview(review)
+  setBuildEnabled(enabled)
   if (notify) setMessage(review.status === "verified"
     ? "Build artifact verified. Review the deployment plan."
     : "Build reviewed without running project code.")
-  return { review: review as BuildReview, enabled: result.buildEnabled === true }
+  return { review, enabled }
 }
 
 export async function executeBuild(controller: SelectedNodeController) {

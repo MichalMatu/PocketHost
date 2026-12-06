@@ -99,7 +99,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       </ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone githubSelection={githubSelection} />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="build">{tab === "build" && <>
-        <NodeBuildView controller={c} standalone />
+        <NodeBuildView controller={c} standalone refreshVersion={refreshVersion} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="deployments">{tab === "deployments" && <>
         <NodeReleasesView controller={c} standalone />
