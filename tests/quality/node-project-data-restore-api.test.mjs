@@ -18,8 +18,9 @@ import { RUNTIME_MARKER } from '../../src/modules/host/node-runit-records.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
+import { TermuxFileRoots } from '../../src/modules/host/termux-file-roots.ts';
 
-async function withApi(fn) {
+async function withApi(fn, timeout = 6000) {
   let handler;
   nodeProjectApi().configureServer({
     middlewares: {
@@ -67,7 +68,7 @@ async function withApi(fn) {
             },
           );
           req.on('error', reject);
-          req.setTimeout(6000, () => req.destroy(new Error('Data restore fixture timeout')));
+          req.setTimeout(timeout, () => req.destroy(new Error('Data restore fixture timeout')));
           req.end(payload);
         }),
     );
@@ -238,6 +239,91 @@ test('Node data API requires approval for checked capture and detached restore',
         observation.mock.restore();
       }
     });
+  } finally {
+    keys.forEach((key, i) =>
+      previous[i] === undefined ? delete process.env[key] : (process.env[key] = previous[i]),
+    );
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('owner migration API exports and restores a synthetic project in isolation', async () => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'ph-migration-api-'));
+  const config = {
+    HOME: home,
+    POCKETHOST_ENABLE_OWNED_SITE_DEV: '1',
+    POCKETHOST_ENABLE_NODE_HOSTING_DEV: '1',
+    POCKETHOST_ENABLE_NODE_BACKUPS_DEV: '1',
+    POCKETHOST_NODE_ACCESS_MODE: 'protected',
+    POCKETHOST_NODE_OWNER_TOKEN: 'c'.repeat(48),
+  };
+  const keys = Object.keys(config);
+  const previous = keys.map((key) => process.env[key]);
+  try {
+    Object.assign(process.env, config);
+    const host = new NodeProjectHost();
+    const project = host.create('Migration API fixture');
+    const release = host.stage(project.id, {
+      packageJson: {
+        name: 'migration-api',
+        version: '1.0.0',
+        scripts: { start: 'node server.mjs' },
+      },
+      packageLock: {
+        name: 'migration-api',
+        version: '1.0.0',
+        lockfileVersion: 3,
+        packages: { '': { name: 'migration-api', version: '1.0.0' } },
+      },
+      serverSource: 'export const fixture = 42;',
+    }).project.candidateRelease;
+    const base = path.join(home, '.local', 'state', 'pockethost');
+    const state = path.join(base, 'node-restic');
+    mkdirSync(state, { recursive: true, mode: 0o700 });
+    writeFileSync(path.join(state, 'password'), 'synthetic-only-recovery-key-0123456789', {
+      mode: 0o600,
+    });
+    const data = path.join(base, 'node-project-data', project.id, 'uploads');
+    mkdirSync(data, { recursive: true, mode: 0o700 });
+    writeFileSync(path.join(data, 'sample.txt'), 'fixture bytes', { mode: 0o600 });
+    const snapshot = new NodeProjectDataSnapshots().createChecked(project.id, true, () => true);
+    const headers = {
+      origin: 'http://127.0.0.1:8787',
+      'x-pockethost-intent': 'owned-node-project',
+      'x-pockethost-node-owner': config.POCKETHOST_NODE_OWNER_TOKEN,
+    };
+    const roundTrip = async (call) => {
+      const result = await call(
+        '/backup/migration-export',
+        { approved: true, projectId: project.id, release, snapshot: snapshot.snapshot },
+        headers,
+      );
+      assert.equal(result.status, 200);
+      assert.equal(result.body.migrationExported, true);
+      const { name, bytes } = result.body;
+      const inventory = await call('/backup/migration', {}, headers, 'GET');
+      assert.deepEqual(inventory.body, { archives: [{ name, bytes }], enabled: true });
+      const files = new TermuxFileRoots({ home, prefix: home, shared: home });
+      const download = files.openBackupArchive('PocketHost-Backups/' + name);
+      assert.equal(download.bytes, bytes);
+      let received = 0;
+      for await (const chunk of download.stream) received += chunk.length;
+      assert.equal(received, bytes);
+      const restored = await call('/backup/migration-restore', { approved: true, name }, headers);
+      assert.equal(restored.status, 200);
+      assert.equal(restored.body.status, 'staged-not-active');
+      assert.equal(restored.body.runtime, 'not-provisioned');
+      assert.equal(Object.hasOwn(restored.body, 'restoredTo'), false);
+      assert.notEqual(restored.body.projectId, project.id);
+      const job = path.join(base, 'node-migration-restores', restored.body.stagingId);
+      assert.equal(
+        readFileSync(path.join(job, 'data', restored.body.projectId, 'uploads/sample.txt'), 'utf8'),
+        'fixture bytes',
+      );
+      assert.deepEqual(host.list().map((entry) => entry.id), [project.id]);
+      assert.equal(readFileSync(path.join(data, 'sample.txt'), 'utf8'), 'fixture bytes');
+    };
+    await withApi(roundTrip, 120000);
   } finally {
     keys.forEach((key, i) =>
       previous[i] === undefined ? delete process.env[key] : (process.env[key] = previous[i]),
