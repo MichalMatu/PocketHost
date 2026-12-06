@@ -1,0 +1,118 @@
+import * as React from "react"
+import { afterEach, expect, it, vi } from "vitest"
+import { screen, waitFor } from "@testing-library/react"
+import { renderWithToast as render } from "./helpers/render-with-toast"
+import userEvent from "@testing-library/user-event"
+import { MemoryRouter, Route, Routes } from "react-router-dom"
+import { packSelectedZip } from "@/app/termux/zip-create"
+vi.mock("@/components/layouts/base-layout", () => ({
+  BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+}))
+import ProjectsPage from "@/app/projects/page"
+
+const api = "/api/v1/node-projects"
+const id = "node-" + "a".repeat(32)
+const release = "r-" + "b".repeat(32)
+const pkg = { name: "fixture", version: "1.0.0", scripts: { start: "node server.mjs" }, dependencies: { "is-odd": "3.0.1" } }
+const lock = { name: "fixture", version: "1.0.0", lockfileVersion: 3, packages: {
+  "": { name: "fixture", version: "1.0.0", dependencies: pkg.dependencies },
+  "node_modules/is-odd": { version: "3.0.1", resolved: "https://registry.npmjs.org/is-odd/-/is-odd-3.0.1.tgz", integrity: "sha512-" + "A".repeat(86) + "==" },
+} }
+const serverSource = "console.log('onboarding fixture')"
+const extraFiles = { "index.html": "<main>Fixture</main>" }
+const selection = { repository: "fixture/private", commit: "a".repeat(40), directory: "ops", draftWithoutLock: true as const }
+afterEach(() => vi.unstubAllGlobals())
+
+function setup(pinned = false) {
+  let project = {
+    id, name: "Onboarding fixture", kind: "node", state: "created",
+    runtime: "not-provisioned", activeRelease: null, candidateRelease: null as string | null,
+    previousCandidate: null, deploymentCount: 0, createdAt: "2026-12-06T12:00:00Z",
+  }
+  const ok = (value: unknown) => ({ ok: true, json: async () => value })
+  const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
+    const endpoint = String(url)
+    if (options?.method === "POST") {
+      const body = JSON.parse(String(options.body))
+      if (pinned && endpoint === api + "/github/preview") {
+        expect(body).toEqual(selection)
+        return ok({ preview: { ...selection, source: { packageJson: pkg, packageLock: null, serverSource }, plan: null } })
+      }
+      if (pinned && endpoint === api + "/" + id + "/resolve-lock") {
+        expect(body).toEqual({ packageJson: pkg, expectedCandidate: null, expectedRevision: 0 })
+        return ok({ lock: { packageLock: lock, candidateRelease: null, revision: 0 } })
+      }
+      if (endpoint === api + "/" + id + "/stage") {
+        expect(body).toEqual({ packageJson: pkg, packageLock: lock, serverSource,
+          ...(pinned ? {} : { extraFiles }), expectedCandidate: null, expectedRevision: 0 })
+        project = { ...project, state: "source-staged", candidateRelease: release, deploymentCount: 1 }
+        return ok({ project, unchanged: false })
+      }
+      throw new Error("Unexpected mutation " + endpoint)
+    }
+    if (endpoint === api) return ok({ accessMode: "trusted-lan", projects: [project] })
+    if (endpoint === api + "/" + id + "/runtime") return ok({ runtime: {
+      state: "not-provisioned", desired: "stopped", port: null, lanPort: null,
+      activeRelease: null, lastGoodRelease: null, previousGoodRelease: null, history: [],
+    }, executionEnabled: true })
+    if (endpoint === api + "/" + id + "/plan") return ok({
+      plan: { release: project.candidateRelease, port: null, missingTools: [], conflicts: [],
+        dependencyCount: 1, allowed: false, reason: "no-candidate" },
+      executionEnabled: true,
+    })
+    if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
+    throw new Error("Unexpected endpoint " + endpoint)
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter initialEntries={[{ pathname: "/projects/" + id, search: "?tab=source",
+    ...(pinned ? { state: selection } : {}) }]}><Routes>
+    <Route path="/projects" element={<ProjectsPage />}><Route path=":id" element={<></>} /></Route>
+  </Routes></MemoryRouter>)
+  return { posts: () => requests.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => String(url)) }
+}
+
+it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on explicit action", async () => {
+  const { posts } = setup()
+  const user = userEvent.setup()
+  const input = await screen.findByLabelText("Load Node project ZIP")
+  const files = Object.entries({ "package.json": JSON.stringify(pkg), "package-lock.json": JSON.stringify(lock),
+    "server.mjs": serverSource, ...extraFiles }).map(([name, content]) => ({ name, data: new TextEncoder().encode(content) }))
+  const bytes = packSelectedZip(files)
+  await user.upload(input, new File([bytes], "project.zip", { type: "application/zip" }))
+  await screen.findByText("Local project ZIP reviewed. Validate and stage to save its files; no code executed.")
+  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(posts()).toEqual([])
+  const damaged = bytes.slice()
+  damaged[30 + files[0]!.name.length] ^= 1
+  await user.upload(input, new File([damaged], "damaged.zip", { type: "application/zip" }))
+  await screen.findByText("ZIP payload integrity mismatch.")
+  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(posts()).toEqual([])
+  await user.click(screen.getByRole("button", { name: "Validate and stage source" }))
+  await screen.findByText("Source candidate staged. Review the execution plan before deploying.")
+  expect(posts()).toEqual([api + "/" + id + "/stage"])
+})
+
+it("requires a pinned missing-lock draft to resolve its npm lock before explicit staging", async () => {
+  const { posts } = setup(true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Load selected npm draft" }))
+  await screen.findByText("Pinned GitHub draft loaded without a lockfile. Resolve npm lock in Dependencies & build before staging. No code executed.")
+  expect((screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(posts()).toEqual([api + "/github/preview"])
+  await user.click(screen.getByRole("tab", { name: "Dependencies & build" }))
+  await user.click(await screen.findByText("Edit draft requirements"))
+  expect(screen.getByText("Current lockfile: not recorded")).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Install dependencies", exact: true }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole("button", { name: "Build", exact: true }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(screen.getByRole("button", { name: "Resolve npm lock" }))
+  await screen.findByText("npm lock resolved in the draft. Stage source before reviewing installation. No packages installed.")
+  expect(screen.getByText("Current lockfile: 3.0.1")).toBeTruthy()
+  expect(posts()).toEqual([api + "/github/preview", api + "/" + id + "/resolve-lock"])
+  await user.click(screen.getByRole("tab", { name: "Source" }))
+  const stage = await screen.findByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement
+  await waitFor(() => expect(stage.disabled).toBe(false))
+  await user.click(stage)
+  await screen.findByText("Source candidate staged. Review the execution plan before deploying.")
+  expect(posts()).toEqual([api + "/github/preview", api + "/" + id + "/resolve-lock", api + "/" + id + "/stage"])
+})
