@@ -25,6 +25,7 @@ import {
 } from '../../src/modules/host/node-backup-export.ts';
 import { executeFixed } from '../../src/modules/host/termux-admin.ts';
 import { withVerifiedMigrationArchive } from '../../src/modules/host/node-migration-archive.ts';
+import { restoreNodeMigration } from '../../src/modules/host/node-migration-restore.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-migration-'));
@@ -254,8 +255,7 @@ test('migration export rejects missing approval, insufficient space and a missin
 });
 
 test('native Restic migration archive recovers selected source and standalone SQLite bytes', async (t) => {
-  const { options, home, state, exportRoot, command, database, selection, projects } =
-    exportFixture(t);
+  const { options, home, state, exportRoot, database, selection, projects } = exportFixture(t);
   const before = readFileSync(database);
   const receipt = await exportNodeMigration(options);
   assert.match(receipt.name, /^node-migration-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/);
@@ -263,31 +263,23 @@ test('native Restic migration archive recovers selected source and standalone SQ
   assert.equal(await backupFileSha256(archive), receipt.sha256);
   assert.deepEqual(readdirSync(state), ['password']);
   assert.deepEqual(readdirSync(exportRoot), [receipt.name]);
-  const staging = path.join(home, 'archive-staging');
-  mkdirSync(staging, { mode: 0o700 });
-  const restored = path.join(home, 'restore');
-  await withVerifiedMigrationArchive(archive, staging, async (repository, proof) => {
-    assert.equal(proof.snapshot, receipt.snapshot);
-    assert.equal(proof.sha256, receipt.sha256);
-    const restic = (args) => command('restic', ['--no-cache', '-r', repository, ...args]);
-    await restic(['check', '--read-data']);
-    await restic(['restore', proof.snapshot, '--target', restored]);
-  });
-  assert.deepEqual(readdirSync(staging), []);
-  const names = readdirSync(restored);
-  assert.equal(names.length, 1);
-  const payload = path.join(restored, names[0]);
-  assert.deepEqual(readdirSync(payload).sort(), [
-    'data',
-    'data-manifest.json',
-    'migration.json',
-    'source.json',
-  ]);
+  const stagingRoot = path.join(home, 'node-migration-restores');
+  mkdirSync(stagingRoot, { mode: 0o700 });
+  const recovery = { roots: options.roots, archive, state, stagingRoot, approved: true };
+  await assert.rejects(restoreNodeMigration({ ...recovery, approved: false }), /approval/);
+  const result = await restoreNodeMigration(recovery);
+  assert.equal(result.status, 'staged-not-active');
+  assert.equal(result.runtime, 'not-provisioned');
+  assert.equal(result.originalProjectId, selection.projectId);
+  assert.notEqual(result.projectId, selection.projectId);
+  assert.deepEqual(readdirSync(stagingRoot), [path.basename(result.restoredTo)]);
+  assert.deepEqual(readdirSync(result.restoredTo).sort(), ['data', 'projects', 'snapshots']);
+  const recoveredProjects = new NodeProjectHost(path.join(result.restoredTo, 'projects'));
   assert.deepEqual(
-    JSON.parse(readFileSync(path.join(payload, 'source.json'), 'utf8')),
+    recoveredProjects.release(result.projectId, result.release).source,
     projects.release(selection.projectId, selection.release).source,
   );
-  const recovered = path.join(payload, 'data', selection.projectId, 'db/app.sqlite');
+  const recovered = path.join(result.restoredTo, 'data', result.projectId, 'db/app.sqlite');
   assert.deepEqual(readFileSync(recovered), before);
   const db = new DatabaseSync(recovered, { readOnly: true });
   try {
@@ -296,9 +288,11 @@ test('native Restic migration archive recovers selected source and standalone SQ
     db.close();
   }
   assert.deepEqual(
-    readdirSync(path.join(payload, 'data', selection.projectId, 'uploads/empty')),
+    readdirSync(path.join(result.restoredTo, 'data', result.projectId, 'uploads/empty')),
     [],
   );
+  assert.equal(recoveredProjects.inspect(result.projectId).runtime, 'not-provisioned');
+  assert.deepEqual(readdirSync(options.roots.projects), [selection.projectId]);
   assert.deepEqual(readFileSync(database), before);
 });
 
