@@ -22,6 +22,8 @@ export function useNodeProjectController(routeProject?: string | null) {
     requestJson(url, method, body, tokenRef.current), [])
   const requestedProject = routeProject === undefined ? searchParams.get("project") : routeProject
   const appliedDeepLink = React.useRef<string | null>(null)
+  const initialInspectionSequence = React.useRef(0)
+  const [initialInspectionPending, setInitialInspectionPending] = React.useState(false)
   const [projects, setProjects] = React.useState<Project[]>([])
   // Out-of-order catalog reads must not replace a newer verified inventory.
   const catalogRequest = React.useRef(0)
@@ -218,6 +220,8 @@ export function useNodeProjectController(routeProject?: string | null) {
         !projects.some(project => project.id === requestedProject) ||
         appliedDeepLink.current === requestedProject) return
     appliedDeepLink.current = requestedProject
+    const inspection = ++initialInspectionSequence.current
+    setInitialInspectionPending(true)
     setFeedbackScope("project"); setMessage(null); setError(null)
     invalidateRead()
     beginInspection()
@@ -227,8 +231,15 @@ export function useNodeProjectController(routeProject?: string | null) {
     setManifest(examplePackage); setLockfile(exampleLock); setSource(exampleSource); setSourceOrigin("example")
     setExtraFiles({}); setAssetFiles({}); setBuildCheck(null); setEditorDirty(false)
     setGithubReview(null); setDependencyReview(null); setGithubRepository("")
-    void Promise.all([loadReleases(requestedProject), loadRuntime(requestedProject)])
-      .catch(() => setError("Owning Node project unavailable. Refresh before any action."))
+    // Do not mount a partially populated detail workspace while its first
+    // runtime/plan and release reads settle. Later refreshes retain the workspace.
+    void Promise.allSettled([loadReleases(requestedProject), loadRuntime(requestedProject)])
+      .then(results => {
+        if (initialInspectionSequence.current !== inspection || appliedDeepLink.current !== requestedProject) return
+        if (results.some(result => result.status === "rejected"))
+          setError("Owning Node project unavailable. Refresh before any action.")
+        setInitialInspectionPending(false)
+      })
   }, [requestedProject, routeProject, busy, catalogState, projects, loadReleases, loadRuntime, beginInspection, resetLogs, invalidateRead])
 
   const runRuntimeAction = async (
@@ -313,7 +324,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   return {
     tokenRef, token, setToken, setOwnerAuthorized, accessMode, ownerAuthorized,
     ownerConfigured, setOwnerConfigured, getJson, projects, setProjects, verifiedCatalog,
-    catalogState, catalogReading, setCatalogState, selectedId, setSelectedId, name, setName,
+    catalogState, catalogReading, initialInspectionPending, setCatalogState, selectedId, setSelectedId, name, setName,
     createPhase, setCreatePhase, creatingRef, manifest, setManifest, lockfile,
     setLockfile, source, setSource, sourceOrigin, setSourceOrigin, extraFiles,
     setExtraFiles, assetFiles, setAssetFiles, githubRepository, setGithubRepository, githubReview,

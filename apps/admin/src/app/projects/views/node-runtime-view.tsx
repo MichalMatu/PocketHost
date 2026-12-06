@@ -105,7 +105,7 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
     {standalone && <div><Badge variant="outline" role="status">HTTP: {checking ? "Checking" :
       !health ? "Not checked" : health.ready === true ? "Ready" : health.ready === false ? "Not ready" : "Not probed"}</Badge></div>}
     <NodeReadinessObservations samples={samples} />
-    {!displayExecutionEnabled && ownerAuthorized && <p className="text-xs text-muted-foreground">
+    {!displayExecutionEnabled && ownerAuthorized && (!standalone || displayRuntime !== null) && <p className="text-xs text-muted-foreground">
       Execution unavailable; review runtime permissions.
     </p>}
     {preview && <pre aria-label="Local Node response" className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">

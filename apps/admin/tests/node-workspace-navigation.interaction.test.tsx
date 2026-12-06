@@ -76,6 +76,36 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
   return requests
 }
 
+it("keeps the initial workspace in the native loading state until the runtime read settles", async () => {
+  let finish!: () => void
+  const gate = new Promise<void>(resolve => { finish = resolve })
+  const requests = setup("/projects/" + id, release, () => gate)
+  await waitFor(() => expect(requests.mock.calls.some(([url]) => String(url).endsWith("/runtime"))).toBe(true))
+  expect(screen.getByText("Loading application…")).toBeTruthy()
+  expect(screen.queryByLabelText("Node runtime summary")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Deploy selected release" })).toBeNull()
+  expect(screen.queryByText("Execution unavailable; review runtime permissions.")).toBeNull()
+  expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => { finish() })
+  const start = await screen.findByRole("button", { name: "Start", exact: true })
+  expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Port: 19300")
+  expect(screen.queryByText("Loading application…")).toBeNull()
+  expect((start as HTMLButtonElement).disabled).toBe(false)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("ends initial loading on a failed runtime read without presenting a known port or execution permission", async () => {
+  const requests = setup("/projects/" + id, release, async () => { throw new Error("offline") })
+  await screen.findByText("Owning Node project unavailable. Refresh before any action.")
+  expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Unverified")
+  expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Port: Unknown")
+  expect(screen.queryByText("Loading application…")).toBeNull()
+  expect(screen.queryByText("Execution unavailable; review runtime permissions.")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull()
+  expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(false)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
 it("separates the catalog, create screen and application workspace tabs", async () => {
   setup()
   const user = userEvent.setup()

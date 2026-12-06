@@ -6,8 +6,8 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 export function NodeProjectSummary({ controller, compact = false }: { controller: SelectedNodeController; compact?: boolean }) {
   const { selected, runtime, health } = controller
   if (compact) return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Node runtime summary">
-      <Badge variant={runtime?.state === "running" ? "secondary" : "outline"}>{runtime?.state ?? "Not checked"}</Badge>
-      <span>Port: {runtime?.port ?? "Not assigned"}</span>
+      <Badge variant={runtime?.state === "running" ? "secondary" : "outline"}>{runtime?.state ?? "Unverified"}</Badge>
+      <span>Port: {runtime ? runtime.port ?? "Not assigned" : "Unknown"}</span>
       {runtime?.activeRelease && <span title={runtime.activeRelease}>Release: {shortRelease(runtime.activeRelease)}</span>}
       {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update ready</span>}
   </div>

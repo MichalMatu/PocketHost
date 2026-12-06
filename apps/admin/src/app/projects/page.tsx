@@ -70,8 +70,8 @@ export default function ProjectsPage() {
   return <StandardPageLayout title={detail ? "Application details" : title}
     onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
       setRefreshSample(selected && runtime ? { id: selected.id, runtime } : null)
-    })} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>
-    {detail && c.catalogState === "ready" && selected
+    })} refreshDisabled={c.busy || c.initialInspectionPending} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading || (detail && c.initialInspectionPending)}>
+    {detail && c.catalogState === "ready" && selected && !c.initialInspectionPending
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           githubSelection={githubSelection}
           back={back} feedback={feedback} refreshVersion={refreshVersion}
