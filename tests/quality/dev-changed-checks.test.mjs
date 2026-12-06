@@ -298,6 +298,7 @@ test('reviewed server adapters require strict root and admin types and isolated 
     ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
     ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
     ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],
+    ['node-github-preview.ts', 'node-github-source.test.mjs'],
     ['node-backup-action.ts', 'node-backup-export.test.mjs'],
     ['termux-admin-read.ts', 'node-backup-export.test.mjs'],
     ['node-sqlite-api.ts', 'node-sqlite-studio.test.mjs'],

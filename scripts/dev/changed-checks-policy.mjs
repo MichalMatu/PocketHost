@@ -9,6 +9,7 @@ const reviewedAdapters = new Map([
   ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
   ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
   ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],
+  ['node-github-preview.ts', 'node-github-source.test.mjs'],
   ['node-release-reviews.ts', 'node-build-preparer.test.mjs'],
   ['node-backup-action.ts', 'node-backup-export.test.mjs'],
   ['termux-admin-read.ts', 'node-backup-export.test.mjs'],
