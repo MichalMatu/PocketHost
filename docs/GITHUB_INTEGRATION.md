@@ -33,8 +33,13 @@ Dependencies & build supports editing direct draft requirements and explicitly
 resolving a compatible npm lock without installing packages. The owner still
 stages the reviewed source and separately approves preparation and execution.
 An explicit pinned GitHub draft can be loaded if only an npm lock is missing;
-existing alternative locks and non-npm manifests are not silently converted. Fixture qualification and the guarded deployment do not prove real
-registry resolution or BizPage acceptance.
+existing alternative locks and non-npm manifests are not silently converted.
+
+G5 real A8 API qualification passed with a separate pinned private BizPage
+profile: draft preview, npm lock resolution, staging, dependency installation,
+private data provisioning, local activation, functional synthetic record and
+hash-preserving restart. The canonical pnpm project was not changed. This is
+not a real browser click-through, visual acceptance or general pnpm support.
 See [current handoff](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout)
 for scoped qualification and G5 acceptance boundaries.
 

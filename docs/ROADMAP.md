@@ -117,9 +117,9 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
       G2B repository/branch/directory review, G2C compatible Node source draft
       import from GitHub, ZIP and folder. Exact scoped QA and guarded deployment
       PASS at `ca9b27e`; [receipts and limitations](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout).
-      Real private source staging, browser ZIP upload and BizPage E2E remain
-      unqualified. Unsupported source is reported, not treated as ready.
-      G3A has since been deployed with focused qualification; see current handoff.
+      G5 subsequently passed real private source staging and BizPage API E2E.
+      Real browser ZIP upload and browser visual acceptance remain unqualified.
+      Unsupported source is reported, not treated as ready.
 - [x] G3 — requirements manager: inspect manifests and lockfiles, review and
       edit declared dependencies, resolve compatible locks and install through the
       existing reviewed Node preparation flow.
@@ -134,9 +134,12 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
   - [x] G4A — guided preparation progress, scoped QA and deployment.
   - [x] G4B.1 — private data provisioning, scoped QA and deployment.
   - [x] G4B.2 — reviewed release-bound non-secret environment and data path.
-- [ ] G5 — qualify the complete onboarding flow using BizPage as an owner
-      test project, not a hardcoded product dependency. No public publication
-      or real customer-data operations are implied.
+- [x] G5 — CLOSED_SCOPED: real pinned private BizPage profile imported,
+      npm lock resolved, source staged, dependencies installed, data provisioned,
+      runit activation and functional persistence across restart PASS on A8.
+      [Receipts and limits](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout).
+      Synthetic records only, no publication or external actions. G1–G5
+      functional MVP READY_FOR_OWNER_VISUAL_ACCEPTANCE; no new sprint implied.
 
 ### Deferred — commercial GitHub integration
 
