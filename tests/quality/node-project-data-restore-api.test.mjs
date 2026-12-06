@@ -317,7 +317,10 @@ test('owner migration API exports and restores a synthetic project in isolation'
         readFileSync(path.join(job, 'data', restored.body.projectId, 'uploads/sample.txt'), 'utf8'),
         'fixture bytes',
       );
-      assert.deepEqual(host.list().map((entry) => entry.id), [project.id]);
+      assert.deepEqual(
+        host.list().map((entry) => entry.id),
+        [project.id],
+      );
       assert.equal(readFileSync(path.join(data, 'sample.txt'), 'utf8'), 'fixture bytes');
     };
     await withApi(roundTrip, 120000);
