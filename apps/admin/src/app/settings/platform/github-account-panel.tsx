@@ -1,6 +1,5 @@
 import * as React from "react"
 import { z } from "zod"
-import { Link } from "react-router-dom"
 import { projectAnalysisSchema, GitHubProjectReview } from "./github-project-review"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -32,7 +31,9 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false }: { refreshToken: number; onboarding?: boolean }) {
+export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection }: {
+  refreshToken: number; onboarding?: boolean; onManageConnection?: () => void
+}) {
   const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
   const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
   const [branches, setBranches] = React.useState<z.infer<typeof branchesSchema> | null>(null)
@@ -119,7 +120,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false }: { refre
     {status?.login && <p className="text-sm">Account: {status.login}</p>}
     {onboarding ? <div className="flex flex-wrap gap-2">
       <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
-      <Link to="/settings/platform" className="text-sm underline self-center">Manage GitHub connection</Link>
+      {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
     </div> : <>
     <div className="grid gap-1">
       <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>

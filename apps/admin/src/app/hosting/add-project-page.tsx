@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { FolderOpen, Globe2, Github } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -10,6 +10,7 @@ import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel
 
 export default function AddProjectPage() {
   const [githubOpen, setGithubOpen] = useState(false)
+  const navigate = useNavigate()
   return (
     <StandardPageLayout title="Add project">
       <Card>
@@ -20,7 +21,7 @@ export default function AddProjectPage() {
         <CardContent className="space-y-3">
           <Button className={pageActionClass} variant={githubOpen ? "outline" : "default"} aria-expanded={githubOpen}
             onClick={() => setGithubOpen(value => !value)}>{githubOpen ? "Close GitHub import" : "Choose repository"}</Button>
-          {githubOpen && <GitHubAccountPanel refreshToken={0} onboarding />}
+          {githubOpen && <GitHubAccountPanel refreshToken={0} onboarding onManageConnection={() => navigate("/settings/platform")} />}
         </CardContent>
       </Card>
       <div className="grid gap-4 md:grid-cols-2">
