@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { analyzeProjectManifest } from './github-project-analysis.ts';
 
 const API = 'https://api.github.com';
 const TOKEN = /^github_pat_[A-Za-z0-9_]{20,240}$/;
@@ -265,6 +266,39 @@ export class GitHubAccountHost {
       return { name: branch.name, commit: commitValue(record(branch.commit).sha) };
     });
     return { branches, complete: result.complete };
+  }
+
+  async analyze(repository: unknown, commit: unknown, directory: unknown) {
+    const { token } = this.credential();
+    const listing = await this.directory(repository, commit, directory);
+    let manifest: unknown = null;
+    if (listing.markers.includes('package.json')) {
+      const file = listing.directory ? listing.directory + '/package.json' : 'package.json';
+      const route = repositoryPath(repository);
+      const encodedPath = file.split('/').map(encodeURIComponent).join('/');
+      const { value } = await this.json(
+        route + '/contents/' + encodedPath + '?ref=' + listing.commit,
+        token,
+        AbortSignal.timeout(20000),
+      );
+      const item = record(value);
+      if (
+        item.type !== 'file' ||
+        item.path !== file ||
+        item.encoding !== 'base64' ||
+        typeof item.content !== 'string' ||
+        !Number.isSafeInteger(item.size) ||
+        (item.size as number) < 1 ||
+        (item.size as number) > 65536
+      )
+        throw Error('invalid-project-manifest');
+      const encoded = item.content.replace(/\s+/g, '');
+      const bytes = Buffer.from(encoded, 'base64');
+      if (bytes.length !== item.size || bytes.toString('base64') !== encoded)
+        throw Error('invalid-project-manifest');
+      manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
+    }
+    return { ...listing, analysis: analyzeProjectManifest(listing.markers, manifest) };
   }
 
   async directory(repository: unknown, commit: unknown, directory: unknown) {

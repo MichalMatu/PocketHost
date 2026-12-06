@@ -108,12 +108,17 @@ Owner direction (2026-12-06): finish the generic application onboarding MVP befo
 expanding GitHub authorization or commercial hardening. Preserve UX-LOCK, FAST
 FLOW, trusted LAN, existing hosting contracts and independent services.
 
-- [ ] G1 — central GitHub integration: exact-source focused QA and guarded A8
-  deployment PASS at `b98ed12`; local status API PASS. Owner must connect an
-  actual account and verify repository, branch and directory access before
-  closing G1. See [integration contract](GITHUB_INTEGRATION.md).
+- [x] G1 — central GitHub integration, CLOSED_SCOPED: focused QA, guarded A8
+  deployment and real-account acceptance PASS at `b98ed12`; 25 accessible
+  repositories, private BizPage branch and pinned directory reads verified.
+  [Acceptance receipt](https://github.com/MichalMatu/local-agent/commit/0b877a7bb9c6bca923910f1b086de78deedba38e).
+  No token or source transfer. See [integration contract](GITHUB_INTEGRATION.md).
 - [ ] G2 — project import wizard: reuse G1 for public/private GitHub sources;
   branch and directory selection, ZIP and local-folder import, project analysis.
+  G2A: read-only pinned project analysis before creating a catalog entry;
+  G2B: source selection and review in the existing Add project workflow;
+  G2C: import compatible source using existing staging and archive contracts.
+  Unsupported source is reported explicitly, never treated as ready to deploy.
 - [ ] G3 — requirements manager: inspect manifests and lockfiles, review and
   edit declared dependencies, resolve compatible locks and install through the
   existing reviewed Node preparation flow.

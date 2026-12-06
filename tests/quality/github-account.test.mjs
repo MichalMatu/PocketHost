@@ -25,6 +25,24 @@ function fixture(t) {
       return Response.json([{ full_name: 'fixture/private', private: true, secret: token }]);
     if (url.pathname === '/repos/fixture/private/branches')
       return Response.json([{ name: 'feature/ops', commit: { sha: commit } }]);
+    if (url.pathname === '/repos/fixture/private/contents/ops/package.json') {
+      assert.equal(url.searchParams.get('ref'), commit);
+      const bytes = Buffer.from(
+        JSON.stringify({
+          name: 'fixture-ops',
+          packageManager: 'pnpm@11.0.0',
+          dependencies: { fastify: '5.6.2' },
+          scripts: { start: 'tsx src/server.ts' },
+        }),
+      );
+      return Response.json({
+        type: 'file',
+        path: 'ops/package.json',
+        encoding: 'base64',
+        size: bytes.length,
+        content: bytes.toString('base64'),
+      });
+    }
     assert.equal(url.pathname, '/repos/fixture/private/contents/ops');
     assert.equal(url.searchParams.get('ref'), commit);
     return Response.json([
@@ -72,4 +90,24 @@ test('GitHub invalid paths, wrong token format and remote refusal do not change 
   refuse();
   await assert.rejects(host.inspect());
   assert.deepEqual(host.status(), { configured: true, login: 'fixture' });
+});
+
+test('GitHub analyzes a pinned project before admission without executing its scripts', async (t) => {
+  const { host, calls } = fixture(t);
+  await host.connect(token);
+  const result = await host.analyze('fixture/private', commit, 'ops');
+  assert.equal(result.commit, commit);
+  assert.equal(result.analysis.type, 'node');
+  assert.equal(result.analysis.name, 'fixture-ops');
+  assert.equal(result.analysis.packageManager, 'pnpm');
+  assert.deepEqual(result.analysis.requirements, [
+    { name: 'fastify', version: '5.6.2', kind: 'runtime' },
+  ]);
+  assert.deepEqual(result.analysis.blockers, [
+    'npm-lockfile-required',
+    'pockethost-entrypoint-required',
+  ]);
+  assert.equal(result.analysis.environmentExample, true);
+  assert.equal(calls.at(-1), '/repos/fixture/private/contents/ops/package.json');
+  assert.equal(JSON.stringify(result).includes(token), false);
 });
