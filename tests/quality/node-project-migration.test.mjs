@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
@@ -170,17 +178,16 @@ test('migration stages one selected release and snapshot; plaintext is removed a
 
 test('migration data staging rejects stale proof and existing destination without modifying it', (t) => {
   const { roots, selection, snapshots } = fixture(t);
+  const { projectId, snapshot } = selection;
   const destination = path.join(path.dirname(roots.projects), 'payload-data');
   assert.throws(
-    () => snapshots.stageMigrationData(selection.projectId, selection.snapshot, 'a'.repeat(64), destination),
+    () => snapshots.stageMigrationData(projectId, snapshot, 'a'.repeat(64), destination),
     /proof changed/,
   );
   assert.equal(existsSync(destination), false);
   const proof = prepareNodeMigration(roots, selection);
   mkdirSync(destination, { mode: 0o700 });
   writeFileSync(path.join(destination, 'sentinel'), 'keep', { mode: 0o600 });
-  assert.throws(() =>
-    snapshots.stageMigrationData(selection.projectId, selection.snapshot, proof.data.sha256, destination),
-  );
+  assert.throws(() => snapshots.stageMigrationData(projectId, snapshot, proof.data.sha256, destination));
   assert.equal(readFileSync(path.join(destination, 'sentinel'), 'utf8'), 'keep');
 });

@@ -8,17 +8,14 @@ export type MigrationSelection = {
   snapshot: string;
 };
 
+export type MigrationRoots = { projects: string; data: string; snapshots: string };
+
 /**
  * Bind an explicitly selected immutable release to verified detached data.
  * This is a read-only input proof, not an atomic capture, archive or restore.
  * Callers must re-attest the same proof when assembling an export.
  */
-export type MigrationRoots = { projects: string; data: string; snapshots: string };
-
-export function prepareNodeMigration(
-  roots: MigrationRoots,
-  selection: MigrationSelection,
-) {
+export function prepareNodeMigration(roots: MigrationRoots, selection: MigrationSelection) {
   const { projectId, release, snapshot } = selection;
   const snapshots = new NodeProjectDataSnapshots(roots.projects, roots.data, roots.snapshots);
   const projects = new NodeProjectHost(roots.projects);
