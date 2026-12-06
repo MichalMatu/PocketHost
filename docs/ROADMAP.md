@@ -69,22 +69,22 @@ Owner direction (2026-12-05): gradually close existing functionality, simplify c
 
 Reviewed exact source `b71490550d888565cbe1eb746bc936c54e5bad60` (complete Git tree, 688 blobs; 18 admin plugin files, 87 host module files, 123 files under admin app). Cross-checked current handoff, historical checkpoints, architecture, navigation, module map, backup plan and quality records. Inspected route registration, Vite composition, Termux read/action dispatch, Node API/data snapshot implementation and UI, Local Agent read effects, file roots and integration catalog. Counts are directory inventory, not proof of reachability or functionality. Last A8 live evidence remains the A2 preflight/fixture recorded in the handoff; no new device task or full action-by-action source audit in this docs-only pass.
 
-| Existing surface | Classification and closeout requirement |
-| --- | --- |
-| Dashboard / Monitoring | Existing bounded observations; measure idle/visible-page CPU, RSS, disk writes, process and CLI counts in C1. No extra collectors. |
-| Static websites / creation / releases | Prior owned lifecycle and isolated ZIP round-trip PASS; browser upload and complete current interaction coverage not established. Reuse disposable fixtures; no customer project mutation. |
-| Node projects / source / build / lifecycle | Prior managed lifecycle PASS; A1 interruption recovery deferred, not implemented. Inspect current lifecycle and retained-data contracts; no automatic unlock or live crash test. |
-| Node persistent data / SQLite | **Concrete partial implementation:** `NodeProjectDataSnapshots` implements bounded offline snapshot creation and staging restore, but `node-project-api.ts` returns `snapshotCreationEnabled: false`; `node-data-panel.tsx` only lists/verifies. Release Restic excludes mutable DB/uploads. Review existing offline proof, shared lifecycle serialization, consistency, bounded storage and UI contract before enabling any action. Reuse existing code, no second backup engine. SQLite is intentionally read-only, not an unfinished SQL editor. |
-| Traffic Analytics | Collector/isolated fixture PASS; latest documented existing-project live snapshots missing. Read current observations first; verify normal-start adoption or disposable owned fixture without restarting existing applications. |
-| Backups | Local source export and synthetic native checks qualified; actual current real-data export/restore and full-system recovery not certified. Staging-only scope; physical/real-data actions separately approved. |
-| Terminal / SSH | A3 exact-source QA/deploy PASS; native ttyd browser stop/reopen on latest runtime not qualified. Check with disposable/owner-approved session, preserve independent SSH. |
-| Runit / health / autostart | Fixed owned worker lifecycle previously PASS. Dynamic inventory is not ownership; reboot qualification absent. Keep existing protected services; physical reboot separately approved. |
-| Local Agent / Agents | Existing logs, control, API and diagnostics. Source candidate: summary GET runs every 5s on non-API tabs while raw console separately reads every 5s; both gate visible document and overlapping requests. Determine actual consumers and measure before narrowing reads; preserve full raw log fidelity, UX-LOCK and independent agent. |
-| Packages / integrations | Fixed inventory and bounded readiness qualified; unsupported adapters intentionally Unknown, not installed services. No installation to fill catalog. |
-| Files | Basic bounded CRUD and transfer implemented, general transfer 2 MiB / text 1 MiB by design; check real MVP need before broadening; backup download is separate streaming route. |
-| Android / Shizuku | Optional bridge previously HTTP 503; verify current state and distinguish missing companion from product defect. No permission grants/device changes without scope. |
-| Cloudflare / MQTT / network / settings | Keep existing scoped contracts and protected services. No new public routing, tunnel or auth changes. |
-| Installation / updater | Standalone source tests exist; clean-device installation/update and physical reboot not qualified. Do not equate source QA with device acceptance. |
+| Existing surface                           | Classification and closeout requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard / Monitoring                     | Existing bounded observations; measure idle/visible-page CPU, RSS, disk writes, process and CLI counts in C1. No extra collectors.                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Static websites / creation / releases      | Prior owned lifecycle and isolated ZIP round-trip PASS; browser upload and complete current interaction coverage not established. Reuse disposable fixtures; no customer project mutation.                                                                                                                                                                                                                                                                                                                                                          |
+| Node projects / source / build / lifecycle | Prior managed lifecycle PASS; A1 interruption recovery deferred, not implemented. Inspect current lifecycle and retained-data contracts; no automatic unlock or live crash test.                                                                                                                                                                                                                                                                                                                                                                    |
+| Node persistent data / SQLite              | **Concrete partial implementation:** `NodeProjectDataSnapshots` implements bounded offline snapshot creation and staging restore, but `node-project-api.ts` returns `snapshotCreationEnabled: false`; `node-data-panel.tsx` only lists/verifies. Release Restic excludes mutable DB/uploads. Review existing offline proof, shared lifecycle serialization, consistency, bounded storage and UI contract before enabling any action. Reuse existing code, no second backup engine. SQLite is intentionally read-only, not an unfinished SQL editor. |
+| Traffic Analytics                          | Collector/isolated fixture PASS; latest documented existing-project live snapshots missing. Read current observations first; verify normal-start adoption or disposable owned fixture without restarting existing applications.                                                                                                                                                                                                                                                                                                                     |
+| Backups                                    | Local source export and synthetic native checks qualified; actual current real-data export/restore and full-system recovery not certified. Staging-only scope; physical/real-data actions separately approved.                                                                                                                                                                                                                                                                                                                                      |
+| Terminal / SSH                             | A3 exact-source QA/deploy PASS; native ttyd browser stop/reopen on latest runtime not qualified. Check with disposable/owner-approved session, preserve independent SSH.                                                                                                                                                                                                                                                                                                                                                                            |
+| Runit / health / autostart                 | Fixed owned worker lifecycle previously PASS. Dynamic inventory is not ownership; reboot qualification absent. Keep existing protected services; physical reboot separately approved.                                                                                                                                                                                                                                                                                                                                                               |
+| Local Agent / Agents                       | Existing logs, control, API and diagnostics. Source candidate: summary GET runs every 5s on non-API tabs while raw console separately reads every 5s; both gate visible document and overlapping requests. Determine actual consumers and measure before narrowing reads; preserve full raw log fidelity, UX-LOCK and independent agent.                                                                                                                                                                                                            |
+| Packages / integrations                    | Fixed inventory and bounded readiness qualified; unsupported adapters intentionally Unknown, not installed services. No installation to fill catalog.                                                                                                                                                                                                                                                                                                                                                                                               |
+| Files                                      | Basic bounded CRUD and transfer implemented, general transfer 2 MiB / text 1 MiB by design; check real MVP need before broadening; backup download is separate streaming route.                                                                                                                                                                                                                                                                                                                                                                     |
+| Android / Shizuku                          | Optional bridge previously HTTP 503; verify current state and distinguish missing companion from product defect. No permission grants/device changes without scope.                                                                                                                                                                                                                                                                                                                                                                                 |
+| Cloudflare / MQTT / network / settings     | Keep existing scoped contracts and protected services. No new public routing, tunnel or auth changes.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Installation / updater                     | Standalone source tests exist; clean-device installation/update and physical reboot not qualified. Do not equate source QA with device acceptance.                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ### Execution order
 
@@ -109,33 +109,33 @@ expanding GitHub authorization or commercial hardening. Preserve UX-LOCK, FAST
 FLOW, trusted LAN, existing hosting contracts and independent services.
 
 - [x] G1 — central GitHub integration, CLOSED_SCOPED: focused QA, guarded A8
-  deployment and real-account acceptance PASS at `b98ed12`; 25 accessible
-  repositories, private BizPage branch and pinned directory reads verified.
-  [Acceptance receipt](https://github.com/MichalMatu/local-agent/commit/0b877a7bb9c6bca923910f1b086de78deedba38e).
-  No token or source transfer. See [integration contract](GITHUB_INTEGRATION.md).
+      deployment and real-account acceptance PASS at `b98ed12`; 25 accessible
+      repositories, private BizPage branch and pinned directory reads verified.
+      [Acceptance receipt](https://github.com/MichalMatu/local-agent/commit/0b877a7bb9c6bca923910f1b086de78deedba38e).
+      No token or source transfer. See [integration contract](GITHUB_INTEGRATION.md).
 - [ ] G2 — project import wizard: reuse G1 for public/private GitHub sources;
-  branch and directory selection, ZIP and local-folder import, project analysis.
-  G2A: read-only pinned project analysis before creating a catalog entry;
-  G2B: source selection and review in the existing Add project workflow;
-  G2C: import compatible source using existing staging and archive contracts.
-  Unsupported source is reported explicitly, never treated as ready to deploy.
+      branch and directory selection, ZIP and local-folder import, project analysis.
+      G2A: read-only pinned project analysis before creating a catalog entry;
+      G2B: source selection and review in the existing Add project workflow;
+      G2C: import compatible source using existing staging and archive contracts.
+      Unsupported source is reported explicitly, never treated as ready to deploy.
 - [ ] G3 — requirements manager: inspect manifests and lockfiles, review and
-  edit declared dependencies, resolve compatible locks and install through the
-  existing reviewed Node preparation flow.
+      edit declared dependencies, resolve compatible locks and install through the
+      existing reviewed Node preparation flow.
 - [ ] G4 — Node application deployment: startup configuration, environment,
-  allocated ports, persistent data and visible progress; reuse existing
-  release, readiness and runit lifecycle contracts.
+      allocated ports, persistent data and visible progress; reuse existing
+      release, readiness and runit lifecycle contracts.
 - [ ] G5 — qualify the complete onboarding flow using BizPage as an owner
-  test project, not a hardcoded product dependency. No public publication
-  or real customer-data operations are implied.
+      test project, not a hardcoded product dependency. No public publication
+      or real customer-data operations are implied.
 
 ### Deferred — commercial GitHub integration
 
 - [ ] Add a convenient account authorization option (evaluate GitHub App
-  versus OAuth/device flow for self-hosted installations); retain fine-grained
-  PAT as a supported alternative.
+      versus OAuth/device flow for self-hosted installations); retain fine-grained
+      PAT as a supported alternative.
 - [ ] Improve credential custody, expiry/rotation and reconnection handling;
-  qualify least-privilege access and production transport separately.
+      qualify least-privilege access and production transport separately.
 - [ ] Evaluate multi-account support only if required by the product.
 
 Do not implement these deferred items during G1–G5. The current REST integration
