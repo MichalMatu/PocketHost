@@ -20,6 +20,8 @@ const approvedHostScripts = new Set([
   'src/modules/host/public-static-origin.mjs',
   // Loopback-only Node origin; standalone publication worker uses native ESM.
   'src/modules/host/public-node-origin.mjs',
+  // Existing NUX-03 private LAN adapter, introduced and deployed at 07158d1.
+  'src/modules/host/node-lan-origin.mjs',
   'src/modules/host/quick-tunnel-session.mjs',
   'src/modules/host/quick-tunnel-session.d.mts',
   // Independent static publication worker and its private local control client.
