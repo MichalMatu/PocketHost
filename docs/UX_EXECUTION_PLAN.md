@@ -1,13 +1,30 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-06
 purpose: Detailed UX sprint acceptance checklist
 ---
 
 # PocketHost UX execution plan
 
 **Baseline status: ACCEPTED / CLOSED_SCOPED (4 December 2026); current owner feedback queued below.** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All older dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
+
+## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
+
+Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.
+
+| ID | Priority | Correction / acceptance |
+| --- | --- | --- |
+| NUX-01 | P0 | Initial read and refresh: never present absent runtime as a verified unassigned port, unavailable execution or missing deployment. Reuse existing Hosting loading/read conventions; retain verified display samples on refresh without granting stale action permissions. Prevent geometry shifts when lifecycle/overview controls arrive. |
+| NUX-02 | P0 | Align Node summary and primary lifecycle/HTTP actions with accepted Static Hosting (Orbit), native controls and compact rows. Avoid duplicate controls/status and retain exact action guards. Runtime memory and uptime require verified per-project evidence; never infer or fabricate them. |
+| NUX-03 | P0 | Establish whether a usable local application link exists. Plain-text loopback response preview is not an interactive app. Inspect existing Static/Node routing and ownership contracts; preserve loopback and no WAN exposure. Do not invent a URL or add an unreviewed proxy. |
+| NUX-04 | P1 | Catalog status must distinguish source readiness from verified running/stopped state and unknown/loading. |
+| NUX-05 | P1 | Existing staged source should be discoverable without misleading example draft; read only on entry when appropriate, preserve unsaved edits and source/release distinctions. Review persisted GitHub provenance before displaying it. |
+| NUX-06 | P1 | Dependencies/build and deployment preparation: show verified current release status, distinguish not required/not checked/failed, reduce redundant manual reads; keep explicit operation-specific execution approvals. |
+| NUX-07 | P1 | Data, releases, logs, settings and public access: align semantic presentation with accepted Static patterns, no new settings or public exposure by implication. |
+| NUX-08 | P1 | Qualify GitHub wizard and browser ZIP path separately using a disposable owned fixture; no overwrite of running G5 project. |
+
+First coherent code slice: NUX-01/02, comparing current source against accepted Static composition. Capture exact-live baseline, then feature-local implementation and mapped A8 QA, one guarded deployment, matching Mac read-only Test Lab before/after at 390/768/1440, including delayed reads. Use existing 2 CSS px / CLS 0.02 refresh criteria where applicable and report initial-load behavior separately. Do not alter UX-LOCK baseline/guard, shared UI/theme/CSS, protected services, other hosting projects or G5 data. No test-all or duplicated deploy QA. Later slices follow actual evidence; no blanket redesign or security sprint. Owner visual acceptance is required for closure.
 
 ## Current owner feedback — queued corrections (5 December)
 
