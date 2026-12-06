@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
-import { createStoppedNodeDataSnapshot } from '../../src/modules/host/node-data-backup-lifecycle.ts';
+import { createStoppedNodeDataSnapshot, provisionOfflineNodeData } from '../../src/modules/host/node-data-backup-lifecycle.ts';
 import { RUNTIME_MARKER } from '../../src/modules/host/node-runit-records.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
@@ -94,4 +94,34 @@ test('backup refuses unknown or running runtime and changed stop evidence before
   );
   assert.equal(existsSync(lock), false);
   assert.deepEqual(snapshots.listSnapshots(project.id), []);
+});
+
+test('data provisioning uses both lifecycle locks and refuses unknown or running state', (t) => {
+  const { project, lock, runtimeLock, stopped } = fixture(t);
+  const root = path.dirname(lock);
+  let calls = 0;
+  const scope = {
+    provision(id, approved) {
+      assert.equal(id, project.id);
+      assert.equal(approved, true);
+      assert.ok(existsSync(lock));
+      assert.ok(existsSync(runtimeLock));
+      calls++;
+      return 'prepared';
+    },
+  };
+  for (const state of ['running', 'unknown']) {
+    assert.throws(
+      () => provisionOfflineNodeData(scope, root, project.id, () => ({ ...stopped, state }), true),
+      /offline/,
+    );
+  }
+  writeFileSync(runtimeLock, 'other operation', { mode: 0o600 });
+  assert.throws(() => provisionOfflineNodeData(scope, root, project.id, () => stopped, true), /EEXIST/);
+  assert.equal(readFileSync(runtimeLock, 'utf8'), 'other operation');
+  rmSync(runtimeLock);
+  assert.equal(provisionOfflineNodeData(scope, root, project.id, () => stopped, true), 'prepared');
+  assert.equal(calls, 1);
+  assert.equal(existsSync(lock), false);
+  assert.equal(existsSync(runtimeLock), false);
 });

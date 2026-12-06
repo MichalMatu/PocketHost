@@ -3,6 +3,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { NodeSqlitePanel } from "./node-sqlite-panel"
+import { NodeDataProvision } from "./node-data-provision"
 import { NodeMigrationExport } from "./node-migration-panel"
 import type { Candidate } from "./node-project-client"
 
@@ -349,6 +350,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           })}
         </div>
         <p>Runtime observation: {report.recovery.runtimeState}.</p>
+        <NodeDataProvision key={requestVersion.current} projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} report={report} getJson={getJson} action={action} onVerified={inspect} onMessage={onMessage} />
         <div className="space-y-1 rounded-md border p-3 text-xs" aria-label="Recovery prerequisites">
           <p className="font-medium">Recovery checklist (read-only)</p>
           <p>Private data directory: {report.recovery.requirements.dataOwned ? "verified" : "missing"}</p>

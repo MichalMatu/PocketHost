@@ -263,3 +263,36 @@ it("keeps creation disabled when stopped ownership has not been verified", async
   const button = await screen.findByRole("button", { name: "Create snapshot" })
   expect((button as HTMLButtonElement).disabled).toBe(true)
 })
+
+it("prepares missing private data only after explicit confirmation and reads back storage", async () => {
+  const prepared = {
+    ...scope,
+    data: { ...scope.data, state: "owned-private", categories: {
+      uploads: { ...scope.data.categories.uploads, directoryCount: 1 },
+      db: { ...scope.data.categories.db, directoryCount: 1 },
+      state: { ...scope.data.categories.state, directoryCount: 1 },
+    } },
+    recovery: { ...scope.recovery, status: "ownership-unverified", requirements: {
+      ...scope.recovery.requirements, dataOwned: true,
+    } },
+  }
+  let created = false
+  const requests = vi.fn(async (url: string, method?: "POST", body?: unknown) => {
+    if (url.endsWith("/data-scope") && method === "POST") {
+      expect(body).toEqual({ approved: true })
+      created = true
+      return { data: prepared.data }
+    }
+    if (url.endsWith("/data-scope")) return created ? prepared : scope
+    if (url.endsWith("/data-snapshots")) return index
+    throw new Error("Unexpected request " + url)
+  })
+  display(requests)
+  fireEvent.click(await screen.findByRole("button", { name: "Prepare private storage" }))
+  const dialog = await screen.findByRole("dialog", { name: "Prepare private data storage" })
+  expect(created).toBe(false)
+  fireEvent.click(within(dialog).getByRole("button", { name: "Prepare storage" }))
+  await screen.findByText("Storage: owned private directory verified.")
+  expect(requests.mock.calls.filter(([, method]) => method === "POST")).toHaveLength(1)
+  expect(screen.queryByRole("button", { name: "Prepare private storage" })).toBeNull()
+})
