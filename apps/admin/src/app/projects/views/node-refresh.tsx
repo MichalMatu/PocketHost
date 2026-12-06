@@ -1,24 +1,42 @@
 import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
-import type { RuntimeState } from "../node-project-client"
+import type { Project, RuntimeState, RuntimePlan } from "../node-project-client"
 import type { NodeProjectController } from "../state/use-node-project-controller"
+import { deploymentProgress } from "./node-deployment-progress"
+
+export type NodeRefreshSample = {
+  project: Project; runtime: RuntimeState; plan: RuntimePlan | null; executionEnabled: boolean
+  accessMode: NodeProjectController["accessMode"]; ownerAuthorized: boolean
+  progress: ReturnType<typeof deploymentProgress>
+}
+
+export function sameNodeRevision(before: Project, after: Project) {
+  return before.id === after.id && before.candidateRelease === after.candidateRelease &&
+    before.previousCandidate === after.previousCandidate && before.deploymentCount === after.deploymentCount &&
+    before.state === after.state
+}
 
 export function refreshNodeWorkspace(controller: NodeProjectController, projectId?: string, onRefreshed?: () => void,
-  onRuntimePending?: (runtime: RuntimeState | null) => void) {
+  onRuntimePending?: (sample: NodeRefreshSample | null) => void) {
   const { action, refresh, createPhase, setCreatePhase, setMessage, loadReleases, loadRuntime } = controller
   action(async () => {
-    const catalog = await refresh()
-    const observed = catalog.find(project => project.id === projectId)
-    if (projectId && observed) {
-      const previous = controller.selected
-      // Presentation only; a changed revision or failed catalog never retains an old sample.
-      if (previous?.id === projectId && previous.candidateRelease === observed.candidateRelease &&
-          previous.previousCandidate === observed.previousCandidate && previous.deploymentCount === observed.deploymentCount &&
-          previous.state === observed.state) onRuntimePending?.(controller.runtime)
-      try {
-        await Promise.all([loadReleases(projectId), loadRuntime(projectId)])
-      } finally { onRuntimePending?.(null) }
+    const previous = controller.selected
+    // Capture only the verified pre-read presentation. Never feed this sample
+    // into the controller or any operation/approval gate.
+    if (previous && previous.id === projectId && controller.runtime) {
+      onRuntimePending?.({
+        project: previous, runtime: controller.runtime, plan: controller.plan,
+        executionEnabled: controller.executionEnabled, accessMode: controller.accessMode,
+        ownerAuthorized: controller.ownerAuthorized,
+        progress: deploymentProgress({ ...controller, selected: previous }),
+      })
     }
+    try {
+      const catalog = await refresh()
+      const observed = catalog.find(project => project.id === projectId)
+      if (!previous || !observed || !sameNodeRevision(previous, observed)) onRuntimePending?.(null)
+      if (projectId && observed) await Promise.all([loadReleases(projectId), loadRuntime(projectId)])
+    } finally { onRuntimePending?.(null) }
     onRefreshed?.()
     if (createPhase === "unknown") {
       setCreatePhase("idle")

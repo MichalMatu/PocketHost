@@ -25,10 +25,12 @@ export function deploymentProgress(c: ProgressState) {
 }
 
 /** Navigation and observation only; all mutations stay in existing workspace actions. */
-export function NodeDeploymentProgress({ controller: c, onTab }: { controller: ProgressState; onTab: (tab: string) => void }) {
-  const progress = deploymentProgress(c)
+export function NodeDeploymentProgress({ controller: c, onTab, displayProgress }: {
+  controller: ProgressState; onTab: (tab: string) => void; displayProgress?: ReturnType<typeof deploymentProgress>
+}) {
+  const progress = displayProgress ?? deploymentProgress(c)
   return <WorkspaceCard title="Deployment preparation">
-    <dl className="grid gap-3 text-sm" aria-label="Deployment progress">
+    <dl className="grid gap-3 text-sm" aria-label="Deployment progress" aria-busy={c.busy}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div><dt className="text-muted-foreground">Source</dt><dd>{progress.source}</dd></div>
         <Button variant="outline" disabled={c.busy} onClick={() => onTab("source")}>Open source</Button>

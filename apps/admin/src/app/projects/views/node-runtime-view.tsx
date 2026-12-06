@@ -95,9 +95,9 @@ export function NodeRuntimeView({ controller, standalone = false, displayRuntime
         if (current) setMessage("Bounded runit logs loaded.")
       })}>View logs</Button>}
     </div>
-    {standalone && plan && (plan.missingTools.length > 0 || plan.conflicts.length > 0 ||
-        (plan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
-      {[...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? [])].join(", ")}
+    {standalone && displayPlan && (displayPlan.missingTools.length > 0 || displayPlan.conflicts.length > 0 ||
+        (displayPlan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
+      {[...displayPlan.missingTools, ...displayPlan.conflicts, ...(displayPlan.dependencyIssues ?? [])].join(", ")}
     </p>}
     {standalone && displayPlan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan" aria-busy={busy}>
       Plan: {displayPlan.reason} · Dependencies: {displayPlan.dependencyCount ?? "unknown"} · Node: {displayPlan.nodeVersion ?? "unknown"} · npm: {displayPlan.npmVersion ?? "unknown"}

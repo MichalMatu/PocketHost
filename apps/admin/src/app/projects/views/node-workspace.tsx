@@ -18,7 +18,7 @@ import { NodeDeploymentProgress } from "./node-deployment-progress"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
-import type { RuntimeState } from "../node-project-client"
+import { sameNodeRevision, type NodeRefreshSample } from "./node-refresh"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 const tabs = [
@@ -32,7 +32,7 @@ export function nodeWorkspaceTab(value: string | null) {
 
 export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0, refreshSample = null, githubSelection }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
-  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number; refreshSample?: RuntimeState | null
+  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number; refreshSample?: NodeRefreshSample | null
   githubSelection?: GitHubNodeSelection
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
@@ -47,7 +47,9 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   }, [tab, selected.id, loadLogs, refreshVersion])
   // The pending sample is used solely for summary geometry, not for execution gates.
   const pending = busy && c.pendingView?.project === selected ? c.pendingView : null
-  const summaryRuntime = runtime ?? (busy ? refreshSample ?? pending?.runtime ?? null : null)
+  const sample = busy && refreshSample && sameNodeRevision(refreshSample.project, selected) &&
+    refreshSample.accessMode === c.accessMode && refreshSample.ownerAuthorized === ownerAuthorized ? refreshSample : null
+  const summaryRuntime = runtime ?? (busy ? sample?.runtime ?? pending?.runtime ?? null : null)
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
     <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved} disabled={busy}
       onChange={event => setApproved(event.target.checked)} />
@@ -69,11 +71,11 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
           <WorkspaceCard title="Runtime operations">
             {summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
             <NodeRuntimeView controller={scopedNodeController(c, "runtime")} standalone
-              displayRuntime={summaryRuntime} displayPlan={plan ?? pending?.plan ?? null}
-              displayExecutionEnabled={pending?.executionEnabled ?? executionEnabled} />
+              displayRuntime={summaryRuntime} displayPlan={plan ?? sample?.plan ?? pending?.plan ?? null}
+              displayExecutionEnabled={sample?.executionEnabled ?? pending?.executionEnabled ?? executionEnabled} />
             <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
           </WorkspaceCard>
-          <NodeDeploymentProgress controller={c} onTab={onTab} />
+          <NodeDeploymentProgress controller={c} onTab={onTab} displayProgress={sample?.progress} />
         </>}
       </ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone githubSelection={githubSelection} />}</ProjectWorkspacePanel>

@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { readGitHubNodeSelection } from "@/app/hosting/github-node-selection"
-import type { RuntimeState } from "./node-project-client"
 import { matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
 import { HostingLoading } from "@/components/hosting-loading"
@@ -14,7 +13,7 @@ import { NodeFeedback } from "./views/node-feedback"
 import { NodeCatalogView } from "./views/node-catalog-view"
 import { NodeCreateView } from "./views/node-create-view"
 import { NodeHostDiagnosticsView } from "./views/node-host-diagnostics-view"
-import { refreshNodeWorkspace } from "./views/node-refresh"
+import { refreshNodeWorkspace, type NodeRefreshSample } from "./views/node-refresh"
 import { NodeWorkspace, nodeWorkspaceTab } from "./views/node-workspace"
 
 export default function ProjectsPage() {
@@ -29,7 +28,7 @@ export default function ProjectsPage() {
     matchPath("/projects/:id", location.pathname)?.params.id ?? params.get("project")
   const c = useNodeProjectController(requested)
   const [refreshVersion, setRefreshVersion] = useState(0)
-  const [refreshSample, setRefreshSample] = useState<{ id: string; runtime: RuntimeState } | null>(null)
+  const [refreshSample, setRefreshSample] = useState<NodeRefreshSample | null>(null)
   const selected = c.selected?.id === requested ? c.selected : undefined
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
@@ -68,14 +67,12 @@ export default function ProjectsPage() {
     <NodeFeedback controller={c} showDiagnostics={false} scope={detail && selected ? "project" : undefined} />
   </>
   return <StandardPageLayout title={detail ? "Application details" : title}
-    onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), runtime => {
-      setRefreshSample(selected && runtime ? { id: selected.id, runtime } : null)
-    })} refreshDisabled={c.busy || c.initialInspectionPending} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading || (detail && c.initialInspectionPending)}>
+    onRefresh={() => refreshNodeWorkspace(c, selected?.id, () => setRefreshVersion(v => v + 1), setRefreshSample)} refreshDisabled={c.busy || c.initialInspectionPending} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading || (detail && c.initialInspectionPending)}>
     {detail && c.catalogState === "ready" && selected && !c.initialInspectionPending
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           githubSelection={githubSelection}
           back={back} feedback={feedback} refreshVersion={refreshVersion}
-          refreshSample={c.busy && refreshSample?.id === selected.id ? refreshSample.runtime : null}
+          refreshSample={c.busy ? refreshSample : null}
           onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
           onRemoved={() => go("/projects")} />
       : <WorkspaceCard title={detail ? "Application details" : title} action={back}>

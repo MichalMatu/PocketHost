@@ -306,6 +306,46 @@ it("keeps the catalog free of diagnostic reads on entry and refresh", async () =
   expect(requests.mock.calls.every(([url, options]) => String(url) === api && options?.method !== "POST")).toBe(true)
 })
 
+it("retains the plan and deployment presentation during an unchanged master refresh without enabling actions", async () => {
+  const delay: { gate?: Promise<void> } = {}
+  let finish!: () => void
+  const requests = setup("/projects/" + id, release, async () => { await delay.gate })
+  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
+  const plan = screen.getByLabelText("Node runtime plan")
+  const progress = screen.getByLabelText("Deployment progress")
+  const priorPlan = plan.textContent
+  const priorProgress = progress.textContent
+  const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
+  delay.gate = new Promise(resolve => { finish = resolve })
+  await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
+  expect(screen.getByLabelText("Node runtime plan")).toBe(plan)
+  expect(plan.textContent).toBe(priorPlan)
+  expect(screen.getByLabelText("Deployment progress")).toBe(progress)
+  expect(progress.textContent).toBe(priorProgress)
+  expect(progress.getAttribute("aria-busy")).toBe("true")
+  expect(start.disabled).toBe(true)
+  expect((screen.getByRole("button", { name: "Open source" }) as HTMLButtonElement).disabled).toBe(true)
+  await act(async () => { finish() })
+  await waitFor(() => expect(start.disabled).toBe(false))
+  expect(progress.textContent).toBe(priorProgress)
+  expect(progress.getAttribute("aria-busy")).toBe("false")
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("discards the previous plan and presentation when master refresh fails", async () => {
+  let fail = false
+  const requests = setup("/projects/" + id, release, async () => { if (fail) throw new Error("offline") })
+  await screen.findByRole("button", { name: "Start", exact: true })
+  expect(screen.getByLabelText("Node runtime plan")).toBeTruthy()
+  fail = true
+  await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
+  await waitFor(() => expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Unverified"))
+  expect(screen.queryByLabelText("Node runtime plan")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull()
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
 it("retains review-plan controls while a runtime read is pending", async () => {
   const gate: { current?: Promise<void> } = {}
   let finish!: () => void
