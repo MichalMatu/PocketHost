@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createServer, request } from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
+import { PassThrough } from 'node:stream';
+import { setTimeout as delay } from 'node:timers/promises';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -10,6 +12,7 @@ import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { QuickTunnelRegistry, QuickTunnelSession } from '../../src/modules/host/quick-tunnel-session.mjs';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 const TOKEN = 'A'.repeat(40);
@@ -57,7 +60,7 @@ async function stopFixtureSupervisor(supervisor) {
   }
 }
 
-async function fixture(mode, secret, fn, publications) {
+async function fixture(mode, secret, fn, publications, publicEnabled = false) {
   const previous = envKeys.map((key) => process.env[key]);
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-remove-'));
   const serviceRoot = path.join(home, 'services');
@@ -69,7 +72,8 @@ async function fixture(mode, secret, fn, publications) {
   process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV = '1';
   process.env.POCKETHOST_ENABLE_NODE_HOSTING_DEV = '1';
   process.env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV = '1';
-  delete process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV;
+  if (publicEnabled) process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV = '1';
+  else delete process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV;
   process.env.POCKETHOST_NODE_ACCESS_MODE = mode;
   process.env.POCKETHOST_NODE_OWNER_TOKEN = secret;
   let handler;
@@ -151,6 +155,14 @@ async function fixture(mode, secret, fn, publications) {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     await stopFixtureSupervisor(supervisor);
+    if (publicEnabled && publications) {
+      await Promise.allSettled(
+        publications
+          .statuses()
+          .filter((s) => !['stopped', 'failed'].includes(s.state))
+          .map((s) => publications.stop(s.siteId)),
+      );
+    }
     // This is the private mkdtemp fixture only, never the actual A8 registry or app data.
     rmSync(home, { recursive: true, force: true });
     envKeys.forEach((key, i) => {
@@ -231,11 +243,40 @@ test(
   },
   async () => {
     assert.equal(process.platform, 'android');
+    let runtime;
+    let originPort;
+    const publications = new QuickTunnelRegistry({
+      kind: 'node',
+      createSession: () =>
+        new QuickTunnelSession({
+          kind: 'node',
+          resolveOwnedNode: (id) => runtime.publicationTarget(id),
+          launch: (port) => {
+            originPort = port;
+            const child = new EventEmitter();
+            Object.assign(child, {
+              pid: 42,
+              exitCode: null,
+              signalCode: null,
+              stdout: new PassThrough(),
+              stderr: new PassThrough(),
+            });
+            child.kill = () => {
+              queueMicrotask(() => child.emit('close'));
+              return true;
+            };
+            setImmediate(() => child.stdout.write('https://node-fixture.trycloudflare.com\n'));
+            return child;
+          },
+          probeHttps: async () => true,
+        }),
+    });
     await fixture(
       'trusted-lan',
       '',
       async ({ call, root, serviceRoot, logRoot, startSupervisor }) => {
         await startSupervisor();
+        runtime = new NodeRunitHost(root, serviceRoot, logRoot);
         const p = (await call('/', { name: 'Isolated runtime fixture' })).body.project;
         const staged = await call('/' + p.id + '/stage', {
           ...source,
@@ -249,6 +290,26 @@ test(
         assert.equal(deployed.status, 200, JSON.stringify(deployed.body));
         assert.equal(deployed.body.runtime.state, 'running');
         assert.equal((await call('/' + p.id + '/health')).body.health.ready, true);
+        const route = '/' + p.id;
+        const target = await runtime.publicationTarget(p.id);
+        assert.deepEqual(target, { projectId: p.id, port: deployed.body.runtime.port });
+        const published = await call(route + '/publish-public', { approved: true });
+        assert.equal(published.status, 200, JSON.stringify(published.body));
+        let observed;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          observed = (await call(route + '/publication')).body.publication;
+          if (observed.reason === 'public-https-verified') break;
+          await delay(50);
+        }
+        assert.equal(observed?.url, 'https://node-fixture.trycloudflare.com');
+        assert.equal(observed?.reason, 'public-https-verified');
+        const origin = 'http://127.0.0.1:' + originPort;
+        const response = await fetch(origin, { signal: AbortSignal.timeout(7000) });
+        assert.equal(await response.text(), 'fixture');
+        const hidden = await fetch(origin + '/__pockethost/ready');
+        assert.equal(hidden.status, 404);
+        await hidden.text();
+        assert.equal((await call(route + '/restart', { approved: true })).status, 409);
         assert.equal((await call('/' + p.id + '/remove', approval(project, release))).status, 409);
         // Simulate an out-of-band stop of this isolated fixture, not the live project.
         const stopped = spawnSync(
@@ -260,6 +321,12 @@ test(
         const drift = (await call('/' + p.id + '/runtime')).body.runtime;
         assert.equal(drift.state, 'stopped');
         assert.equal(drift.desired, 'running');
+        assert.equal(await runtime.publicationTarget(p.id), null);
+        const refused = await fetch(origin, { signal: AbortSignal.timeout(7000) });
+        assert.equal(refused.status, 503);
+        await refused.text();
+        const unpublished = await call(route + '/unpublish-public', { approved: true });
+        assert.equal(unpublished.body.publication.state, 'stopped');
         assert.equal((await call('/' + p.id + '/remove', approval(project, release))).status, 409);
         assert.equal(
           (await call('/' + p.id + '/stop', { approved: true })).body.runtime.state,
@@ -292,6 +359,8 @@ test(
           0,
         );
       },
+      publications,
+      true,
     );
   },
 );

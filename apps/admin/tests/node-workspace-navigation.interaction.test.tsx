@@ -45,6 +45,9 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
       executionEnabled: true, plan: { release, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
+    if (endpoint === api + "/" + id + "/publication") return ok({
+      publication: { siteId: id, state: "stopped", url: null, reason: null }, enabled: false,
+    })
     if (endpoint === api + "/" + id + "/logs") return ok({ logs: { lines: ["owned node log"] } })
     if (endpoint === api + "/" + id + "/traffic?range=24h") return ok({ projectId: id, state: "missing" })
     if (endpoint === api + "/" + id + "/check-build" && options?.method === "POST")
@@ -111,7 +114,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(sections.nextElementSibling?.contains(screen.getByRole("heading", { name: "Workspace demo" }))).toBe(true)
   expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
   expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
-  expect(screen.getAllByRole("tab")).toHaveLength(8)
+  expect(screen.getAllByRole("tab")).toHaveLength(9)
   expect(screen.queryByLabelText("Project name")).toBeNull()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Source" }))
@@ -295,4 +298,13 @@ it("retains review-plan controls while a runtime read is pending", async () => {
   await act(async () => { finish() })
   await waitFor(() => expect(start.disabled).toBe(false))
   expect(await screen.findByText("Runtime status and plan refreshed.")).toBeTruthy()
+})
+
+it("opens the Node public access deep link without starting a publication", async () => {
+  const requests = setup("/projects/" + id + "?tab=public-access")
+  await screen.findByText("Public Node.js hosting is not enabled on this panel.")
+  expect(screen.getByRole("tab", { name: "Public access" }).getAttribute("aria-selected")).toBe("true")
+  expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(requests.mock.calls.filter(([url]) => String(url) === api + "/" + id + "/publication")).toHaveLength(1)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })

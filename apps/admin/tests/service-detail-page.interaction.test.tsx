@@ -124,3 +124,22 @@ it.each(["ssh", "agent"] as const)("keeps %s operation cards mounted during the 
   expect(screen.getByText(title).closest('[data-slot="card"]')).toBe(card)
   expect(screen.queryByRole("button", { name: /Start|Stop|Restart/ })).toBeNull()
 })
+
+it("reads separate static and Node inventories without publishing", async () => {
+  const nodeId = "node-" + "a".repeat(32)
+  const url = "https://node-fixture.trycloudflare.com"
+  const requests = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+    expect(options?.method ?? "GET").toBe("GET")
+    if (String(input) === "/api/v1/node-projects/publication") return { ok: true, json: async () => ({
+      publications: [{ siteId: nodeId, state: "url-assigned", url, reason: "public-https-verified" }], limit: 8, enabled: true,
+    }) }
+    if (String(input) === "/api/v1/sites/publications") return { ok: true, json: async () => ({ publications: [], limit: 8 }) }
+    return { ok: false }
+  })
+  vi.stubGlobal("fetch", requests)
+  render(<MemoryRouter><ServiceDetailPage service="cloudflare" /></MemoryRouter>)
+  await screen.findByText("1 of 8 active publications")
+  expect(screen.getByText("0 of 8 active publications")).toBeTruthy()
+  expect(screen.getByText(url)).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
+})

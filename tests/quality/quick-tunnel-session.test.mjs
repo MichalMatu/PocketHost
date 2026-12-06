@@ -384,7 +384,9 @@ test('worker refuses startup without a private control identity', async () => {
   );
 });
 
-test('detached registry survives the launching panel process and keeps two origins independent', async (t) => {
+async function assertDetachedRegistrySurvives(t, kind) {
+  const firstId = kind === 'node' ? 'node-' + 'a'.repeat(32) : id;
+  const secondId = kind === 'node' ? 'node-' + 'b'.repeat(32) : other;
   const marker = randomUUID();
   const control = { socketPath: '\0pockethost-test-' + marker, secret: marker };
   const upstream = createServer((req, res) => res.end('fixture-origin'));
@@ -410,9 +412,12 @@ test('detached registry survives the launching panel process and keeps two origi
     'import { startPublicationWorker } from ' + JSON.stringify(workerModule) + ';',
     'const control = ' + JSON.stringify(control) + ';',
     'let sequence = 0;',
-    'const registry = new QuickTunnelRegistry({ createSession: () => {',
+    'const kind = ' + JSON.stringify(kind) + ';',
+    'const registry = new QuickTunnelRegistry({ kind, createSession: () => {',
     '  const index = ++sequence;',
     '  return new QuickTunnelSession({',
+    '    kind,',
+    '    resolveOwnedNode: (projectId) => ({ projectId, port: ' + upstream.address().port + ' }),',
     '    resolveSite: (route) => ({ port: ' +
       upstream.address().port +
       ', path: route.slice(41) || "/" }),',
@@ -426,7 +431,7 @@ test('detached registry survives the launching panel process and keeps two origi
     '    probeHttps: async () => true,',
     '  });',
     '} });',
-    'const server = await startPublicationWorker(registry, control);',
+    'const server = await startPublicationWorker(registry, control, kind);',
     'process.once("SIGTERM", async () => {',
     '  await Promise.allSettled(registry.statuses().filter(s => s.state !== "stopped" && s.state !== "failed").map(s => registry.stop(s.siteId)));',
     '  server.close(); process.exit(0);',
@@ -437,14 +442,15 @@ test('detached registry survives the launching panel process and keeps two origi
     "import { spawn } from 'node:child_process';",
     'import { DetachedQuickTunnelRegistry } from ' + JSON.stringify(controlModule) + ';',
     'const control = ' + JSON.stringify(control) + ';',
-    'const client = new DetachedQuickTunnelRegistry({ control: () => control, launch: () => {',
+    'const kind = ' + JSON.stringify(kind) + ';',
+    'const client = new DetachedQuickTunnelRegistry({ kind, control: () => control, launch: () => {',
     '  const child = spawn(process.execPath, ["--input-type=module", "-e", ' +
       JSON.stringify(worker) +
       '], { detached: true, stdio: "ignore" });',
     '  console.log(child.pid); child.unref();',
     '} });',
-    'await client.start(' + JSON.stringify(id) + ');',
-    'await client.start(' + JSON.stringify(other) + ');',
+    'await client.start(' + JSON.stringify(firstId) + ');',
+    'await client.start(' + JSON.stringify(secondId) + ');',
   ].join('\n');
   let pid;
   try {
@@ -471,6 +477,7 @@ test('detached registry survives the launching panel process and keeps two origi
   assert(Number.isSafeInteger(pid) && pid > 1);
   // execFile has returned: the original panel process no longer exists.
   const reconnected = new DetachedQuickTunnelRegistry({
+    kind,
     control: () => control,
     launch: () => assert.fail('must not launch another worker'),
   });
@@ -488,12 +495,18 @@ test('detached registry survives the launching panel process and keeps two origi
     const response = await fetch(localUrl(item), { signal: AbortSignal.timeout(2000) });
     assert.equal(await response.text(), 'fixture-origin');
   }
-  assert.equal((await reconnected.stop(id)).state, 'stopped');
+  assert.equal((await reconnected.stop(firstId)).state, 'stopped');
   assert.deepEqual(
-    await reconnected.status(other),
-    before.find((item) => item.siteId === other),
+    await reconnected.status(secondId),
+    before.find((item) => item.siteId === secondId),
   );
   const response = await fetch(localUrl(before[1]), { signal: AbortSignal.timeout(2000) });
   assert.equal(await response.text(), 'fixture-origin');
-  assert.equal((await reconnected.stop(other)).state, 'stopped');
-});
+  assert.equal((await reconnected.stop(secondId)).state, 'stopped');
+}
+
+test('detached registry survives the launching panel process and keeps two origins independent', (t) =>
+  assertDetachedRegistrySurvives(t, 'site'));
+
+test('detached Node registry survives panel exit with independent real loopback origins', (t) =>
+  assertDetachedRegistrySurvives(t, 'node'));
