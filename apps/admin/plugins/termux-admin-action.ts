@@ -6,6 +6,20 @@ import type { TermuxAdminContext, TermuxAdminInput } from "./termux-admin-contex
 /** Typed action dispatch. The HTTP adapter remains the single serialization boundary. */
 export async function runTermuxAdminAction(input: TermuxAdminInput, context: TermuxAdminContext) {
   const { files, backups, services, localAgentOperations, sshConnections, restic, fileRoots, terminal } = context
+  if (input.action === "github-account") {
+    const allowed = input.name === "connect" ? ["action", "name", "content"] :
+      input.name === "branches" ? ["action", "name", "path"] :
+      input.name === "directory" ? ["action", "name", "path", "destination", "root"] :
+      ["action", "name"]
+    if (Object.keys(input).some(key => !allowed.includes(key)))
+      throw new RangeError("Invalid GitHub account input")
+    if (input.name === "connect") return context.github.connect(input.content)
+    if (input.name === "inspect") return context.github.inspect()
+    if (input.name === "disconnect") return context.github.disconnect()
+    if (input.name === "branches") return context.github.branches(input.path)
+    if (input.name === "directory") return context.github.directory(input.path, input.destination, input.root)
+    throw new RangeError("Unknown GitHub account operation")
+  }
   if (input.action === "cloudflare-account") {
     const allowed = input.name === "test" ? ["action", "name", "content", "path"] :
       input.name === "save" ? ["action", "name", "content", "path", "destination"] : ["action", "name"]

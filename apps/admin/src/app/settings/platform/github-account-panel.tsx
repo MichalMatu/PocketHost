@@ -1,0 +1,160 @@
+import * as React from "react"
+import { z } from "zod"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { RefreshStatus } from "@/components/refresh-status"
+import { useHostingToast } from "@/app/use-hosting-toast"
+
+const statusSchema = z.object({ configured: z.boolean(), login: z.string().nullable() }).strict()
+const inventorySchema = statusSchema.extend({
+  repositories: z.array(z.object({ name: z.string(), private: z.boolean() })).max(500),
+  complete: z.boolean(),
+}).strict()
+const branchesSchema = z.object({
+  branches: z.array(z.object({ name: z.string(), commit: z.string().regex(/^[a-f0-9]{40}$/) })).max(500),
+  complete: z.boolean(),
+}).strict()
+const directorySchema = z.object({
+  commit: z.string(), directory: z.string(), directories: z.array(z.string()), markers: z.array(z.string()),
+}).strict()
+
+async function request(input?: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
+  const response = await fetch(input ? "/api/v1/termux-admin" : "/api/v1/termux-admin?mode=github-account", {
+    method: input ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(30000),
+    ...(input ? { headers: { "Content-Type": "application/json", "X-Pockethost-Intent": "termux-admin" },
+      body: JSON.stringify({ action: "github-account", ...input }) } : {}),
+  })
+  if (!response.ok) throw Error("github-unavailable")
+  return response.json()
+}
+
+export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
+  const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
+  const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
+  const [branches, setBranches] = React.useState<z.infer<typeof branchesSchema> | null>(null)
+  const [directory, setDirectory] = React.useState<z.infer<typeof directorySchema> | null>(null)
+  const [token, setToken] = React.useState("")
+  const [filter, setFilter] = React.useState("")
+  const [repo, setRepo] = React.useState("")
+  const [commit, setCommit] = React.useState("")
+  const [reading, setReading] = React.useState(true)
+  const [busy, setBusy] = React.useState(false)
+  const [failed, setFailed] = React.useState(false)
+  const inFlight = React.useRef(false)
+  const notify = useHostingToast()
+  const clearBrowse = () => { setRepo(""); setCommit(""); setBranches(null); setDirectory(null) }
+
+  React.useEffect(() => {
+    if (inFlight.current) return
+    const controller = new AbortController()
+    void Promise.resolve().then(() => { if (!controller.signal.aborted) setReading(true) })
+    void request(undefined, controller.signal).then(raw => statusSchema.parse(raw)).then(value => {
+      if (controller.signal.aborted || inFlight.current) return
+      setStatus(value); setFailed(false)
+      setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
+      if (!value.configured) { setRepo(""); setCommit(""); setBranches(null); setDirectory(null) }
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
+      .finally(() => { if (!controller.signal.aborted) setReading(false) })
+    return () => controller.abort()
+  }, [refreshToken])
+
+  async function act(input: Record<string, string>) {
+    if (inFlight.current || reading) return
+    inFlight.current = true; setBusy(true)
+    notify("Reading GitHub")
+    try {
+      const raw = await request(input)
+      if (input.name === "connect" || input.name === "inspect") {
+        const value = inventorySchema.parse(raw)
+        setStatus({ configured: value.configured, login: value.login })
+        setInventory(value); clearBrowse(); setFailed(false)
+        notify("GitHub connection verified", "success")
+      } else if (input.name === "disconnect") {
+        setStatus(statusSchema.parse(raw)); setInventory(null); clearBrowse(); setFailed(false)
+        notify("GitHub connection removed", "success")
+      } else if (input.name === "branches") {
+        setBranches(branchesSchema.parse(raw)); setCommit(""); setDirectory(null)
+      } else if (input.name === "directory") {
+        const value = directorySchema.parse(raw)
+        if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-directory")
+        setDirectory(value)
+      }
+    } catch {
+      if (input.name === "connect" || input.name === "disconnect" || input.name === "inspect") {
+        setInventory(null); clearBrowse(); setFailed(true)
+      }
+      notify("GitHub operation failed or could not be confirmed", "warning")
+    } finally {
+      setToken(""); inFlight.current = false; setBusy(false)
+    }
+  }
+
+  const disabled = busy || reading
+  const repos = inventory?.repositories.filter(item => item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
+  function chooseRepository(value: string) {
+    setRepo(value); setBranches(null); setCommit(""); setDirectory(null)
+    if (value) void act({ name: "branches", path: value })
+  }
+  function chooseDirectory(value: string, sha = commit) {
+    void act({ name: "directory", path: repo, destination: sha, root: value })
+  }
+
+  return <section aria-label="GitHub repository access" className="space-y-3 border-t pt-3">
+    <RefreshStatus pageRead pending={reading}>
+      {failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
+        status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" : "GitHub status unavailable"}
+    </RefreshStatus>
+    {status?.login && <p className="text-sm">Account: {status.login}</p>}
+    <div className="grid gap-1">
+      <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>
+      <Input id="github-token" type="password" autoComplete="off" value={token} disabled={disabled || failed}
+        onChange={event => setToken(event.target.value)} />
+      <p className="text-xs text-muted-foreground">
+        Select repositories and grant Contents: Read-only (Metadata is read-only by default).
+        {" "}<a className="underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token</a>
+      </p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <Button disabled={disabled || failed || !token.trim()} onClick={() => void act({ name: "connect", content: token.trim() })}>Connect</Button>
+      <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "inspect" })}>Test connection</Button>
+      <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
+    </div>
+    {inventory && <div className="space-y-3">
+      <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>
+      <label className="grid gap-1 text-sm">Filter repositories
+        <Input value={filter} disabled={disabled} onChange={event => setFilter(event.target.value)} />
+      </label>
+      <Select value={repo || null} disabled={disabled || !repos.length} onValueChange={value => chooseRepository(value ?? "")}>
+        <SelectTrigger aria-label="Repository" className="w-full"><SelectValue placeholder="Select repository">{repo}</SelectValue></SelectTrigger>
+        <SelectContent>{repos.map(item => <SelectItem key={item.name} value={item.name}>
+          {item.name} · {item.private ? "Private" : "Public"}
+        </SelectItem>)}</SelectContent>
+      </Select>
+      {repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
+      {branches && <>
+        <Select value={commit || null} disabled={disabled || !branches.branches.length} onValueChange={value => {
+          const sha = value ?? ""; setCommit(sha); setDirectory(null)
+          if (sha) chooseDirectory("", sha)
+        }}>
+          <SelectTrigger aria-label="Branch" className="w-full"><SelectValue placeholder="Select branch">
+            {branches.branches.find(item => item.commit === commit)?.name}
+          </SelectValue></SelectTrigger>
+          <SelectContent>{branches.branches.map(item => <SelectItem key={item.name} value={item.commit}>{item.name}</SelectItem>)}</SelectContent>
+        </Select>
+        {!branches.complete && <p className="text-xs text-muted-foreground">Partial branch list.</p>}
+      </>}
+      {commit && !directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory("")}>Load directory</Button>}
+      {directory && <div className="space-y-2">
+        <p className="text-sm">Directory: {directory.directory || "/"} · <code>{directory.commit.slice(0, 12)}</code></p>
+        <p className="text-sm text-muted-foreground">Detected files: {directory.markers.join(", ") || "none"}</p>
+        {directory.directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory(directory.directory.split("/").slice(0, -1).join("/"))}>Parent directory</Button>}
+        <Select disabled={disabled || !directory.directories.length} value={null} onValueChange={value => { if (value) chooseDirectory(value) }}>
+          <SelectTrigger aria-label="Project directory" className="w-full"><SelectValue placeholder="Open subdirectory" /></SelectTrigger>
+          <SelectContent>{directory.directories.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+        </Select>
+      </div>}
+    </div>}
+  </section>
+}

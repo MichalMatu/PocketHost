@@ -6,6 +6,7 @@ import { settingsWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { TermuxBootObservation } from "./boot-observation"
+import { GitHubAccountPanel } from "./github-account-panel"
 
 type GitStatus = {
   version: 1
@@ -55,7 +56,7 @@ export default function PlatformPage() {
     <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/platform" />
     <Card>
       <CardHeader><CardTitle><h2>Git / GitHub</h2></CardTitle>
-        <CardDescription>Local checkout only · remote connectivity and credentials not checked</CardDescription>
+        <CardDescription>Local checkout · GitHub repository access</CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
         <RefreshStatus pageRead pending={loading}>
@@ -64,6 +65,7 @@ export default function PlatformPage() {
         </RefreshStatus>
         {status?.head ? <p className="text-sm text-muted-foreground">Local HEAD: <code>{status.head.slice(0, 12)}</code> · {status.branch}</p> :
           loading ? <ContentLoading rows={1} className="max-w-sm" /> : null}
+        <GitHubAccountPanel refreshToken={refreshId} />
       </CardContent>
     </Card>
     <TermuxBootObservation refreshToken={refreshId} />

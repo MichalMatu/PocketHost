@@ -90,6 +90,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
         }
       })() :
       mode === "git-workspace" && url.searchParams.size === 1 ? inspectLocalGitWorkspace() :
+      mode === "github-account" && url.searchParams.size === 1 ? context.github.status() :
       mode === "service-boot" && url.searchParams.size === 1 ? inspectTermuxBoot() :
       mode === "service-http-readiness" && url.searchParams.size === 4 &&
         url.searchParams.has("name") && url.searchParams.has("port") &&
