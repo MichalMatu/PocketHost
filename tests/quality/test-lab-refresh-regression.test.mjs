@@ -84,7 +84,9 @@ test('browser regression accepts only pinned, explicitly allowlisted private HTT
   });
   for (const base of ['https://192.168.0.16', 'http://example.com', 'http://10.0.0.1/path'])
     assert.throws(() => refreshOptions(['--base=' + base, ...args.slice(1)]));
-  assert.deepEqual(refreshOptions([...args.slice(0, 2), '--cases=packages']).selected, ['packages']);
+  assert.deepEqual(refreshOptions([...args.slice(0, 2), '--cases=packages']).selected, [
+    'packages',
+  ]);
   const overviewArgs = [...args.slice(0, 2), '--cases=nodeoverview'];
   assert.deepEqual(refreshOptions(overviewArgs).selected, ['nodeoverview']);
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=terminal']));
