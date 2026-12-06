@@ -150,7 +150,14 @@ reads validated dependency and build observations on entry and refresh.
 The observation is presentation-only, scoped to the current candidate.
 Actual install/build still performs fresh review before mutation.
 No automatic npm command, build or source change is initiated.
-Protected mode remains unchanged. Qualification pending.
+Protected mode remains unchanged. Focused QA PASS at `eaaab4c`, guarded
+A8 deployment PASS (41.521 s) and [Mac observation](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-nux06-build-entry-after-eaaab4c-20261206-v1.json)
+OBSERVED: nine rendered views, zero JS/request errors, overflow, overlap
+or unlabeled controls; common summary heights unchanged. Build cards
+are each 32 px taller at rest with added status content. No delayed
+build-read replay; navigation readiness is not verified content.
+NUX-06 CLOSED_SCOPED engineering; owner visual acceptance remains open.
+See [overnight handoff](HANDOFF_NIGHT_2026-12-06.md) for backend-only work.
 
 ## Current owner feedback — queued corrections (5 December)
 

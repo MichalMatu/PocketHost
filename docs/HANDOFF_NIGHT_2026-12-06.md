@@ -26,15 +26,17 @@ or approval guards to obtain more permission.
   format, admin types, budgets, workspace UI; UX-LOCK 141; 130183 ms.
 - [Guarded deployment PASS](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-nux06-build-entry-deploy-eaaab4c-20261206-v1.json):
   live/marker/checkout exact; protected services unchanged, 41521 ms.
-- **Pending** Mac [task](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/tasks/pockethost-mac-nux06-build-entry-after-eaaab4c-20261206-v1.json)
-  / [expected receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-nux06-build-entry-after-eaaab4c-20261206-v1.json).
-  Control task commit `2beb14788bc97bb28cd3c9424db066d29ff885f5`.
-  Do not assume it finished. Require terminal done/exit 0, OBSERVED,
-  exact runtime/tool SHA, 9/9 rendered, no JS/request errors, no
-  overflow/overlap/unlabeled controls, unchanged common-summary geometry.
-  Record actual result and limitations in handoff. If missing, do not
-  duplicate. If a regression appears, do not redesign overnight; record
-  and separate it from independently safe fixture-only work.
+- **NUX-06 CLOSED_SCOPED (engineering).** [Mac terminal receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-nux06-build-entry-after-eaaab4c-20261206-v1.json):
+  done/exit 0, OBSERVED, exact runtime/tool SHA, 9/9 rendered,
+  zero JS/request errors, overflow, overlap or unlabeled controls.
+  All common summary heights unchanged (233/149/149 px).
+  Build cards are each 32 px taller in settled observation, with
+  added status content; not a measured transition shift. No delayed
+  build-read replay, editor/review contents or manual visual acceptance
+  certified. Local folder `1796595055449-eaaab4c1`. Single first
+  navigation 7219 ms; Source 87 ms, Build 325 ms tab readiness only.
+  No writes; project API HTTP 200 with valid shape. Owner visual
+  acceptance remains open. Do not redo this capture routinely.
 - NUX-05 prior visual observation
   [9/9 clean](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-nux05-source-entry-after-2e07a1e-20261206-v1.json).
   Local folder `1796593998300-2e07a1e7`, common summary 233/149/149 px,
@@ -184,8 +186,8 @@ tasks; do not invent extra work.
 
 Read AGENTS.md and this handoff in full, then the current canonical
 handoff. You are the main PocketHost code executor, authorized for the
-bounded overnight backlog under existing standing consent. First close
-the pending NUX-06 Mac observation truthfully. Work through N1–N5 in
+bounded overnight backlog under existing standing consent. Verify the recorded NUX-06 scoped closure and fresh runtime evidence.
+Work through N1–N5 in
 order where safe. Freeze all production frontend changes and preserve
 the live BizPage and protected services. Check actual GitHub results,
 continue on each incoming turn without asking for routine decisions,
