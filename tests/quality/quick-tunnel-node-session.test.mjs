@@ -72,9 +72,8 @@ test('eight Node sessions do not consume static publication slots', async () => 
   assert.equal((await nodes.registry.stop(ids[0])).state, 'stopped');
   assert.equal(nodes.registry.status(ids[2]).state, 'url-assigned');
   assert.equal(sites.registry.statuses().filter((s) => s.state === 'starting').length, 8);
-  assert.deepEqual(nodes.calls.filter(([action]) => action === 'stop'), [
-    ['stop', nodes.children[0]],
-  ]);
+  const stoppedChildren = nodes.calls.filter(([action]) => action === 'stop');
+  assert.deepEqual(stoppedChildren, [['stop', nodes.children[0]]]);
   assert.equal(sites.calls.filter(([action]) => action === 'stop').length, 0);
   await nodes.registry.start(nodeId(8));
   assert.equal(nodes.registry.statuses().length, 8);
