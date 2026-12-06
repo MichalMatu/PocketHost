@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataSnapshots } from '../../src/modules/host/node-project-data-snapshot.ts';
 import { prepareNodeMigration } from '../../src/modules/host/node-project-migration.ts';
+import { withNodeMigrationPayload } from '../../src/modules/host/node-migration-payload.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-migration-'));
@@ -116,4 +117,70 @@ test('migration refuses corrupt detached data and v1 snapshots without directory
     'tampered',
   );
   assert.throws(() => prepareNodeMigration(roots, selection), /integrity mismatch/);
+});
+
+test('migration stages one selected release and snapshot; plaintext is removed after consumer', async (t) => {
+  const { roots, selection, database, projects } = fixture(t);
+  const stage = path.join(path.dirname(roots.projects), 'migration-staging');
+  mkdirSync(stage, { mode: 0o700 });
+  const expected = prepareNodeMigration(roots, selection);
+  const before = readFileSync(database);
+  let payloadPath;
+  const result = await withNodeMigrationPayload(roots, selection, stage, async (payload, proof) => {
+    payloadPath = payload;
+    assert.deepEqual(proof, expected);
+    assert.deepEqual(readdirSync(payload).sort(), [
+      'data',
+      'data-manifest.json',
+      'migration.json',
+      'source.json',
+    ]);
+    assert.deepEqual(
+      JSON.parse(readFileSync(path.join(payload, 'source.json'), 'utf8')),
+      projects.release(selection.projectId, selection.release).source,
+    );
+    assert.deepEqual(
+      readFileSync(path.join(payload, 'data', selection.projectId, 'db/app.sqlite')),
+      before,
+    );
+    assert.deepEqual(
+      readdirSync(path.join(payload, 'data', selection.projectId, 'uploads/empty')),
+      [],
+    );
+    return 'fixture-consumed';
+  });
+  assert.equal(result, 'fixture-consumed');
+  assert.equal(existsSync(payloadPath), false);
+  assert.deepEqual(readdirSync(stage), []);
+  assert.deepEqual(readFileSync(database), before);
+  assert.deepEqual(readdirSync(roots.snapshots), [selection.snapshot]);
+
+  await assert.rejects(
+    withNodeMigrationPayload(roots, selection, stage, async () => {
+      throw new Error('fixture consumer failure');
+    }),
+    /fixture consumer failure/,
+  );
+  assert.deepEqual(readdirSync(stage), []);
+  await assert.rejects(
+    withNodeMigrationPayload(roots, selection, roots.snapshots, async () => {}),
+    /independent migration staging root/,
+  );
+});
+
+test('migration data staging rejects stale proof and existing destination without modifying it', (t) => {
+  const { roots, selection, snapshots } = fixture(t);
+  const destination = path.join(path.dirname(roots.projects), 'payload-data');
+  assert.throws(
+    () => snapshots.stageMigrationData(selection.projectId, selection.snapshot, 'a'.repeat(64), destination),
+    /proof changed/,
+  );
+  assert.equal(existsSync(destination), false);
+  const proof = prepareNodeMigration(roots, selection);
+  mkdirSync(destination, { mode: 0o700 });
+  writeFileSync(path.join(destination, 'sentinel'), 'keep', { mode: 0o600 });
+  assert.throws(() =>
+    snapshots.stageMigrationData(selection.projectId, selection.snapshot, proof.data.sha256, destination),
+  );
+  assert.equal(readFileSync(path.join(destination, 'sentinel'), 'utf8'), 'keep');
 });

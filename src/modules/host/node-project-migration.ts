@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { NodeProjectDataSnapshots } from './node-project-data-snapshot.ts';
 import { NodeProjectHost } from './node-project-host.ts';
 
-type MigrationSelection = {
+export type MigrationSelection = {
   projectId: string;
   release: string;
   snapshot: string;
@@ -13,8 +13,10 @@ type MigrationSelection = {
  * This is a read-only input proof, not an atomic capture, archive or restore.
  * Callers must re-attest the same proof when assembling an export.
  */
+export type MigrationRoots = { projects: string; data: string; snapshots: string };
+
 export function prepareNodeMigration(
-  roots: { projects: string; data: string; snapshots: string },
+  roots: MigrationRoots,
   selection: MigrationSelection,
 ) {
   const { projectId, release, snapshot } = selection;

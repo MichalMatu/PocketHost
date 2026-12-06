@@ -430,6 +430,62 @@ export class NodeProjectDataSnapshots {
     };
   }
 
+  /** Copy only previously attested detached bytes into a fresh private job directory. */
+  stageMigrationData(
+    projectId: string,
+    snapshot: string,
+    expectedSha256: string,
+    destination: string,
+  ) {
+    this.catalog.inspect(projectId);
+    this.ownedStorage(false);
+    if (
+      !path.isAbsolute(destination) ||
+      path.resolve(destination) !== destination ||
+      [this.projectsRoot, this.sourceRoot, this.snapshotRoot].some(
+        (root) =>
+          destination === root ||
+          destination.startsWith(root + path.sep) ||
+          root.startsWith(destination + path.sep),
+      )
+    ) {
+      throw new Error('Migration data destination must be independent');
+    }
+    this.privateEntry(path.dirname(destination), true);
+    const manifest = this.validatedSnapshot(snapshot, projectId);
+    const serialized = JSON.stringify(manifest);
+    if (
+      manifest.schema !== 2 ||
+      createHash('sha256').update(serialized).digest('hex') !== expectedSha256
+    ) {
+      throw new Error('Selected migration data proof changed');
+    }
+    // Exclusive creation: never remove or overwrite an existing destination.
+    mkdirSync(destination, { mode: 0o700 });
+    try {
+      mkdirSync(path.join(destination, projectId), { mode: 0o700 });
+      const copied = this.collect(
+        path.join(this.snapshotRoot, snapshot, 'data'),
+        projectId,
+        destination,
+      );
+      const staged = this.collect(destination, projectId);
+      if (
+        JSON.stringify(copied) !== JSON.stringify(staged) ||
+        JSON.stringify(staged.files) !== JSON.stringify(manifest.files) ||
+        JSON.stringify(staged.directories) !== JSON.stringify(manifest.directories) ||
+        JSON.stringify(this.validatedSnapshot(snapshot, projectId)) !== serialized
+      ) {
+        throw new Error('Migration data changed during staging');
+      }
+      return serialized;
+    } catch (error) {
+      this.privateEntry(destination, true);
+      rmSync(destination, { recursive: true });
+      throw error;
+    }
+  }
+
   private validatedSnapshot(snapshot: string, projectId: string): SnapshotManifest {
     const manifest = this.manifest(snapshot, projectId);
     const actual = this.collect(path.join(this.snapshotRoot, snapshot, 'data'), projectId);
