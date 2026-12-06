@@ -29,10 +29,12 @@ it("reuses the connected account for pinned analysis without exposing account mu
     .mockResolvedValueOnce({ ok: true, json: async () => root })
     .mockResolvedValueOnce({ ok: true, json: async () => directory })
     .mockResolvedValueOnce({ ok: true, json: async () => analyzed })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...analyzed, analysis: { ...analyzed.analysis, packageManager: "npm", declaredManager: "npm@11", locks: ["package-lock.json"], start: "node server.mjs", blockers: [] } }) })
     .mockResolvedValueOnce({ ok: false })
   vi.stubGlobal("fetch", fetcher)
   const manage = vi.fn()
-  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding onManageConnection={manage} /></MemoryRouter>)
+  const select = vi.fn()
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding onManageConnection={manage} onSelectNode={select} /></MemoryRouter>)
   const load = screen.getByRole("button", { name: "Load repositories" }) as HTMLButtonElement
   await waitFor(() => expect(load.disabled).toBe(false))
   expect(screen.queryByLabelText("Fine-grained GitHub token")).toBeNull()
@@ -59,6 +61,10 @@ it("reuses the connected account for pinned analysis without exposing account mu
   expect(JSON.parse(String(fetcher.mock.calls[5]?.[1]?.body))).toEqual({
     action: "github-account", name: "analyze", path: "fixture/private", destination: commit, root: "ops",
   })
+  expect(screen.queryByRole("button", { name: "Continue to application setup" })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Analyze project" }))
+  await user.click(await screen.findByRole("button", { name: "Continue to application setup" }))
+  expect(select).toHaveBeenCalledWith({ repository: "fixture/private", commit, directory: "ops" })
   fireEvent.click(screen.getByRole("button", { name: "Analyze project" }))
   await waitFor(() => expect(screen.queryByRole("region", { name: "Project analysis" })).toBeNull())
   expect(fetcher.mock.calls.every(call => !String(call[0]).includes("/node-projects"))).toBe(true)
