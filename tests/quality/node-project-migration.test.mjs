@@ -3,6 +3,8 @@ import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import {
   existsSync,
+  renameSync,
+  symlinkSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
@@ -22,6 +24,7 @@ import {
   backupFileSha256,
 } from '../../src/modules/host/node-backup-export.ts';
 import { executeFixed } from '../../src/modules/host/termux-admin.ts';
+import { withVerifiedMigrationArchive } from '../../src/modules/host/node-migration-archive.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-migration-'));
@@ -260,6 +263,14 @@ test('native Restic migration archive recovers selected source and standalone SQ
   assert.equal(await backupFileSha256(archive), receipt.sha256);
   assert.deepEqual(readdirSync(state), ['password']);
   assert.deepEqual(readdirSync(exportRoot), [receipt.name]);
+  const staging = path.join(home, 'archive-staging');
+  mkdirSync(staging, { mode: 0o700 });
+  await withVerifiedMigrationArchive(archive, staging, async (repository, proof) => {
+    assert.equal(proof.snapshot, receipt.snapshot);
+    assert.equal(proof.sha256, receipt.sha256);
+    await command('restic', ['--no-cache', '-r', repository, 'check', '--read-data']);
+  });
+  assert.deepEqual(readdirSync(staging), []);
   const extracted = path.join(home, 'extracted');
   mkdirSync(extracted, { mode: 0o700 });
   // Trusted archive produced in this same synthetic fixture, not arbitrary import.
@@ -315,4 +326,55 @@ test('migration export removes private job after native command failure', async 
   await assert.rejects(exportNodeMigration({ ...options, run }), /injected command failure/);
   assert.deepEqual(readdirSync(state), ['password']);
   assert.equal(existsSync(exportRoot), false);
+});
+
+test('migration archive verifier rejects tampering and linked members before consumer', async (t) => {
+  const { home, command, exportRoot } = exportFixture(t);
+  const staging = path.join(home, 'archive-staging');
+  const input = path.join(home, 'archive-input');
+  mkdirSync(staging, { mode: 0o700 });
+  mkdirSync(exportRoot, { mode: 0o700 });
+  mkdirSync(input, { mode: 0o700 });
+  mkdirSync(path.join(input, 'repo'), { mode: 0o700 });
+  writeFileSync(path.join(input, 'repo/config'), 'fixture', { mode: 0o600 });
+  const sha256 = await backupFileSha256(path.join(input, 'repo/config'));
+  const manifest = {
+    version: 1,
+    scope: 'pockethost-node-migration',
+    sourceSnapshot: 'a'.repeat(64),
+    copiedSnapshot: 'a'.repeat(64),
+    tree: 'b'.repeat(64),
+    files: [{ relative: 'config', bytes: 7, sha256 }],
+  };
+  writeFileSync(path.join(input, 'manifest.json'), JSON.stringify(manifest), { mode: 0o600 });
+  const temp = path.join(exportRoot, 'temp.tar');
+  const makeArchive = async () => {
+    writeFileSync(temp, '', { flag: 'wx', mode: 0o600 });
+    await command('tar', ['-cf', temp, '-C', input, 'repo', 'manifest.json']);
+    const hash = await backupFileSha256(temp);
+    const name = 'node-migration-00000000-0000-0000-0000-000000000000-' + hash + '.tar';
+    const target = path.join(exportRoot, name);
+    renameSync(temp, target);
+    return target;
+  };
+  const clean = await makeArchive();
+  const proof = await withVerifiedMigrationArchive(clean, staging, async (_repo, proof) => proof);
+  assert.equal(proof.snapshot, manifest.copiedSnapshot);
+  const refuse = async () => {
+    assert.fail('Invalid archive reached consumer');
+  };
+  const wrongName = path.join(
+    exportRoot,
+    'node-migration-00000000-0000-0000-0000-000000000000-' + '0'.repeat(64) + '.tar',
+  );
+  renameSync(clean, wrongName);
+  await assert.rejects(withVerifiedMigrationArchive(wrongName, staging, refuse), /SHA-256/);
+  writeFileSync(path.join(input, 'repo/config'), 'changed');
+  const mismatch = await makeArchive();
+  await assert.rejects(withVerifiedMigrationArchive(mismatch, staging, refuse), /integrity/);
+  rmSync(path.join(input, 'repo/config'));
+  symlinkSync(path.join(input, 'manifest.json'), path.join(input, 'repo/config'));
+  const linked = await makeArchive();
+  await assert.rejects(withVerifiedMigrationArchive(linked, staging, refuse), /member type/);
+  assert.deepEqual(readdirSync(staging), []);
 });
