@@ -399,7 +399,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           onClick={() => void createSnapshot()}>Create snapshot</Button>}
         <p className="text-xs text-muted-foreground">{creationEnabled ? "Snapshots are private local copies, not encrypted or off-device." : "Snapshot creation is unavailable."} {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
       </div>}
-      {migrationReleases && snapshots && <NodeMigrationExport key={JSON.stringify(migrationReleases.map(item => item.id)) + ":" + requestVersion.current}
+      {migrationReleases && snapshots && <NodeMigrationExport key={JSON.stringify(migrationReleases.map(item => [item.id, item.sourceIntegrity]))}
         projectId={projectId} releases={migrationReleases} snapshots={snapshots}
         enabled={restoreEnabled && !indexUnavailable} ownerAuthorized={ownerAuthorized} busy={busy}
         getJson={getJson} action={action} onMessage={onMessage} />}
