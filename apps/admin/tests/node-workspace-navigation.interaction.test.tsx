@@ -24,12 +24,12 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>) {
+function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null) {
   let running = false
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
     port: 19300, activeRelease: release, lastGoodRelease: release,
-    previousGoodRelease: null, history: [],
+    previousGoodRelease, history: [],
   })
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
     const endpoint = String(url)
@@ -136,6 +136,9 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(summaryRow?.classList.contains("space-y-4")).toBe(true)
   expect(summary.nextElementSibling).toBe(actions)
   expect(actions.contains(screen.getByRole("button", { name: "Start", exact: true }))).toBe(true)
+  const rollback = screen.getByRole("button", { name: "Review rollback", exact: true }) as HTMLButtonElement
+  expect(actions.contains(rollback)).toBe(true)
+  expect(rollback.disabled).toBe(true)
   const sections = screen.getByRole("tablist", { name: "Application sections" })
   expect(sections.classList.contains("group-data-horizontal/tabs:h-auto")).toBe(true)
   expect(sections.getAttribute("data-variant")).toBe("default")
@@ -168,6 +171,22 @@ it("separates the catalog, create screen and application workspace tabs", async 
   await user.click(screen.getByRole("tab", { name: "Settings" }))
   expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
   expect(await screen.findByRole("button", { name: /Archive project/i })).toBeTruthy()
+})
+
+it("opens the existing rollback review without approving or mutating a release", async () => {
+  const prior = "r-" + "c".repeat(32)
+  const requests = setup("/projects/" + id, release, undefined, undefined, prior)
+  await screen.findByRole("button", { name: "Start", exact: true })
+  const review = screen.getByRole("button", { name: "Review rollback", exact: true }) as HTMLButtonElement
+  expect(review.disabled).toBe(false)
+  await userEvent.setup().click(review)
+  expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true")
+  expect(screen.getByRole("button", { name: "Review rollback", exact: true })).toBe(review)
+  expect(screen.getByRole("button", { name: "Review rollback target" })).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Rollback active release" }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole("checkbox", { name: "Approve local Node execution" }) as HTMLInputElement).checked).toBe(false)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+  expect(requests.mock.calls.every(([url]) => !String(url).endsWith("/rollback-preview"))).toBe(true)
 })
 
 it("shows one persistent Verify HTTP action and result in the common project summary", async () => {

@@ -26,6 +26,38 @@ Owner screenshots compare the running BizPage G5 test project with the accepted 
 
 First coherent code slice: NUX-01/02, comparing current source against accepted Static composition. Capture exact-live baseline, then feature-local implementation and mapped A8 QA, one guarded deployment, matching Mac read-only Test Lab before/after at 390/768/1440, including delayed reads. Use existing 2 CSS px / CLS 0.02 refresh criteria where applicable and report initial-load behavior separately. Do not alter UX-LOCK baseline/guard, shared UI/theme/CSS, protected services, other hosting projects or G5 data. No test-all or duplicated deploy QA. Later slices follow actual evidence; no blanket redesign or security sprint. Owner visual acceptance is required for closure.
 
+### 6 December — Node UX implementation checkpoint
+
+Exact live source `ca09cb28db0618c624dcb515a9e5c37f15fe9b04`:
+focused A8 QA PASS (format, admin types, two Node and two UI test files),
+guarded deployment PASS, UX-LOCK 140 paths, protected services unchanged.
+See [A8 QA receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-nux02-http-summary-qa-ca09cb2-20261206-v4.json)
+and [A8 deployment receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-nux02-http-summary-deploy-ca09cb2-20261206-v1.json).
+
+NUX-01: initial inspection and presentation-only refresh sample deployed.
+Node Traffic on `23f6b97` and Overview on `ca09cb2` each pass three
+700 ms delayed GET replay cases: 0 px movement, 0 shift score, no removed
+anchors, unknown requests, writes or errors. Nine settled views on
+`ca09cb2` show no overflow, overlap, unlabeled controls or request errors.
+Initial entry observation 5856 ms, previously 8488 ms; single observations,
+not a performance benchmark or full initial-load layout-shift qualification.
+Owner visual acceptance remains pending.
+[Mac Overview receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-nux02-http-summary-after-ca09cb2-20261206-v1.json).
+
+NUX-02: persistent Verify HTTP and status deployed in the project summary;
+manual readiness history survives tab changes. Next narrow correction is
+a summary shortcut to the existing rollback review, not a lifecycle
+mutation. No runtime metrics inferred: the browser RuntimeState contract
+has no verified per-project memory or uptime fields.
+
+NUX-03: the existing static address uses the separate LAN origin on
+18879 and the owned static-only /h2 route. Node documentation explicitly
+limits the allocated loopback port to the A8. The Node preview API returns
+bounded plain text, not an interactive application. A separately
+authorized private LAN Node ingress design is required before adding a
+remote-browser link. No WAN, public publication, admin-origin proxy,
+or relaxed ownership checks are implied.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

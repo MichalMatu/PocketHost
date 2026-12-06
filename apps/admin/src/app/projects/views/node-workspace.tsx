@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react"
-import { Activity } from "lucide-react"
+import { Activity, History } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useNodeReadiness } from "../use-node-readiness"
@@ -71,6 +71,8 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
         <NodeLifecycleActions compact projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
+          <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease || runtime.state === "unknown"}
+            onClick={() => onTab("deployments")}><History aria-hidden="true" />Review rollback</Button>
           <Button variant="outline" disabled={busy} onClick={readiness.verify}><Activity aria-hidden="true" />Verify HTTP</Button>
         </NodeLifecycleActions>
       </div>
