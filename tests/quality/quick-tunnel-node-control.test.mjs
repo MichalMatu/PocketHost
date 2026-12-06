@@ -107,18 +107,15 @@ test('production Node worker can start empty and serve private IPC without launc
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const env = { HOME: home, PATH: process.env.PATH ?? '' };
   const moduleUrl = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url).href;
-  const worker = fileURLToPath(
-    new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url),
-  );
+  const workerUrl = new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url);
+  const worker = fileURLToPath(workerUrl);
   const setup = [
     'import { publicationControl } from ' + JSON.stringify(moduleUrl) + ';',
     'console.log(JSON.stringify(publicationControl(true, "node")));',
   ].join('\n');
-  const { stdout } = await promisify(execFile)(
-    process.execPath,
-    ['--input-type=module', '-e', setup],
-    { cwd: home, env, timeout: 5000 },
-  );
+  const args = ['--input-type=module', '-e', setup];
+  const options = { cwd: home, env, timeout: 5000 };
+  const { stdout } = await promisify(execFile)(process.execPath, args, options);
   const control = JSON.parse(stdout);
   const child = spawn(process.execPath, [worker, '--node'], {
     cwd: home,

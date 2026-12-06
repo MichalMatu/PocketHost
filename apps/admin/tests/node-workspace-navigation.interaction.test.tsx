@@ -277,15 +277,15 @@ it("keeps the catalog free of diagnostic reads on entry and refresh", async () =
 })
 
 it("retains review-plan controls while a runtime read is pending", async () => {
-  let gate: Promise<void> | undefined
+  const gate: { current?: Promise<void> } = {}
   let finish!: () => void
-  const requests = setup("/projects/" + id, release, async () => { await gate })
+  const requests = setup("/projects/" + id, release, async () => { await gate.current })
   const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
   const summary = screen.getByLabelText("Node runtime summary")
   const plan = screen.getByLabelText("Node runtime plan")
   const original = summary.textContent
   const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
-  gate = new Promise(resolve => { finish = resolve })
+  gate.current = new Promise(resolve => { finish = resolve })
   await userEvent.setup().click(screen.getByRole("button", { name: "Review plan" }))
   await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
   expect(screen.getByRole("button", { name: "Start", exact: true })).toBe(start)
