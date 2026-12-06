@@ -2,6 +2,7 @@ import { WorkspaceCard } from "@/components/project-workspace"
 import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventory } from "../node-runtime-details"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import { Button } from "@/components/ui/button"
+import { NodeRequirementsView } from "./node-requirements-view"
 import { reviewDependencies, installDependencies, reviewBuild, executeBuild, checkBuildSyntax } from "../actions/node-build-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
@@ -10,6 +11,7 @@ export function NodeBuildView({ controller, standalone = false }: { controller: 
   const depsController = standalone ? scopedNodeController(controller, "dependencies") : controller
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
   const dependencies = <div className="grid justify-items-start gap-3">
+      <NodeRequirementsView key={selected.id} controller={depsController} />
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => depsController.action(async () => {
           await reviewDependencies(depsController)

@@ -21,6 +21,7 @@ import { NodeProjectHost } from './node-project-host.ts';
 import {
   SAFE_NPM_CI_COMMAND,
   SAFE_NPM_BUILD_CI_COMMAND,
+  planNodeDependencies,
 } from '../../shared/node-dependency-plan.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -31,6 +32,62 @@ const ARGS: readonly string[] = SAFE_NPM_CI_COMMAND.slice(1);
 const BUILD_ARGS: readonly string[] = SAFE_NPM_BUILD_CI_COMMAND.slice(1);
 const MAX_PACKAGES_BYTES = 96 * 1024 * 1024;
 const MAX_PACKAGES_ENTRIES = 16000;
+const MAX_LOCK_BYTES = 140000;
+const REQUIREMENT_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies'] as const;
+const LOCK_ARGS = [
+  'install',
+  '--package-lock-only',
+  '--lockfile-version=3',
+  '--ignore-scripts',
+  '--no-bin-links',
+  '--no-audit',
+  '--no-fund',
+  '--workspaces=false',
+  '--registry=https://registry.npmjs.org',
+] as const;
+
+function object(input: unknown): Record<string, unknown> {
+  if (!input || typeof input !== 'object' || Array.isArray(input))
+    throw new RangeError('Invalid Node requirements input');
+  return input as Record<string, unknown>;
+}
+
+/** Only ordinary npm registry requirements are resolved. Never copy project scripts,
+ * npm configuration or unreviewed resolution mechanisms into the npm workspace. */
+function resolutionManifest(input: unknown): Record<string, unknown> {
+  const pkg = object(input);
+  if (
+    ['workspaces', 'overrides', 'peerDependencies', 'peerDependenciesMeta', 'bundleDependencies', 'bundledDependencies'].some(
+      (key) => Object.hasOwn(pkg, key),
+    )
+  )
+    throw new RangeError('Unsupported npm resolution fields; review the manifest explicitly');
+  if (typeof pkg.name !== 'string' || !/^(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+$/.test(pkg.name))
+    throw new RangeError('Invalid npm package name');
+  const scripts = object(pkg.scripts);
+  if (scripts.start !== 'node server.mjs')
+    throw new RangeError('Node starter must use node server.mjs');
+  const root: Record<string, unknown> = { name: pkg.name, version: pkg.version };
+  for (const field of REQUIREMENT_FIELDS) {
+    if (pkg[field] === undefined) continue;
+    const entries = object(pkg[field]);
+    for (const [name, range] of Object.entries(entries)) {
+      if (
+        !/^(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+$/.test(name) ||
+        typeof range !== 'string' ||
+        !/^[a-zA-Z0-9.*+~^<>=| -]{1,256}$/.test(range) ||
+        !range.trim()
+      )
+        throw new RangeError('Only npm registry version requirements are supported');
+    }
+    if (Object.keys(entries).length) root[field] = entries;
+  }
+  // Reuse the canonical manifest/toolchain validation before contacting npm.
+  const preview = { name: pkg.name, version: pkg.version, lockfileVersion: 3, packages: { '': root } };
+  const plan = planNodeDependencies(pkg, preview);
+  if (plan.dependencyCount > 500) throw new RangeError('Dependency budget exceeded');
+  return root;
+}
 
 type RunNpm = (directory: string, args: readonly string[]) => Promise<void>;
 
@@ -206,6 +263,62 @@ export class NodeDependencyPreparer {
     this.projectRoot = projectRoot;
     this.releaseInUse = releaseInUse;
     this.execute = execute;
+  }
+
+  /** Resolve a fresh npm lock in private scratch space; do not stage or install packages. */
+  async resolveLock(projectId: string, input: unknown) {
+    const body = object(input);
+    if (Object.keys(body).sort().join(',') !== 'expectedCandidate,expectedRevision,packageJson')
+      throw new RangeError('Invalid Node lock resolution request');
+    const pkg = object(body.packageJson);
+    if (Buffer.byteLength(JSON.stringify(pkg)) > MAX_LOCK_BYTES)
+      throw new RangeError('Node manifest exceeds limit');
+    const npmManifest = resolutionManifest(pkg);
+    const assertCandidate = () => {
+      const current = this.projects.inspect(projectId);
+      if (
+        current.candidateRelease !== body.expectedCandidate ||
+        current.deploymentCount !== body.expectedRevision
+      )
+        throw new Error('Node candidate changed before lock resolution');
+      return current;
+    };
+    assertCandidate();
+    privateDirectory(this.projectRoot);
+    const projectFolder = path.join(this.projectRoot, projectId);
+    privateDirectory(projectFolder);
+    const globalLock = path.join(this.projectRoot, LOCK_NAME);
+    const lock = openSync(globalLock, 'wx', 0o600);
+    closeSync(lock);
+    let workspace: string | null = null;
+    try {
+      assertCandidate();
+      const directory = path.join(projectFolder, '.node-lock-' + randomUUID());
+      mkdirSync(directory, { mode: 0o700 });
+      workspace = directory;
+      const manifestFile = path.join(directory, 'package.json');
+      const manifestText = JSON.stringify(npmManifest);
+      writeFileSync(manifestFile, manifestText, { flag: 'wx', mode: 0o600 });
+      await this.execute(directory, LOCK_ARGS);
+      if (
+        existsSync(path.join(directory, 'node_modules')) ||
+        readFileSync(manifestFile, 'utf8') !== manifestText
+      )
+        throw new Error('npm lock resolution changed unexpected files');
+      const lockFile = path.join(directory, 'package-lock.json');
+      const stat = lstatSync(lockFile);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_LOCK_BYTES)
+        throw new RangeError('Invalid or oversized npm lockfile');
+      const packageLock: unknown = JSON.parse(readFileSync(lockFile, 'utf8'));
+      const plan = planNodeDependencies(pkg, packageLock);
+      if (plan.lockReview.missingDirectEntries.length || plan.lockReview.unreviewedSources.length)
+        throw new Error('Resolved lock includes missing or unsupported package sources');
+      const current = assertCandidate();
+      return { packageLock, candidateRelease: current.candidateRelease, revision: current.deploymentCount };
+    } finally {
+      if (workspace) rmSync(workspace, { recursive: true, force: true });
+      rmSync(globalLock);
+    }
   }
 
   /** Read-only re-attestation: a proof file without matching package bytes is not success. */

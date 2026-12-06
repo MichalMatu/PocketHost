@@ -114,7 +114,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         }
         if (sqlite && await sqlite(request, response, ownerAuthorized(request))) return
         const route = request.url?.split("?")[0] ?? ""
-        const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)
+        const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|resolve-lock|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)
         const snap = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/(verify|restore)$/.exec(route)
         const id = match?.[1] ?? snap?.[1]
         const op = match?.[2] ?? snap?.[3]
@@ -193,12 +193,13 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         const restart = request.method === "POST" && !!id && op === "restart"
         const rollback = request.method === "POST" && !!id && op === "rollback"
         const checkBuild = request.method === "POST" && !!id && op === "check-build"
+        const resolveLock = request.method === "POST" && !!id && op === "resolve-lock"
         const installDependencies = request.method === "POST" && !!id && op === "install-dependencies"
         const executeBuild = request.method === "POST" && !!id && op === "build"
         const backupOp = request.method === "POST" ? /^\/backup\/(create|restore|export|delete|migration-export|migration-restore)$/.exec(route)?.[1] : undefined
         const dataAction = request.method === "POST" && !!id && (op === "data-snapshots" || !!snap && op === "restore")
         if (!create && !githubPreview && !stage && !restore && !remove && !deploy && !start && !stop &&
-            !restart && !rollback && !checkBuild && !installDependencies && !executeBuild &&
+            !restart && !rollback && !checkBuild && !resolveLock && !installDependencies && !executeBuild &&
             !backupOp && !dataAction && !publish && !unpublish) {
           response.statusCode = 404
           response.end('{"error":"not-found"}')
@@ -252,6 +253,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               if (!backupEnabled) throw new Error("Node backup mutations disabled")
               const body = await readJson(request, 1024)
               return runNodeBackupAction(nodeBackup!, backupOp, body)
+            }
+            if (resolveLock) {
+              if (!dependencyInstallEnabled) throw new Error("Node dependency preparation disabled")
+              return { lock: await preparer!.resolveLock(id!, await readJson(request, 150 * 1024)) }
             }
             if (installDependencies) {
               if (!dependencyInstallEnabled) throw new Error("Node dependency installation disabled")
