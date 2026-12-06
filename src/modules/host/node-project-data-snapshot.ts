@@ -403,6 +403,33 @@ export class NodeProjectDataSnapshots {
     };
   }
 
+  /** Read-only migration proof: v2 inventory and standalone detached SQLite images. */
+  migrationProof(projectId: string, snapshot: string) {
+    this.catalog.inspect(projectId);
+    this.ownedStorage(false);
+    const manifest = this.validatedSnapshot(snapshot, projectId);
+    if (manifest.schema !== 2 || !manifest.directories) {
+      throw new Error('Migration requires a directory-complete v2 data snapshot');
+    }
+    const fingerprint = (value: SnapshotManifest) =>
+      createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const sha256 = fingerprint(manifest);
+    const data = path.join(this.snapshotRoot, snapshot, 'data');
+    verifyDetachedSqlite(new NodeProjectDataScope(this.projectsRoot, data), projectId);
+    if (fingerprint(this.validatedSnapshot(snapshot, projectId)) !== sha256) {
+      throw new Error('Node data snapshot changed during migration verification');
+    }
+    return {
+      snapshot,
+      sha256,
+      createdAt: manifest.createdAt,
+      files: manifest.files.length,
+      bytes: manifest.files.reduce((total, entry) => total + entry.bytes, 0),
+      directories: manifest.directories.length,
+      sqlite: 'standalone-images-checked' as const,
+    };
+  }
+
   private validatedSnapshot(snapshot: string, projectId: string): SnapshotManifest {
     const manifest = this.manifest(snapshot, projectId);
     const actual = this.collect(path.join(this.snapshotRoot, snapshot, 'data'), projectId);

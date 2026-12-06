@@ -94,3 +94,10 @@ Depends on closed or explicitly deferred S11 and accepted shared staging, owners
 - [ ] S12A: compare upstream Python/PHP launchers/templates with the existing Static/Node host and runit contract. Design runtime-specific adapters with resource limits, private assigned ports, immutable releases and rollback; no untrusted code isolation claim.
 - [ ] S12B: qualify one runtime at a time in isolated A8 fixtures, including dependency versions (private Python environment), start/stop/health/logs, crash containment, upgrades and rollback. No global pip installs or blanket package changes.
 - [ ] S12C: exact-SHA QA and guarded deployment per runtime after approval. Reject or defer unsupported/resource-heavy capabilities rather than weaken the current runtime.
+
+## Backup & Migration MVP — owner approved 6 December (BM1 in QA)
+
+- BM1: explicit per-project immutable release plus detached schema-v2 data snapshot; verify source digests, complete directory and file inventory, standalone SQLite images, then re-attest. Independent observations, not proof of a shared capture time or independent-writer exclusion. Read-only proof, no archive or new API.
+- BM2: assemble one private, encrypted portable artifact from the exact selected inputs using the existing Restic mechanism; preserve files and empty directories, omit runtime/process markers, ports, credentials and generated dependencies. Revalidate selected digests during assembly. No new backup engine or live-data changes.
+- BM3: verify artifact and recover into isolated staging with independent source/data checks, never activate, overwrite or auto-start; destination project identity must be newly admitted by existing contracts. Keep source and data backups independent.
+- BM4: feature-local UI through existing Backups/Projects and File Manager flows, no new CSS or shared-component changes without an explicit UX-LOCK exception. Exact-source synthetic QA and guarded deployment per coherent batch; no physical recovery, real user-data transfer, password custody changes or external ingress without separate owner approval.
