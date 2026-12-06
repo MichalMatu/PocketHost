@@ -38,7 +38,7 @@ export default function AddProjectPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2 className="flex items-center gap-2"><FolderOpen aria-hidden="true" />Node.js application</h2></CardTitle>
-            <CardDescription>Node.js and npm. Create a project, then import trusted application source.</CardDescription>
+            <CardDescription>Node.js and npm. Create a project, then load trusted source from GitHub, a ZIP or folder.</CardDescription>
           </CardHeader>
           <CardContent>
             <Link to="/projects/new" className={buttonVariants({ className: pageActionClass })}>Add application</Link>

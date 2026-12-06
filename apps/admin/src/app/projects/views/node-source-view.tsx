@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
-import { readLocalNodeFiles, readLocalNodeFolder } from "@/lib/node-source-import"
+import { readLocalNodeFiles, readLocalNodeFolder, type LocalNodeFolder } from "@/lib/node-source-import"
+import { readLocalNodeZip } from "@/lib/node-source-zip"
 import { reviewGithubSource, loadCandidateSource, stageCandidateSource, restoreCandidateSource } from "../actions/node-source-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export function NodeSourceView({ controller, standalone = false, githubSelection }: { controller: SelectedNodeController; standalone?: boolean; githubSelection?: GitHubNodeSelection }) {
-  const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildApproved, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
+  const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
   const confirmation = useActionConfirmation(
     JSON.stringify([selected.id, selected.name, selected.candidateRelease, sourceOrigin, manifest, lockfile, source, editorDirty]),
     !busy && ownerAuthorized,
@@ -20,6 +21,15 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     sourceOrigin === "staged" ? "Staged candidate — not necessarily live" :
     sourceOrigin === "github" ? "GitHub — not staged" :
     sourceOrigin === "local" ? "Local — not staged" : "Draft — not staged"
+  const loadLocalBundle = (load: () => Promise<LocalNodeFolder>, label: string) => action(async () => {
+    const local = await load()
+    setManifest(local.manifest); setLockfile(local.lockfile); setSource(local.source)
+    setSourceOrigin("local"); setExtraFiles(local.extraFiles); setAssetFiles(local.assetFiles)
+    resetRuntimeReviews(); setApproved(false); setBuildCheck(null)
+    setPlan(null); setPreview(null); setExecutionEnabled(false); setEditorDirty(true)
+    setGithubReview(null)
+    setMessage(label + " reviewed. Validate and stage to save its files; no code executed.")
+  })
   const content = <>
     <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
       <summary className="cursor-pointer font-medium">Deployment requirements</summary>
@@ -106,20 +116,15 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
           const chosen = Array.from(event.currentTarget.files ?? [])
           event.currentTarget.value = ""
           if (!chosen.length) return
-          action(async () => {
-            const local = await readLocalNodeFolder(chosen)
-            setManifest(local.manifest)
-            setLockfile(local.lockfile)
-            setSource(local.source)
-            setSourceOrigin("local")
-            setExtraFiles(local.extraFiles)
-            setAssetFiles(local.assetFiles)
-            setApproved(false); setBuildApproved(false); setBuildCheck(null)
-            setPlan(null); setPreview(null); setBuildReview(null)
-            setExecutionEnabled(false); setEditorDirty(true)
-            setGithubReview(null); setDependencyReview(null)
-            setMessage("Local project folder reviewed. Validate and stage to save its files; no code executed.")
-          })
+          loadLocalBundle(() => readLocalNodeFolder(chosen), "Local project folder")
+        }} />
+    </label>
+    <label className="grid gap-1 text-sm">Load Node project ZIP
+      <Input type="file" aria-label="Load Node project ZIP" accept=".zip,application/zip" disabled={busy}
+        onChange={event => {
+          const file = event.currentTarget.files?.[0]
+          event.currentTarget.value = ""
+          if (file) loadLocalBundle(() => readLocalNodeZip(file), "Local project ZIP")
         }} />
     </label>
     <details data-testid="node-source-editors" className="rounded-lg border p-3">

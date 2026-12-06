@@ -24,7 +24,7 @@ function checkLimit(entries: { name: string; bytes: number }[]) {
   return size
 }
 
-function crc32(data: Uint8Array) {
+export function crc32(data: Uint8Array) {
   let crc = 0xffffffff
   for (const byte of data) {
     crc ^= byte

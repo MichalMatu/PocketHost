@@ -4,6 +4,7 @@ const maxZipBytes = 2 * 1024 * 1024
 const maxEntries = 100
 type ZipEntry = { name: string; directory: boolean; compressed: number; expanded: number }
 export type ZipInventory = { entries: ZipEntry[]; declaredBytes: number }
+type ZipPayloadEntry = ZipEntry & { method: number; dataStart: number; crc: number }
 
 export function canPreviewZip(entry: FileEntry) {
   return entry.kind === "file" && /\.zip$/i.test(entry.name) &&
@@ -29,7 +30,7 @@ function readName(bytes: Uint8Array, utf8: boolean) {
 }
 
 /** Classic ZIP metadata only. Never inflate, extract, validate CRC or certify payload integrity. */
-export function readZipInventory(bytes: Uint8Array): ZipInventory {
+export function readZipPayloadIndex(bytes: Uint8Array): { entries: ZipPayloadEntry[]; declaredBytes: number } {
   if (bytes.length < 22 || bytes.length > maxZipBytes) invalid()
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const u16 = (at: number) => view.getUint16(at, true)
@@ -42,7 +43,7 @@ export function readZipInventory(bytes: Uint8Array): ZipInventory {
   const count = u16(end + 10)
   const offset = u32(end + 16)
   if (count > maxEntries || offset + u32(end + 12) !== end) invalid()
-  const entries: ZipEntry[] = []
+  const entries: ZipPayloadEntry[] = []
   const names = new Set<string>()
   const ranges: { start: number; end: number }[] = []
   let declaredBytes = 0
@@ -85,12 +86,17 @@ export function readZipInventory(bytes: Uint8Array): ZipInventory {
       u32(location + 18) !== compressed || u32(location + 22) !== expanded) invalid()
     if (ranges.some(range => location < range.end && dataEnd > range.start)) invalid()
     ranges.push({ start: location, end: dataEnd })
-    entries.push({ name, directory, compressed, expanded })
+    entries.push({ name, directory, compressed, expanded, method, dataStart, crc: u32(cursor + 16) })
     declaredBytes += expanded
     cursor = next
   }
   if (cursor !== end) invalid()
   return { entries, declaredBytes }
+}
+
+export function readZipInventory(bytes: Uint8Array): ZipInventory {
+  const { entries, declaredBytes } = readZipPayloadIndex(bytes)
+  return { entries: entries.map(({ name, directory, compressed, expanded }) => ({ name, directory, compressed, expanded })), declaredBytes }
 }
 
 export function previewExport(value: unknown, name: string, expectedBytes: number) {
