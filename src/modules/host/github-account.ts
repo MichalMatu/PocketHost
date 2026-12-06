@@ -97,10 +97,14 @@ function missing(error: unknown): boolean {
 /** Read-only GitHub REST integration. No Git credential changes or source execution. */
 export class GitHubAccountHost {
   private readonly file: string;
+  private readonly directoryRoot: string;
+  private readonly request: typeof fetch;
   constructor(
-    private readonly directoryRoot = path.join(path.dirname(os.homedir()), 'pockethost-private'),
-    private readonly request: typeof fetch = fetch,
+    directoryRoot = path.join(path.dirname(os.homedir()), 'pockethost-private'),
+    request: typeof fetch = fetch,
   ) {
+    this.directoryRoot = directoryRoot;
+    this.request = request;
     this.file = path.join(directoryRoot, 'github-account.json');
   }
 
