@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   openSync,
@@ -261,14 +261,36 @@ export class NodeRunitHost {
       npmVersion: npm.status === 0 ? npm.stdout.trim() : null,
     };
   }
-  private toolchain(plan: NodeDependencyPlan): {
+  private pendingToolVersions: Promise<ReturnType<NodeRunitHost['toolVersions']>> | null = null;
+
+  /** Coalesce overlapping informational reads, never cache a completed probe. */
+  private readToolVersions(): Promise<ReturnType<NodeRunitHost['toolVersions']>> {
+    if (this.pendingToolVersions) return this.pendingToolVersions;
+    const version = (tool: 'node' | 'npm') =>
+      new Promise<string | null>((resolve) => {
+        execFile(
+          PREFIX + '/bin/' + tool,
+          ['--version'],
+          { encoding: 'utf8', shell: false, timeout: 1500, maxBuffer: 128 },
+          (error, stdout) => resolve(error ? null : stdout.trim()),
+        );
+      });
+    this.pendingToolVersions = Promise.all([version('node'), version('npm')])
+      .then(([nodeVersion, npmVersion]) => ({ nodeVersion, npmVersion }))
+      .finally(() => {
+        this.pendingToolVersions = null;
+      });
+    return this.pendingToolVersions;
+  }
+
+  private toolchain(plan: NodeDependencyPlan, versions = this.toolVersions()): {
     nodeVersion: string | null;
     npmVersion: string | null;
     status: 'blocked' | 'review-required';
     missingTools: string[];
     conflicts: string[];
   } {
-    const { nodeVersion, npmVersion } = this.toolVersions();
+    const { nodeVersion, npmVersion } = versions;
     const tools = reviewNodeToolchain(plan, { node: nodeVersion, npm: npmVersion });
     return {
       nodeVersion,
@@ -301,7 +323,16 @@ export class NodeRunitHost {
       return false;
     }
   }
-  preview(id: string): {
+  /** Read-only HTTP plan: allow other requests to progress during version probes.
+   * Re-inspect candidate and ownership after the await. Mutations use preview
+   * and the existing synchronous fresh toolchain checks.
+   */
+  async previewForRead(id: string): Promise<ReturnType<NodeRunitHost['preview']>> {
+    if (!this.projects.inspect(id).candidateRelease) return this.preview(id);
+    return this.preview(id, await this.readToolVersions());
+  }
+
+  preview(id: string, versions?: ReturnType<NodeRunitHost['toolVersions']>): {
     release: string | null;
     port: number | null;
     missingTools: string[];
@@ -346,7 +377,7 @@ export class NodeRunitHost {
         reason: 'source-must-be-re-staged',
       };
     }
-    const tools = this.toolchain(plan);
+    const tools = this.toolchain(plan, versions);
     const { nodeVersion, npmVersion } = tools;
     const clean = this.dependenciesReady(id, release, plan);
     let environmentReady = true;

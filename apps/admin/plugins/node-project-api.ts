@@ -161,7 +161,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 verification: dataSnapshots!.verifySnapshot(id, snap[2]!),
               } :
               id && op === "runtime" ? { runtime: runtimeReport(id), executionEnabled } :
-              id && op === "plan" ? { plan: runtime!.preview(id), executionEnabled } :
+              id && op === "plan" ? { plan: await runtime!.previewForRead(id), executionEnabled } :
               id && op === "dependency-review" ? {
                 review: dependencyReview(id), dependencyInstallEnabled,
               } :

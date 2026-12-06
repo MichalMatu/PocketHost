@@ -102,6 +102,23 @@ in the trusted-LAN launcher, with the same deliberate public publish
 action as Static Hosting. Automated QA uses fixture connectors only.
 No actual BizPage publication or public admin access is requested.
 
+### NUX-01 initial-load diagnostic — 6 December
+
+At live `3e1258d`, nine read-only Mac observations rendered without
+overflow, overlap or JavaScript/request errors. Three delayed Overview
+refresh replays had zero movement and zero layout shifts. The single cold
+entry observation was 11297 ms (shared across three viewport captures);
+tab changes were 96 and 92 ms. This is not a statistical benchmark.
+A8 sequential LAN GET timings were catalog 29 ms, releases 26 ms,
+runtime 206 ms and plan 1495 ms. The plan synchronously spawned Node and
+npm version commands, blocking the Vite event loop. The scoped correction
+runs the informational version probes concurrently, coalescing only
+overlapping probes and retaining no completed cache. Candidate, source,
+dependencies and environment are rechecked after the asynchronous read;
+mutation admission still runs its original fresh checks. Qualification
+and post-deploy timing are pending. Frontend cold-module latency remains
+a separate concern.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

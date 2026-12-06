@@ -638,3 +638,50 @@ test('public Node target refuses an unprovisioned owned project', async (t) => {
   assert.equal(await host.publicationTarget(project.id), null);
   await assert.rejects(host.publicationTarget('foreign'));
 });
+
+test('read-only plan uses asynchronous version evidence and re-inspects the current candidate', async (t) => {
+  const { host, project, projects, root, serviceRoot } = fixture(t);
+  let probes = 0;
+  let finish;
+  host.readToolVersions = () => {
+    probes++;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  };
+  host.toolVersions = () => assert.fail('informational plan must not spawn synchronous probes');
+  assert.equal((await host.previewForRead(project.id)).reason, 'stage-source-first');
+  assert.equal(probes, 0);
+  projects.stage(project.id, source);
+  const pending = host.previewForRead(project.id);
+  assert.equal(probes, 1);
+  const updated = projects.stage(project.id, {
+    ...source,
+    serverSource: source.serverSource + '\n// second candidate',
+  }).project;
+  finish({ nodeVersion: 'v26.13.0', npmVersion: '11.6.2' });
+  const result = await pending;
+  assert.equal(result.release, updated.candidateRelease);
+  assert.equal(result.allowed, true);
+  assert.deepEqual(readdirSync(serviceRoot), []);
+  const next = host.previewForRead(project.id);
+  assert.equal(probes, 2);
+  writeFileSync(path.join(root, project.id, 'releases', updated.candidateRelease, 'server.mjs'), 'changed');
+  finish({ nodeVersion: 'v26.13.0', npmVersion: '11.6.2' });
+  await assert.rejects(next, /digest mismatch/);
+});
+
+test('overlapping version reads share an in-flight probe but completed observations are not cached', async (t) => {
+  const { host, serviceRoot } = fixture(t);
+  const first = host.readToolVersions();
+  assert.equal(host.readToolVersions(), first);
+  const result = await first;
+  assert.deepEqual(Object.keys(result), ['nodeVersion', 'npmVersion']);
+  for (const value of Object.values(result)) {
+    assert.ok(value === null || /^v?\d+\.\d+\.\d+$/.test(value));
+  }
+  const next = host.readToolVersions();
+  assert.notEqual(next, first);
+  await next;
+  assert.deepEqual(readdirSync(serviceRoot), []);
+});
