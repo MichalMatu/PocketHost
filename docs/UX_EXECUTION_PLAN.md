@@ -119,6 +119,23 @@ mutation admission still runs its original fresh checks. Qualification
 and post-deploy timing are pending. Frontend cold-module latency remains
 a separate concern.
 
+### NUX-01 backend timing and NUX-05 source entry
+
+Live `9b79862` passed targeted QA and guarded deployment. Two overlapping
+LAN catalog reads finished in 64 and 58 ms while the plan was still
+pending (1387 and 1365 ms total). Sequential LAN plan timing was 1409 ms
+versus the previous 1495 ms single sample. BizPage returned HTTP 200,
+publication remained enabled and stopped. No cold-browser improvement
+is claimed from these API observations.
+
+NUX-05 first slice: entering Source for a trusted-LAN project with a
+staged candidate and an untouched example automatically reads the exact
+candidate into the editor. Use the existing loading component and source
+validator; never stage or execute on entry, never overwrite a dirty
+draft or a selected GitHub import. A failed read is explicit and leaves
+the manual load action available. Existing loaded editors are not
+automatically replaced when a remote candidate changes. QA pending.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

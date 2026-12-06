@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react"
+import { HostingLoading } from "@/components/hosting-loading"
 import { WorkspaceCard } from "@/components/project-workspace"
 import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { NodeFeedback } from "./node-feedback"
@@ -9,16 +11,37 @@ import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
 import { readLocalNodeFiles, readLocalNodeFolder, type LocalNodeFolder } from "@/lib/node-source-import"
 import { readLocalNodeZip } from "../node-source-zip"
-import { reviewGithubSource, loadCandidateSource, stageCandidateSource, restoreCandidateSource } from "../actions/node-source-actions"
+import { reviewGithubSource, loadCandidateSource, readCandidateSource, stageCandidateSource, restoreCandidateSource } from "../actions/node-source-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 export function NodeSourceView({ controller, standalone = false, githubSelection }: { controller: SelectedNodeController; standalone?: boolean; githubSelection?: GitHubNodeSelection }) {
   const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
+  // Only an untouched example in the trusted-LAN workspace is eligible.
+  // Never replace a dirty draft, a selected GitHub import or a loaded editor.
+  const autoRelease = standalone && controller.accessMode === "trusted-lan" && ownerAuthorized &&
+    !editorDirty && sourceOrigin === "example" && !githubSelection ? selected.candidateRelease : null
+  const { getJson } = controller
+  const autoKey = autoRelease ? selected.id + ":" + autoRelease : null
+  const [failedSource, setFailedSource] = useState<string | null>(null)
+  const sourcePending = autoKey !== null && failedSource !== autoKey
+  useEffect(() => {
+    if (!autoRelease || !sourcePending || busy) return
+    let current = true
+    void readCandidateSource(getJson, selected.id, autoRelease).then(value => {
+      if (!current) return
+      setManifest(value.manifest); setLockfile(value.lockfile); setSource(value.source)
+      setExtraFiles(value.extraFiles); setAssetFiles(value.assetFiles)
+      setSourceOrigin("staged")
+    }).catch(() => { if (current) setFailedSource(autoKey) })
+    return () => { current = false }
+  }, [autoRelease, autoKey, sourcePending, busy, getJson, selected.id, setManifest,
+    setLockfile, setSource, setExtraFiles, setAssetFiles, setSourceOrigin])
   const confirmation = useActionConfirmation(
     JSON.stringify([selected.id, selected.name, selected.candidateRelease, sourceOrigin, manifest, lockfile, source, editorDirty]),
     !busy && ownerAuthorized,
   )
-  const origin = sourceOrigin === "example" ? "Example — not deployed" :
+  const origin = sourceOrigin === "example" ? (autoKey && failedSource === autoKey
+    ? "Example — staged source could not be loaded" : "Example — not deployed") :
     sourceOrigin === "staged" ? "Staged candidate — not necessarily live" :
     sourceOrigin === "github" ? "GitHub — not staged" :
     sourceOrigin === "local" ? "Local — not staged" : "Draft — not staged"
@@ -35,11 +58,16 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
       <summary className="cursor-pointer font-medium">Deployment requirements</summary>
       <p className="mt-2 text-muted-foreground">
-        The reviewed server.mjs runs as the Termux user on loopback only after explicit approval.
-        Dependency installation and builds require separate review and SHA-256 verification.
-        Generated dist files are not served unless server.mjs serves them.
+        {controller.accessMode === "trusted-lan" ? <>
+          The application runs as the Termux user. Use the application link when running;
+          public access is a separate action. Dependencies and build artifacts are verified before deployment.
+        </> : <>
+          The reviewed server.mjs runs as the Termux user after explicit approval.
+          Dependency installation and builds require separate review and SHA-256 verification.
+        </>}
+        {" "}Generated dist files are not served unless server.mjs serves them.
         /__pockethost/ready must return the private X-PocketHost-Ready nonce.
-        No public routes or automatic startup.
+        No automatic startup or publication.
       </p>
     </details>
     <Button variant="outline" disabled={busy || !ownerAuthorized}
@@ -182,6 +210,9 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     </div>
     {confirmation.dialog}
   </>
+  if (standalone && sourcePending) return <WorkspaceCard title="Source files" description="Staged candidate">
+    <HostingLoading label="Loading staged source…" panel />
+  </WorkspaceCard>
   if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
   return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
     <summary className="cursor-pointer px-4 py-3 font-semibold">

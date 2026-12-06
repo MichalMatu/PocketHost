@@ -108,20 +108,26 @@ export async function reviewGithubSource(controller: SelectedNodeController, sel
     " contains changes. Review and stage to preserve the previous release.")
 }
 
-export async function loadCandidateSource(controller: SelectedNodeController) {
-  const { getJson, selected, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setApproved, setBuildCheck, setPreview, setEditorDirty, setGithubReview, setDependencyReview, setMessage } = controller
-  const response = await getJson(api + "/" + selected.id + "/source")
+export async function readCandidateSource(getJson: SelectedNodeController["getJson"], id: string, release: string | null) {
+  const response = await getJson(api + "/" + id + "/source")
   const value = response.source as Record<string, unknown> | undefined
-  if (!value || value.release !== selected.candidateRelease ||
+  if (!value || !release || value.release !== release ||
     typeof value.manifest !== "string" || value.manifest.length > 140000 ||
     typeof value.lockfile !== "string" || value.lockfile.length > 140000 ||
     typeof value.serverSource !== "string" || value.serverSource.length > 65536)
     throw new Error("Invalid verified candidate source")
-  const verifiedExtras = validatedExtras(value.extraFiles)
-  const verifiedAssets = validatedAssets(value.assetFiles)
+  return {
+    manifest: value.manifest, lockfile: value.lockfile, source: value.serverSource,
+    extraFiles: validatedExtras(value.extraFiles), assetFiles: validatedAssets(value.assetFiles),
+  }
+}
+
+export async function loadCandidateSource(controller: SelectedNodeController) {
+  const { getJson, selected, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setApproved, setBuildCheck, setPreview, setEditorDirty, setGithubReview, setDependencyReview, setMessage } = controller
+  const value = await readCandidateSource(getJson, selected.id, selected.candidateRelease)
   setManifest(value.manifest); setLockfile(value.lockfile)
-  setSource(value.serverSource); setSourceOrigin("staged"); setExtraFiles(verifiedExtras)
-  setAssetFiles(verifiedAssets); setApproved(false)
+  setSource(value.source); setSourceOrigin("staged"); setExtraFiles(value.extraFiles)
+  setAssetFiles(value.assetFiles); setApproved(false)
   setBuildCheck(null); setPreview(null); setEditorDirty(false); setGithubReview(null)
   setDependencyReview(null)
   setMessage("Verified staged source loaded into editor; no process changed.")

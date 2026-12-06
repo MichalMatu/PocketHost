@@ -24,7 +24,7 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null, publicEnabled = false) {
+function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null, publicEnabled = false, beforeSource?: () => Promise<void>) {
   let running = false
   let activeRelease = release
   let published = false
@@ -50,6 +50,12 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
       executionEnabled: true, plan: { release: candidateRelease, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
+    if (endpoint === api + "/" + id + "/source") {
+      await beforeSource?.()
+      return ok({ source: { release: candidateRelease, manifest: '{"name":"staged-app"}',
+        lockfile: '{"lockfileVersion":3}', serverSource: "// verified staged source",
+        extraFiles: {}, assetFiles: {} } })
+    }
     if (endpoint === api + "/" + id + "/publication") return ok({
       publication: publication(), enabled: publicEnabled,
     })
@@ -453,4 +459,36 @@ it("offers the existing publication flow when enabled without automatically publ
   await user.click(screen.getByRole("button", { name: "Unpublish", exact: true }))
   await waitFor(() => expect(writes("unpublish-public")).toHaveLength(1))
   await waitFor(() => expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull())
+})
+
+
+it("loads verified staged source on Source entry and preserves unsaved edits across tabs", async () => {
+  let finish!: () => void
+  const gate = new Promise<void>(resolve => { finish = resolve })
+  const requests = setup("/projects/" + id + "?tab=source", release, undefined, undefined, null, false, () => gate)
+  const user = userEvent.setup()
+  await screen.findByText("Loading staged source…")
+  expect(screen.queryByLabelText("server.mjs")).toBeNull()
+  expect(screen.queryByText("Example — not deployed")).toBeNull()
+  await act(async () => { finish() })
+  const editor = await screen.findByLabelText("server.mjs") as HTMLTextAreaElement
+  expect(editor.value).toBe("// verified staged source")
+  expect(screen.getByText("Staged candidate — not necessarily live")).toBeTruthy()
+  await user.click(screen.getByText("Edit package.json, package-lock.json & server.mjs"))
+  await user.clear(editor)
+  await user.type(editor, "// unsaved draft")
+  await user.click(screen.getByRole("tab", { name: "Overview" }))
+  await user.click(screen.getByRole("tab", { name: "Source" }))
+  expect((screen.getByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe("// unsaved draft")
+  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/source"))).toHaveLength(1)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("makes a failed automatic staged-source read explicit without staging a draft", async () => {
+  const requests = setup("/projects/" + id + "?tab=source", release, undefined, undefined, null, false,
+    async () => { throw new Error("offline") })
+  await screen.findByText("Example — staged source could not be loaded")
+  expect((screen.getByRole("button", { name: "Load staged source" }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
