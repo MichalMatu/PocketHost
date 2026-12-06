@@ -7,7 +7,7 @@ import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
 import { readLocalNodeFiles, readLocalNodeFolder, type LocalNodeFolder } from "@/lib/node-source-import"
-import { readLocalNodeZip } from "@/lib/node-source-zip"
+import { readLocalNodeZip } from "../node-source-zip"
 import { reviewGithubSource, loadCandidateSource, stageCandidateSource, restoreCandidateSource } from "../actions/node-source-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 

@@ -1,6 +1,6 @@
 import { readZipPayloadIndex } from "@/app/termux/zip-inventory"
 import { crc32 } from "@/app/termux/zip-create"
-import { readLocalNodeFolder, type LocalNodeFolder } from "./node-source-import"
+import { readLocalNodeFolder, type LocalNodeFolder } from "@/lib/node-source-import"
 
 const maxArchive = 2 * 1024 * 1024
 const maxExpanded = (320 + 512) * 1024
@@ -62,13 +62,14 @@ export async function readLocalNodeZip(file: File): Promise<LocalNodeFolder> {
     if (parts.slice(0, -1).some((_, index) => names.has(parts.slice(0, index + 1).join("/"))))
       throw new Error("Conflicting ZIP file paths.")
   }
-  const paths = new Map<File, string>()
+  const localFiles: File[] = []
   for (const entry of selected) {
     const data = await unpack(bytes.slice(entry.dataStart, entry.dataStart + entry.compressed), entry.method, entry.expanded)
     if (data.length !== entry.expanded || crc32(data) !== entry.crc) throw new Error("ZIP payload integrity mismatch.")
     const localPath = root ? entry.name.slice(root.length + 1) : entry.name
     const local = new File([data], localPath.split("/").at(-1)!)
-    paths.set(local, "node-project/" + localPath)
+    Object.defineProperty(local, "webkitRelativePath", { value: "node-project/" + localPath })
+    localFiles.push(local)
   }
-  return readLocalNodeFolder([...paths.keys()], file => paths.get(file)!)
+  return readLocalNodeFolder(localFiles)
 }

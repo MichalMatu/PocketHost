@@ -4,7 +4,7 @@ import { TextDecoder, TextEncoder } from "node:util"
 import { ReadableStream, DecompressionStream } from "node:stream/web"
 import { afterEach, expect, it, vi } from "vitest"
 import { crc32, packSelectedZip } from "@/app/termux/zip-create"
-import { readLocalNodeZip } from "@/lib/node-source-zip"
+import { readLocalNodeZip } from "@/app/projects/node-source-zip"
 
 afterEach(() => vi.unstubAllGlobals())
 

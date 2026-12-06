@@ -82,7 +82,7 @@ function parseNodeSource(manifest: string, lockfile: string, source: string): Lo
 }
 
 
-/** Explicit project file selection. No npm execution or arbitrary file paths. */
+/** Explicit folder selection. No ZIP extraction, npm execution or arbitrary file paths. */
 const TEXT_EXTRA =
   /^(?:src|public)\/(?:[A-Za-z0-9_-]+\/){0,6}[A-Za-z0-9_-][A-Za-z0-9._-]{0,79}\.(?:js|jsx|ts|tsx|css|html|json|svg|txt|md)$/
 const ROOT_EXTRA =
@@ -125,7 +125,7 @@ function assetSignature(path: string, base64: string): boolean {
   return false
 }
 /** One top-level selected directory, fixed source layout, bounded text and binary budgets. */
-export async function readLocalNodeFolder(files: readonly File[], pathOf = (file: File) => file.webkitRelativePath): Promise<LocalNodeFolder> {
+export async function readLocalNodeFolder(files: readonly File[]): Promise<LocalNodeFolder> {
   if (files.length < FILES.length || files.length > 47)
     throw new Error("Local Node folder must contain the three root files and at most 44 extras.")
   const selected = new Map<string, File>()
@@ -135,7 +135,7 @@ export async function readLocalNodeFolder(files: readonly File[], pathOf = (file
   let textCount = 0
   let assetCount = 0
   for (const file of files) {
-    const parts = pathOf(file).split("/")
+    const parts = file.webkitRelativePath.split("/")
     if (parts.length < 2 || !/^[A-Za-z0-9_-]{1,60}$/.test(parts[0] ?? "") ||
         (root !== null && root !== parts[0])) {
       throw new Error("Select one local Node project folder.")
