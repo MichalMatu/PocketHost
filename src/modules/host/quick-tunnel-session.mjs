@@ -3,12 +3,20 @@ import { lookup, Resolver } from 'node:dns';
 import { request } from 'node:https';
 import { lstatSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { startPublicNodeOrigin } from './public-node-origin.mjs';
 import { startPublicStaticOrigin } from './public-static-origin.mjs';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 
 const SITE_ID = /^site-[a-f0-9]{32}$/;
+const NODE_ID = /^node-[a-f0-9]{32}$/;
 const URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/;
 const BINARY = '/data/data/com.termux/files/usr/bin/cloudflared';
+
+function identityPattern(kind) {
+  if (kind === 'site') return SITE_ID;
+  if (kind === 'node') return NODE_ID;
+  throw new RangeError('Invalid publication kind');
+}
 
 /** Only the dedicated URL row in cloudflared's startup table is accepted. */
 export function quickTunnelUrl(line) {
@@ -152,8 +160,10 @@ export class QuickTunnelSession {
   #last = { siteId: null, state: 'stopped', url: null, reason: null };
 
   constructor({
+    kind = 'site',
     resolveSite = lookupHostedSite,
-    openOrigin = startPublicStaticOrigin,
+    resolveOwnedNode,
+    openOrigin = kind === 'node' ? startPublicNodeOrigin : startPublicStaticOrigin,
     launch = launchConnector,
     probeHttps = probePublicHttps,
     startupMs = 20000,
@@ -176,6 +186,11 @@ export class QuickTunnelSession {
     this.probeHttps = probeHttps;
     this.readinessMs = readinessMs;
     this.readinessIntervalMs = readinessIntervalMs;
+    this.identity = identityPattern(kind);
+    if (kind === 'node' && typeof resolveOwnedNode !== 'function')
+      throw new TypeError('Node publication requires an owned target resolver');
+    this.kind = kind;
+    this.resolveOwnedNode = resolveOwnedNode;
     this.resolveSite = resolveSite;
     this.openOrigin = openOrigin;
     this.launch = launch;
@@ -279,9 +294,10 @@ export class QuickTunnelSession {
   }
 
   async start(siteId) {
-    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     if (this.#session) throw new Error('An owned Quick Tunnel session already exists');
-    if (!this.resolveSite('/h2/' + siteId + '/')) throw new Error('Owned site is not running');
+    if (this.kind === 'site' && !this.resolveSite('/h2/' + siteId + '/'))
+      throw new Error('Owned site is not running');
     const session = {
       siteId,
       origin: null,
@@ -300,7 +316,28 @@ export class QuickTunnelSession {
     this.#session = session;
     this.#state(session, 'starting', 'starting-tunnel');
     try {
-      session.origin = await this.openOrigin({ siteId, resolveSite: this.resolveSite });
+      if (this.kind === 'node') {
+        const target = await this.resolveOwnedNode(siteId);
+        if (session.stopping) {
+          this.#finish(session, 'stopped', null);
+          return this.status();
+        }
+        if (
+          target?.projectId !== siteId ||
+          !Number.isSafeInteger(target.port) ||
+          target.port < 1024 ||
+          target.port > 65535
+        ) {
+          this.#finish(session, 'failed', 'owned-node-not-running');
+          return this.status();
+        }
+        session.origin = await this.openOrigin({
+          projectId: siteId,
+          resolveOwnedNode: this.resolveOwnedNode,
+        });
+      } else {
+        session.origin = await this.openOrigin({ siteId, resolveSite: this.resolveSite });
+      }
       if (session.stopping) {
         this.#finish(session, 'stopped', null);
         return this.status();
@@ -361,15 +398,18 @@ export class QuickTunnelSession {
   }
 }
 
-/** A bounded collection of independent, explicitly owned static publications. */
+/** A bounded collection of independent publications of one fixed kind. */
 export class QuickTunnelRegistry {
   #sessions = new Map();
 
-  constructor({ limit = 8, createSession = () => new QuickTunnelSession() } = {}) {
+  constructor({ kind = 'site', limit = 8, createSession } = {}) {
+    this.identity = identityPattern(kind);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 8)
       throw new RangeError('Invalid static publication limit');
+    if (kind === 'node' && typeof createSession !== 'function')
+      throw new TypeError('Node publication requires a session factory');
     this.limit = limit;
-    this.createSession = createSession;
+    this.createSession = createSession ?? (() => new QuickTunnelSession());
   }
 
   #active(state) {
@@ -396,7 +436,7 @@ export class QuickTunnelRegistry {
         }
       );
     }
-    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     const session = this.#sessions.get(siteId);
     return session
       ? { ...session.status(), siteId }
@@ -404,7 +444,7 @@ export class QuickTunnelRegistry {
   }
 
   async start(siteId) {
-    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     if (this.#active(this.status(siteId).state))
       throw new Error('An owned Quick Tunnel session already exists for this site');
     if (!this.#sessions.has(siteId)) {
@@ -422,7 +462,7 @@ export class QuickTunnelRegistry {
   }
 
   async stop(siteId) {
-    if (!SITE_ID.test(siteId)) throw new RangeError('Invalid site identity');
+    if (!this.identity.test(siteId)) throw new RangeError('Invalid site identity');
     const session = this.#sessions.get(siteId);
     if (!session || !this.#active(session.status().state))
       throw new Error('No matching owned session');

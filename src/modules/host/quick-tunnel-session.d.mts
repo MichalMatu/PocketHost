@@ -1,3 +1,5 @@
+type OwnedNodeTarget = { projectId: string; port: number } | null;
+
 export interface QuickTunnelStatus {
   siteId: string | null;
   state: 'stopped' | 'starting' | 'url-assigned' | 'stopping' | 'failed' | 'unknown';
@@ -12,7 +14,14 @@ export interface QuickTunnelController {
 }
 
 export class QuickTunnelSession implements QuickTunnelController {
-  constructor();
+  constructor(
+    options?:
+      | { kind?: 'site' }
+      | {
+          kind: 'node';
+          resolveOwnedNode: (projectId: string) => OwnedNodeTarget | Promise<OwnedNodeTarget>;
+        },
+  );
   status(): QuickTunnelStatus;
   start(siteId: string): Promise<QuickTunnelStatus>;
   stop(siteId: string): Promise<QuickTunnelStatus>;
@@ -28,7 +37,11 @@ export interface QuickTunnelRegistryController {
 }
 
 export class QuickTunnelRegistry implements QuickTunnelRegistryController {
-  constructor(options?: { limit?: number; createSession?: () => QuickTunnelController });
+  constructor(options?: {
+    kind?: 'site' | 'node';
+    limit?: number;
+    createSession?: () => QuickTunnelController;
+  });
   status(siteId?: string): QuickTunnelStatus;
   statuses(): QuickTunnelStatus[];
   start(siteId: string): Promise<QuickTunnelStatus>;
