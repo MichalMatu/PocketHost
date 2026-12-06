@@ -14,6 +14,7 @@ import { NodeRecoveryView } from "./node-recovery-view"
 import { NodeReleasesView } from "./node-releases-view"
 import { NodeRemoveView } from "./node-remove-view"
 import { NodeRuntimeView } from "./node-runtime-view"
+import { NodeDeploymentProgress } from "./node-deployment-progress"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
@@ -72,6 +73,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
               displayExecutionEnabled={pending?.executionEnabled ?? executionEnabled} />
             <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
           </WorkspaceCard>
+          <NodeDeploymentProgress controller={c} onTab={onTab} />
         </>}
       </ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone githubSelection={githubSelection} />}</ProjectWorkspacePanel>
