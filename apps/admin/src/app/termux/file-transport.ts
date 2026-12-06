@@ -26,7 +26,7 @@ export async function operate<T>(payload: Record<string, unknown>, signal?: Abor
 export async function exportSingleFile(root: Root, folder: string, name: string) {
   const path = [folder, name].filter(Boolean).join("/")
   if (root === "home" && folder === "PocketHost-Backups" &&
-      /^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(name)) {
+      /^node-(?:backup|migration)-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/.test(name)) {
     const link = document.createElement("a")
     link.href = api + "?mode=backup-download&path=" + encodeURIComponent(path)
     link.download = name

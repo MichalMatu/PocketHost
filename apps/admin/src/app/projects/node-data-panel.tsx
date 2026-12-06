@@ -3,6 +3,8 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { NodeSqlitePanel } from "./node-sqlite-panel"
+import { NodeMigrationExport } from "./node-migration-panel"
+import type { Candidate } from "./node-project-client"
 
 const api = "/api/v1/node-projects"
 
@@ -44,6 +46,7 @@ type Readout = { data: DataScope; recovery: RecoveryReview }
 type IntegrityState = "checking" | "verified" | "unavailable"
 type Props = {
   standalone?: boolean
+  migrationReleases?: Candidate[]
   projectId: string | null
   ownerAuthorized: boolean
   busy: boolean
@@ -198,7 +201,7 @@ export function NodeDataPanel(props: Props) {
   return <NodeDataContent key={(props.projectId ?? "none") + ":" + String(props.ownerAuthorized)} {...props} />
 }
 
-function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, standalone, onMessage }: Props) {
+function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, standalone, onMessage, migrationReleases }: Props) {
   const [report, setReport] = React.useState<Readout | null>(null)
   const [snapshots, setSnapshots] = React.useState<SnapshotIndexEntry[] | null>(null)
   const [scopeUnavailable, setScopeUnavailable] = React.useState(false)
@@ -396,6 +399,10 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           onClick={() => void createSnapshot()}>Create snapshot</Button>}
         <p className="text-xs text-muted-foreground">{creationEnabled ? "Snapshots are private local copies, not encrypted or off-device." : "Snapshot creation is unavailable."} {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
       </div>}
+      {migrationReleases && snapshots && <NodeMigrationExport key={JSON.stringify(migrationReleases.map(item => item.id)) + ":" + requestVersion.current}
+        projectId={projectId} releases={migrationReleases} snapshots={snapshots}
+        enabled={restoreEnabled && !indexUnavailable} ownerAuthorized={ownerAuthorized} busy={busy}
+        getJson={getJson} action={action} onMessage={onMessage} />}
       <NodeSqlitePanel projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
       {confirmation.dialog}
   </>

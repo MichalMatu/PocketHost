@@ -34,7 +34,7 @@ it("exports the chosen Node snapshot directly from its action menu", async () =>
   expect(getJson.mock.calls.filter(call => call[1] === "POST")).toHaveLength(1)
 })
 
-it("requests a native archive download instead of the bounded base64 transfer", async () => {
+it.each([name, name.replace("node-backup-", "node-migration-")])("requests native archive download for %s", async (name) => {
   const user = userEvent.setup()
   const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
     expect(this.href).toContain("mode=backup-download")

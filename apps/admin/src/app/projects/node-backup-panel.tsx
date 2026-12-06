@@ -6,6 +6,7 @@ import { RefreshStatus } from "@/components/refresh-status"
 import { inventoryTableHeadClass, inventoryTableCellClass } from "@/components/inventory-table"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { MoreHorizontalIcon } from "lucide-react"
+import { NodeMigrationRecovery } from "./node-migration-panel"
 
 const api = "/api/v1/node-projects"
 type Snapshot = { id: string; time: string; logicalBytes?: number }
@@ -292,6 +293,9 @@ function NodeBackupSession({
           Local Node backup only, not a full Termux or off-device backup.
         </p>
       </>}
+    <NodeMigrationRecovery key={refreshVersion} keyReady={backupStatus?.keyPresent === true}
+      ownerAuthorized={ownerAuthorized && catalogReady} busy={busy || autoPending}
+      getJson={guardedGetJson} action={action} onMessage={onMessage} />
     {confirmation.dialog}
   </>
   if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic" action={back}>
