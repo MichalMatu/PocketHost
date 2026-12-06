@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { FolderOpen, Globe2, Github } from "lucide-react"
+import { FolderOpen, Globe2 } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -15,7 +15,7 @@ export default function AddProjectPage() {
     <StandardPageLayout title="Add project">
       <Card>
         <CardHeader>
-          <CardTitle><h2 className="flex items-center gap-2"><Github aria-hidden="true" />Import from GitHub</h2></CardTitle>
+          <CardTitle><h2 className="flex items-center gap-2"><FolderOpen aria-hidden="true" />Import from GitHub</h2></CardTitle>
           <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
