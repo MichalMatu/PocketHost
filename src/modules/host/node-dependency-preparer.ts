@@ -57,9 +57,14 @@ function object(input: unknown): Record<string, unknown> {
 function resolutionManifest(input: unknown): Record<string, unknown> {
   const pkg = object(input);
   if (
-    ['workspaces', 'overrides', 'peerDependencies', 'peerDependenciesMeta', 'bundleDependencies', 'bundledDependencies'].some(
-      (key) => Object.hasOwn(pkg, key),
-    )
+    [
+      'workspaces',
+      'overrides',
+      'peerDependencies',
+      'peerDependenciesMeta',
+      'bundleDependencies',
+      'bundledDependencies',
+    ].some((key) => Object.hasOwn(pkg, key))
   )
     throw new RangeError('Unsupported npm resolution fields; review the manifest explicitly');
   if (typeof pkg.name !== 'string' || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(pkg.name))
@@ -83,7 +88,12 @@ function resolutionManifest(input: unknown): Record<string, unknown> {
     if (Object.keys(entries).length) root[field] = entries;
   }
   // Reuse the canonical manifest/toolchain validation before contacting npm.
-  const preview = { name: pkg.name, version: pkg.version, lockfileVersion: 3, packages: { '': root } };
+  const preview = {
+    name: pkg.name,
+    version: pkg.version,
+    lockfileVersion: 3,
+    packages: { '': root },
+  };
   const plan = planNodeDependencies(pkg, preview);
   if (plan.dependencyCount > 500) throw new RangeError('Dependency budget exceeded');
   return root;
@@ -314,7 +324,11 @@ export class NodeDependencyPreparer {
       if (plan.lockReview.missingDirectEntries.length || plan.lockReview.unreviewedSources.length)
         throw new Error('Resolved lock includes missing or unsupported package sources');
       const current = assertCandidate();
-      return { packageLock, candidateRelease: current.candidateRelease, revision: current.deploymentCount };
+      return {
+        packageLock,
+        candidateRelease: current.candidateRelease,
+        revision: current.deploymentCount,
+      };
     } finally {
       if (workspace) rmSync(workspace, { recursive: true, force: true });
       rmSync(globalLock);
