@@ -193,7 +193,11 @@ async function pinnedExtraFiles(
   let bytes = 0;
   for (const name of names) {
     const body = await apiJson(
-      base + '/contents/' + (prefix + name).split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
+      base +
+        '/contents/' +
+        (prefix + name).split('/').map(encodeURIComponent).join('/') +
+        '?ref=' +
+        commit,
       64000,
       get,
     );
@@ -205,7 +209,11 @@ async function pinnedExtraFiles(
   let assetBytes = 0;
   for (const name of assetNames) {
     const body = await apiJson(
-      base + '/contents/' + (prefix + name).split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
+      base +
+        '/contents/' +
+        (prefix + name).split('/').map(encodeURIComponent).join('/') +
+        '?ref=' +
+        commit,
       280000,
       get,
     );
@@ -304,7 +312,8 @@ export async function previewPinnedGitHubNodeSource(
   if (
     typeof directory !== 'string' ||
     directory.length > 512 ||
-    (directory && !directory.split('/').every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,79}$/.test(part)))
+    (directory &&
+      !directory.split('/').every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,79}$/.test(part)))
   )
     throw new RangeError('Invalid GitHub project directory');
   const base = 'https://api.github.com/repos/' + owner + '/' + name;
@@ -331,7 +340,15 @@ async function readPinnedNodeSource(
   let total = 0;
   for (const file of FILES) {
     const remotePath = prefix + file;
-    const data = await apiJson(base + '/contents/' + remotePath.split('/').map(encodeURIComponent).join('/') + '?ref=' + commit, 520000, get);
+    const data = await apiJson(
+      base +
+        '/contents/' +
+        remotePath.split('/').map(encodeURIComponent).join('/') +
+        '?ref=' +
+        commit,
+      520000,
+      get,
+    );
     const contents = sourceText(data, file, remotePath);
     total += Buffer.byteLength(contents);
     if (total > MAX_TOTAL) throw new RangeError('GitHub Node source exceeds 320 KB');
