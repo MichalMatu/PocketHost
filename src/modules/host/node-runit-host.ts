@@ -283,7 +283,10 @@ export class NodeRunitHost {
     return this.pendingToolVersions;
   }
 
-  private toolchain(plan: NodeDependencyPlan, versions = this.toolVersions()): {
+  private toolchain(
+    plan: NodeDependencyPlan,
+    versions = this.toolVersions(),
+  ): {
     nodeVersion: string | null;
     npmVersion: string | null;
     status: 'blocked' | 'review-required';
@@ -332,7 +335,10 @@ export class NodeRunitHost {
     return this.preview(id, await this.readToolVersions());
   }
 
-  preview(id: string, versions?: ReturnType<NodeRunitHost['toolVersions']>): {
+  preview(
+    id: string,
+    versions?: ReturnType<NodeRunitHost['toolVersions']>,
+  ): {
     release: string | null;
     port: number | null;
     missingTools: string[];
