@@ -10,8 +10,7 @@ function record(value: unknown): Record<string, unknown> {
 
 function optionalText(value: unknown, maximum: number): string | null {
   if (value === undefined) return null;
-  if (typeof value !== 'string' || value.length > maximum)
-    throw Error('invalid-project-manifest');
+  if (typeof value !== 'string' || value.length > maximum) throw Error('invalid-project-manifest');
   return value;
 }
 
@@ -56,8 +55,7 @@ export function analyzeProjectManifest(markers: readonly string[], manifest: unk
   const build = optionalText(scripts.build, 1024);
   const blockers: string[] = [];
   if (type === 'node') {
-    if (packageManager !== 'npm' || locks.length !== 1)
-      blockers.push('npm-lockfile-required');
+    if (packageManager !== 'npm' || locks.length !== 1) blockers.push('npm-lockfile-required');
     if (!markers.includes('package-lock.json') && !blockers.includes('npm-lockfile-required'))
       blockers.push('npm-lockfile-required');
     if (start !== 'node server.mjs' || !markers.includes('server.mjs'))
