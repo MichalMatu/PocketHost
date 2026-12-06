@@ -53,7 +53,8 @@ function verifyRestoreListing(output: string, payload: string, snapshot: string)
     ) {
       throw new Error('Unexpected migration restore member');
     }
-    const parts = node.path.slice(1).split('/');
+    const member: string = node.path;
+    const parts = member.slice(1).split('/');
     const directory = node.type === 'dir';
     let limit = 0;
     if (parts.length === 1) {
