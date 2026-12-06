@@ -1,4 +1,8 @@
 import { useEffect, type ReactNode } from "react"
+import { Activity } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { useNodeReadiness } from "../use-node-readiness"
 import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { TrafficPanel } from "@/components/traffic-panel"
@@ -13,7 +17,7 @@ import { NodeDataView } from "./node-data-view"
 import { NodeRecoveryView } from "./node-recovery-view"
 import { NodeReleasesView } from "./node-releases-view"
 import { NodeRemoveView } from "./node-remove-view"
-import { NodeRuntimeView } from "./node-runtime-view"
+import { NodeRuntimeOperations } from "./node-runtime-view"
 import { NodeDeploymentProgress } from "./node-deployment-progress"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
@@ -37,6 +41,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
+  const readiness = useNodeReadiness(scopedNodeController(c, "readiness"))
   useEffect(() => {
     if (tab !== "logs") return
     let active = true
@@ -59,18 +64,24 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={selected.name} action={back}>
       <div className="space-y-4" data-node-summary-row="" aria-busy={busy}>
-        <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact />
+        <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact httpStatus={<span className="min-w-36 shrink-0">
+          <Badge variant="outline" role="status">HTTP: {readiness.checking ? "Checking" :
+            !c.health ? "Not checked" : c.health.ready === true ? "Ready" : c.health.ready === false ? "Not ready" : "Not probed"}</Badge>
+        </span>} />
         <NodeLifecycleActions compact projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
-          onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))} />
+          onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
+          <Button variant="outline" disabled={busy} onClick={readiness.verify}><Activity aria-hidden="true" />Verify HTTP</Button>
+        </NodeLifecycleActions>
       </div>
+      <NodeFeedback controller={c} showDiagnostics={false} scope="readiness" />
       {feedback}
     </WorkspaceCard>}>
       <ProjectWorkspacePanel value="overview">
         {tab === "overview" && <>
           <WorkspaceCard title="Runtime operations">
             {summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
-            <NodeRuntimeView controller={scopedNodeController(c, "runtime")} standalone
+            <NodeRuntimeOperations controller={scopedNodeController(c, "runtime")} readiness={readiness} standalone
               displayRuntime={summaryRuntime} displayPlan={plan ?? sample?.plan ?? pending?.plan ?? null}
               displayExecutionEnabled={sample?.executionEnabled ?? pending?.executionEnabled ?? executionEnabled} />
             <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />

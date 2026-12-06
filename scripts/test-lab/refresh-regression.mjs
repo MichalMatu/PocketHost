@@ -46,6 +46,7 @@ const cases = Object.freeze({
   logs: { route: 'logs', api: projectApi },
   sitetraffic: { route: 'sitetraffic', api: projectApi, traffic: true },
   nodetraffic: { route: 'nodetraffic', api: projectApi, traffic: true },
+  nodeoverview: { route: 'nodeoverview', api: projectApi },
   sitepublic: { route: 'sitepublic', api: projectApi },
 });
 

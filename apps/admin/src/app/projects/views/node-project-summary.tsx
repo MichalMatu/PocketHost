@@ -1,15 +1,17 @@
+import type { ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { CardDescription } from "@/components/ui/card"
 import { shortRelease } from "../node-project-display"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export function NodeProjectSummary({ controller, compact = false }: { controller: SelectedNodeController; compact?: boolean }) {
+export function NodeProjectSummary({ controller, compact = false, httpStatus }: { controller: SelectedNodeController; compact?: boolean; httpStatus?: ReactNode }) {
   const { selected, runtime, health } = controller
   if (compact) return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Node runtime summary">
       <Badge variant={runtime?.state === "running" ? "secondary" : "outline"}>{runtime?.state ?? "Unverified"}</Badge>
       <span>Port: {runtime ? runtime.port ?? "Not assigned" : "Unknown"}</span>
       {runtime?.activeRelease && <span title={runtime.activeRelease}>Release: {shortRelease(runtime.activeRelease)}</span>}
       {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update ready</span>}
+      {httpStatus}
   </div>
   return <>
     <div><h1 className="text-xl font-semibold">{selected.name}</h1>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Play, Square, RotateCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -5,10 +6,10 @@ import type { RuntimeState } from "./node-project-client"
 
 type Operation = "start" | "stop" | "restart"
 
-export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId }: {
+export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId, children }: {
   runtime: RuntimeState | null; approved: boolean; onApprove: (value: boolean) => void
   projectName?: string; projectId?: string
-  compact?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
+  children?: ReactNode; compact?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
 }) {
   const drift = runtime?.state === "stopped" && runtime.desired === "running"
   const blocked = disabled || (!compact && !approved)
@@ -45,6 +46,7 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
         <Square aria-hidden="true" />{drift ? "Confirm stopped state" : compact ? "Stop" : "Stop owned service"}
       </Button>}
       {!compact && restart}
+      {children}
     </div>
     {drift && <p role="status" className="text-sm text-muted-foreground">
       {compact ? "Process stopped. Confirm stopped state before starting or removing the application." : "Process is down, but its saved target is running. Approve and confirm stopped state to enable Start and Delete."}
