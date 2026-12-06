@@ -11,9 +11,15 @@ import { NodeProjectDataScope } from '../../src/modules/host/node-project-data-s
 test('runtime settings default to the existing clean environment and reject reserved or secret keys', () => {
   assert.deepEqual(parseNodeRuntimeConfig({}), { environment: {}, persistentData: false });
   for (const key of ['PORT', 'NODE_OPTIONS', 'APP_TOKEN', 'APP_PASSWORD', 'APP_PRIVATE_KEY']) {
-    assert.throws(() => parseNodeRuntimeConfig({ pockethostRuntime: { environment: { [key]: 'fixture' } } }), /non-secret/);
+    assert.throws(
+      () => parseNodeRuntimeConfig({ pockethostRuntime: { environment: { [key]: 'fixture' } } }),
+      /non-secret/,
+    );
   }
-  assert.throws(() => parseNodeRuntimeConfig({ pockethostRuntime: { persistentData: '/tmp' } }), /configuration/);
+  assert.throws(
+    () => parseNodeRuntimeConfig({ pockethostRuntime: { persistentData: '/tmp' } }),
+    /configuration/,
+  );
 });
 
 test('release settings require verified persistent storage only when explicitly selected', (t) => {
@@ -22,11 +28,17 @@ test('release settings require verified persistent storage only when explicitly 
   const root = path.join(temp, 'projects');
   const dataRoot = path.join(temp, 'data');
   const project = new NodeProjectHost(root).create('Runtime environment fixture');
-  const manifest = JSON.stringify({ pockethostRuntime: { environment: { APP_LABEL: 'sample' }, persistentData: true } });
+  const manifest = JSON.stringify({
+    pockethostRuntime: { environment: { APP_LABEL: 'sample' }, persistentData: true },
+  });
   assert.deepEqual(resolveNodeRuntimeEnvironment(root, project.id, '{}', dataRoot), {});
-  assert.throws(() => resolveNodeRuntimeEnvironment(root, project.id, manifest, dataRoot), /Prepare private/);
+  assert.throws(
+    () => resolveNodeRuntimeEnvironment(root, project.id, manifest, dataRoot),
+    /Prepare private/,
+  );
   new NodeProjectDataScope(root, dataRoot).provision(project.id, true);
   assert.deepEqual(resolveNodeRuntimeEnvironment(root, project.id, manifest, dataRoot), {
-    APP_LABEL: 'sample', POCKETHOST_DATA_DIR: path.join(dataRoot, project.id),
+    APP_LABEL: 'sample',
+    POCKETHOST_DATA_DIR: path.join(dataRoot, project.id),
   });
 });

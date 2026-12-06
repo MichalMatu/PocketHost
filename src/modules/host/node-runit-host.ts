@@ -202,7 +202,12 @@ export class NodeRunitHost {
     const runFile = path.join(service, 'run');
     const previousRun = absent(runFile) ? null : privateText(runFile);
     const { folder, source: verified } = this.projects.release(id, release);
-    const source = runScript(folder, port, nonce, resolveNodeRuntimeEnvironment(this.projectRoot, id, verified.manifest));
+    const source = runScript(
+      folder,
+      port,
+      nonce,
+      resolveNodeRuntimeEnvironment(this.projectRoot, id, verified.manifest),
+    );
     const logSource = nodeLogRun(path.join(this.logRoot, unitName(id)));
     if (privateText(path.join(service, 'log', 'run')) !== logSource)
       throw new Error('Owned Node log run script differs from fixed specification');
@@ -346,7 +351,11 @@ export class NodeRunitHost {
     const clean = this.dependenciesReady(id, release, plan);
     let environmentReady = true;
     try {
-      resolveNodeRuntimeEnvironment(this.projectRoot, id, this.projects.release(id, release).source.manifest);
+      resolveNodeRuntimeEnvironment(
+        this.projectRoot,
+        id,
+        this.projects.release(id, release).source.manifest,
+      );
     } catch {
       environmentReady = false;
     }
@@ -371,10 +380,10 @@ export class NodeRunitHost {
           : !environmentReady
             ? 'runtime-configuration-or-data-unverified'
             : clean
-            ? 'ready-for-explicit-local-deploy'
-            : plan.commands.build !== null && this.packagesReady(id, release, plan)
-              ? 'build-artifact-not-verified'
-              : 'dependencies-or-build-need-separate-approval',
+              ? 'ready-for-explicit-local-deploy'
+              : plan.commands.build !== null && this.packagesReady(id, release, plan)
+                ? 'build-artifact-not-verified'
+                : 'dependencies-or-build-need-separate-approval',
     };
   }
   /** Review immutable candidate dependencies without npm, network or service writes. */
