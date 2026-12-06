@@ -74,8 +74,9 @@ function verifyManifest(filename: string, files: Entry[], sha256: string): Archi
     throw new Error('Invalid migration archive manifest');
   }
   const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort().join(',');
   if (
-    Object.keys(record).sort().join(',') !== 'copiedSnapshot,files,scope,sourceSnapshot,tree,version' ||
+    keys !== 'copiedSnapshot,files,scope,sourceSnapshot,tree,version' ||
     record.version !== 1 ||
     record.scope !== 'pockethost-node-migration' ||
     typeof record.copiedSnapshot !== 'string' ||

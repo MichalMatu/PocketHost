@@ -265,31 +265,15 @@ test('native Restic migration archive recovers selected source and standalone SQ
   assert.deepEqual(readdirSync(exportRoot), [receipt.name]);
   const staging = path.join(home, 'archive-staging');
   mkdirSync(staging, { mode: 0o700 });
+  const restored = path.join(home, 'restore');
   await withVerifiedMigrationArchive(archive, staging, async (repository, proof) => {
     assert.equal(proof.snapshot, receipt.snapshot);
     assert.equal(proof.sha256, receipt.sha256);
-    await command('restic', ['--no-cache', '-r', repository, 'check', '--read-data']);
+    const restic = (args) => command('restic', ['--no-cache', '-r', repository, ...args]);
+    await restic(['check', '--read-data']);
+    await restic(['restore', proof.snapshot, '--target', restored]);
   });
   assert.deepEqual(readdirSync(staging), []);
-  const extracted = path.join(home, 'extracted');
-  mkdirSync(extracted, { mode: 0o700 });
-  // Trusted archive produced in this same synthetic fixture, not arbitrary import.
-  await command('tar', ['-xf', archive, '-C', extracted]);
-  assert.deepEqual(readdirSync(extracted).sort(), ['manifest.json', 'repo']);
-  const manifest = JSON.parse(readFileSync(path.join(extracted, 'manifest.json'), 'utf8'));
-  assert.equal(manifest.scope, 'pockethost-node-migration');
-  assert.equal(manifest.copiedSnapshot, receipt.snapshot);
-  for (const entry of manifest.files) {
-    assert.equal(
-      await backupFileSha256(path.join(extracted, 'repo', entry.relative)),
-      entry.sha256,
-    );
-  }
-  const repo = path.join(extracted, 'repo');
-  const restic = (args) => command('restic', ['--no-cache', '-r', repo, ...args]);
-  await restic(['check', '--read-data']);
-  const restored = path.join(home, 'restore');
-  await restic(['restore', receipt.snapshot, '--target', restored]);
   const names = readdirSync(restored);
   assert.equal(names.length, 1);
   const payload = path.join(restored, names[0]);
