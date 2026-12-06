@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
 import { test } from 'node:test';
-import { startPublicNodeOrigin } from '../../src/modules/host/public-node-origin.mjs';
+import {
+  createNodeApplicationOrigin,
+  startPublicNodeOrigin,
+} from '../../src/modules/host/public-node-origin.mjs';
 
 const id = 'node-' + 'a'.repeat(32);
 const other = 'node-' + 'b'.repeat(32);
@@ -124,4 +127,27 @@ test('origins isolate projects and reject missing ownership or reserved readines
     startPublicNodeOrigin({ projectId: 'foreign', resolveOwnedNode: () => target }),
     RangeError,
   );
+});
+
+test('shared application transport honors LAN admission before resolving or forwarding', async (t) => {
+  const port = await fixture(t, 'lan');
+  let calls = 0;
+  let target = { projectId: id, port };
+  const origin = createNodeApplicationOrigin({
+    allowRequest: (req) => (req.headers.origin === 'http://foreign.test' ? 403 : 200),
+    resolveTarget: () => {
+      calls++;
+      return target;
+    },
+  });
+  origin.listen(0, '127.0.0.1');
+  await once(origin, 'listening');
+  t.after(() => close(origin));
+  assert.equal((await request(origin, '/', 'GET', { origin: 'http://foreign.test' })).status, 403);
+  assert.equal(calls, 0);
+  assert.equal(JSON.parse((await request(origin, '/app.js')).body).path, '/app.js');
+  const post = await request(origin, '/api/v1/items', 'POST', {}, '{"test":true}');
+  assert.equal(JSON.parse(post.body).body, '{"test":true}');
+  target = null;
+  assert.equal((await request(origin, '/')).status, 503);
 });

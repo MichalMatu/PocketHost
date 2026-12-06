@@ -6,6 +6,7 @@ import { readNodeTraffic } from "../../../src/modules/host/traffic-runtime.ts"
 import { NodeProjectHost } from "../../../src/modules/host/node-project-host.ts"
 import { reviewNodeGithubPreview } from "./node-github-preview.ts"
 import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
+import { nodeLanPort } from "../../../src/modules/host/node-lan-ports.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
@@ -59,6 +60,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
       const publications = roots?.publications ?? new DetachedQuickTunnelRegistry({ kind: "node" })
       const publicEnabled = executionEnabled && (!roots || !!roots.publications) &&
         process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV === "1"
+      const runtimeReport = (id: string) => {
+        const report = runtime!.status(id)
+        return { ...report, lanPort: report.state === "running" ? nodeLanPort(report.port) : null }
+      }
       const dependencyInstallEnabled = process.env.POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV === "1"
       const buildEnabled = process.env.POCKETHOST_ENABLE_NODE_BUILD_DEV === "1"
       const releaseInUse = (projectId: string, releaseId: string): boolean => {
@@ -155,7 +160,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               id && op === "verify" && snap ? {
                 verification: dataSnapshots!.verifySnapshot(id, snap[2]!),
               } :
-              id && op === "runtime" ? { runtime: runtime!.status(id), executionEnabled } :
+              id && op === "runtime" ? { runtime: runtimeReport(id), executionEnabled } :
               id && op === "plan" ? { plan: runtime!.preview(id), executionEnabled } :
               id && op === "dependency-review" ? {
                 review: dependencyReview(id), dependencyInstallEnabled,

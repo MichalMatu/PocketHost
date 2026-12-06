@@ -77,6 +77,19 @@ root-relative frontend assets and application API methods. Reuse existing
 Node publication integration; expose the option without automatically
 publishing BizPage. Qualify each slice on A8, no full suite.
 
+### NUX-03 implementation — private Node application origins
+
+The trusted-LAN direct-operation slice was qualified and deployed at
+`287af35`. Reuse the existing Node application HTTP proxy for LAN on the
+exact Wi-Fi bind, with a separate listener at each existing allocated
+Node port (19300–19331); the app itself stays on loopback. Empty/stopped
+ports have no target. A collision leaves that LAN port unavailable without
+stopping another service or blocking the existing admin/static listeners.
+The verified runtime response reports a LAN port only for a running
+project with a live listener. This supports root-relative HTML, JS, CSS
+and application HTTP methods without rewriting app source. No public
+connector is launched in this slice. Qualification pending.
+
 ## Current owner feedback — queued corrections (5 December)
 
 **DEPLOYED_SCOPED — technical implementation and focused QA complete; owner visual and real multi-site functional acceptance pending.** The accepted 4 December visual baseline remains

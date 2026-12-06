@@ -29,7 +29,7 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
   let activeRelease = release
   const runtime = () => ({
     state: running ? "running" : "stopped", desired: running ? "running" : "stopped",
-    port: 19300, activeRelease, lastGoodRelease: activeRelease,
+    port: 19300, lanPort: running ? 19300 : null, activeRelease, lastGoodRelease: activeRelease,
     previousGoodRelease, history: [],
   })
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
@@ -254,6 +254,9 @@ it("keeps legacy deep links and starts directly on trusted LAN", async () => {
   await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
   expect(screen.queryByRole("dialog", { name: "Start Node application" })).toBeNull()
+  const open = screen.getByRole("link", { name: "Open application" })
+  expect(open.getAttribute("href")).toBe("http://" + window.location.hostname + ":19300/")
+  expect(open.getAttribute("target")).toBe("_blank")
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 

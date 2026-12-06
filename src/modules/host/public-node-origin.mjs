@@ -63,28 +63,24 @@ function reject(response, status) {
   response.end();
 }
 
-/**
- * One loopback-only origin for one Node project. The caller must provide a
- * trusted host-side resolver, never a browser-selected destination. This
- * module does not start a connector, discover a process or grant ownership.
- */
-export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
-  if (!ID.test(projectId) || typeof resolveOwnedNode !== 'function')
-    throw new RangeError('Invalid public Node origin');
+/** Shared application HTTP transport; caller supplies the owned target resolver. */
+export function createNodeApplicationOrigin({ resolveTarget, allowRequest = () => 200 }) {
   const server = http.createServer(async (request, response) => {
+    const allowed = allowRequest(request);
+    if (allowed !== 200) return reject(response, allowed);
     if (!METHODS.includes(request.method)) return reject(response, 405);
     const route = applicationPath(request.url);
     if (route === null) return reject(response, 404);
     let target;
     try {
-      target = await resolveOwnedNode(projectId);
+      target = await resolveTarget();
     } catch {
       return reject(response, 503);
     }
     if (request.aborted || response.destroyed) return;
     if (
       !target ||
-      target.projectId !== projectId ||
+      !ID.test(target.projectId) ||
       !Number.isSafeInteger(target.port) ||
       target.port < 1024 ||
       target.port > 65535
@@ -119,6 +115,19 @@ export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
   server.requestTimeout = 30000;
   server.headersTimeout = 5000;
   server.keepAliveTimeout = 2000;
+  return server;
+}
+
+/** One loopback-only public origin for one exact project, unchanged admission. */
+export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
+  if (!ID.test(projectId) || typeof resolveOwnedNode !== 'function')
+    throw new RangeError('Invalid public Node origin');
+  const server = createNodeApplicationOrigin({
+    resolveTarget: async () => {
+      const target = await resolveOwnedNode(projectId);
+      return target?.projectId === projectId ? target : null;
+    },
+  });
   await new Promise((resolve, rejectStart) => {
     server.once('error', rejectStart);
     server.listen(0, '127.0.0.1', () => {

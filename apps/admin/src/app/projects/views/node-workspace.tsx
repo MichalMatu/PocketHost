@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import { Activity, History } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { useNodeReadiness } from "../use-node-readiness"
 import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
@@ -56,6 +56,9 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   const sample = busy && refreshSample && sameNodeRevision(refreshSample.project, selected) &&
     refreshSample.accessMode === c.accessMode && refreshSample.ownerAuthorized === ownerAuthorized ? refreshSample : null
   const summaryRuntime = runtime ?? (busy ? sample?.runtime ?? pending?.runtime ?? null : null)
+  const lanPort = summaryRuntime?.lanPort
+  const openAddress = direct && summaryRuntime?.state === "running" && lanPort &&
+    typeof window !== "undefined" ? "http://" + window.location.hostname + ":" + lanPort + "/" : null
   const approval = <label className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm">
     <input type="checkbox" className="size-4 shrink-0" aria-label="Approve local Node execution" checked={approved} disabled={busy}
       onChange={event => setApproved(event.target.checked)} />
@@ -72,6 +75,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
         <NodeLifecycleActions compact direct={direct} projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
+          {openAddress && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={openAddress}>Open application</a>}
           <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease || runtime.state === "unknown" || (direct && !executionEnabled)}
             onClick={() => direct ? action(() => runRuntimeAction(selected.id, "rollback", { approved: true },
               "Previous verified Node release restored by host.")) : onTab("deployments")}><History aria-hidden="true" />{direct ? "Rollback" : "Review rollback"}</Button>

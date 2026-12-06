@@ -63,6 +63,7 @@ export type Project = {
 export type RuntimeState = {
   state: "not-provisioned" | "running" | "stopped" | "unknown"
   port: number | null
+  lanPort?: number | null
   desired: "running" | "stopped"
   activeRelease: string | null
   lastGoodRelease: string | null
@@ -88,6 +89,9 @@ export function parseRuntimeState(value: unknown): RuntimeState {
       (runtime.port !== null && runtime.port !== undefined &&
        (!Number.isSafeInteger(runtime.port) || (runtime.port as number) < 1024 ||
         (runtime.port as number) > 65535)) ||
+      (runtime.lanPort !== undefined && runtime.lanPort !== null &&
+       (runtime.state !== "running" || runtime.lanPort !== runtime.port ||
+        !Number.isSafeInteger(runtime.lanPort) || (runtime.lanPort as number) < 19300 || (runtime.lanPort as number) >= 19332)) ||
       !Array.isArray(history) || history.length > 24 ||
       !history.every(entry => entry && typeof entry === "object" && !Array.isArray(entry) &&
         typeof entry.at === "string" && Number.isFinite(Date.parse(entry.at)) &&
@@ -107,6 +111,7 @@ export function parseRuntimeState(value: unknown): RuntimeState {
     state: runtime.state as RuntimeState["state"],
     desired: runtime.desired as RuntimeState["desired"],
     port: (runtime.port as number | null | undefined) ?? null,
+    lanPort: (runtime.lanPort as number | null | undefined) ?? null,
     activeRelease: runtime.activeRelease as string | null,
     lastGoodRelease: (runtime.lastGoodRelease as string | null | undefined) ?? null,
     previousGoodRelease: (runtime.previousGoodRelease as string | null | undefined) ?? null,

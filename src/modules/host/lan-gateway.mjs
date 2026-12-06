@@ -3,6 +3,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
+import { startNodeLanOrigins } from './node-lan-origin.mjs';
 
 const ADMIN_PORT = 18878;
 const SITE_PORT = 18879;
@@ -267,12 +268,21 @@ export async function startLanGateway(bind, { registerSignals = true } = {}) {
     await new Promise((resolve) => admin.close(resolve));
     throw error;
   }
+  const nodeOrigins =
+    process.env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV === '1' &&
+    process.env.POCKETHOST_NODE_ACCESS_MODE === 'trusted-lan'
+      ? await startNodeLanOrigins({
+          bind,
+          allowRequest: (request, port) => requestAllowed(request, bind, port, mask, true),
+        })
+      : null;
   let closed = false;
   async function close() {
     if (closed) return;
     closed = true;
     process.removeListener('SIGTERM', shutdown);
     process.removeListener('SIGINT', shutdown);
+    await nodeOrigins?.close();
     await Promise.all(
       [admin, site].map(
         (listener) =>
