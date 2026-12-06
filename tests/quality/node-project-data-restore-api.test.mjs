@@ -120,6 +120,11 @@ test('Node data API requires approval for checked capture and detached restore',
       const index = await call(indexRoute, {}, headers, 'GET');
       assert.equal(index.status, 200);
       assert.equal(index.body.snapshotRestoreEnabled, false);
+      assert.equal((await call('/backup/migration', {}, {}, 'GET')).status, 403);
+      const migration = await call('/backup/migration', {}, headers, 'GET');
+      assert.deepEqual(migration.body, { archives: [], enabled: false });
+      assert.equal((await call('/backup/migration-export', approved, headers)).status, 409);
+      assert.equal((await call('/backup/migration-restore', approved, headers)).status, 409);
       assert.equal(index.body.snapshotCreationEnabled, false);
       assert.equal((await call(indexRoute, approved, headers)).status, 409);
       assert.equal((await call(route, approved, headers)).status, 409);
@@ -130,6 +135,31 @@ test('Node data API requires approval for checked capture and detached restore',
       const index = await call(indexRoute, {}, headers, 'GET');
       assert.equal(index.status, 200);
       assert.equal(index.body.snapshotRestoreEnabled, true);
+      const migration = await call('/backup/migration', {}, headers, 'GET');
+      assert.deepEqual(migration.body, { archives: [], enabled: true });
+      const exportInput = {
+        approved: true,
+        projectId: project.id,
+        release: 'r-' + 'a'.repeat(32),
+        snapshot,
+      };
+      assert.equal((await call('/backup/migration-export', exportInput)).status, 403);
+      assert.equal(
+        (await call('/backup/migration-export', { ...exportInput, target: live }, headers)).status,
+        400,
+      );
+      assert.equal((await call('/backup/migration-export', exportInput, headers)).status, 409);
+      assert.equal(
+        (await call('/backup/migration-restore', { approved: true, name: '../password' }, headers))
+          .status,
+        400,
+      );
+      const name = 'node-migration-' + 'a'.repeat(36) + '-' + 'b'.repeat(64) + '.tar';
+      assert.equal(
+        (await call('/backup/migration-restore', { approved: true, name }, headers)).status,
+        409,
+      );
+      assert.equal(existsSync(path.join(state, 'node-migration-restores')), false);
       assert.equal(index.body.snapshotCreationEnabled, true);
       assert.equal((await call(indexRoute, approved)).status, 403);
       assert.equal((await call(indexRoute, { approved: false }, headers)).status, 400);

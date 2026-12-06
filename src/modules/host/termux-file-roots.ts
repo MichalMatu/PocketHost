@@ -21,7 +21,11 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKUP_EXPORT_FOLDER, BACKUP_EXPORT_NAME } from './node-backup-export.ts';
+import {
+  BACKUP_EXPORT_FOLDER,
+  BACKUP_EXPORT_NAME,
+  MIGRATION_EXPORT_NAME,
+} from './node-backup-export.ts';
 
 export type FileRoot = 'home' | 'prefix' | 'shared';
 export type FileMutation =
@@ -167,7 +171,7 @@ export class TermuxFileRoots {
     if (
       parts.length !== 2 ||
       parts[0] !== BACKUP_EXPORT_FOLDER ||
-      !BACKUP_EXPORT_NAME.test(parts[1]!)
+      (!BACKUP_EXPORT_NAME.test(parts[1]!) && !MIGRATION_EXPORT_NAME.test(parts[1]!))
     )
       throw new RangeError('Invalid backup archive path');
     const target = this.locate('home', relative);

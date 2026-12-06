@@ -15,6 +15,7 @@ import { executeFixed, type Exec } from './termux-admin.ts';
 
 export const BACKUP_EXPORT_FOLDER = 'PocketHost-Backups';
 export const BACKUP_EXPORT_NAME = /^node-backup-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/;
+export const MIGRATION_EXPORT_NAME = /^node-migration-[a-f0-9-]{36}-[a-f0-9]{64}\.tar$/;
 const BIN = '/data/data/com.termux/files/usr/bin/';
 const ID = /^[a-f0-9]{64}$/;
 const MAX_ENTRIES = 25000;

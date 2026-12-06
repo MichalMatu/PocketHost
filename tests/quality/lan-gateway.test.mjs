@@ -97,6 +97,12 @@ test('Node owner LAN API has scoped deadlines without opening unrelated routes',
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/node-123/deploy', 'POST'), 60000);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/node-123/rollback', 'POST'), 60000);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/github/preview', 'POST'), 90000);
+  for (const route of ['migration-export', 'migration-restore']) {
+    const uri = '/api/v1/node-projects/backup/' + route;
+    assert.equal(upstreamTimeoutMs(uri, 'POST'), 610000);
+    assert.equal(upstreamTimeoutMs(uri, 'GET'), 30000);
+  }
+  assert.equal(upstreamTimeoutMs('/api/v1/node-projects/backup/migration-other', 'POST'), 30000);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects-other', 'POST'), 5000);
   assert.equal(upstreamTimeoutMs('/api/v1/sites', 'GET'), 30000);
 });
