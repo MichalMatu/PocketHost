@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { request } from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
-import { EventEmitter } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 import { startPublicationWorker } from '../../src/modules/host/quick-tunnel-worker.mjs';
@@ -92,4 +100,60 @@ test('Node IPC reconnects independently without changing legacy static sessions'
   assert.deepEqual(await site.status(siteId), before);
   assert.equal(sites.children.length, 1);
   assert.equal(nodes.children.length, 1);
+});
+
+test('production Node worker can start empty and serve private IPC without launching a connector', async (t) => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-worker-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const env = { HOME: home, PATH: process.env.PATH ?? '' };
+  const moduleUrl = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url).href;
+  const worker = fileURLToPath(
+    new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url),
+  );
+  const setup = [
+    'import { publicationControl } from ' + JSON.stringify(moduleUrl) + ';',
+    'console.log(JSON.stringify(publicationControl(true, "node")));',
+  ].join('\n');
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    ['--input-type=module', '-e', setup],
+    { cwd: home, env, timeout: 5000 },
+  );
+  const control = JSON.parse(stdout);
+  const child = spawn(process.execPath, [worker, '--node'], {
+    cwd: home,
+    env,
+    stdio: 'ignore',
+  });
+  const exited = once(child, 'exit');
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    await exited;
+  });
+  const read = () =>
+    new Promise((resolve) => {
+      const req = request(
+        {
+          socketPath: control.socketPath,
+          path: '/statuses',
+          headers: { 'x-publication-control': control.secret },
+          timeout: 1000,
+        },
+        (res) => {
+          let body = '';
+          res.on('data', (chunk) => (body += chunk));
+          res.on('end', () => resolve({ status: res.statusCode, body }));
+        },
+      );
+      req.on('error', () => resolve(null));
+      req.on('timeout', () => req.destroy());
+      req.end();
+    });
+  let observed;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    observed = await read();
+    if (observed || child.exitCode !== null) break;
+    await delay(100);
+  }
+  assert.deepEqual(observed, { status: 200, body: '[]' });
 });

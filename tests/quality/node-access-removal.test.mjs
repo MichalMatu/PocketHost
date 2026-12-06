@@ -12,7 +12,10 @@ import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
-import { QuickTunnelRegistry, QuickTunnelSession } from '../../src/modules/host/quick-tunnel-session.mjs';
+import {
+  QuickTunnelRegistry,
+  QuickTunnelSession,
+} from '../../src/modules/host/quick-tunnel-session.mjs';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 const TOKEN = 'A'.repeat(40);
