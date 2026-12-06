@@ -62,7 +62,7 @@ function resolutionManifest(input: unknown): Record<string, unknown> {
     )
   )
     throw new RangeError('Unsupported npm resolution fields; review the manifest explicitly');
-  if (typeof pkg.name !== 'string' || !/^(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+$/.test(pkg.name))
+  if (typeof pkg.name !== 'string' || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(pkg.name))
     throw new RangeError('Invalid npm package name');
   const scripts = object(pkg.scripts);
   if (scripts.start !== 'node server.mjs')
@@ -73,7 +73,7 @@ function resolutionManifest(input: unknown): Record<string, unknown> {
     const entries = object(pkg[field]);
     for (const [name, range] of Object.entries(entries)) {
       if (
-        !/^(?:@[a-z0-9._-]+\\/)?[a-z0-9._-]+$/.test(name) ||
+        !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(name) ||
         typeof range !== 'string' ||
         !/^[a-zA-Z0-9.*+~^<>=| -]{1,256}$/.test(range) ||
         !range.trim()
