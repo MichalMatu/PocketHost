@@ -1,0 +1,115 @@
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, expect, it, vi } from "vitest"
+import { prepareBuild, prepareDependencies } from "@/app/projects/actions/node-build-actions"
+import type { BuildReview, DependencyReview } from "@/app/projects/node-project-client"
+import { useNodeBuildObservation } from "@/app/projects/state/use-node-build-observation"
+import type { SelectedNodeController } from "@/app/projects/state/use-node-project-controller"
+
+afterEach(() => cleanup())
+
+const oldRelease = "r-" + "a".repeat(32)
+const newRelease = "r-" + "b".repeat(32)
+const id = "node-" + "c".repeat(32)
+const dependency = (release: string): DependencyReview => ({
+  release, status: "review-required", dependencyCount: 1,
+  installRequired: true, buildRequired: true,
+  installCommand: ["npm", "ci", "--ignore-scripts", "--no-bin-links", "--no-audit", "--no-fund", "--include=dev"],
+  buildCommand: ["npm", "run", "build"], blockers: [], executed: false,
+})
+const build = (release: string): BuildReview => ({
+  release, status: "ready-to-build", dependencyCount: 1, buildRequired: true,
+  dependenciesPrepared: true, artifactVerified: false, script: "node server.mjs --build", blockers: [],
+})
+
+function deferred() {
+  let resolve!: (value: Record<string, unknown>) => void
+  const promise = new Promise<Record<string, unknown>>(yes => { resolve = yes })
+  return { promise, resolve }
+}
+
+function controller(release: string, getJson: SelectedNodeController["getJson"]) {
+  const calls = {
+    selected: { id, candidateRelease: release, deploymentCount: release === oldRelease ? 1 : 2 },
+    ownerAuthorized: true, editorDirty: false, busy: false, getJson,
+    dependencyReview: null, buildReview: null,
+    setDependencyReview: vi.fn(), setDependencyApproved: vi.fn(), setDependencyInstallEnabled: vi.fn(),
+    setBuildReview: vi.fn(), setBuildApproved: vi.fn(), setBuildEnabled: vi.fn(),
+    setMessage: vi.fn(),
+  }
+  return { calls, c: calls as unknown as SelectedNodeController }
+}
+
+it("ignores delayed observations from a replaced candidate without restoring approvals", async () => {
+  const depsPending = deferred()
+  const buildPending = deferred()
+  let current = oldRelease
+  const getJson = vi.fn(async (url: string) => {
+    if (current === oldRelease) return url.endsWith("/dependency-review") ? depsPending.promise : buildPending.promise
+    return url.endsWith("/dependency-review")
+      ? { review: dependency(newRelease), dependencyInstallEnabled: true }
+      : { review: build(newRelease), buildEnabled: true }
+  })
+  const before = controller(oldRelease, getJson)
+  const after = controller(newRelease, getJson)
+  const hook = renderHook(({ c }) => useNodeBuildObservation(c, true, 0), { initialProps: { c: before.c } })
+  expect(getJson).toHaveBeenCalledTimes(2)
+  expect(hook.result.current.dependency).toBeNull()
+  expect(hook.result.current.build).toBeNull()
+  current = newRelease
+  hook.rerender({ c: after.c })
+  await waitFor(() => {
+    expect(hook.result.current.dependency?.release).toBe(newRelease)
+    expect(hook.result.current.build?.release).toBe(newRelease)
+  })
+  await act(async () => {
+    depsPending.resolve({ review: dependency(oldRelease), dependencyInstallEnabled: true })
+    buildPending.resolve({ review: build(oldRelease), buildEnabled: true })
+  })
+  expect(hook.result.current.dependency?.release).toBe(newRelease)
+  expect(hook.result.current.build?.release).toBe(newRelease)
+  expect(getJson).toHaveBeenCalledTimes(4)
+  expect(getJson.mock.calls.every(call => call.length === 1)).toBe(true)
+  for (const { calls } of [before, after]) {
+    expect(calls.setDependencyReview).not.toHaveBeenCalled()
+    expect(calls.setDependencyApproved).not.toHaveBeenCalled()
+    expect(calls.setBuildReview).not.toHaveBeenCalled()
+    expect(calls.setBuildApproved).not.toHaveBeenCalled()
+  }
+})
+
+it("invalidates both observations when a new read returns the old release", async () => {
+  const getJson = vi.fn(async (url: string) => url.endsWith("/dependency-review")
+    ? { review: dependency(oldRelease), dependencyInstallEnabled: true }
+    : { review: build(oldRelease), buildEnabled: true })
+  const before = controller(oldRelease, getJson)
+  const after = controller(newRelease, getJson)
+  const hook = renderHook(({ c }) => useNodeBuildObservation(c, true, 0), { initialProps: { c: before.c } })
+  await waitFor(() => expect(hook.result.current.build?.release).toBe(oldRelease))
+  hook.rerender({ c: after.c })
+  await waitFor(() => {
+    expect(hook.result.current.dependencyStatus).toContain("Could not verify")
+    expect(hook.result.current.buildStatus).toContain("Could not verify")
+  })
+  expect(hook.result.current.dependency).toBeNull()
+  expect(hook.result.current.build).toBeNull()
+  expect(getJson.mock.calls.every(call => call.length === 1)).toBe(true)
+})
+
+it.each(["dependency", "build"] as const)("rechecks the current release before explicit %s mutation", async kind => {
+  const getJson = vi.fn(async () => kind === "dependency"
+    ? { review: dependency(oldRelease), dependencyInstallEnabled: true }
+    : { review: build(oldRelease), buildEnabled: true })
+  const { calls, c } = controller(newRelease, getJson)
+  await expect(kind === "dependency" ? prepareDependencies(c) : prepareBuild(c))
+    .rejects.toThrow(kind === "dependency" ? "Invalid Node dependency review" : "Invalid Node build review")
+  expect(getJson).toHaveBeenCalledExactlyOnceWith(
+    "/api/v1/node-projects/" + id + (kind === "dependency" ? "/dependency-review" : "/build-review"),
+  )
+  if (kind === "dependency") {
+    expect(calls.setDependencyApproved).toHaveBeenCalledWith(false)
+    expect(calls.setDependencyInstallEnabled).toHaveBeenCalledWith(false)
+  } else {
+    expect(calls.setBuildApproved).toHaveBeenCalledWith(false)
+    expect(calls.setBuildEnabled).toHaveBeenCalledWith(false)
+  }
+})

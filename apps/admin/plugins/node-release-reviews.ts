@@ -11,17 +11,28 @@ export function nodeReleaseReviews(
   builder: NodeBuildPreparer | null,
   releaseInUse: (projectId: string, releaseId: string) => boolean,
 ) {
-  const dependencyReview = (id: string) => {
+  // Both observations must belong to one candidate revision, even if a release is restored.
+  const readCandidate = (id: string) => {
+    const before = host!.inspect(id)
     const review = runtime!.reviewDependencySetup(id)
+    const verify = (project: typeof before) => {
+      if (project.candidateRelease !== review.release || project.deploymentCount !== before.deploymentCount)
+        throw new Error("Candidate changed")
+    }
+    verify(before)
     const candidate = host!.release(id, review.release)
-    if (candidate.project.candidateRelease !== review.release) throw new Error("Candidate changed")
+    verify(candidate.project)
+    return { review, candidate, verifyFreshness: () => verify(host!.inspect(id)) }
+  }
+  const dependencyReview = (id: string) => {
+    const { review, candidate, verifyFreshness } = readCandidate(id)
     const rows = describeNodeDependencies(JSON.parse(candidate.source.manifest), JSON.parse(candidate.source.lock))
     if (rows.length !== review.dependencyCount || rows.length > 500) throw new Error("Invalid inventory")
+    verifyFreshness()
     return { ...review, rows }
   }
   const buildReview = (projectId: string) => {
-    const review = runtime!.reviewDependencySetup(projectId)
-    const { plan } = host!.release(projectId, review.release)
+    const { review, candidate: { plan }, verifyFreshness } = readCandidate(projectId)
     const buildRequired = plan.commands.build !== null
     let dependenciesPrepared = plan.dependencyCount === 0
     if (!dependenciesPrepared) {
@@ -46,9 +57,10 @@ export function nodeReleaseReviews(
       blockers.length ? "blocked" :
       artifactVerified ? "verified" :
       dependenciesPrepared ? "ready-to-build" : "requires-dependencies"
+    const script = buildRequired ? builder!.buildScript(projectId, review.release) : null
+    verifyFreshness()
     return {
-      release: review.release, status, buildRequired,
-      script: buildRequired ? builder!.buildScript(projectId, review.release) : null,
+      release: review.release, status, buildRequired, script,
       dependencyCount: plan.dependencyCount, dependenciesPrepared,
       artifactVerified, artifact, blockers,
     }
