@@ -84,12 +84,12 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-function sourceText(value: unknown, name: string): string {
+function sourceText(value: unknown, name: string, remotePath = name): string {
   const data = record(value);
   if (
     data.type !== 'file' ||
     data.name !== name.split('/').at(-1) ||
-    data.path !== name ||
+    data.path !== remotePath ||
     data.encoding !== 'base64' ||
     typeof data.content !== 'string'
   )
@@ -109,12 +109,12 @@ function sourceText(value: unknown, name: string): string {
   }
 }
 
-function sourceAsset(value: unknown, name: string): string {
+function sourceAsset(value: unknown, name: string, remotePath = name): string {
   const data = record(value);
   if (
     data.type !== 'file' ||
     data.name !== name.split('/').at(-1) ||
-    data.path !== name ||
+    data.path !== remotePath ||
     data.encoding !== 'base64' ||
     typeof data.content !== 'string'
   )
@@ -144,6 +144,7 @@ async function pinnedExtraFiles(
   treeSha: string,
   commit: string,
   get: typeof fetch,
+  prefix = '',
 ): Promise<{ extraFiles: Record<string, string>; assetFiles: Record<string, string> }> {
   const treeData = record(
     await apiJson(base + '/git/trees/' + treeSha + '?recursive=1', 256 * 1024, get),
@@ -192,11 +193,11 @@ async function pinnedExtraFiles(
   let bytes = 0;
   for (const name of names) {
     const body = await apiJson(
-      base + '/contents/' + name.split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
+      base + '/contents/' + (prefix + name).split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
       64000,
       get,
     );
-    const source = sourceText(body, name);
+    const source = sourceText(body, name, prefix + name);
     bytes += Buffer.byteLength(name) + Buffer.byteLength(source);
     if (bytes > MAX_EXTRA_BYTES) throw new RangeError('GitHub frontend source exceeds 96 KB');
     extras[name] = source;
@@ -204,11 +205,11 @@ async function pinnedExtraFiles(
   let assetBytes = 0;
   for (const name of assetNames) {
     const body = await apiJson(
-      base + '/contents/' + name.split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
+      base + '/contents/' + (prefix + name).split('/').map(encodeURIComponent).join('/') + '?ref=' + commit,
       280000,
       get,
     );
-    const encoded = sourceAsset(body, name);
+    const encoded = sourceAsset(body, name, prefix + name);
     assetBytes += Buffer.byteLength(encoded, 'base64');
     if (assetBytes > MAX_ASSET_TOTAL) throw new RangeError('GitHub binary assets exceed 512 KB');
     assetFiles[name] = encoded;
@@ -242,11 +243,96 @@ export async function previewPublicGitHubNodeSource(
   if (typeof commitInfo.sha !== 'string' || !SHA.test(commitInfo.sha))
     throw new RangeError('GitHub commit SHA is invalid');
   const commit = commitInfo.sha;
+  return readPinnedNodeSource(owner + '/' + name, base, commit, commitInfo, get);
+}
+
+function commitTree(info: Record<string, unknown>): string {
+  const tree = record(record(info.commit).tree);
+  if (typeof tree.sha !== 'string' || !SHA.test(tree.sha))
+    throw new RangeError('GitHub source tree SHA is invalid');
+  return tree.sha;
+}
+
+/** Resolve one exact project directory without downloading a repository archive. */
+async function projectTree(base: string, root: string, directory: string, get: typeof fetch) {
+  let sha = root;
+  for (const part of directory ? directory.split('/') : []) {
+    const data = record(await apiJson(base + '/git/trees/' + sha, 256 * 1024, get));
+    if (data.truncated !== false || !Array.isArray(data.tree) || data.tree.length > 1200)
+      throw new RangeError('GitHub project tree is incomplete or too large');
+    const entries = data.tree.map(record).filter((entry) => entry.path === part);
+    const entry = entries[0];
+    if (
+      entries.length !== 1 ||
+      !entry ||
+      entry.type !== 'tree' ||
+      entry.mode !== '040000' ||
+      typeof entry.sha !== 'string' ||
+      !SHA.test(entry.sha)
+    )
+      throw new RangeError('GitHub project directory not found');
+    sha = entry.sha;
+  }
+  const data = record(await apiJson(base + '/git/trees/' + sha, 256 * 1024, get));
+  if (data.truncated !== false || !Array.isArray(data.tree) || data.tree.length > 1200)
+    throw new RangeError('GitHub project tree is incomplete or too large');
+  const entries = data.tree.map(record);
+  for (const file of FILES) {
+    const matches = entries.filter((entry) => entry.path === file);
+    const entry = matches[0];
+    if (
+      matches.length !== 1 ||
+      !entry ||
+      entry.type !== 'blob' ||
+      !['100644', '100755'].includes(String(entry.mode))
+    )
+      throw new RangeError('GitHub project requires regular manifest, lockfile and entrypoint');
+  }
+  return sha;
+}
+
+/** Authenticated callers provide a host-owned fetch; no credentials in the result. */
+export async function previewPinnedGitHubNodeSource(
+  repository: unknown,
+  commit: unknown,
+  directory: unknown,
+  get: typeof fetch,
+): Promise<GitHubNodeSourcePreview & { directory: string }> {
+  const { owner, name } = repositoryParts(repository);
+  if (typeof commit !== 'string' || !SHA.test(commit))
+    throw new RangeError('GitHub commit SHA is invalid');
+  if (
+    typeof directory !== 'string' ||
+    directory.length > 512 ||
+    (directory && !directory.split('/').every((part) => /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,79}$/.test(part)))
+  )
+    throw new RangeError('Invalid GitHub project directory');
+  const base = 'https://api.github.com/repos/' + owner + '/' + name;
+  const info = record(await apiJson(base + '/commits/' + commit, 64000, get));
+  if (info.sha !== commit) throw new RangeError('GitHub commit identity mismatch');
+  const tree = await projectTree(base, commitTree(info), directory, get);
+  return {
+    ...(await readPinnedNodeSource(owner + '/' + name, base, commit, info, get, directory, tree)),
+    directory,
+  };
+}
+
+async function readPinnedNodeSource(
+  repository: string,
+  base: string,
+  commit: string,
+  commitInfo: Record<string, unknown>,
+  get: typeof fetch,
+  directory = '',
+  selectedTree?: string,
+): Promise<GitHubNodeSourcePreview> {
+  const prefix = directory ? directory + '/' : '';
   const texts: string[] = [];
   let total = 0;
   for (const file of FILES) {
-    const data = await apiJson(base + '/contents/' + file + '?ref=' + commit, 520000, get);
-    const contents = sourceText(data, file);
+    const remotePath = prefix + file;
+    const data = await apiJson(base + '/contents/' + remotePath.split('/').map(encodeURIComponent).join('/') + '?ref=' + commit, 520000, get);
+    const contents = sourceText(data, file, remotePath);
     total += Buffer.byteLength(contents);
     if (total > MAX_TOTAL) throw new RangeError('GitHub Node source exceeds 320 KB');
     texts.push(contents);
@@ -269,11 +355,8 @@ export async function previewPublicGitHubNodeSource(
     throw new RangeError('Invalid GitHub Node source');
   // Runtime imports need pinned source files even without an npm build.
   // Skipping the tree would silently stage an incomplete runnable release.
-  const nested = record(commitInfo.commit);
-  const tree = record(nested.tree);
-  if (typeof tree.sha !== 'string' || !SHA.test(tree.sha))
-    throw new RangeError('GitHub source tree SHA is invalid');
-  const { extraFiles, assetFiles } = await pinnedExtraFiles(base, tree.sha, commit, get);
+  const tree = selectedTree ?? commitTree(commitInfo);
+  const { extraFiles, assetFiles } = await pinnedExtraFiles(base, tree, commit, get, prefix);
   if (
     total +
       Buffer.byteLength(JSON.stringify(extraFiles)) +
@@ -282,7 +365,7 @@ export async function previewPublicGitHubNodeSource(
   )
     throw new RangeError('GitHub Node source exceeds total budget');
   return {
-    repository: owner + '/' + name,
+    repository,
     commit,
     source: {
       packageJson,

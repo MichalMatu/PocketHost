@@ -14,6 +14,7 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { analyzeProjectManifest } from './github-project-analysis.ts';
+import { previewPinnedGitHubNodeSource } from './node-github-source.ts';
 
 const API = 'https://api.github.com';
 const TOKEN = /^github_pat_[A-Za-z0-9_]{20,240}$/;
@@ -266,6 +267,26 @@ export class GitHubAccountHost {
       return { name: branch.name, commit: commitValue(record(branch.commit).sha) };
     });
     return { branches, complete: result.complete };
+  }
+
+  async previewNodeSource(repository: unknown, commit: unknown, directory: unknown) {
+    const { token } = this.credential();
+    const signal = AbortSignal.timeout(60000);
+    const authenticatedGet: typeof fetch = (input, init) => {
+      if (typeof input !== 'string' || !input.startsWith(API + '/repos/'))
+        throw Error('invalid-github-route');
+      const url = new URL(input);
+      if (url.origin !== API || init?.method !== 'GET' || init.redirect !== 'error')
+        throw Error('invalid-github-route');
+      const headers = new Headers(init.headers);
+      headers.set('Authorization', 'Bearer ' + token);
+      return this.request(url, {
+        ...init,
+        headers,
+        signal: AbortSignal.any([signal, ...(init.signal ? [init.signal] : [])]),
+      });
+    };
+    return previewPinnedGitHubNodeSource(repository, commit, directory, authenticatedGet);
   }
 
   async analyze(repository: unknown, commit: unknown, directory: unknown) {

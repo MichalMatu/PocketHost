@@ -5,6 +5,7 @@ import { createSqliteReadApi } from "./node-sqlite-api.ts"
 import { readNodeTraffic } from "../../../src/modules/host/traffic-runtime.ts"
 import { NodeProjectHost } from "../../../src/modules/host/node-project-host.ts"
 import { previewPublicGitHubNodeSource } from "../../../src/modules/host/node-github-source.ts"
+import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
 import { NodeDependencyPreparer } from "../../../src/modules/host/node-dependency-preparer.ts"
 import { NodeBuildPreparer } from "../../../src/modules/host/node-build-preparer.ts"
@@ -212,14 +213,17 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         }
         try {
           if (githubPreview) {
-            const body = await readJson(request, 512)
-            if (!body || typeof body !== "object" || Array.isArray(body) ||
-                Object.keys(body).join(",") !== "repository") {
+            const body = await readJson(request, 1024)
+            if (!body || typeof body !== "object" || Array.isArray(body)) {
               throw new RangeError("Invalid GitHub source preview request")
             }
-            const preview = await previewPublicGitHubNodeSource(
-              (body as { repository: unknown }).repository,
-            )
+            const input = body as Record<string, unknown>
+            const keys = Object.keys(input).sort().join(",")
+            if (keys !== "repository" && keys !== "commit,directory,repository")
+              throw new RangeError("Invalid GitHub source preview request")
+            const preview = keys === "repository"
+              ? await previewPublicGitHubNodeSource(input.repository)
+              : await githubAccount.previewNodeSource(input.repository, input.commit, input.directory)
             response.statusCode = 200
             response.end(JSON.stringify({ preview }))
             return

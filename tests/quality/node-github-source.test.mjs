@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { previewPublicGitHubNodeSource } from '../../src/modules/host/node-github-source.ts';
+import { previewPublicGitHubNodeSource, previewPinnedGitHubNodeSource } from '../../src/modules/host/node-github-source.ts';
 
 const sha = 'a'.repeat(40);
 const treeSha = 'b'.repeat(40);
@@ -430,4 +430,43 @@ test('GitHub preview rejects mismatched manifest and lock without staging anythi
         : data,
   });
   await assert.rejects(previewPublicGitHubNodeSource('example/safe-node', get), /identity differs/);
+});
+
+test('pinned GitHub preview selects only regular files in the chosen project directory', async () => {
+  const projectSha = 'c'.repeat(40);
+  const seen = [];
+  const files = {
+    'package.json': JSON.stringify(manifest),
+    'package-lock.json': JSON.stringify(lockfile),
+    'server.mjs': entry,
+    'src/handler.js': 'export const value = 1;',
+  };
+  const get = async (url) => {
+    seen.push(url);
+    const name = url.split('/contents/ops/')[1]?.split('?')[0];
+    const value = url.endsWith('/commits/' + sha)
+      ? { sha, commit: { tree: { sha: treeSha } } }
+      : url.endsWith('/git/trees/' + treeSha)
+        ? { truncated: false, tree: [{ path: 'ops', type: 'tree', mode: '040000', sha: projectSha }] }
+        : url.endsWith('/git/trees/' + projectSha)
+          ? { truncated: false, tree: Object.keys(files).filter((name) => !name.includes('/')).map((path) => ({ path, type: 'blob', mode: '100644' })) }
+          : url.endsWith('/git/trees/' + projectSha + '?recursive=1')
+            ? { truncated: false, tree: [{ path: 'src/handler.js', type: 'blob', mode: '100644', size: Buffer.byteLength(files['src/handler.js']) }] }
+            : name && Object.hasOwn(files, name)
+              ? { type: 'file', name: name.split('/').at(-1), path: 'ops/' + name, encoding: 'base64', content: Buffer.from(files[name]).toString('base64') }
+              : assert.fail('Unexpected request: ' + url);
+    return Response.json(value);
+  };
+  const preview = await previewPinnedGitHubNodeSource('example/private', sha, 'ops', get);
+  assert.equal(preview.directory, 'ops');
+  assert.equal(preview.commit, sha);
+  assert.deepEqual(preview.source.extraFiles, { 'src/handler.js': files['src/handler.js'] });
+  assert.equal(seen.filter((url) => url.includes('/contents/')).length, 4);
+  assert.ok(seen.filter((url) => url.includes('/contents/')).every((url) => url.includes('/contents/ops/') && url.endsWith('?ref=' + sha)));
+});
+
+test('pinned preview rejects hostile directory and unpinned reference before any fetch', async () => {
+  const get = async () => assert.fail('Unexpected fetch');
+  await assert.rejects(previewPinnedGitHubNodeSource('example/private', sha, '../ops', get));
+  await assert.rejects(previewPinnedGitHubNodeSource('example/private', 'main', 'ops', get));
 });
