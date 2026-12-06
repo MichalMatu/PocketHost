@@ -150,11 +150,8 @@ test('Node data API requires approval for checked capture and detached restore',
         400,
       );
       assert.equal((await call('/backup/migration-export', exportInput, headers)).status, 409);
-      assert.equal(
-        (await call('/backup/migration-restore', { approved: true, name: '../password' }, headers))
-          .status,
-        400,
-      );
+      const invalid = { approved: true, name: '../password' };
+      assert.equal((await call('/backup/migration-restore', invalid, headers)).status, 400);
       const name = 'node-migration-' + 'a'.repeat(36) + '-' + 'b'.repeat(64) + '.tar';
       assert.equal(
         (await call('/backup/migration-restore', { approved: true, name }, headers)).status,
