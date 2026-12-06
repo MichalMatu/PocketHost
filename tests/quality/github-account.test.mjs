@@ -111,3 +111,56 @@ test('GitHub analyzes a pinned project before admission without executing its sc
   assert.equal(calls.at(-1), '/repos/fixture/private/contents/ops/package.json');
   assert.equal(JSON.stringify(result).includes(token), false);
 });
+
+test('authenticated Node preview keeps the stored credential on the host', async (t) => {
+  const parent = mkdtempSync(path.join(os.tmpdir(), 'github-preview-'));
+  t.after(() => rmSync(parent, { recursive: true, force: true }));
+  const tree = 'b'.repeat(40);
+  const files = {
+    'package.json': JSON.stringify({
+      name: 'fixture-node',
+      version: '1.0.0',
+      scripts: { start: 'node server.mjs' },
+    }),
+    'package-lock.json': JSON.stringify({
+      name: 'fixture-node',
+      version: '1.0.0',
+      lockfileVersion: 3,
+      packages: { '': { name: 'fixture-node', version: '1.0.0' } },
+    }),
+    'server.mjs': 'console.log("fixture");',
+  };
+  const host = new GitHubAccountHost(path.join(parent, 'private'), async (url, init) => {
+    assert.equal(url.origin, 'https://api.github.com');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.method, 'GET');
+    assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer ' + token);
+    if (url.pathname === '/user') return Response.json({ login: 'fixture' });
+    if (url.pathname === '/user/repos')
+      return Response.json([{ full_name: 'fixture/private', private: true }]);
+    if (url.pathname.endsWith('/commits/' + commit))
+      return Response.json({ sha: commit, commit: { tree: { sha: tree } } });
+    if (url.pathname.endsWith('/git/trees/' + tree))
+      return Response.json({
+        truncated: false,
+        tree: Object.keys(files).map((path) => ({ path, type: 'blob', mode: '100644' })),
+      });
+    const file = url.pathname.split('/contents/')[1];
+    assert.ok(Object.hasOwn(files, file));
+    assert.equal(url.searchParams.get('ref'), commit);
+    return Response.json({
+      type: 'file',
+      name: file,
+      path: file,
+      encoding: 'base64',
+      content: Buffer.from(files[file]).toString('base64'),
+    });
+  });
+  await host.connect(token);
+  const preview = await host.previewNodeSource('fixture/private', commit, '');
+  assert.equal(preview.commit, commit);
+  assert.equal(preview.directory, '');
+  assert.equal(preview.source.serverSource, files['server.mjs']);
+  assert.equal(JSON.stringify(preview).includes(token), false);
+  assert.deepEqual(host.status(), { configured: true, login: 'fixture' });
+});
