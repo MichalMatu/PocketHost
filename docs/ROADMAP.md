@@ -102,6 +102,42 @@ Owner direction (2026-12-05): preserve both existing external Cloudflare tunnels
 
 S8A passed; S8B deferred pending representative end-to-end benefit. S8C backend deployed and S8D scoped qualification passed; latency UI awaits a narrow UX-LOCK exception and real-project adoption remains unobserved. S9A source gap inventory is closed scoped; S9B.1 multi-file import and S9B.2 selected-file copy are deployed scoped with QA and Mac before/after PASS. S9B.3 bounded read-only ZIP preview is deployed scoped with QA and default-screen Mac PASS. S9B.4 selected-file ZIP download is deployed scoped with QA and default-screen Mac PASS. S9B.5 generic extraction is deferred after source review; S9C.1 inventory review is closed scoped; S9C.2 direct dependency rows are deployed scoped, with live detail visual qualification deferred (no single verified project). S10 is closed scoped; external notification delivery deferred; S11A–B fixture qualification is closed scoped. Node persistent-data backup implementation (called S12 in the backup checkpoint, not the original Python/PHP sprint) and follow-up SQLite image validation are deployed scoped; see [current handoff](HANDOFF_NEXT_CHAT.md). All subsequent local batches remain gated on prior evidence and scope. No Cloudflare configuration changes.
 
+## Current owner-authorized work — GitHub and application onboarding
+
+Owner direction (2026-12-06): finish the generic application onboarding MVP before
+expanding GitHub authorization or commercial hardening. Preserve UX-LOCK, FAST
+FLOW, trusted LAN, existing hosting contracts and independent services.
+
+- [ ] G1 — central GitHub integration: exact-source focused QA and guarded A8
+  deployment PASS at `b98ed12`; local status API PASS. Owner must connect an
+  actual account and verify repository, branch and directory access before
+  closing G1. See [integration contract](GITHUB_INTEGRATION.md).
+- [ ] G2 — project import wizard: reuse G1 for public/private GitHub sources;
+  branch and directory selection, ZIP and local-folder import, project analysis.
+- [ ] G3 — requirements manager: inspect manifests and lockfiles, review and
+  edit declared dependencies, resolve compatible locks and install through the
+  existing reviewed Node preparation flow.
+- [ ] G4 — Node application deployment: startup configuration, environment,
+  allocated ports, persistent data and visible progress; reuse existing
+  release, readiness and runit lifecycle contracts.
+- [ ] G5 — qualify the complete onboarding flow using BizPage as an owner
+  test project, not a hardcoded product dependency. No public publication
+  or real customer-data operations are implied.
+
+### Deferred — commercial GitHub integration
+
+- [ ] Add a convenient account authorization option (evaluate GitHub App
+  versus OAuth/device flow for self-hosted installations); retain fine-grained
+  PAT as a supported alternative.
+- [ ] Improve credential custody, expiry/rotation and reconnection handling;
+  qualify least-privilege access and production transport separately.
+- [ ] Evaluate multi-account support only if required by the product.
+
+Do not implement these deferred items during G1–G5. The current REST integration
+is account-independent and does not require the GitHub CLI or Local Agent.
+Commercial release qualification and any security sprint remain separate owner
+decisions. Do not mix this work with automatic deployments or webhooks (S11).
+
 ## Remaining feature scopes
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
