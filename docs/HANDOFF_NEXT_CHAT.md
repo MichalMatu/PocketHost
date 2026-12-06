@@ -7,6 +7,15 @@ purpose: Current PocketHost MVP, integration readiness, telemetry, local backup 
 
 # PocketHost — current handoff
 
+## Latest checkpoint — NUX-06 / overnight continuation (6 December)
+
+See [night handoff](HANDOFF_NIGHT_2026-12-06.md) for the exact current
+runtime/QA checkpoint `eaaab4c1654cfad82ffccdeac46ac80254fd2dd3`, pending NUX-06 read-only Mac
+observation, strict overnight production-frontend freeze, bounded backend
+and fixture backlog, standing consent and continuation constraints.
+The older checkpoint below is historical; always re-read fresh main and
+actual live receipt. Owner visual acceptance is still open.
+
 **Current checkpoint (6 December): G1–G5 CLOSED_SCOPED / READY_FOR_OWNER_VISUAL_ACCEPTANCE.** Last independently confirmed A8 runtime and QA checkout: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Read fresh main and actual A8 evidence before the next runtime change. Do not repeat passed unrelated checks.
 
 ### GitHub and application onboarding — G1/G2 closeout
