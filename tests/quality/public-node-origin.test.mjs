@@ -107,7 +107,11 @@ test('origins isolate projects and reject missing ownership or reserved readines
   t.after(() => close(b));
   assert.equal(JSON.parse((await request(a, '/')).body).name, 'first');
   assert.equal(JSON.parse((await request(b, '/')).body).name, 'second');
-  for (const route of ['/__pockethost/ready', '/%5f%5fpockethost/ready', '/a/../__pockethost/ready']) {
+  for (const route of [
+    '/__pockethost/ready',
+    '/%5f%5fpockethost/ready',
+    '/a/../__pockethost/ready',
+  ]) {
     assert.equal((await request(a, route)).status, 404);
   }
   assert.equal((await request(a, '/', 'TRACE')).status, 405);

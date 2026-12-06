@@ -18,6 +18,8 @@ const approvedHostScripts = new Set([
   'src/modules/host/site-fleet-proxy.mjs',
   // Temporary public ingress for a verified owned static site only.
   'src/modules/host/public-static-origin.mjs',
+  // Loopback-only Node origin; standalone publication worker uses native ESM.
+  'src/modules/host/public-node-origin.mjs',
   'src/modules/host/quick-tunnel-session.mjs',
   'src/modules/host/quick-tunnel-session.d.mts',
   // Independent static publication worker and its private local control client.

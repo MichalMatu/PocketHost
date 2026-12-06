@@ -23,7 +23,7 @@ function applicationPath(raw) {
       pathname.includes('#') ||
       pathname.includes('?') ||
       pathname.includes('//') ||
-      /[\x00-\x20\x7f]/.test(pathname) ||
+      Array.from(pathname).some((char) => char.charCodeAt(0) <= 32 || char.charCodeAt(0) === 127) ||
       pathname.split('/').some((part) => part === '.' || part === '..') ||
       pathname.toLowerCase().startsWith('/__pockethost')
     )
