@@ -1,3 +1,4 @@
+import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import type { IncomingMessage, ServerResponse } from "node:http"
 import { pipeline } from "node:stream/promises"
 import type { TermuxAdminContext } from "./termux-admin-context.ts"
@@ -90,7 +91,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
         }
       })() :
       mode === "git-workspace" && url.searchParams.size === 1 ? inspectLocalGitWorkspace() :
-      mode === "github-account" && url.searchParams.size === 1 ? context.github.status() :
+      mode === "github-account" && url.searchParams.size === 1 ? githubAccount.status() :
       mode === "service-boot" && url.searchParams.size === 1 ? inspectTermuxBoot() :
       mode === "service-http-readiness" && url.searchParams.size === 4 &&
         url.searchParams.has("name") && url.searchParams.has("port") &&

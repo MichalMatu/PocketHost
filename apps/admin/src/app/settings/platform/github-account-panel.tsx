@@ -38,13 +38,14 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
   const [token, setToken] = React.useState("")
   const [filter, setFilter] = React.useState("")
   const [repo, setRepo] = React.useState("")
-  const [commit, setCommit] = React.useState("")
+  const [branch, setBranch] = React.useState("")
+  const commit = branches?.branches.find(item => item.name === branch)?.commit ?? ""
   const [reading, setReading] = React.useState(true)
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const inFlight = React.useRef(false)
   const notify = useHostingToast()
-  const clearBrowse = () => { setRepo(""); setCommit(""); setBranches(null); setDirectory(null) }
+  const clearBrowse = () => { setRepo(""); setBranch(""); setBranches(null); setDirectory(null) }
 
   React.useEffect(() => {
     if (inFlight.current) return
@@ -54,7 +55,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
       if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setFailed(false)
       setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
-      if (!value.configured) { setRepo(""); setCommit(""); setBranches(null); setDirectory(null) }
+      if (!value.configured) { setRepo(""); setBranch(""); setBranches(null); setDirectory(null) }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
     return () => controller.abort()
@@ -75,7 +76,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
         setStatus(statusSchema.parse(raw)); setInventory(null); clearBrowse(); setFailed(false)
         notify("GitHub connection removed", "success")
       } else if (input.name === "branches") {
-        setBranches(branchesSchema.parse(raw)); setCommit(""); setDirectory(null)
+        setBranches(branchesSchema.parse(raw)); setBranch(""); setDirectory(null)
       } else if (input.name === "directory") {
         const value = directorySchema.parse(raw)
         if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-directory")
@@ -94,7 +95,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
   const disabled = busy || reading
   const repos = inventory?.repositories.filter(item => item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
   function chooseRepository(value: string) {
-    setRepo(value); setBranches(null); setCommit(""); setDirectory(null)
+    setRepo(value); setBranches(null); setBranch(""); setDirectory(null)
     if (value) void act({ name: "branches", path: value })
   }
   function chooseDirectory(value: string, sha = commit) {
@@ -134,14 +135,15 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
       </Select>
       {repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
       {branches && <>
-        <Select value={commit || null} disabled={disabled || !branches.branches.length} onValueChange={value => {
-          const sha = value ?? ""; setCommit(sha); setDirectory(null)
+        <Select value={branch || null} disabled={disabled || !branches.branches.length} onValueChange={value => {
+          const name = value ?? ""; setBranch(name); setDirectory(null)
+          const sha = branches.branches.find(item => item.name === name)?.commit
           if (sha) chooseDirectory("", sha)
         }}>
           <SelectTrigger aria-label="Branch" className="w-full"><SelectValue placeholder="Select branch">
-            {branches.branches.find(item => item.commit === commit)?.name}
+            {branch}
           </SelectValue></SelectTrigger>
-          <SelectContent>{branches.branches.map(item => <SelectItem key={item.name} value={item.commit}>{item.name}</SelectItem>)}</SelectContent>
+          <SelectContent>{branches.branches.map(item => <SelectItem key={item.name} value={item.name}>{item.name}</SelectItem>)}</SelectContent>
         </Select>
         {!branches.complete && <p className="text-xs text-muted-foreground">Partial branch list.</p>}
       </>}

@@ -1,3 +1,4 @@
+import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { applyPackageAction, previewPackageAction } from "../../../src/modules/host/termux-admin.ts"
 import type { AgentAction } from "../../../src/modules/host/local-agent-operations.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
@@ -13,11 +14,11 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
       ["action", "name"]
     if (Object.keys(input).some(key => !allowed.includes(key)))
       throw new RangeError("Invalid GitHub account input")
-    if (input.name === "connect") return context.github.connect(input.content)
-    if (input.name === "inspect") return context.github.inspect()
-    if (input.name === "disconnect") return context.github.disconnect()
-    if (input.name === "branches") return context.github.branches(input.path)
-    if (input.name === "directory") return context.github.directory(input.path, input.destination, input.root)
+    if (input.name === "connect") return githubAccount.connect(input.content)
+    if (input.name === "inspect") return githubAccount.inspect()
+    if (input.name === "disconnect") return githubAccount.disconnect()
+    if (input.name === "branches") return githubAccount.branches(input.path)
+    if (input.name === "directory") return githubAccount.directory(input.path, input.destination, input.root)
     throw new RangeError("Unknown GitHub account operation")
   }
   if (input.action === "cloudflare-account") {

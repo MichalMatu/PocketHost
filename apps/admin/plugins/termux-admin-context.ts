@@ -13,7 +13,6 @@ import { TermuxFileRoots } from "../../../src/modules/host/termux-file-roots.ts"
 import { TermuxTerminal } from "../../../src/modules/host/termux-terminal.ts"
 import { NodeProjectHost } from "../../../src/modules/host/node-project-host.ts"
 import { NodeRunitHost } from "../../../src/modules/host/node-runit-host.ts"
-import { GitHubAccountHost } from "../../../src/modules/host/github-account.ts"
 
 /** One host context per server adapter; shared by reads and serialized actions. */
 export function createTermuxAdminContext() {
@@ -23,7 +22,6 @@ export function createTermuxAdminContext() {
   const nodeProjectsForRunit = new NodeProjectHost()
   const nodeRuntimeForRunit = new NodeRunitHost()
   const cloudflare = new CloudflareTunnelDiagnosticHost()
-  const github = new GitHubAccountHost()
   const protectedServices = new ProtectedServiceDiagnosticHost()
   const controlPlane = new ControlPlaneDiagnosticHost()
   const agentLogs = new LocalAgentLogHost()
@@ -33,7 +31,7 @@ export function createTermuxAdminContext() {
   const restic = new ResticWorkspaceAdmin(files)
   const fileRoots = new TermuxFileRoots()
   const terminal = new TermuxTerminal()
-  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, github, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, restic, fileRoots, terminal }
+  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, restic, fileRoots, terminal }
 }
 
 export type TermuxAdminContext = ReturnType<typeof createTermuxAdminContext>

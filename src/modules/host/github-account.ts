@@ -76,7 +76,11 @@ function directoryValue(value: unknown): string {
   if (
     typeof value !== 'string' ||
     value.length > 512 ||
-    value.split('/').some((part) => !part || part === '.' || part === '..' || /[\x00-\x1f\\]/.test(part))
+    value.split('/').some(
+      (part) =>
+        !part || part === '.' || part === '..' ||
+        [...part].some((char) => char.charCodeAt(0) < 32 || char === '\\'),
+    )
   )
     throw Error('invalid-github-directory');
   return value;
@@ -280,3 +284,5 @@ export class GitHubAccountHost {
     return { commit: sha, directory: root, directories: directories.sort(), markers: markers.sort() };
   }
 }
+
+export const githubAccount = new GitHubAccountHost();
