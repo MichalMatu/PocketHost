@@ -119,10 +119,15 @@ FLOW, trusted LAN, existing hosting contracts and independent services.
       PASS at `ca9b27e`; [receipts and limitations](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout).
       Real private source staging, browser ZIP upload and BizPage E2E remain
       unqualified. Unsupported source is reported, not treated as ready.
-      Stop at the G2/G3 handoff; G3 is the next coherent task.
+      G3A has since been deployed with focused qualification; see current handoff.
 - [ ] G3 — requirements manager: inspect manifests and lockfiles, review and
       edit declared dependencies, resolve compatible locks and install through the
       existing reviewed Node preparation flow.
+  - [x] G3A — edit direct draft requirements and resolve compatible npm locks;
+        exact-source focused QA and guarded A8 deployment PASS.
+  - [ ] G3B — explicit non-runnable import preparation for missing npm locks;
+        retain staging and execution gates. Non-npm/entrypoint compatibility
+        remains explicit, not automatic conversion.
 - [ ] G4 — Node application deployment: startup configuration, environment,
       allocated ports, persistent data and visible progress; reuse existing
       release, readiness and runit lifecycle contracts.

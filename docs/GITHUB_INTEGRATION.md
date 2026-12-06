@@ -28,6 +28,13 @@ Existing public root import remains available. Node ZIP/folder draft imports use
 the same existing source validation; ZIP supports classic STORE and DEFLATE
 with a 2 MiB archive limit and native browser decompression. No implicit
 dependency conversion, package installation or deployment.
+
+Dependencies & build supports editing direct draft requirements and explicitly
+resolving a compatible npm lock without installing packages. The owner still
+stages the reviewed source and separately approves preparation and execution.
+Missing-lock import preparation is pending; non-npm manifests are not silently
+converted. Fixture qualification and the guarded deployment do not prove real
+registry resolution or BizPage acceptance.
 See [current handoff](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout)
 for scoped qualification and G5 acceptance boundaries.
 
