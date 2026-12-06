@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readNodeCatalogRuntimeFacts } from './node-catalog-runtime-facts.ts';
 import { retireNodeProject } from './node-project-retirement.ts';
 import { resolveNodeRuntimeEnvironment } from './node-runtime-environment.ts';
 import { NodeProjectHost } from './node-project-host.ts';
@@ -1137,6 +1138,17 @@ export class NodeRunitHost {
     const state = this.record(id);
     if (!state) return { lines: [] };
     return this.admin.logs(state.unit);
+  }
+  /** Internal catalog facts; legacy catalog and registry contracts stay unchanged. */
+  catalogRuntimeFacts() {
+    return readNodeCatalogRuntimeFacts({
+      listIds: () => this.projects.list().map((project) => project.id),
+      readRecord: (id) => this.record(id),
+      observe: (id, release, deadline) => this.observe(id, release, deadline),
+      unitState: (id, deadline) => this.unitState(id, deadline),
+      ticks: observedTicks,
+      now: () => performance.now(),
+    });
   }
   registryProjection() {
     const entries = this.projects.list().map((project) => {
