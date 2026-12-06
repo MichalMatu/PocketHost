@@ -1,13 +1,28 @@
-import { FolderOpen, Globe2 } from "lucide-react"
+import { useState } from "react"
+import { FolderOpen, Globe2, Github } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
+import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
+
 export default function AddProjectPage() {
+  const [githubOpen, setGithubOpen] = useState(false)
   return (
     <StandardPageLayout title="Add project">
+      <Card>
+        <CardHeader>
+          <CardTitle><h2 className="flex items-center gap-2"><Github aria-hidden="true" />Import from GitHub</h2></CardTitle>
+          <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Button className={pageActionClass} variant={githubOpen ? "outline" : "default"} aria-expanded={githubOpen}
+            onClick={() => setGithubOpen(value => !value)}>{githubOpen ? "Close GitHub import" : "Choose repository"}</Button>
+          {githubOpen && <GitHubAccountPanel refreshToken={0} onboarding />}
+        </CardContent>
+      </Card>
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <CardHeader>

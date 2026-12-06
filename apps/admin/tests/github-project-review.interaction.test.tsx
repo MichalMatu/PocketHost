@@ -1,0 +1,61 @@
+import { afterEach, expect, it, vi } from "vitest"
+import { fireEvent, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { MemoryRouter } from "react-router-dom"
+import { renderWithToast } from "./helpers/render-with-toast"
+import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
+
+const commit = "a".repeat(40)
+const account = { configured: true, login: "fixture" }
+const root = { commit, directory: "", directories: ["ops"], markers: [] }
+const directory = { commit, directory: "ops", directories: [], markers: ["package.json"] }
+const analyzed = {
+  ...directory,
+  analysis: {
+    type: "node", name: "fixture-ops", packageManager: "pnpm", declaredManager: "pnpm@11",
+    locks: [], nodeEngine: ">=24", start: "tsx src/server.ts", build: null,
+    requirements: [{ name: "fastify", version: "5.6.2", kind: "runtime" }],
+    environmentExample: false, blockers: ["npm-lockfile-required", "pockethost-entrypoint-required"],
+  },
+}
+afterEach(() => vi.unstubAllGlobals())
+
+it("reuses the connected account for pinned analysis without exposing account mutations or creating a project", async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => account })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...account, repositories: [{ name: "fixture/private", private: true }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ branches: [{ name: "main", commit }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => root })
+    .mockResolvedValueOnce({ ok: true, json: async () => directory })
+    .mockResolvedValueOnce({ ok: true, json: async () => analyzed })
+    .mockResolvedValueOnce({ ok: false })
+  vi.stubGlobal("fetch", fetcher)
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding /></MemoryRouter>)
+  const load = screen.getByRole("button", { name: "Load repositories" }) as HTMLButtonElement
+  await waitFor(() => expect(load.disabled).toBe(false))
+  expect(screen.queryByLabelText("Fine-grained GitHub token")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  await user.click(load)
+  await screen.findByText("1 accessible repositories")
+  await user.click(screen.getByLabelText("Repository"))
+  await user.click(await screen.findByRole("option", { name: "fixture/private · Private" }))
+  await user.click(await screen.findByLabelText("Branch"))
+  await user.click(await screen.findByRole("option", { name: "main" }))
+  await screen.findByText("Detected files: none")
+  await user.click(screen.getByLabelText("Project directory"))
+  await user.click(await screen.findByRole("option", { name: "ops" }))
+  await screen.findByText("Detected files: package.json")
+  await user.click(screen.getByRole("button", { name: "Analyze project" }))
+  await screen.findByRole("heading", { name: "Project analysis: fixture-ops" })
+  expect(screen.getByText("Preparation required")).toBeTruthy()
+  expect(screen.getByText("A compatible npm package-lock.json is required.")).toBeTruthy()
+  expect(screen.getByText("Declared dependencies (1)")).toBeTruthy()
+  expect(JSON.parse(String(fetcher.mock.calls[5]?.[1]?.body))).toEqual({
+    action: "github-account", name: "analyze", path: "fixture/private", destination: commit, root: "ops",
+  })
+  fireEvent.click(screen.getByRole("button", { name: "Analyze project" }))
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Project analysis" })).toBeNull())
+  expect(fetcher.mock.calls.every(call => !String(call[0]).includes("/node-projects"))).toBe(true)
+})

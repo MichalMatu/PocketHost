@@ -1,5 +1,7 @@
 import * as React from "react"
 import { z } from "zod"
+import { Link } from "react-router-dom"
+import { projectAnalysisSchema, GitHubProjectReview } from "./github-project-review"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -22,7 +24,7 @@ const directorySchema = z.object({
 async function request(input?: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(input ? "/api/v1/termux-admin" : "/api/v1/termux-admin?mode=github-account", {
     method: input ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(30000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(input?.name === "analyze" ? 50000 : 30000),
     ...(input ? { headers: { "Content-Type": "application/json", "X-Pockethost-Intent": "termux-admin" },
       body: JSON.stringify({ action: "github-account", ...input }) } : {}),
   })
@@ -30,11 +32,12 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
+export function GitHubAccountPanel({ refreshToken, onboarding = false }: { refreshToken: number; onboarding?: boolean }) {
   const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
   const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
   const [branches, setBranches] = React.useState<z.infer<typeof branchesSchema> | null>(null)
   const [directory, setDirectory] = React.useState<z.infer<typeof directorySchema> | null>(null)
+  const [analysis, setAnalysis] = React.useState<z.infer<typeof projectAnalysisSchema> | null>(null)
   const [token, setToken] = React.useState("")
   const [filter, setFilter] = React.useState("")
   const [repo, setRepo] = React.useState("")
@@ -45,7 +48,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
   const [failed, setFailed] = React.useState(false)
   const inFlight = React.useRef(false)
   const notify = useHostingToast()
-  const clearBrowse = () => { setRepo(""); setBranch(""); setBranches(null); setDirectory(null) }
+  const clearBrowse = () => { setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
 
   React.useEffect(() => {
     if (inFlight.current) return
@@ -55,7 +58,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
       if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setFailed(false)
       setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
-      if (!value.configured) { setRepo(""); setBranch(""); setBranches(null); setDirectory(null) }
+      if (!value.configured) { setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
     return () => controller.abort()
@@ -64,7 +67,8 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
   async function act(input: Record<string, string>) {
     if (inFlight.current || reading) return
     inFlight.current = true; setBusy(true)
-    notify("Reading GitHub")
+    setAnalysis(null)
+    notify(input.name === "analyze" ? "Analyzing project" : "Reading GitHub")
     try {
       const raw = await request(input)
       if (input.name === "connect" || input.name === "inspect") {
@@ -81,6 +85,11 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
         const value = directorySchema.parse(raw)
         if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-directory")
         setDirectory(value)
+      } else if (input.name === "analyze") {
+        const value = directorySchema.extend({ analysis: projectAnalysisSchema }).strict().parse(raw)
+        if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-analysis")
+        setAnalysis(value.analysis)
+        notify("Project analysis complete", "success")
       }
     } catch {
       if (input.name === "connect" || input.name === "disconnect" || input.name === "inspect") {
@@ -102,12 +111,16 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
     void act({ name: "directory", path: repo, destination: sha, root: value })
   }
 
-  return <section aria-label="GitHub repository access" className="space-y-3 border-t pt-3">
-    <RefreshStatus pageRead pending={reading}>
+  return <section aria-label="GitHub repository access" className={onboarding ? "space-y-3" : "space-y-3 border-t pt-3"}>
+    <RefreshStatus pageRead pending={reading || (onboarding && busy)}>
       {failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
         status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" : "GitHub status unavailable"}
     </RefreshStatus>
     {status?.login && <p className="text-sm">Account: {status.login}</p>}
+    {onboarding ? <div className="flex flex-wrap gap-2">
+      <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
+      <Link to="/settings/platform" className="text-sm underline self-center">Manage GitHub connection</Link>
+    </div> : <>
     <div className="grid gap-1">
       <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>
       <Input id="github-token" type="password" autoComplete="off" value={token} disabled={disabled || failed}
@@ -122,6 +135,7 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
       <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "inspect" })}>Test connection</Button>
       <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
     </div>
+    </>}
     {inventory && <div className="space-y-3">
       <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>
       <label className="grid gap-1 text-sm">Filter repositories
@@ -156,6 +170,10 @@ export function GitHubAccountPanel({ refreshToken }: { refreshToken: number }) {
           <SelectTrigger aria-label="Project directory" className="w-full"><SelectValue placeholder="Open subdirectory" /></SelectTrigger>
           <SelectContent>{directory.directories.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
         </Select>
+        {onboarding && <>
+          <Button disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
+          {analysis && <GitHubProjectReview analysis={analysis} />}
+        </>}
       </div>}
     </div>}
   </section>
