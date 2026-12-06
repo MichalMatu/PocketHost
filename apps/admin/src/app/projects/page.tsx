@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { readGitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import type { RuntimeState } from "./node-project-client"
 import { matchPath, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
@@ -18,6 +19,7 @@ import { NodeWorkspace, nodeWorkspaceTab } from "./views/node-workspace"
 
 export default function ProjectsPage() {
   const location = useLocation()
+  const githubSelection = readGitHubNodeSelection(location.state)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const adding = matchPath("/projects/new", location.pathname) !== null
@@ -36,8 +38,9 @@ export default function ProjectsPage() {
   if (adding || !detail) return (
     <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>
       <NodeAccessView controller={c} showTrusted={false} />
-      {adding ? <NodeCreateView controller={c} standalone onCreated={id => go("/projects/" + id)}
-        onBack={() => go("/projects")} feedback={<NodeFeedback controller={c} showDiagnostics={false} />} />
+      {adding ? <NodeCreateView controller={c} standalone onCreated={id => githubSelection
+        ? void navigate("/projects/" + id + "?tab=source", { state: githubSelection, replace: true }) : go("/projects/" + id)}
+        onBack={() => go("/projects")} feedback={<>{githubSelection && <p className="text-sm break-all">Selected GitHub project: {githubSelection.repository} · {githubSelection.directory || "/"} · {githubSelection.commit.slice(0, 12)}</p>}<NodeFeedback controller={c} showDiagnostics={false} /></>} />
         : diagnostics ? <WorkspaceCard title="Node hosting diagnostics" action={<ProjectBack label="Applications" disabled={c.busy} onBack={() => go("/projects")} />}>
           <NodeFeedback controller={c} showDiagnostics={false} />
           {c.catalogState === "loading" && <HostingLoading panel />}
@@ -70,6 +73,7 @@ export default function ProjectsPage() {
     })} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>
     {detail && c.catalogState === "ready" && selected
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
+          githubSelection={githubSelection}
           back={back} feedback={feedback} refreshVersion={refreshVersion}
           refreshSample={c.busy && refreshSample?.id === selected.id ? refreshSample.runtime : null}
           onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}

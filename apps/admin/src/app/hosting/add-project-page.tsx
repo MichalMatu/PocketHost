@@ -21,7 +21,8 @@ export default function AddProjectPage() {
         <CardContent className="space-y-3">
           <Button className={pageActionClass} variant={githubOpen ? "outline" : "default"} aria-expanded={githubOpen}
             onClick={() => setGithubOpen(value => !value)}>{githubOpen ? "Close GitHub import" : "Choose repository"}</Button>
-          {githubOpen && <GitHubAccountPanel refreshToken={0} onboarding onManageConnection={() => navigate("/settings/platform")} />}
+          {githubOpen && <GitHubAccountPanel refreshToken={0} onboarding onManageConnection={() => navigate("/settings/platform")}
+            onSelectNode={selection => navigate("/projects/new", { state: selection })} />}
         </CardContent>
       </Card>
       <div className="grid gap-4 md:grid-cols-2">

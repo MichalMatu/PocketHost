@@ -1,4 +1,5 @@
 import { WorkspaceCard } from "@/components/project-workspace"
+import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { NodeFeedback } from "./node-feedback"
 import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
@@ -9,7 +10,7 @@ import { readLocalNodeFiles, readLocalNodeFolder } from "@/lib/node-source-impor
 import { reviewGithubSource, loadCandidateSource, stageCandidateSource, restoreCandidateSource } from "../actions/node-source-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export function NodeSourceView({ controller, standalone = false }: { controller: SelectedNodeController; standalone?: boolean }) {
+export function NodeSourceView({ controller, standalone = false, githubSelection }: { controller: SelectedNodeController; standalone?: boolean; githubSelection?: GitHubNodeSelection }) {
   const { sourceOrigin, busy, ownerAuthorized, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setEditorDirty, resetRuntimeReviews, setApproved, setBuildCheck, setPlan, setPreview, setExecutionEnabled, setGithubReview, setError, setMessage, githubRepository, setGithubRepository, action, selected, githubReview, setDependencyReview, setBuildApproved, setBuildReview, manifest, lockfile, source, extraFiles, assetFiles, editorDirty } = controller
   const confirmation = useActionConfirmation(
     JSON.stringify([selected.id, selected.name, selected.candidateRelease, sourceOrigin, manifest, lockfile, source, editorDirty]),
@@ -58,6 +59,12 @@ export function NodeSourceView({ controller, standalone = false }: { controller:
           await reviewGithubSource(controller)
         })}>{selected.candidateRelease ? "Check GitHub updates" : "Load GitHub source"}</Button>
     </div>
+    {githubSelection && <div className="space-y-2">
+      <p className="text-sm break-all">Selected GitHub source: {githubSelection.repository} · {githubSelection.directory || "/"} · {githubSelection.commit.slice(0, 12)}</p>
+      <Button variant="outline" disabled={busy || !ownerAuthorized} onClick={() => action(async () => {
+        await reviewGithubSource(controller, githubSelection)
+      })}>Load selected GitHub source</Button>
+    </div>}
     {githubReview && <p className="text-muted-foreground text-xs"
       aria-label="GitHub source changes">
       {githubReview.repository} @ {githubReview.commit.slice(0, 12)} · Changed: {githubReview.changed.join(", ")} · Dependencies: {githubReview.dependencies} · Build: {githubReview.buildRequired ? "required" : "none"} · Frontend files: {githubReview.extraCount} · Binary assets: {githubReview.assetCount}

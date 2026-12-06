@@ -1,10 +1,11 @@
 import { api, validatedExtras, validatedAssets, validProject, nodeSourceWriteMatchesReadback } from "../node-project-client"
+import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export async function reviewGithubSource(controller: SelectedNodeController) {
+export async function reviewGithubSource(controller: SelectedNodeController, selection?: GitHubNodeSelection) {
   const { getJson, selected, githubRepository, setGithubReview, setMessage, setExtraFiles, setAssetFiles, setManifest, setLockfile, setSource, setSourceOrigin, setApproved, setBuildCheck, setPlan, setPreview, setDependencyReview, setExecutionEnabled, setEditorDirty } = controller
-  const result = await getJson(api + "/github/preview", "POST",
-    { repository: githubRepository.trim() })
+  const repository = selection?.repository ?? githubRepository.trim()
+  const result = await getJson(api + "/github/preview", "POST", selection ?? { repository })
   const data = result.preview as Record<string, unknown> | undefined
   const contents = data?.source as Record<string, unknown> | undefined
   const sourcePlan = data?.plan as Record<string, unknown> | undefined
@@ -18,7 +19,8 @@ export async function reviewGithubSource(controller: SelectedNodeController) {
        (!Array.isArray(commands.build) ||
         commands.build.length !== 3 ||
         commands.build.join(" ") !== "npm run build")) ||
-      data.repository !== githubRepository.trim() ||
+      data.repository !== repository ||
+      (selection !== undefined && (data.commit !== selection.commit || data.directory !== selection.directory)) ||
       typeof data.commit !== "string" || !/^[a-f0-9]{40}$/.test(data.commit) ||
       !contents || typeof contents.packageJson !== "object" ||
       !contents.packageJson || Array.isArray(contents.packageJson) ||

@@ -1,5 +1,6 @@
 import * as React from "react"
 import { z } from "zod"
+import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { projectAnalysisSchema, GitHubProjectReview } from "./github-project-review"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,8 +32,9 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection }: {
+export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection, onSelectNode }: {
   refreshToken: number; onboarding?: boolean; onManageConnection?: () => void
+  onSelectNode?: (selection: GitHubNodeSelection) => void
 }) {
   const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
   const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
@@ -174,6 +176,8 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
         {onboarding && <>
           <Button disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
           {analysis && <GitHubProjectReview analysis={analysis} />}
+          {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
+            onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
         </>}
       </div>}
     </div>}

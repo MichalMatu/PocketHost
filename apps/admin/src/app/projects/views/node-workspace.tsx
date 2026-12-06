@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react"
+import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
@@ -28,9 +29,10 @@ export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
 }
 
-export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0, refreshSample = null }: {
+export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0, refreshSample = null, githubSelection }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
   back?: ReactNode; feedback?: ReactNode; refreshVersion?: number; refreshSample?: RuntimeState | null
+  githubSelection?: GitHubNodeSelection
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
     action, runRuntimeAction, plan, loadLogs, logLines, logsLoading, logsError, logsChecked } = c
@@ -72,7 +74,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
           </WorkspaceCard>
         </>}
       </ProjectWorkspacePanel>
-      <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone githubSelection={githubSelection} />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="build">{tab === "build" && <>
         <NodeBuildView controller={c} standalone />
       </>}</ProjectWorkspacePanel>
