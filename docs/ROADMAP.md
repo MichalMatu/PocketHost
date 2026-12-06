@@ -106,7 +106,7 @@ S8A passed; S8B deferred pending representative end-to-end benefit. S8C backend 
 
 Retain the original dependencies and scope in [the feature backlog](DEFERRED_FEATURE_SPRINTS.md).
 
-- [ ] S8 — HTTP performance and traffic latency (S8A PASS; S8B deferred; S8C backend deployed; UI HOLD; S8D scoped PASS, real-project adoption pending).
+- [ ] S8 — HTTP performance and traffic latency (S8A PASS; S8B deferred; S8C backend and UI deployed scoped; visual review deferred; S8D scoped PASS, real-project adoption pending).
 - [x] S9 — File Manager Pro and project dependencies (S9A closed scoped; S9B.1–4 deployed scoped; S9B.5 deferred; S9C deployed scoped, visual deferred).
 - [x] S10 — Monitoring and optional notifications (local monitoring deployed scoped; S10B fixture PASS; external delivery deferred).
 - [ ] S11 — GitHub Auto Deploy (S11A–B fixtures PASS; actual ingress and automatic apply gated).
