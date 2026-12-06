@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { validateStructure } from '../../scripts/quality/check-structure.mjs';
 
-test('structure admits the exact existing Node LAN adapter but rejects arbitrary host scripts', (t) => {
+test('structure admits the existing Node LAN adapter but rejects arbitrary host scripts', (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'ph-structure-host-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const host = path.join(root, 'src/modules/host');
