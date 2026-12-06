@@ -1,5 +1,10 @@
 import { nodeHostingUnitName } from '../../shared/node-hosting-projection.ts';
-import { FIRST_PORT, PORT_COUNT, type ProcessProof, type RuntimeRecord } from './node-runit-records.ts';
+import {
+  FIRST_PORT,
+  PORT_COUNT,
+  type ProcessProof,
+  type RuntimeRecord,
+} from './node-runit-records.ts';
 
 const PROJECT_LIMIT = 8;
 const OBSERVATION_BUDGET_MS = 4000;
@@ -70,7 +75,9 @@ function conflicts(records: Map<string, RecordRead>): Set<number> {
  * are bounded by the existing host readers, not interruptible wall-clock probes.
  * A missing or changed record never becomes positive evidence.
  */
-export function readNodeCatalogRuntimeFacts(reader: CatalogRuntimeReader): NodeCatalogRuntimeFact[] {
+export function readNodeCatalogRuntimeFacts(
+  reader: CatalogRuntimeReader,
+): NodeCatalogRuntimeFact[] {
   const deadline = reader.now() + OBSERVATION_BUDGET_MS;
   const ids = reader.listIds();
   if (
