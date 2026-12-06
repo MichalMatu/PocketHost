@@ -8,7 +8,8 @@ import { useActionConfirmation } from "@/components/action-confirmation"
 import { RefreshStatus } from "@/components/refresh-status"
 import { usePageReadPending } from "@/contexts/page-read-context"
 import { siteDetailPath } from "./site-route"
-import { isActivePublication, useStaticPublications, type StaticPublication } from "./use-static-publications"
+import { nodeDetailPath } from "../projects/node-route"
+import { isActivePublication, useStaticPublications, type StaticPublication, type NodePublicationRead } from "./use-static-publications"
 
 function statusLabel(item: StaticPublication): string {
   switch (item.state) {
@@ -26,18 +27,19 @@ function statusLabel(item: StaticPublication): string {
 }
 
 /** Static project and Cloudflare overview share one publication contract. */
-export function StaticPublicAccessPanel({ siteId, siteName, running = false, disabled = false, refreshToken = 0, visible = true }: {
+export function StaticPublicAccessPanel({ siteId, siteName, running = false, disabled = false, refreshToken = 0, visible = true, kind = "site", nodeRead }: {
   siteId?: string; siteName?: string; running?: boolean; disabled?: boolean
-  refreshToken?: number; visible?: boolean
+  refreshToken?: number; visible?: boolean; kind?: "site" | "node"; nodeRead?: NodePublicationRead
 }) {
   const navigate = useNavigate()
-  const { snapshot, foregroundPending, action, error, read } = useStaticPublications(siteId, refreshToken, visible)
+  const { snapshot, foregroundPending, action, error, read } = useStaticPublications(siteId, refreshToken, visible, kind, nodeRead)
   usePageReadPending(visible && foregroundPending)
   const blocked = foregroundPending || action !== null
   const item = snapshot?.publications[0]
   const active = item ? isActivePublication(item) : false
   const url = error ? null : item?.url
-  const canPublish = Boolean(siteId && visible && running && !disabled && item && !active && !blocked && !error)
+  const publishDisabled = kind === "node" && snapshot?.enabled !== true
+  const canPublish = Boolean(siteId && visible && running && !disabled && !publishDisabled && item && !active && !blocked && !error)
   const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state]), canPublish)
   const addressRef = React.useRef<HTMLSpanElement>(null)
   const setCopyMessage = useHostingToast("info")
@@ -78,7 +80,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
 
   if (!siteId) {
     const count = snapshot?.publications.filter(isActivePublication).length ?? 0
-    return <WorkspaceCard title="Public access">
+    return <WorkspaceCard title={kind === "node" ? "Public access · Node.js" : "Public access"}>
       <RefreshStatus pageRead pending={false} error={Boolean(error)}>
         {error ?? (snapshot ? count + " of " + snapshot.limit + " active publications" : "Checking publication…")}
       </RefreshStatus>
@@ -90,7 +92,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
             {publication.url && <p className="break-all text-xs text-muted-foreground">{publication.url}</p>}
           </div>
           <Button variant="outline" size="icon" aria-label={"Manage publication for " + (publication.siteName ?? publication.siteId)}
-            onClick={() => void navigate(siteDetailPath(publication.siteId, "Public access"))}><ExternalLink aria-hidden="true" /></Button>
+            onClick={() => void navigate(kind === "node" ? nodeDetailPath(publication.siteId) + "?tab=public-access" : siteDetailPath(publication.siteId, "Public access"))}><ExternalLink aria-hidden="true" /></Button>
         </div>)}
       </div>}
     </WorkspaceCard>
@@ -112,7 +114,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
         Open public site <ExternalLink aria-hidden="true" />
       </a>}
       {!active && action !== "publish-public" && <Button
-        disabled={blocked || disabled || !running || !item || Boolean(error)}
+        disabled={blocked || disabled || publishDisabled || !running || !item || Boolean(error)}
         onClick={async () => {
           if (await confirmation.confirm({
             title: "Publish to Internet",
@@ -122,10 +124,11 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
           })) void read("publish-public")
         }}>Publish to Internet</Button>}
       {(active || action === "publish-public") && <Button variant="outline"
-        disabled={blocked || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
+        disabled={blocked || (kind === "node" && disabled) || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
         onClick={() => void read("unpublish-public")}>Unpublish</Button>}
     </div>
-    {active && <p className="text-xs text-muted-foreground">Unpublish before stopping or restarting the site.</p>}
+    {kind === "node" && snapshot?.enabled === false && !active && <p className="text-xs text-muted-foreground">Public Node.js hosting is not enabled on this panel.</p>}
+    {active && <p className="text-xs text-muted-foreground">{kind === "node" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}
     {confirmation.dialog}
   </WorkspaceCard>
 }

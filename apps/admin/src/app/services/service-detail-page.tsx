@@ -32,6 +32,7 @@ export default function ServiceDetailPage({ service: selectedService }: {
         <CloudflareAccountPanel refreshToken={refreshToken} />
         <CloudflareTunnelPanel refreshToken={refreshToken} />
         <StaticPublicAccessPanel refreshToken={refreshToken} />
+        <StaticPublicAccessPanel kind="node" refreshToken={refreshToken} />
       </>}
       {service === "ssh" && <>
         <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />

@@ -273,3 +273,48 @@ it("shows the assigned URL before HTTPS settles and keeps actions mounted during
   await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
   expect(requests).toHaveBeenCalledTimes(count)
 })
+
+it("uses the owner-gated Node transport and keeps publish disabled until enabled", async () => {
+  const nodeId = "node-" + "a".repeat(32)
+  const publication = { ...stopped, siteId: nodeId }
+  const read = vi.fn(async () => ({ publication, enabled: false }))
+  render(<MemoryRouter><StaticPublicAccessPanel kind="node" siteId={nodeId} siteName="Node fixture"
+    nodeRead={read} running /></MemoryRouter>)
+  await screen.findByText("Public Node.js hosting is not enabled on this panel.")
+  expect(read).toHaveBeenCalledWith("/api/v1/node-projects/" + nodeId + "/publication", undefined, undefined)
+  expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(read).toHaveBeenCalledTimes(1)
+})
+
+it("requires explicit confirmation and uses approved Node publication mutations", async () => {
+  const nodeId = "node-" + "a".repeat(32)
+  const publication = { ...stopped, siteId: nodeId }
+  const read = vi.fn(async (_url: string, method?: "POST") => ({
+    publication: method ? { ...publication, state: "url-assigned", url, reason: "public-https-verified" } : publication,
+    enabled: true,
+  }))
+  render(<MemoryRouter><StaticPublicAccessPanel kind="node" siteId={nodeId} siteName="Node fixture"
+    nodeRead={read} running /></MemoryRouter>)
+  const button = screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  await waitFor(() => expect(button.disabled).toBe(false))
+  fireEvent.click(button)
+  expect(read).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publish", exact: true }))
+  await screen.findByText("Public HTTPS verified")
+  expect(read).toHaveBeenLastCalledWith("/api/v1/node-projects/" + nodeId + "/publish-public", "POST", { approved: true })
+  expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
+})
+
+it("reads Node inventory independently and navigates to the matching project", async () => {
+  const nodeId = "node-" + "b".repeat(32)
+  const read = vi.fn(async () => ({ publications: [{ ...assigned, siteId: nodeId }], limit: 8, enabled: true }))
+  function CurrentLocation() {
+    const location = useLocation()
+    return <output aria-label="Current location">{location.pathname + location.search}</output>
+  }
+  render(<MemoryRouter><StaticPublicAccessPanel kind="node" nodeRead={read} /><CurrentLocation /></MemoryRouter>)
+  await screen.findByText("1 of 8 active publications")
+  expect(read).toHaveBeenCalledWith("/api/v1/node-projects/publication", undefined, undefined)
+  fireEvent.click(screen.getByRole("button", { name: "Manage publication for " + nodeId }))
+  expect(screen.getByLabelText("Current location").textContent).toBe("/projects/" + nodeId + "?tab=public-access")
+})

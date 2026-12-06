@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { TrafficPanel } from "@/components/traffic-panel"
+import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
 import { NodeLifecycleActions } from "../node-lifecycle-actions"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeRuntimeHistory } from "../node-runtime-history"
@@ -21,7 +22,7 @@ import type { SelectedNodeController } from "../state/use-node-project-controlle
 const tabs = [
   ["overview", "Overview"], ["source", "Source"], ["build", "Dependencies & build"],
   ["deployments", "Deployments"], ["logs", "Logs"], ["traffic", "Traffic"],
-  ["data", "Data"], ["settings", "Settings"],
+  ["data", "Data"], ["public-access", "Public access"], ["settings", "Settings"],
 ] as const
 export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
@@ -87,6 +88,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="traffic">{tab === "traffic" && <TrafficPanel standalone key={selected.id} projectId={selected.id} kind="node" refreshVersion={refreshVersion} />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="data">{tab === "data" && <NodeDataView controller={c} standalone />}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="public-access">{tab === "public-access" && (ownerAuthorized ?
+        <StaticPublicAccessPanel kind="node" siteId={selected.id} siteName={selected.name} nodeRead={c.getJson}
+          running={runtime?.state === "running"} disabled={busy || !ownerAuthorized} refreshToken={refreshVersion} /> :
+        <WorkspaceCard title="Public access"><p className="text-sm text-muted-foreground">Owner access is required.</p></WorkspaceCard>)}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />

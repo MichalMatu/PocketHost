@@ -1,5 +1,6 @@
 import * as React from "react"
 import { z } from "zod"
+import { api, requestJson } from "../projects/node-project-client"
 
 const fields = z.object({
   siteId: z.string().regex(/^site-[a-f0-9]{32}$/),
@@ -11,6 +12,11 @@ type PublicationFields = z.infer<typeof fields>
 const validUrlState = (item: PublicationFields) =>
   (item.state === "url-assigned") === (item.url !== null) && item.url !== "https://api.trycloudflare.com"
 const siteSchema = z.object({ publication: fields.refine(validUrlState) }).strict()
+const nodeFields = fields.extend({ siteId: z.string().regex(/^node-[a-f0-9]{32}$/) })
+const nodeSchema = z.object({ publication: nodeFields.refine(validUrlState), enabled: z.boolean() }).strict()
+const nodeOverviewSchema = z.object({ publications: z.array(nodeFields.refine(validUrlState)).max(8),
+  limit: z.literal(8), enabled: z.boolean(),
+}).strict().refine(value => new Set(value.publications.map(item => item.siteId)).size === value.publications.length)
 const overviewSchema = z.object({
   publications: z.array(fields.extend({ siteName: z.string().max(60).nullable() }).refine(validUrlState)).max(8),
   limit: z.literal(8),
@@ -19,7 +25,8 @@ const overviewSchema = z.object({
 )
 
 export type StaticPublication = PublicationFields & { siteName?: string | null }
-type Snapshot = { publications: StaticPublication[]; limit: number }
+type Snapshot = { publications: StaticPublication[]; limit: number; enabled?: boolean }
+export type NodePublicationRead = (url: string, method?: "POST", body?: unknown) => Promise<Record<string, unknown>>
 type Action = "publish-public" | "unpublish-public"
 const intervalMs = 1000
 const deadlineMs = 75000
@@ -30,7 +37,8 @@ const isTransition = (item: StaticPublication) =>
   item.state === "starting" || item.state === "stopping" ||
   (item.state === "url-assigned" && item.reason === "public-https-checking")
 
-export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean) {
+export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean,
+  kind: "site" | "node" = "site", nodeRead: NodePublicationRead = requestJson) {
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [foregroundPending, setForegroundPending] = React.useState(false)
@@ -55,6 +63,17 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     if (!polling) setError(null)
     try {
       const route = siteId ? siteId + "/" + (nextAction ?? "publication") : "publications"
+      if (kind === "node") {
+        const data = await nodeRead(api + "/" + (siteId ? route : "publication"),
+          nextAction ? "POST" : undefined, nextAction ? { approved: true } : undefined)
+        if (!current()) return
+        if (siteId) {
+          const parsed = nodeSchema.parse(data)
+          if (parsed.publication.siteId !== siteId) throw new Error("mismatched publication")
+          setSnapshot({ publications: [parsed.publication], limit: 8, enabled: parsed.enabled })
+        } else setSnapshot(nodeOverviewSchema.parse(data))
+        return
+      }
       const response = await fetch("/api/v1/sites/" + route, {
         method: nextAction ? "POST" : "GET",
         credentials: "same-origin",
@@ -73,7 +92,9 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setSnapshot(overviewSchema.parse(data))
       }
     } catch {
-      if (current()) setError("Publication state unavailable. Refresh before another action.")
+      if (current()) setError(kind === "node" && !siteId ?
+        "Node publication inventory unavailable. Check owner access in Applications." :
+        "Publication state unavailable. Refresh before another action.")
     } finally {
       if (current()) {
         inFlight.current = null
@@ -82,7 +103,7 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setAction(null)
       }
     }
-  }, [siteId])
+  }, [siteId, kind, nodeRead])
 
   React.useEffect(() => {
     let current = true
