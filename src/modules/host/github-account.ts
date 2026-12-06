@@ -269,7 +269,12 @@ export class GitHubAccountHost {
     return { branches, complete: result.complete };
   }
 
-  async previewNodeSource(repository: unknown, commit: unknown, directory: unknown, draftWithoutLock = false) {
+  async previewNodeSource(
+    repository: unknown,
+    commit: unknown,
+    directory: unknown,
+    draftWithoutLock = false,
+  ) {
     const { token } = this.credential();
     const signal = AbortSignal.timeout(60000);
     const authenticatedGet: typeof fetch = (input, init) => {
@@ -286,7 +291,13 @@ export class GitHubAccountHost {
         signal: AbortSignal.any([signal, ...(init.signal ? [init.signal] : [])]),
       });
     };
-    return previewPinnedGitHubNodeSource(repository, commit, directory, authenticatedGet, draftWithoutLock);
+    return previewPinnedGitHubNodeSource(
+      repository,
+      commit,
+      directory,
+      authenticatedGet,
+      draftWithoutLock,
+    );
   }
 
   async analyze(repository: unknown, commit: unknown, directory: unknown) {
