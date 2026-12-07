@@ -221,19 +221,22 @@ export class CloudflareAccountHost {
     if (!account || (zoneId && !zone)) throw Error('cloudflare-selection-unavailable');
     this.checkDirectory(true);
     const tmp = path.join(this.directory, '.cloudflare-' + randomUUID());
+    const fd = openSync(tmp, 'wx', 0o600);
     try {
-      writeFileSync(
-        tmp,
-        JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n',
-        { flag: 'wx', mode: 0o600 },
-      );
+      try {
+        writeFileSync(fd, JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n');
+      } finally {
+        closeSync(fd);
+      }
       renameSync(tmp, this.file);
-    } finally {
+    } catch (error) {
+      // Only clean the temporary file this operation exclusively created.
       try {
         unlinkSync(tmp);
-      } catch (error) {
-        if (!missing(error)) throw error;
+      } catch (cleanupError) {
+        if (!missing(cleanupError)) throw Error('cloudflare-storage-unavailable');
       }
+      throw error;
     }
     return { ...this.status(), inventory };
   }
