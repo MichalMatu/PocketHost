@@ -7,63 +7,77 @@ purpose: Current PocketHost MVP, integration readiness, telemetry, local backup 
 
 # PocketHost — current handoff
 
-## Current owner acceptance — UX corrections OPEN (7 December)
+## Current owner acceptance — UX final handoff (7 December)
 
-Owner review identified regressions and reopened a bounded final UX iteration;
-the overnight N1–N5 technical results below remain valid. See
-[UX-01–07](UX_EXECUTION_PLAN.md#7-december--final-owner-acceptance-corrections-ux-0107-open).
-No new security sprint, global theme change, backend/data changes or protected
-service changes. Current live remains `9734ee2970b43ac445b47446b73f47d6c22cbe76`
-until guarded qualification and deployment of the explicitly requested corrections.
-Owner narrowed UX-05 to actual UX regressions; preserve existing secondary
-and theme disclosures. The Dependencies & build slice is unqualified until
-its exact A8 receipt and real browser geometry verification. The named-dialog
-interaction at `725e581` passed [focused QA](https://github.com/MichalMatu/local-agent/commit/68bef14ab29dcc49f934b551e5acb9be112ff9ae).
-Keep the remaining owner feedback open; stop any conflicting or regression-prone change.
+**CLOSED_SCOPED / OWNER BROADLY ACCEPTED. STOP autonomous development.**
+The owner confirmed that the panel broadly looks OK and requested lifecycle
+handoff. Preserve the current UX, functional controls and existing data.
+No further implementation, tests, builds, deploys or security sprint without
+a concrete new scope. This is a scoped handoff, not full release certification.
 
-Owner comparison screenshots add concrete UX-01 acceptance: align Static and
-Node summary cards to the existing Static composition, remove both duplicate
-back-to-list buttons, unify action order/icons/HTTP wording, and retain
-verified workload-specific information and existing operation guards.
-Implementation remains OPEN; see the Static/Node summary parity checklist.
+- Final implementation source and last independently verified A8 LIVE:
+  `47f2cc54fbfcb4cd5d84b989ed9a9d91b634e6ce`. The current documentation-only
+  descendant needs no build or deployment. [Final guarded A8 deployment](https://github.com/MichalMatu/local-agent/commit/d7787fd1ced9a43509681823db3d4263dba3a7f0)
+  completed exit 0, UX-LOCK PASS (150 paths), exact marker/checkout match,
+  owned panel reachable, protected services unchanged, BizPage LAN HTTP 200.
+  No functional test suite ran for this final presentation-only patch.
+- Last qualified isolated Test Lab source:
+  `b581b4c8b04816d6883f504e6faecf6b434458ca`.
+  [A8 focused tooling QA](https://github.com/MichalMatu/local-agent/commit/d350dedfd92d8d1631654266aa04638e00918261):
+  format and two mapped Node test files PASS; no unrelated panel restart.
+- Latest final deploy task `pockethost-a8-runtime-details-47f2cc5-20261207-v1`
+  is terminal done. All five final audit batches, focused recheck, tooling QA
+  and Node SPA comparison have terminal receipts. No uncertain effect to replay
+  and no additional task dispatched during this documentation handoff.
 
-Additional owner screenshot confirms concrete Overview scope under UX-02/04/05:
-remove the empty readiness disclosure and duplicate Deployment preparation
-navigation/status/port/data reminder; retain only actionable preparation for
-a genuinely unprepared candidate, preserve manual HTTP history and diagnostic
-preview in their canonical contexts. See the 7 December screenshot checklist
-in UX_EXECUTION_PLAN.md. Implementation remains OPEN.
+### Completed scoped UX and evidence
 
-The Source screenshot adds concrete UX-03/05/06 scope: one import entry,
-clear staged/live/draft distinction, compact file inventory and editors,
-release-scoped runtime settings, explicit staging and safe draft recovery.
-Owner clarified that the import method must use the existing Static site
-creation select-and-conditional-fields pattern, not a bespoke import
-modal. Reuse established framework patterns for equivalent operations
-across the bounded UX corrections; no new per-screen style.
-No feature removal or new source editing capability. Implementation OPEN;
-see the Source workflow checklist.
+Static/Node summary and nine-tab information architecture, native dialog,
+source workflow, dependency/build layout, logs, traffic, data and settings
+polish; Node runtime metrics and early Overview rendering; shared publication
+button layout stabilization; retain verified Static catalog rows on refresh.
+Final six-field Runtime details parity adds activation and rollback context
+without new API calls; Static and Node keep meaningful workload differences.
+The final patch is confined to three existing feature files; no new shared
+UI primitive, theme, dependency, navigation or backend changes in that patch.
+Earlier runtime metrics required a bounded read-only backend change.
 
-Additional Dependencies & build screenshot clarifies UX-03/04/05/07:
-align card actions, use one package inventory, concise semantic review states,
-remove irrelevant build warnings and raw command/boolean dumps, audit
-independent review completion and stable first-load/refresh geometry. Prior
-unshipped slice is a starting point only; full screenshot acceptance OPEN.
-See the Dependencies & build checklist.
+| Evidence | Exact scope |
+| --- | --- |
+| [Main screens](https://github.com/MichalMatu/local-agent/commit/55441e642fd7bf4ddbbd49d2475db0bf7575f619), [tools](https://github.com/MichalMatu/local-agent/commit/db39b992c6d20c6a468a0be29914bce8838bb3c0), [Node details](https://github.com/MichalMatu/local-agent/commit/d2265aa1cd9f1925aeda03332192d0d90051f595), [Node Overview / Static selection limitation](https://github.com/MichalMatu/local-agent/commit/ec6b2e4227a32c0ca981d2e42e43f81cf99e0205) | At `00b4d53`, 96/120 planned responsive views rendered; the remaining 24 were unqualified due to multiple Static projects and a legacy redirect. |
+| [Static and Local Agent API completion](https://github.com/MichalMatu/local-agent/commit/fc473cfc35beb71559de3841f82978022cb7c348) | At `5aa2614`, remaining 24/24 rendered, completing 120/120 across the two runtime SHAs. One of two owned Static sites sampled. Zero reported JS exceptions, failed same-origin requests, horizontal overflow or tab overlap in rendered views. |
+| [Refresh baseline](https://github.com/MichalMatu/local-agent/commit/0ab96fa52b8b654d48fc7f6b81ef31da563776ae), [Static fix recheck](https://github.com/MichalMatu/local-agent/commit/c393426784da150d15345eac5de83cb2ece4b108) | 27/30 PASS at `00b4d53`; Static catalog 3 px at all three widths. Fixed at `5aa2614`, 3/3 recheck PASS with 0 px. Cumulative 30/30, 0 px, ten screens at 390/768/1440, 700 ms recorded GET replay. Not every interaction or final-SHA aggregate QA. |
+| [Node SPA comparison](https://github.com/MichalMatu/local-agent/commit/0f485cd69919bc0e022d5ab6a4c1ecc0f337ea9c) | At `5aa2614`, all nine Node tabs rendered; first document readiness 2.936 s, tab transitions 79–117 ms. Static first document readiness 2.858 s, tab transitions 74–123 ms. One navigation measurement reused across viewports; not a benchmark of full data completion. Node backups alias redirects to already observed Backups & Recovery; not a distinct missing application screen. |
 
-Owner requires a whole-workspace review, not endless isolated cosmetic fixes.
-The nine-tab matrix in UX_EXECUTION_PLAN.md records source-derived findings
-and canonical responsibilities. Initial structural slice makes standalone
-runtime history visible, separates Data/migration/SQLite into peer cards and
-removes redundant inner borders in Data/Danger zone. Source and functional
-acceptance remains pending; other listed corrections remain OPEN.
+The last overview-only patch `47f2cc5` is deployed and operationally verified;
+the 120-view and 30-refresh evidence predates that patch. No full current-source
+aggregate, exhaustive interaction/visual, build, typecheck or functional QA
+claim is made. Owner broad acceptance is not evidence that every field of the
+last exact-SHA patch was independently reviewed. If requested, only verify
+the changed Overview cards. No known blocking defect in the accepted scope.
+Preserve private screenshots locally; do not publish customer data or
+transfer them without separate consent.
 
-Dependencies & build source QA passed at 149c5a1; Test Lab source QA passed at
-b912e67. Real browser baseline was unqualified; direct A8 loopback review
-GETs returned HTTP 200 for the same candidate. No deployment or restart.
-Offline predeployment browser qualification remains HOLD pending explicit
-approval for the isolated frontend package transfer; the screenshot feedback
-does not authorize that transfer.
+### Architecture and operational boundary
+
+Feature-local Overview uses the existing SiteProcessSummary and typed
+inventory/runtime/history fields. The final patch changes only
+`apps/admin/src/app/sites/site-card-details.tsx`,
+`apps/admin/src/app/sites/site-detail-panel.tsx` and
+`apps/admin/src/app/projects/views/node-workspace.tsx`.
+Static uses publish/rollback/restore history (excluding prune), Node uses
+successful start/update/rollback events; the fields describe last activation,
+not necessarily release creation. The existing display helper is reused.
+No new route, runtime manager, cache or persistence. Existing action guards
+and immutable UX-LOCK baseline remain authoritative. No broader architecture
+audit or code-budget rerun was performed for this presentation-only handoff.
+
+See [UX execution plan](UX_EXECUTION_PLAN.md) and
+[quality gates](QUALITY_GATES.md). The previous OPEN owner-review instructions
+are preserved in the [pre-handoff source](https://github.com/MichalMatu/PocketHost/blob/47f2cc54fbfcb4cd5d84b989ed9a9d91b634e6ce/docs/HANDOFF_NEXT_CHAT.md).
+All following checkpoints are historical; their source/live references,
+open instructions and pending acceptance wording do not override the
+current stop decision.
 
 ## Final checkpoint — N1–N5 CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE (7 December)
 
@@ -334,10 +348,27 @@ MVP follow-up: no mandatory A1–A7 implementation remains for the accepted scop
 
 ## Next-session prompt
 
-**Historical C5 owner-review stop (2026-12-05):** bounded polish at `046491e` was closed before the subsequent static publication work. C0/C1/C2/C5 remain closed scoped; C3/C4 remain parked. The latest owner accepted the Stop/Restart card fix, wants to resume feature development in a new chat, and requested this handoff. Preserve accepted functionality and do not repeat earlier QA.
+Resume PocketHost only on a concrete new owner request. Repository
+`MichalMatu/PocketHost`, branch `main`; last deployed implementation
+`47f2cc54fbfcb4cd5d84b989ed9a9d91b634e6ce`. Resolve fresh HEAD and actual
+A8 LIVE independently before any operation. Documentation-only descendants
+do not need deployment. Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md),
+[MVP plan](MVP_EXECUTION_PLAN.md), this handoff, [UX plan](UX_EXECUTION_PLAN.md),
+[FAST FLOW](DEV_ITERATION.md) and [transport runbook](LOCAL_AGENT_TERMUX.md).
 
-Resume PocketHost using GitHub Connector + paired Samsung A8 Local Agent only. Start from fresh main and actual live service state. Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), this handoff, [FAST DEV rules](DEV_ITERATION.md), [visual standard](VISUAL_COMPOSITION_STANDARD.md) and [transport runbook](LOCAL_AGENT_TERMUX.md).
+State: CLOSED_SCOPED, broadly accepted by owner; do not reopen the UX sprint
+automatically. Final deployment PASS; previous cumulative 120/120 responsive
+views and 30/30 delayed refresh cases with zero displacement after correction.
+Do not rerun these passed cases merely to resume. Latest presentation patch
+has operational readback, not a new aggregate QA or exact-SHA browser report.
+No outstanding task; no new feature authorized. If new owner feedback arrives,
+reproduce only the affected scope, preserve immutable UX-LOCK and existing
+operations, use A8-only guarded execution and Mac only for approved read-only
+Test Lab. No new public exposure, destructive data operation, security sprint,
+protected-service changes, branch deletion or unnecessary restart. Preserve
+historical receipts and deferred roadmap work.
 
-Do not repeat passed 1A–1D, 2A or telemetry QA or restart the panel for docs/tooling. These are closed within their recorded scopes. Cross-module MVP functional audit is closed scoped above. A1 evaluation is closed scoped; implementation deferred for the reasons above. Owner authorized autonomous MVP work. A3 terminal stop completion and A2 synthetic queue evaluation are CLOSED_SCOPED; A1/A2 implementations remain deferred. No automatic removal of existing lock files. No mandatory further task in the accepted MVP scope. Optional 2B remains conditional on removable media and demonstrated need; physical copy/write/restore requires distinct consent. CF3 account integration is accepted within the real read and save/reload scope; three UX follow-ups are deployed and scoped QA/visual measurements passed; owner review of the revised card remains pending. Preserve the existing Quick Tunnel worker and do not start CF4 or real public operations without separate owner approval. See [roadmap](ROADMAP.md). One task per chat, then handoff. No new security sprint, real-data backup/restore, off-device transfer, installation or service changes without appropriate distinct consent. Run mandatory UX-LOCK before any feature deployment; keep native UI minimal and data-driven. No Codex, Work, GitHub Actions, sandbox or scheduler. Mac only for approved scoped read-only Test Lab when verified LAN reachability permits.
-
-Retain the three fully merged remote branches as instructed; main only. No unrelated service, data, access policy or Local Agent lifecycle changes. Preserve historical MVP/G0–G2 evidence, S12 deployed-scoped checkpoint above, and remaining deferred S8–S11 / CF2, CF4–CF5 scope. If panel stopped, verify state and restart only when owner requests it.
+Local Agent Skill Library `MichalMatu/local-agent:main` was resolved at
+`c5fb3655e79d8637f16f72564850c612a5f52f9b` for this /handoff.
+Re-resolve the library before a future slash command. The library is a
+procedure, not extra authority.

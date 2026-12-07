@@ -7,9 +7,11 @@ purpose: Detailed UX sprint acceptance checklist
 
 # PocketHost UX execution plan
 
-**Baseline status: ACCEPTED / CLOSED_SCOPED (4 December 2026); current owner feedback queued below.** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All older dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
+**Current status: CLOSED_SCOPED / OWNER BROADLY ACCEPTED (7 December 2026).** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All older dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
 
 ## 7 December — final owner acceptance corrections (UX-01–07, OPEN)
+
+**Historical scope only, superseded by the [current handoff](HANDOFF_NEXT_CHAT.md).** The bounded final UX iteration is deployed and the owner broadly accepts the result. The final presentation patch has guarded operational readback, not new aggregate QA. Do not execute the old OPEN instructions below without new owner feedback.
 
 Owner reported the following bounded final iteration. This supersedes the
 nightly frontend freeze **only for these corrections**. Preserve the accepted

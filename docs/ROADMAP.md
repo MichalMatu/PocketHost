@@ -7,7 +7,7 @@ purpose: Ordered post-v1 sprint backlog and completion evidence
 
 # PocketHost — post-v1 roadmap
 
-**UX work package ACCEPTED / CLOSED_SCOPED — 4 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog slices 1A–1D closed scoped.
+**UX work package CLOSED_SCOPED / OWNER BROADLY ACCEPTED — 7 December 2026.** S1–S7 and CF1 remain closed. UX-LOCK qualified; capability catalog slices 1A–1D closed scoped.
 
 One sprint at a time. Preserve the v1.0.0 tag, historical evidence and approval gates. Mark a sprint complete only with exact-source QA and required guarded deployment receipts. Never replay an unknown task.
 
