@@ -2,7 +2,6 @@ import type { IncomingMessage } from "node:http"
 import { WorkspaceFiles, WorkspaceBackups } from "../../../src/modules/host/termux-admin.ts"
 import { TermuxServiceAdmin } from "../../../src/modules/host/termux-service-admin.ts"
 import { CloudflareTunnelDiagnosticHost } from "../../../src/modules/host/cloudflare-tunnel-diagnostics.ts"
-import { MqttLifecycle } from "../../../src/modules/host/mqtt-lifecycle.ts"
 import { ProtectedServiceDiagnosticHost } from "../../../src/modules/host/protected-service-diagnostics.ts"
 import { ControlPlaneDiagnosticHost } from "../../../src/modules/host/control-plane-diagnostics.ts"
 import { LocalAgentLogHost } from "../../../src/modules/host/local-agent-log-diagnostics.ts"
@@ -24,7 +23,6 @@ export function createTermuxAdminContext() {
   const nodeRuntimeForRunit = new NodeRunitHost()
   const cloudflare = new CloudflareTunnelDiagnosticHost()
   const protectedServices = new ProtectedServiceDiagnosticHost()
-  const mqttLifecycle = new MqttLifecycle()
   const controlPlane = new ControlPlaneDiagnosticHost()
   const agentLogs = new LocalAgentLogHost()
   const rawAgentLog = new LocalAgentRawLogHost()
@@ -33,7 +31,7 @@ export function createTermuxAdminContext() {
   const restic = new ResticWorkspaceAdmin(files)
   const fileRoots = new TermuxFileRoots()
   const terminal = new TermuxTerminal()
-  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, mqttLifecycle, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, restic, fileRoots, terminal }
+  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, restic, fileRoots, terminal }
 }
 
 export type TermuxAdminContext = ReturnType<typeof createTermuxAdminContext>

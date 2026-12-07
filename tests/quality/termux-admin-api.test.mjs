@@ -205,10 +205,12 @@ test('Cloudflare account routes use the existing typed intent boundary and local
 test('MQTT lifecycle uses fixed action only, without service paths', async () => {
   const calls = [];
   const api = fixture({
-    mqttLifecycle: {
-      apply(name) {
-        calls.push(name);
-        return { verified: true, state: 'running', autostart: false };
+    protectedServices: {
+      mqttLifecycle: {
+        apply(name) {
+          calls.push(name);
+          return { verified: true, state: 'running', autostart: false };
+        },
       },
     },
   });

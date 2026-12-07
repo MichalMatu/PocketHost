@@ -10,6 +10,7 @@ import {
   realpathSync,
 } from 'node:fs';
 import path from 'node:path';
+import { MqttLifecycle } from './mqtt-lifecycle.ts';
 import { parseProcessRss, parseProcessStat } from './observability-probes.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -129,6 +130,7 @@ export function classifyProtectedLog(
 
 /** Fixed runit observations only: no PID, path, command or service adoption through HTTP. */
 export class ProtectedServiceDiagnosticHost {
+  readonly mqttLifecycle = new MqttLifecycle();
   private readonly serviceRoot: string;
   private readonly svRoot: string;
   private readonly logRoot: string;

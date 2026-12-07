@@ -101,7 +101,8 @@ export class MqttLifecycle {
     this.owned(proc, true);
     if (realpathSync(path.join(proc, 'exe')) !== this.binary)
       throw Error('MQTT executable identity changed');
-    const ticks = () => readFileSync(path.join(proc, 'stat'), 'utf8').split(') ').at(-1)?.split(' ')[19];
+    const ticks = () =>
+      readFileSync(path.join(proc, 'stat'), 'utf8').split(') ').at(-1)?.split(' ')[19];
     const start = ticks();
     if (!start || !/^\d+$/.test(start)) throw Error('MQTT process identity unknown');
     const again = this.readCommand(path.join(this.prefix, 'bin/sv'), ['status', this.unit]);

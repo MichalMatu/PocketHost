@@ -10,7 +10,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
   if (input.action === "mqtt-lifecycle") {
     if (Object.keys(input).some(key => key !== "action" && key !== "name"))
       throw new RangeError("Invalid MQTT operation input")
-    return await context.mqttLifecycle.apply(input.name)
+    return await context.protectedServices.mqttLifecycle.apply(input.name)
   }
   if (input.action === "github-account") {
     const allowed = input.name === "connect" ? ["action", "name", "content"] :
