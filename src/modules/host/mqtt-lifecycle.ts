@@ -30,13 +30,25 @@ const write: WriteCommand = async (binary, args, serviceRoot) => {
 
 /** Dedicated package service authority; never registers or adopts general runit units. */
 export class MqttLifecycle {
+  private readonly prefix: string;
+  private readonly expectedRunSha: string;
+  private readonly readCommand: ReadCommand;
+  private readonly writeCommand: WriteCommand;
+  private readonly procRoot: string;
+
   constructor(
-    private readonly prefix = PREFIX,
-    private readonly expectedRunSha = RUN_SHA,
-    private readonly readCommand: ReadCommand = read,
-    private readonly writeCommand: WriteCommand = write,
-    private readonly procRoot = '/proc',
-  ) {}
+    prefix = PREFIX,
+    expectedRunSha = RUN_SHA,
+    readCommand: ReadCommand = read,
+    writeCommand: WriteCommand = write,
+    procRoot = '/proc',
+  ) {
+    this.prefix = prefix;
+    this.expectedRunSha = expectedRunSha;
+    this.readCommand = readCommand;
+    this.writeCommand = writeCommand;
+    this.procRoot = procRoot;
+  }
 
   private get root() {
     return path.join(this.prefix, 'var/service');
