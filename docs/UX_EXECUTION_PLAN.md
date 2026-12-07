@@ -50,7 +50,6 @@ corrections above remain OPEN; do not claim visual acceptance or full cleanup.
 Use existing Test Lab delayed GET replay on 390/768/1440, with stable anchors
 (maximum 2 CSS px and CLS 0.02), no stale cross-release data or writes.
 
-
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.
