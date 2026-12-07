@@ -7,11 +7,9 @@ import {
   closeSync,
   readFileSync,
   realpathSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 
 /** Owned runtime file primitives. Preserve canonical path and inode checks. */
 export function checkedDirectory(folder: string): void {
@@ -67,10 +65,5 @@ export function atomic(folder: string, name: string, content: string, mode = 0o6
   const target = path.join(folder, name);
   if (!absent(target)) privateText(target);
   const temp = path.join(folder, '.node-' + randomUUID());
-  writeFileSync(temp, content, { flag: 'wx', mode });
-  try {
-    renameSync(temp, target);
-  } finally {
-    if (!absent(temp)) rmSync(temp);
-  }
+  writeAtomicReplacement(temp, target, content, { mode });
 }

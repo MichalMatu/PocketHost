@@ -13,7 +13,6 @@ import {
   renameSync,
   rmSync,
   statSync,
-  writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:net';
 import { assetName, assertNoStaticPathConflicts } from './site-asset-validation.ts';
@@ -32,6 +31,7 @@ export type {
 } from './site-fleet-contract.ts';
 import { discardTraffic } from './traffic-store.mjs';
 import { packStaticZip } from './site-fleet-zip.ts';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import {
   assertRemovalSnapshot,
   readStaticSiteLogs,
@@ -65,8 +65,7 @@ function fileAt(folder: string, name: string): Buffer {
 }
 function atomic(folder: string, name: string, contents: string): void {
   const temporary = path.join(folder, '.' + randomUUID() + '.tmp');
-  writeFileSync(temporary, contents, { flag: 'wx', mode: 0o600 });
-  renameSync(temporary, path.join(folder, name));
+  writeAtomicReplacement(temporary, path.join(folder, name), contents);
 }
 function ticks(pid: number): string | null {
   if (!Number.isSafeInteger(pid) || pid < 2) return null;

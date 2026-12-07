@@ -4,7 +4,6 @@ import {
   constants,
   existsSync,
   fstatSync,
-  fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
@@ -17,6 +16,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import {
   planNodeDependencies,
   type NodeDependencyPlan,
@@ -251,18 +251,7 @@ function writeAtomic(folder: string, filename: string, value: string): void {
   ownedDirectory(folder);
   if (existsSync(path.join(folder, filename))) privateFile(path.join(folder, filename));
   const staging = path.join(folder, '.' + identifier() + '.tmp');
-  const fd = openSync(staging, 'wx', 0o600);
-  try {
-    writeFileSync(fd, value);
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
-  }
-  try {
-    renameSync(staging, path.join(folder, filename));
-  } finally {
-    if (existsSync(staging)) rmSync(staging);
-  }
+  writeAtomicReplacement(staging, path.join(folder, filename), value, { flush: true });
 }
 function safeName(name: unknown): string {
   if (typeof name !== 'string' || !/^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,59}$/u.test(name.trim())) {
