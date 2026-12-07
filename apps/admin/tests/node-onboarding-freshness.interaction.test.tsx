@@ -84,11 +84,15 @@ it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on ex
   expect(posts()).toEqual([])
   const damaged = bytes.slice()
   damaged[30 + files[0]!.name.length] ^= 1
-  await user.upload(input, new File([damaged], "damaged.zip", { type: "application/zip" }))
+  // The success toast can render before the action finally releases the input.
+  await waitFor(() => expect((screen.getByLabelText("Load Node project ZIP") as HTMLInputElement).disabled).toBe(false))
+  await user.upload(screen.getByLabelText("Load Node project ZIP"), new File([damaged], "damaged.zip", { type: "application/zip" }))
   await screen.findByText("ZIP payload integrity mismatch.")
   expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
   expect(posts()).toEqual([])
-  await user.click(screen.getByRole("button", { name: "Validate and stage source" }))
+  const stage = screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement
+  await waitFor(() => expect(stage.disabled).toBe(false))
+  await user.click(stage)
   await screen.findByText("Source candidate staged. Review the execution plan before deploying.")
   expect(posts()).toEqual([api + "/" + id + "/stage"])
 })
