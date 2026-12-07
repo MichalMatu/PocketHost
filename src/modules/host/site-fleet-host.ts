@@ -5,7 +5,6 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
-  mkdtempSync,
   openSync,
   readFileSync,
   readdirSync,
@@ -17,7 +16,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:net';
-import { assetName } from './site-asset-validation.ts';
+import { assetName, assertNoStaticPathConflicts } from './site-asset-validation.ts';
 import {
   validateName,
   type RecordOnDisk,
@@ -37,6 +36,7 @@ import {
   assertRemovalSnapshot,
   readStaticSiteLogs,
   removeStaticSiteTree,
+  stageStaticRelease,
 } from './site-fleet-storage.ts';
 import os from 'node:os';
 import path from 'node:path';
@@ -522,6 +522,7 @@ export class SiteFleetHost {
         seen.add(filename.toLowerCase());
         return { name: filename, bytes: f.bytes };
       });
+      assertNoStaticPathConflicts(seen);
       if (!files.find((f) => f.name === 'index.html' && f.bytes.length))
         throw new RangeError('Site requires root index.html');
       const dir = this.site(id);
@@ -529,15 +530,7 @@ export class SiteFleetHost {
       directory(releases);
       const entries = readdirSync(releases);
       if (entries.length >= 16) throw new RangeError('Owned release storage limit reached');
-      const stage = mkdtempSync(path.join(releases, '.stage-'));
-      directory(stage);
-      for (const file of files) {
-        const dest = path.join(stage, file.name);
-        mkdirSync(path.dirname(dest), { recursive: true, mode: 0o700 });
-        writeFileSync(dest, file.bytes, { mode: 0o600, flag: 'wx' });
-      }
-      const revision = 'r-' + randomUUID().replaceAll('-', '');
-      renameSync(stage, path.join(releases, revision));
+      const revision = stageStaticRelease(releases, files);
       const previous = this.releaseState(item);
       const prior = item.activeRelease;
       item.activeRelease = revision;

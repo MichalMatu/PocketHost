@@ -1,5 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
-import { assetName, siteCrc32 } from '../../shared/static-site-assets.ts';
+import { assetName, assertNoStaticPathConflicts, siteCrc32 } from '../../shared/static-site-assets.ts';
 
 export const MAX_SITE_BYTES = 8 * 1024 * 1024;
 // Bounded ZIP transport overhead above the 8 MiB extracted site limit.
@@ -40,6 +40,7 @@ export function validateSiteBundle(files: ReadonlyArray<SiteBundleFile>): SiteBu
     if (seen.has(folded)) throw new RangeError('Duplicate uploaded file path');
     seen.add(folded);
   }
+  assertNoStaticPathConflicts(seen);
   if (!seen.has('index.html') || !items.find((item) => item.name === 'index.html')?.bytes.length)
     throw new RangeError('Site requires a nonempty root index.html');
   return items;

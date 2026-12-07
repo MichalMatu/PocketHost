@@ -246,3 +246,24 @@ test('H2 export and import use the same asset path rejection rules', () => {
   ];
   assert.throws(() => packStaticZip(bad), /path denied/i);
 });
+
+test('H2 ZIP and folder: reject file/directory conflicts in either order before staging', () => {
+  for (const names of [
+    ['assets.css', 'assets.css/nested.js'],
+    ['assets.css/nested.js', 'assets.css'],
+    ['ASSETS.CSS', 'assets.css/nested.js'],
+  ]) {
+    const files = [
+      { name: 'site/index.html', bytes: Buffer.from(index) },
+      ...names.map((name) => ({ name: 'site/' + name, bytes: Buffer.from('asset') })),
+    ];
+    assert.throws(() => decodeSiteZip(archive(files)), /file\/directory path conflict/);
+    assert.throws(
+      () =>
+        decodeSiteFolder({
+          files: files.map(({ name, bytes }) => ({ name, base64: bytes.toString('base64') })),
+        }),
+      /file\/directory path conflict/,
+    );
+  }
+});

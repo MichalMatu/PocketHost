@@ -4,15 +4,18 @@ import {
   existsSync,
   fstatSync,
   lstatSync,
+  mkdirSync,
+  mkdtempSync,
   openSync,
   readSync,
   readdirSync,
   realpathSync,
   renameSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import type { FleetProject } from './site-fleet-contract.ts';
+import type { FleetFile, FleetProject } from './site-fleet-contract.ts';
 
 const RELEASE = /^r-[a-f0-9]{32}$/;
 
@@ -27,6 +30,30 @@ export function assertRemovalSnapshot(item: FleetProject, expected: unknown): vo
     expected.releases !== item.releases
   )
     throw new Error('Site changed; refresh before removal');
+}
+
+/** Publish a private staging tree of prevalidated files; never clean older releases. */
+export function stageStaticRelease(releases: string, files: ReadonlyArray<FleetFile>): string {
+  const stage = mkdtempSync(path.join(releases, '.stage-'));
+  const stat = lstatSync(stage);
+  if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(stage) !== stage)
+    throw new Error('Site directory not canonical or linked');
+  try {
+    for (const file of files) {
+      const dest = path.join(stage, file.name);
+      mkdirSync(path.dirname(dest), { recursive: true, mode: 0o700 });
+      writeFileSync(dest, file.bytes, { mode: 0o600, flag: 'wx' });
+    }
+    const revision = 'r-' + randomUUID().replaceAll('-', '');
+    renameSync(stage, path.join(releases, revision));
+    return revision;
+  } catch (error) {
+    const current = lstatSync(stage);
+    if (current.dev !== stat.dev || current.ino !== stat.ino || realpathSync(stage) !== stage)
+      throw new Error('Static staging ownership changed; cleanup refused', { cause: error });
+    rmSync(stage, { recursive: true, force: false });
+    throw error;
+  }
 }
 
 /** Refuse foreign or linked entries before moving an owned, stopped site out of service. */

@@ -43,6 +43,17 @@ export function assetName(name: unknown): string {
   return name;
 }
 
+/** Reject file/directory collisions before creating any release files. */
+export function assertNoStaticPathConflicts(foldedNames: ReadonlySet<string>): void {
+  for (const name of foldedNames) {
+    const parts = name.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      if (foldedNames.has(parts.slice(0, i).join('/')))
+        throw new RangeError('Static file/directory path conflict');
+    }
+  }
+}
+
 /** CRC32 (ZIP / IEEE) shared by import integrity checks and export encoding. */
 export function siteCrc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;

@@ -2,9 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { SiteFleetHost } from '../../src/modules/host/site-fleet-host.ts';
+import { stageStaticRelease } from '../../src/modules/host/site-fleet-storage.ts';
 
 function fixture() {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'pockethost-h2-fleet-test-'));
@@ -210,6 +219,45 @@ test('H2: symlink root refuses all site creation without touching unrelated file
     const fleet = new SiteFleetHost(root, await freePort());
     await assert.rejects(fleet.create('Do not adopt'), /linked/);
     assert.throws(() => fleet.list(), /linked/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('H2: invalid deploy and failed staging preserve active and rollback releases and capacity', async () => {
+  const { tmp, root } = fixture();
+  try {
+    const fleet = new SiteFleetHost(root, await freePort());
+    const item = await fleet.create('Staging failure fixture');
+    const first = await fleet.deploy(item.id, [file('index.html', 'first')]);
+    const second = await fleet.deploy(item.id, [file('index.html', 'second')]);
+    const releases = path.join(root, item.id, 'releases');
+    const before = readdirSync(releases).sort();
+    for (const names of [
+      ['assets.css', 'assets.css/nested.js'],
+      ['assets.css/nested.js', 'assets.css'],
+    ]) {
+      await assert.rejects(
+        fleet.deploy(item.id, [file('index.html', 'bad'), ...names.map((name) => file(name, 'x'))]),
+        /file\/directory path conflict/,
+      );
+    }
+    // Exercise the private staging writer's ordinary write-error cleanup,
+    // independently of the earlier bundle/path validation.
+    assert.throws(
+      () => stageStaticRelease(releases, [file('index.html', 'bad'), file('index.html', 'again')]),
+      /EEXIST/,
+    );
+    assert.deepEqual(readdirSync(releases).sort(), before);
+    assert.equal(fleet.inspect(item.id).activeRelease, second.activeRelease);
+    assert.equal(fleet.inspect(item.id).previousRelease, first.activeRelease);
+    assert.equal(
+      readFileSync(path.join(releases, second.activeRelease, 'index.html'), 'utf8'),
+      'second',
+    );
+    assert.equal((await fleet.rollback(item.id)).activeRelease, first.activeRelease);
+    const next = await fleet.deploy(item.id, [file('index.html', 'third')]);
+    assert.equal(next.releases, 3);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
