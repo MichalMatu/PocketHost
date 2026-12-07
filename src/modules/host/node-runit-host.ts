@@ -606,7 +606,7 @@ export class NodeRunitHost {
       desired: state.desired,
       history: state.history,
       healthDecision,
-      ...(includeMetrics && matches && current !== 'down' && current !== 'unknown'
+      ...(includeMetrics && current !== 'down' && current !== 'unknown' && matches
         ? { metrics: readOwnedNodeMetrics(current, uptimeSeconds) }
         : {}),
     };
