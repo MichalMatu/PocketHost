@@ -141,10 +141,8 @@ export function useNodeProjectController(routeProject?: string | null) {
         setPreview(null)
         setBuildCheck(null)
         setGithubReview(null)
-      }
-      if (selectedBefore && selectedAfter && selectedBefore.candidateRelease !== selectedAfter.candidateRelease) {
-        // Previously loaded source belongs to the old candidate, not the new one.
-        setSourceOrigin(origin => origin === "staged" ? "unverified" : origin)
+        if (selectedBefore.candidateRelease !== selectedAfter.candidateRelease)
+          setSourceOrigin(origin => origin === "staged" ? "unverified" : origin)
       }
       verifiedCatalog.current = catalog
       setProjects(catalog)
