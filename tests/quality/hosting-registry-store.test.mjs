@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import test from 'node:test';
 import {
   chmodSync,
@@ -9,6 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { createHostingRegistryStore } from '../../src/modules/host/hosting-registry-store.ts';
@@ -159,4 +161,25 @@ test('M1 registry refuses silent legacy/future schema migration and revision ove
       /Invalid expected registry revision/,
     );
     assert.equal(store.read(), null);
+  }));
+
+test('M1 registry preserves a pre-existing staging collision', (t) =>
+  fixture((root) => {
+    const store = createHostingRegistryStore(root);
+    store.save(declarations(), 0);
+    const id = '00000000-0000-4000-8000-000000000001';
+    const staging = path.join(root, `.${id}.registry.tmp`);
+    writeFileSync(staging, 'other writer', { mode: 0o600 });
+    const random = t.mock.method(crypto, 'randomUUID', () => id);
+    syncBuiltinESMExports();
+    try {
+      assert.throws(() => store.save(declarations(), 1), { code: 'EEXIST' });
+      assert.equal(readFileSync(staging, 'utf8'), 'other writer');
+      assert.equal(store.read().revision, 1);
+    } finally {
+      random.mock.restore();
+      syncBuiltinESMExports();
+    }
+    assert.equal(store.save(declarations(), 1).revision, 2);
+    assert.equal(readFileSync(staging, 'utf8'), 'other writer');
   }));

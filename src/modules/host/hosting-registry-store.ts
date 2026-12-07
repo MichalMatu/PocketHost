@@ -152,8 +152,10 @@ export function createHostingRegistryStore(root: string) {
         };
         const data = JSON.stringify(next) + '\n';
         if (Buffer.byteLength(data) > LIMIT) throw new Error('Registry exceeds size limit');
-        temp = path.join(root, `.${randomUUID()}.registry.tmp`);
-        const tempFd = openSync(temp, 'wx', 0o600);
+        const staging = path.join(root, `.${randomUUID()}.registry.tmp`);
+        const tempFd = openSync(staging, 'wx', 0o600);
+        // Cleanup is ours only after the exclusive open succeeds.
+        temp = staging;
         try {
           writeFileSync(tempFd, data);
           fsyncSync(tempFd);
