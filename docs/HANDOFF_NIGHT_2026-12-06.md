@@ -1,11 +1,13 @@
 ---
-status: active
+status: closed
 owner: core
-last_reviewed: 2026-12-06
+last_reviewed: 2026-12-07
 purpose: Bounded unattended technical continuation after NUX-06
 ---
 
 # PocketHost — night handoff, 6/7 December 2026
+
+**CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE (7 December).** See the [final checkpoint in the canonical handoff](HANDOFF_NEXT_CHAT.md#final-checkpoint--n1n5-closed_scoped--ready_for_owner_acceptance-7-december) for exact QA/live SHAs, receipts and remaining acceptance limits. The original execution instructions below are historical; do not resume N1–N5 or start another sprint.
 
 ## Owner direction and scope
 
