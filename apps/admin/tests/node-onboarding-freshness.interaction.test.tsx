@@ -74,7 +74,12 @@ function setup(pinned = false) {
 it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on explicit action", async () => {
   const { posts } = setup()
   const user = userEvent.setup()
-  const input = await screen.findByLabelText("Load Node project ZIP")
+  const method = await screen.findByLabelText("Source")
+  expect(screen.queryByLabelText("Load Node project ZIP")).toBeNull()
+  await user.selectOptions(method, "zip")
+  expect(screen.queryByLabelText("Load Node project folder")).toBeNull()
+  expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
+  const input = screen.getByLabelText("Load Node project ZIP")
   const files = Object.entries({ "package.json": JSON.stringify(pkg), "package-lock.json": JSON.stringify(lock),
     "server.mjs": serverSource, ...extraFiles }).map(([name, content]) => ({ name, data: new TextEncoder().encode(content) }))
   const bytes = packSelectedZip(files)
@@ -82,6 +87,13 @@ it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on ex
   await screen.findByText("Local project ZIP reviewed. Validate and stage to save its files; no code executed.")
   expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
   expect(posts()).toEqual([])
+  await waitFor(() => expect((method as HTMLSelectElement).disabled).toBe(false))
+  await user.selectOptions(method, "folder")
+  expect(screen.queryByLabelText("Load Node project ZIP")).toBeNull()
+  expect(screen.getByLabelText("Load Node project folder")).toBeTruthy()
+  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(posts()).toEqual([])
+  await user.selectOptions(method, "zip")
   const damaged = bytes.slice()
   damaged[30 + files[0]!.name.length] ^= 1
   // The success toast can render before the action finally releases the input.

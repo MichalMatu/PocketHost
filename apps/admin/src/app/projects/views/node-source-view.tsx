@@ -6,6 +6,7 @@ import { NodeFeedback } from "./node-feedback"
 import { NodeRuntimeConfigView } from "./node-runtime-config-view"
 import { CodeTextarea } from "@/components/project-code-textarea"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
 import { jsonApiStarter } from "../node-starters"
@@ -23,6 +24,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
   const { getJson } = controller
   const autoKey = autoRelease ? selected.id + ":" + autoRelease : null
   const [failedSource, setFailedSource] = useState<string | null>(null)
+  const [method, setMethod] = useState(githubSelection ? "github" : "")
+  const shows = (value: string) => !standalone || method === value
   const sourcePending = autoKey !== null && failedSource !== autoKey
   useEffect(() => {
     if (!autoRelease || !sourcePending || busy) return
@@ -54,8 +57,19 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     setGithubReview(null)
     setMessage(label + " reviewed. Validate and stage to save its files; no code executed.")
   })
+  const editors = <>
+    <label className="grid gap-1 text-sm">package.json
+      <CodeTextarea aria-label="package.json" rows={8}
+        value={manifest} onChange={event => { setManifest(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
+    <label className="grid gap-1 text-sm">package-lock.json
+      <CodeTextarea aria-label="package-lock.json" rows={8}
+        value={lockfile} onChange={event => { setLockfile(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
+    <label className="grid gap-1 text-sm">server.mjs
+      <CodeTextarea aria-label="server.mjs" rows={8}
+        value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
+  </>
   const content = <>
-    <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
+    {!standalone && <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
       <summary className="cursor-pointer font-medium">Deployment requirements</summary>
       <p className="mt-2 text-muted-foreground">
         {controller.accessMode === "trusted-lan" ? <>
@@ -69,8 +83,20 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         /__pockethost/ready must return the private X-PocketHost-Ready nonce.
         No automatic startup or publication.
       </p>
-    </details>
-    <Button variant="outline" disabled={busy || !ownerAuthorized}
+    </details>}
+    {standalone && <div className="space-y-1">
+      <label htmlFor="node-source-method" className="text-sm font-medium">Source</label>
+      <select id="node-source-method" className="w-full rounded-md border bg-background p-2 text-sm"
+        disabled={busy || !ownerAuthorized} value={method} onChange={event => setMethod(event.currentTarget.value)}>
+        <option value="">Select import method</option>
+        <option value="github">GitHub repository</option>
+        <option value="zip">Import ZIP</option>
+        <option value="folder">Import folder</option>
+        <option value="files">Import local files</option>
+        <option value="starter">Starter template</option>
+      </select>
+    </div>}
+    {shows("starter") && <Button variant="outline" disabled={busy || !ownerAuthorized}
       onClick={async () => {
         if (!await confirmation.confirm({
           title: "Load JSON API starter",
@@ -83,8 +109,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         resetRuntimeReviews(); setApproved(false); setBuildCheck(null)
         setPlan(null); setPreview(null); setExecutionEnabled(false); setGithubReview(null)
         setError(null); setMessage("JSON API starter loaded. Review and stage when ready.")
-      }}>Load JSON API starter</Button>
-    <div className="flex flex-wrap items-end gap-2">
+      }}>Load JSON API starter</Button>}
+    {shows("github") && <div className="flex flex-wrap items-end gap-2">
       <label className="grid min-w-0 flex-1 gap-1 text-sm">Public GitHub repository
         <Input aria-label="Public GitHub repository" placeholder="owner/repository"
           value={githubRepository} maxLength={150}
@@ -97,8 +123,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         onClick={() => action(async () => {
           await reviewGithubSource(controller)
         })}>{selected.candidateRelease ? "Check GitHub updates" : "Load GitHub source"}</Button>
-    </div>
-    {githubSelection && <div className="space-y-2">
+    </div>}
+    {shows("github") && githubSelection && <div className="space-y-2">
       <p className="text-sm break-all">Selected GitHub source: {githubSelection.repository} · {githubSelection.directory || "/"} · {githubSelection.commit.slice(0, 12)}</p>
       <Button variant="outline" disabled={busy || !ownerAuthorized} onClick={() => action(async () => {
         await reviewGithubSource(controller, githubSelection)
@@ -110,7 +136,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
       {(githubReview.dependencies > 0 || githubReview.buildRequired) &&
         " · Staging only; package installation/build requires separate approval."}
     </p>}
-    <label className="grid gap-1 text-sm">Load local Node files
+    {shows("files") && <label className="grid gap-1 text-sm">Load local Node files
       <Input type="file" aria-label="Load local Node files" multiple accept=".json,.mjs"
         disabled={busy} 
         onChange={event => {
@@ -136,8 +162,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
             setMessage("Three Node files loaded into the editor. Validate and stage to save a candidate.")
           })
         }} />
-    </label>
-    <label className="grid gap-1 text-sm">Load Node project folder
+    </label>}
+    {shows("folder") && <label className="grid gap-1 text-sm">Load Node project folder
       <Input type="file" aria-label="Load Node project folder" multiple
         ref={element => { if (element) element.setAttribute("webkitdirectory", "") }}
         disabled={busy} 
@@ -147,32 +173,33 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
           if (!chosen.length) return
           loadLocalBundle(() => readLocalNodeFolder(chosen), "Local project folder")
         }} />
-    </label>
-    <label className="grid gap-1 text-sm">Load Node project ZIP
+    </label>}
+    {shows("zip") && <label className="grid gap-1 text-sm">Load Node project ZIP
       <Input type="file" aria-label="Load Node project ZIP" accept=".zip,application/zip" disabled={busy}
         onChange={event => {
           const file = event.currentTarget.files?.[0]
           event.currentTarget.value = ""
           if (file) loadLocalBundle(() => readLocalNodeZip(file), "Local project ZIP")
         }} />
-    </label>
-    <details data-testid="node-source-editors" className="rounded-lg border p-3">
+    </label>}
+    {standalone ? <Dialog>
+      <DialogTrigger render={<Button variant="outline" disabled={busy || !ownerAuthorized} />}>Edit source files</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit source files</DialogTitle>
+          <DialogDescription>Changes are saved to the draft until you stage it.</DialogDescription>
+        </DialogHeader>
+        <div className="max-h-80 space-y-3 overflow-y-auto">{editors}</div>
+      </DialogContent>
+    </Dialog> : <details data-testid="node-source-editors" className="rounded-lg border p-3">
       <summary className="cursor-pointer text-sm font-medium">
         Edit package.json, package-lock.json & server.mjs
       </summary>
       <div className="mt-3 space-y-3">
-    <label className="grid gap-1 text-sm">package.json
-      <CodeTextarea aria-label="package.json" rows={8}
-        value={manifest} onChange={event => { setManifest(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
-    <label className="grid gap-1 text-sm">package-lock.json
-      <CodeTextarea aria-label="package-lock.json" rows={8}
-        value={lockfile} onChange={event => { setLockfile(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
-    <label className="grid gap-1 text-sm">server.mjs
-      <CodeTextarea aria-label="server.mjs" rows={8}
-        value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
+        {editors}
       </div>
-    </details>
-    <NodeRuntimeConfigView controller={controller} />
+    </details>}
+    <NodeRuntimeConfigView controller={controller} dialog={standalone} />
     <p className="text-muted-foreground text-xs" aria-label="Imported frontend files">
       Extra source files: {Object.keys(extraFiles).length ?
         Object.keys(extraFiles).sort().join(", ") : "none"}
@@ -213,7 +240,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
   if (standalone && sourcePending) return <WorkspaceCard title="Source files" description="Staged candidate">
     <HostingLoading label="Loading staged source…" panel />
   </WorkspaceCard>
-  if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
+  if (standalone) return <WorkspaceCard title="Source files" description={editorDirty ? "Unsaved draft — stage to save changes" : origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
   return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
     <summary className="cursor-pointer px-4 py-3 font-semibold">
       Source files <span className="ml-2 text-xs font-normal text-muted-foreground">{origin}</span>

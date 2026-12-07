@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { parseNodeRuntimeConfig } from "../../../../../../src/shared/node-runtime-config"
 import { changeRequirements } from "../actions/node-requirements-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
@@ -13,7 +14,7 @@ export function editRuntimeConfig(manifest: string, environment: Record<string, 
   return JSON.stringify(updated, null, 2)
 }
 
-export function NodeRuntimeConfigView({ controller: c }: { controller: SelectedNodeController }) {
+export function NodeRuntimeConfigView({ controller: c, dialog = false }: { controller: SelectedNodeController; dialog?: boolean }) {
   const [name, setName] = useState("")
   const [value, setValue] = useState("")
   const disabled = c.busy || !c.ownerAuthorized
@@ -33,8 +34,7 @@ export function NodeRuntimeConfigView({ controller: c }: { controller: SelectedN
       return false
     }
   }
-  return <details className="rounded-lg border p-3" data-testid="node-runtime-config">
-    <summary className="cursor-pointer text-sm font-medium">Application runtime settings</summary>
+  const content = <>
     {!loaded ? <p className="mt-2 text-sm text-muted-foreground">Load or edit project source before configuring runtime settings.</p> :
       !config ? <p className="mt-2 text-sm text-destructive">Repair runtime settings in package.json before editing.</p> : <div className="mt-3 space-y-3">
         <p className="text-xs text-muted-foreground">Non-secret APP_ settings become part of the staged source. Never enter passwords, tokens or other secrets. Changes require staging and a new deployment.</p>
@@ -68,5 +68,19 @@ export function NodeRuntimeConfigView({ controller: c }: { controller: SelectedN
           }}>Add setting</Button>
         </div>
       </div>}
+  </>
+  if (dialog) return <Dialog>
+    <DialogTrigger render={<Button variant="outline" disabled={disabled} />}>Edit runtime settings</DialogTrigger>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Edit runtime settings</DialogTitle>
+        <DialogDescription>Settings belong to the source draft, not the running application.</DialogDescription>
+      </DialogHeader>
+      <div className="max-h-80 space-y-3 overflow-y-auto">{content}</div>
+    </DialogContent>
+  </Dialog>
+  return <details className="rounded-lg border p-3" data-testid="node-runtime-config">
+    <summary className="cursor-pointer text-sm font-medium">Application runtime settings</summary>
+    {content}
   </details>
 }
