@@ -1,5 +1,9 @@
 import { inflateRawSync } from 'node:zlib';
-import { assetName, assertNoStaticPathConflicts, siteCrc32 } from '../../shared/static-site-assets.ts';
+import {
+  assetName,
+  assertNoStaticPathConflicts,
+  siteCrc32,
+} from '../../shared/static-site-assets.ts';
 
 export const MAX_SITE_BYTES = 8 * 1024 * 1024;
 // Bounded ZIP transport overhead above the 8 MiB extracted site limit.
