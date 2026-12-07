@@ -38,10 +38,10 @@ function HistoryChart({ summary, metric }: { summary: TrafficSummary; metric: "r
   </figure>
 }
 
-/** Dedicated tabs load on entry and master refresh; embedded reads remain explicit. No polling. */
+/** Dedicated tabs load on entry and master refresh; embedded disclosures remain explicit. No polling. */
 export function TrafficPanel({ projectId, kind, standalone = false, refreshVersion = 0 }: { projectId: string; kind: "static" | "node"; standalone?: boolean; refreshVersion?: number }) {
-  const [requested, setRequested] = useState(false)
-  const open = standalone || requested
+  const [disclosed, setOpen] = useState(false)
+  const open = standalone || disclosed
   const [range, setRange] = useState<TrafficRange>("24h")
   const [version, setVersion] = useState(0)
   const [loaded, setLoaded] = useState<{ key: string; scope: string; result: TrafficResult | null } | null>(null)
@@ -118,10 +118,10 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           </div>
         </div>
       </>}
-      <section className="text-xs text-muted-foreground">
-        <h3 className="font-medium">About traffic measurements</h3>
-        <p>Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
-      </section>
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">About traffic measurements</summary>
+        <p className="mt-2">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
+      </details>
     </>}
   </>
   if (standalone) return <WorkspaceCard title="Traffic Analytics"
@@ -133,7 +133,10 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div><h3 className="font-semibold">Traffic Analytics</h3>
         <p className="text-xs text-muted-foreground">Completed HTTP responses for this project</p></div>
-      {!open && <Button size="sm" variant="outline" onClick={() => setRequested(true)}>Load traffic</Button>}
+      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => {
+        if (!open) setVersion(v => v + 1)
+        setOpen(v => !v)
+      }}>{open ? "Hide traffic" : "Show traffic"}</Button>
     </div>
     {content}
   </section>

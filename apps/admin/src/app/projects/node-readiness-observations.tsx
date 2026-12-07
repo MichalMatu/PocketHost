@@ -24,8 +24,8 @@ export function readinessObservationLabel(sample: NodeHealth): string {
 /** Historical manual observations only, never inferred continuous availability. */
 export function NodeReadinessObservations({ samples }: { samples: ReadinessObservation[] }) {
   const count = (label: string) => samples.filter(sample => readinessObservationLabel(sample) === label).length
-  return <section className="space-y-2">
-    <h3 className="text-sm font-medium">Readiness observations ({samples.length}/{limit})</h3>
+  return <details className="space-y-2">
+    <summary className="cursor-pointer text-sm font-medium">Readiness observations ({samples.length}/{limit})</summary>
     <p className="text-xs text-muted-foreground">
       Last 20 accepted manual checks in this view. Failed or invalidated checks are not observations.
       Check duration includes panel verification and network time; it is not application HTTP latency.
@@ -45,5 +45,5 @@ export function NodeReadinessObservations({ samples }: { samples: ReadinessObser
         </li>)}
       </ul>
     </>}
-  </section>
+  </details>
 }

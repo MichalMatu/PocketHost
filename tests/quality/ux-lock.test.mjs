@@ -180,3 +180,17 @@ test('content disclosures cannot be introduced or restored in feature screens', 
   assert.ok(contentDisclosureViolations(nav, navigation + ';\n<Collapsible />').length);
   assert.ok(contentDisclosureViolations(nav, '<details />').length);
 });
+
+test('preserves exact existing secondary disclosures without allowing new ones or build regressions', () => {
+  const legacy = 'function Panel() { return <details><summary>More</summary></details>; }';
+  assert.deepEqual(contentDisclosureViolations(file, legacy, legacy), []);
+  assert.ok(contentDisclosureViolations(file, legacy + '<details />', legacy).length);
+  assert.ok(contentDisclosureViolations(file, legacy.replace('Panel', 'Other'), legacy).length);
+  const build = 'apps/admin/src/app/projects/views/node-build-view.tsx';
+  assert.ok(contentDisclosureViolations(build, legacy, legacy).length);
+  const inventory = 'apps/admin/src/app/projects/node-runtime-details.tsx';
+  const existing = legacy.replace('Panel', 'NodeRuntimeDetails');
+  assert.deepEqual(contentDisclosureViolations(inventory, existing, existing), []);
+  const forbidden = legacy.replace('Panel', 'NodeDependencyInventory');
+  assert.ok(contentDisclosureViolations(inventory, forbidden, forbidden).length);
+});

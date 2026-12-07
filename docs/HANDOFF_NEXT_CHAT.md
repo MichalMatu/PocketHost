@@ -15,8 +15,11 @@ the overnight N1–N5 technical results below remain valid. See
 No new security sprint, global theme change, backend/data changes or protected
 service changes. Current live remains `9734ee2970b43ac445b47446b73f47d6c22cbe76`
 until guarded qualification and deployment of the explicitly requested corrections.
-The initial content-disclosure and Build stability source slice is unqualified
-until its exact A8 receipt. Keep the remaining owner feedback open.
+Owner narrowed UX-05 to actual UX regressions; preserve existing secondary
+and theme disclosures. The Dependencies & build slice is unqualified until
+its exact A8 receipt and real browser geometry verification. The named-dialog
+interaction at `725e581` passed [focused QA](https://github.com/MichalMatu/local-agent/commit/68bef14ab29dcc49f934b551e5acb9be112ff9ae).
+Keep the remaining owner feedback open; stop any conflicting or regression-prone change.
 
 ## Final checkpoint — N1–N5 CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE (7 December)
 

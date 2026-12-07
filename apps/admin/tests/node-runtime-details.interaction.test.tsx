@@ -5,11 +5,13 @@ import { NodeRuntimeDetails, NodeDependencyInventory } from "@/app/projects/node
 import { validDependencyRows } from "@/app/projects/node-project-client"
 import type { RuntimeState, RuntimePlan, BuildReview, DependencyReview } from "@/app/projects/node-project-client"
 
-it("keeps runtime details visible with unchanged missing-data copy", () => {
+it("keeps advanced runtime details collapsed with unchanged missing-data copy", () => {
   const view = render(<NodeRuntimeDetails runtime={null} plan={null}
     buildReview={null} dependencyReview={null} />)
-  expect(view.container.querySelector('section[data-testid="node-runtime-details"]')).not.toBeNull()
-  expect(view.container.querySelector("details, summary")).toBeNull()
+  const details = view.container.querySelector<HTMLDetailsElement>(
+    'details[data-testid="node-runtime-details"]',
+  )
+  expect(details?.open).toBe(false)
   expect(screen.getByText("Technical details")).toBeTruthy()
   expect(screen.getByLabelText("Node local address").textContent).toContain("not assigned")
   expect(screen.getByText(/Staged candidate plan:/).textContent).toContain("not checked")
@@ -43,7 +45,7 @@ it("renders verified runtime, dependency and build readbacks without initiating 
   }
   const view = render(<NodeRuntimeDetails runtime={runtime} plan={plan}
     buildReview={buildReview} dependencyReview={dependencyReview} />)
-  expect(view.container.querySelector("details, summary")).toBeNull()
+  expect(view.container.querySelector('details')?.open).toBe(false)
   expect(screen.getByLabelText("Node local address").textContent)
     .toContain("http://127.0.0.1:19090/")
   expect(screen.getByLabelText("Node build setup").textContent)

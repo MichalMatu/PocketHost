@@ -55,8 +55,8 @@ export function NodeRecoveryView({ controller, standalone = false, approval }: {
     {runtime?.previousGoodRelease ? <>{approval}{content}</> : <p className="text-muted-foreground">No previous verified release to roll back to.</p>}
     <NodeFeedback controller={controller} showDiagnostics={false} scope="rollback" />
   </WorkspaceCard>
-  return <section data-testid="node-recovery" className="rounded-lg border p-3">
-    <h3 className="text-sm font-medium">Maintenance &amp; rollback</h3>
+  return <details data-testid="node-recovery" className="rounded-lg border p-3">
+    <summary className="cursor-pointer text-sm font-medium">Maintenance &amp; rollback</summary>
     <div className="mt-3 space-y-3">{content}</div>
-  </section>
+  </details>
 }

@@ -25,7 +25,9 @@ it("requires explicit publication intent, shows the assigned URL and supports un
   })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><PublicAccessPanel siteId={id} running siteName="Demo" /></MemoryRouter>)
-  expect(screen.getByRole("heading", { name: "Public access · Quick Tunnel" }).closest("details")).toBeNull()
+  const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
+  details.open = true
   await screen.findByText("Not published")
   const publish = screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
   await waitFor(() => expect(publish.disabled).toBe(false))
@@ -60,7 +62,9 @@ it("does not show an untrusted URL or allow publishing after an invalid read", a
     publication: { siteId: id, state: "url-assigned", url: "https://foreign.example", reason: null },
   }) })))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running /></MemoryRouter>)
-  expect(screen.getByRole("heading", { name: "Public access · Quick Tunnel" }).closest("details")).toBeNull()
+  const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
+  details.open = true
   await screen.findByRole("alert")
   expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(true)
 })
@@ -70,7 +74,9 @@ async function renderAssignedPublication() {
     publication: { siteId: id, state: "url-assigned", url, reason: null },
   }) })))
   render(<MemoryRouter><PublicAccessPanel siteId={id} running /></MemoryRouter>)
-  expect(screen.getByRole("heading", { name: "Public access · Quick Tunnel" }).closest("details")).toBeNull()
+  const details = screen.getByText("Public access · Quick Tunnel").parentElement as HTMLDetailsElement
+  // Opening schedules its own read; do not race that toggle with a manual refresh.
+  details.open = true
   await screen.findByRole("link", { name: url })
   await waitFor(() => expect((screen.getByRole("button", { name: "Refresh publication" }) as HTMLButtonElement).disabled).toBe(false))
 }

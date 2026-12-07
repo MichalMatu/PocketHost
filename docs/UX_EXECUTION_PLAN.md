@@ -26,11 +26,11 @@ baseline. No security sprint or new features.
 - UX-04: one function in one canonical place. Remove duplicate deployment
   preparation navigation and repeated runtime/HTTP/port information; only show
   useful unmet preparation steps for a new candidate.
-- UX-05: no native details/summary or content Accordion/Collapsible anywhere in
-  the panel. Navigation-only grouping and unused framework primitives are not
-  content disclosures. Remove redundant sections rather than replacing them
-  mechanically with a new accordion. Add an exact-target source regression
-  gate with negative controls; no new legacy allowances.
+- UX-05: remove disclosures that cause the reported UX regression, initially
+  Dependencies & build and draft requirements. Preserve existing unrelated
+  disclosures, including navigation and theme customization; do not introduce
+  new disclosures. The source gate compares existing occurrences against the
+  fixed pre-cleanup source, and forbids them in the affected build controls.
 - UX-06: organize Source around one import entry, staged/draft state, source
   editing and explicit staging; retain exact release/ownership and dirty-draft
   protections. No arbitrary new source editing capabilities.
@@ -39,14 +39,13 @@ baseline. No security sprint or new features.
   build/install actions and clear status. Retain previous verified same-revision
   presentation during refresh without using it as current execution approval.
 
-Initial implementation slice removes native content disclosures and the runtime
-history Collapsible; changes the embedded traffic toggle into an explicit
-read; uses a framework dialog and stable theme-token scroll slots in Build.
-No deployment until scoped QA and real browser geometry qualification.
-The frozen shared theme-customizer Brand Colors Accordion is one remaining
-known exception: exact removal requires a narrow shared-path UX-LOCK decision.
-The existing UX-LOCK baseline and path rules remain unchanged. Other owner
-corrections above remain OPEN; do not claim visual acceptance or full cleanup.
+Initial implementation is limited to the reported Dependencies & build
+regression: framework dialog, stable theme-token scroll slots and dependency
+inventory. Unrelated disclosure cleanup is withdrawn; Brand Colors remains
+unchanged. No deployment until scoped QA and real browser geometry
+qualification. The existing UX-LOCK baseline and path rules remain unchanged.
+Other owner corrections remain OPEN and require concrete evidence before
+changes; do not claim visual acceptance or full cleanup.
 Use existing Test Lab delayed GET replay on 390/768/1440, with stable anchors
 (maximum 2 CSS px and CLS 0.02), no stale cross-release data or writes.
 

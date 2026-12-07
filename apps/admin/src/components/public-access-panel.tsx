@@ -19,7 +19,7 @@ const publicationSchema = z.object({
 
 type Publication = z.infer<typeof publicationSchema>["publication"]
 
-/** Both views read the same server-owned session. Reading the view never publishes. */
+/** Both views read the same server-owned session. Opening the disclosure never publishes. */
 export function PublicAccessPanel({ siteId, siteName, running = false, disabled = false, standalone = false, refreshToken, visible = true }: {
   siteId?: string; siteName?: string; running?: boolean; disabled?: boolean; standalone?: boolean
   refreshToken?: number; visible?: boolean
@@ -61,11 +61,11 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
   }, [])
   React.useEffect(() => {
     let current = true
-    if (visible && (refreshToken !== undefined || !standalone)) void Promise.resolve().then(() => {
+    if (refreshToken !== undefined && visible) void Promise.resolve().then(() => {
       if (current) return read()
     })
     return () => { current = false }
-  }, [read, refreshToken, visible, standalone])
+  }, [read, refreshToken, visible])
 
   const active = publication !== null && !["stopped", "failed"].includes(publication.state)
   const matching = publication !== null && (!siteId || publication.siteId === siteId)
@@ -164,8 +164,9 @@ export function PublicAccessPanel({ siteId, siteName, running = false, disabled 
   if (standalone) return <WorkspaceCard title="Public access · Quick Tunnel" action={refresh}>
     {content}
   </WorkspaceCard>
-  return <section className="rounded-md border p-3">
-    <h3 className="text-sm font-medium">Public access · Quick Tunnel</h3>
+  return <details className="rounded-md border p-3"
+    onToggle={event => { if (event.currentTarget.open) void read() }}>
+    <summary className="cursor-pointer text-sm font-medium">Public access · Quick Tunnel</summary>
     <div className="grid gap-3 pt-3 text-sm">{content}</div>
-  </section>
+  </details>
 }

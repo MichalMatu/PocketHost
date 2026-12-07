@@ -170,8 +170,8 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
       </>}
       {rows && <State value={rows.state} />}
       {rows?.state === "available" && <>
-        <section className="rounded border p-2">
-          <h3 className="font-medium">Schema ({rows.columns.length} columns)</h3>
+        <details className="rounded border p-2">
+          <summary className="cursor-pointer font-medium">Schema ({rows.columns.length} columns)</summary>
           <div className="overflow-auto">
             <table className="w-full text-left text-xs">
               <thead><tr>{["Column", "Type", "Not null", "PK", "Generated"].map(name =>
@@ -184,7 +184,7 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
                 </tr>)}</tbody>
             </table>
           </div>
-        </section>
+        </details>
         {rows.rows.length === 0 ? <p role="status">No rows on this page.</p> :
           <div className="overflow-auto max-h-96 rounded border">
             <table aria-label="SQLite rows" className="w-full text-left text-xs">

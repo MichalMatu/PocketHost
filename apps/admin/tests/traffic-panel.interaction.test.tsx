@@ -24,7 +24,7 @@ const measuredResponse = (projectId: string, range: "24h" | "7d", samples = 2) =
 }
 afterEach(() => vi.unstubAllGlobals())
 
-it("loads on explicit request, displays real snapshot and changes range", async () => {
+it("loads only after opening, displays real snapshot and changes range", async () => {
   const fetchMock = vi.fn(async (url: string) => ({
     ok: true, json: async () => response(id, url.endsWith("7d") ? "7d" : "24h"),
   }))
@@ -32,9 +32,8 @@ it("loads on explicit request, displays real snapshot and changes range", async 
   const user = userEvent.setup()
   render(<TrafficPanel projectId={id} kind="static" />)
   expect(fetchMock).not.toHaveBeenCalled()
-  await user.click(screen.getByRole("button", { name: "Load traffic" }))
+  await user.click(screen.getByRole("button", { name: "Show traffic" }))
   expect(await screen.findByText("128 B")).toBeTruthy()
-  expect(screen.queryByRole("button", { name: /hide traffic|show traffic/i })).toBeNull()
   expect(screen.getByText("0.05")).toBeTruthy()
   expect(screen.getByText("/missing")).toBeTruthy()
   expect(screen.getByRole("img", { name: "HTTP requests per hour" })).toBeTruthy()
@@ -51,7 +50,7 @@ it("shows missing and foreign snapshots without inventing zero traffic", async (
   vi.stubGlobal("fetch", fetchMock)
   const user = userEvent.setup()
   render(<TrafficPanel projectId={node} kind="node" />)
-  await user.click(screen.getByRole("button", { name: "Load traffic" }))
+  await user.click(screen.getByRole("button", { name: "Show traffic" }))
   await screen.findByText(/No collector snapshot/)
   expect(screen.queryByText("RPS (60 s)")).toBeNull()
   await user.click(screen.getByRole("button", { name: "Refresh traffic" }))

@@ -53,11 +53,11 @@ export function NodeCreateView({ controller, standalone = false, onCreated, onBa
     </Card>
   )
   return (
-    <section data-testid="node-create-panel" className="rounded-xl border bg-card text-card-foreground">
-      <h3 className="px-4 py-3 text-sm font-semibold">
+    <details data-testid="node-create-panel" className="rounded-xl border bg-card text-card-foreground">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
         Create Node.js project <span className="ml-2 text-xs font-normal text-muted-foreground">New application</span>
-      </h3>
+      </summary>
       <div className="space-y-3 border-t px-4 py-4">{content}</div>
-    </section>
+    </details>
   )
 }

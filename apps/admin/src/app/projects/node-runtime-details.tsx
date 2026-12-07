@@ -16,7 +16,7 @@ type Props = {
   dependencyReview: DependencyReview | null
 }
 
-/** Presentation only: technical readback and review details. */
+/** Presentation only: technical readback and review details remain collapsed by default. */
 export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyReview, standalone = false }: Props) {
   const content = <div className="space-y-2 text-muted-foreground">
         <p aria-label="Node local address" className="text-sm">
@@ -32,10 +32,10 @@ export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyRevie
         </p>
   </div>
   if (standalone) return <WorkspaceCard title="Technical details">{content}</WorkspaceCard>
-  return <section data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
-    <h3 className="font-medium">Technical details</h3>
+  return <details data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
+    <summary className="cursor-pointer font-medium">Technical details</summary>
     <div className="mt-2">{content}</div>
-  </section>
+  </details>
 }
 
 export function NodeBuildObservation({ buildReview }: { buildReview: BuildReview | null }) {
