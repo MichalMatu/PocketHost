@@ -111,6 +111,46 @@ UX-02/04/05 checklist, not a new redesign or a global disclosure ban.
   actions remain), manual readiness history, and stable loading/refresh
   geometry. No shared theme/CSS or backend/data changes.
 
+### 7 December — owner screenshot, Source workflow (UX-03/05/06)
+
+The Source screen currently mixes import methods, raw editors, requirements,
+release-scoped runtime settings, a file-name dump, draft clearing, staging
+and candidate restoration in one card. The owner cannot readily understand
+the intended workflow. Correct the existing UI, not the backend contract.
+
+- Lead with an honest source state: verified staged candidate, unsaved draft,
+  missing source or failed/unverified read. Distinguish the running release
+  from the staged candidate and current draft. Derive dirty state explicitly
+  rather than solely from source origin; keep the verified same-revision
+  presentation during reads without treating a stale draft as current.
+- One Import source entry using the existing framework dialog and controls;
+  keep existing GitHub review/pinned selection, ZIP, folder, three-file
+  import and starter capabilities inside that entry. Do not invent a
+  repository association or automatically fetch, stage, install or run.
+- Show a compact source inventory with meaningful file/asset counts and
+  an explicit file review/edit action using existing framework controls.
+  Keep the existing package.json, package-lock.json and server.mjs editors
+  and validation; no new arbitrary file editing. Avoid long file-name dumps,
+  empty asset rows and native content disclosures in this working view.
+- Keep source-specific prerequisites actionable (for example a missing
+  npm lock directs the user to Dependencies & build). Generic deployment
+  contracts belong in existing help/technical context, not a prominent
+  accordion. Runtime configuration edits still change the manifest draft
+  and require staging; present them as such, with one canonical editor,
+  rather than implying immediate live Settings changes.
+- Make Validate and stage source the clear primary action for an edited
+  draft, with the actual eligibility and disabled reason. Loading staged
+  source is a recovery/discard operation, not a routine second import.
+  Keep previous-candidate restoration distinct from live rollback.
+  Clearly protect dirty drafts against accidental replacement or clearing
+  and keep imported-file clearing an explicitly scoped draft operation;
+  verify current replacement and restoration semantics before changing UI.
+- Regression tests: all existing import paths, damaged ZIP retains the
+  draft, missing lock blocks staging, explicit stage only, stale responses
+  and dirty draft protection, previous-candidate restoration, unchanged
+  live release, and stable geometry during reads. Use existing framework
+  dialogs, loading and feedback; no global theme/CSS or backend changes.
+
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.

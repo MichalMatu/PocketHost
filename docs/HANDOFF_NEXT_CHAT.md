@@ -34,6 +34,12 @@ a genuinely unprepared candidate, preserve manual HTTP history and diagnostic
 preview in their canonical contexts. See the 7 December screenshot checklist
 in UX_EXECUTION_PLAN.md. Implementation remains OPEN.
 
+The Source screenshot adds concrete UX-03/05/06 scope: one import entry,
+clear staged/live/draft distinction, compact file inventory and editors,
+release-scoped runtime settings, explicit staging and safe draft recovery.
+No feature removal or new source editing capability. Implementation OPEN;
+see the Source workflow checklist.
+
 Dependencies & build source QA passed at 149c5a1; Test Lab source QA passed at
 b912e67. Real browser baseline was unqualified; direct A8 loopback review
 GETs returned HTTP 200 for the same candidate. No deployment or restart.
