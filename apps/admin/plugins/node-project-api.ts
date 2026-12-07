@@ -140,7 +140,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               route === "/" ? { projects: host.list(), accessMode: access.mode } :
               route === "/publication" ? { publications: await publications.statuses(), limit: 8, enabled: publicEnabled } :
               id && op === "publication" ? { publication: await publications.status(host.inspect(id).id), enabled: publicEnabled } :
-              route === "/toolchain" ? { toolchain: runtime!.toolVersions() } :
+              route === "/toolchain" ? { toolchain: await runtime!.readToolVersions() } :
               route === "/registry" ? { registries: runtime!.registryProjection() } :
               route === "/backup" ? { backup: nodeBackup!.status(), backupsEnabled: backupEnabled } :
               route === "/backup/migration" ? { archives: readMigrationArchives(), enabled: backupEnabled } :

@@ -270,7 +270,7 @@ export class NodeRunitHost {
   private pendingToolVersions: Promise<ReturnType<NodeRunitHost['toolVersions']>> | null = null;
 
   /** Coalesce overlapping informational reads, never cache a completed probe. */
-  private readToolVersions(): Promise<ReturnType<NodeRunitHost['toolVersions']>> {
+  readToolVersions(): Promise<ReturnType<NodeRunitHost['toolVersions']>> {
     if (this.pendingToolVersions) return this.pendingToolVersions;
     const version = (tool: 'node' | 'npm') =>
       new Promise<string | null>((resolve) => {

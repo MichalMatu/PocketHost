@@ -8,6 +8,7 @@ import test from 'node:test';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 import { ownedSiteFleetApi } from '../../apps/admin/plugins/site-fleet-api.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { SiteFleetHost } from '../../src/modules/host/site-fleet-host.ts';
 import { QuickTunnelRegistry } from '../../src/modules/host/quick-tunnel-session.mjs';
 
@@ -155,6 +156,25 @@ test('Node and Static read contracts preserve owned project boundaries', async (
   await withReadApi(
     nodeProjectApi({ serviceRoot, logRoot, publications: nodePublication }),
     async (read) => {
+      const expected = { nodeVersion: 'v26.0.0', npmVersion: '11.0.0' };
+      const syncProbe = t.mock.method(NodeRunitHost.prototype, 'toolVersions', () => {
+        assert.fail('Read endpoint must not block on synchronous tool probes');
+      });
+      const asyncProbe = t.mock.method(NodeRunitHost.prototype, 'readToolVersions', async () => {
+        return expected;
+      });
+      try {
+        assert.deepEqual(await read('/toolchain'), {
+          status: 200,
+          data: { toolchain: expected },
+        });
+        assert.equal(asyncProbe.mock.callCount(), 1);
+        assert.equal(syncProbe.mock.callCount(), 0);
+      } finally {
+        syncProbe.mock.restore();
+        asyncProbe.mock.restore();
+      }
+
       async function owned(id, endpoint) {
         const response = await read('/' + id + '/' + endpoint);
         assert.equal(response.status, 200);
