@@ -1,4 +1,12 @@
-import { readdirSync, existsSync, lstatSync, fstatSync, openSync, closeSync } from 'node:fs';
+import {
+  readdirSync,
+  existsSync,
+  lstatSync,
+  fstatSync,
+  openSync,
+  closeSync,
+  realpathSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost, type NodeProjectSummary } from './node-project-host.ts';
@@ -152,6 +160,13 @@ export class NodeProjectBackupHost {
     if (approved !== true) throw new Error('Explicit Node backup approval required');
     if (!existsSync(this.root))
       throw new Error('At least one explicitly created PocketHost Node project is required');
+    const root = lstatSync(this.root);
+    if (
+      !path.isAbsolute(this.root) ||
+      realpathSync(this.root) !== this.root ||
+      (root.mode & 0o077) !== 0
+    )
+      throw new Error('Unsafe private Node project directory');
     // Validate the source after taking the same exclusive lock as mutations.
     // Restic excludes this exact ephemeral root lock from the snapshot.
     return this.withSnapshotLock(async (fd) => {
@@ -190,14 +205,7 @@ export class NodeProjectBackupHost {
     )
       throw new Error('Unverified Node project root');
     const lock = path.join(this.root, '.node-ports.lock');
-    let fd: number;
-    try {
-      fd = openSync(lock, 'wx', 0o600);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'EEXIST')
-        throw new Error('Node deployment in progress: backup refused', { cause: error });
-      throw error;
-    }
+    const fd = openSync(lock, 'wx', 0o600);
     try {
       return await operation(fd);
     } finally {
