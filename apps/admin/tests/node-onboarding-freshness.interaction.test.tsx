@@ -23,7 +23,10 @@ const extraFiles = { "index.html": "<main>Fixture</main>" }
 const selection = { repository: "fixture/private", commit: "a".repeat(40), directory: "ops", draftWithoutLock: true as const }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(pinned = false, restorable = false) {
+function setup(pinned = false, restorable = false, matchingPinned = false) {
+  const pinnedSource = matchingPinned
+    ? { repository: selection.repository, commit: selection.commit, directory: selection.directory }
+    : selection
   const prior = "r-" + "c".repeat(32)
   const restoredSource = "// restored candidate"
   let project = {
@@ -38,6 +41,11 @@ function setup(pinned = false, restorable = false) {
     if (options?.method === "POST") {
       const body = JSON.parse(String(options.body))
       if (pinned && endpoint === api + "/github/preview") {
+        if (matchingPinned) {
+          expect(body).toEqual(body.commit ? pinnedSource : { repository: selection.repository })
+          return ok({ preview: { ...pinnedSource, source: { packageJson: pkg, packageLock: lock, serverSource },
+            plan: { dependencyCount: 1, commands: { build: null } } } })
+        }
         expect(body).toEqual(selection)
         return ok({ preview: { ...selection, source: { packageJson: pkg, packageLock: null, serverSource }, plan: null } })
       }
@@ -78,7 +86,7 @@ function setup(pinned = false, restorable = false) {
   })
   vi.stubGlobal("fetch", requests)
   render(<MemoryRouter initialEntries={[{ pathname: "/projects/" + id, search: "?tab=source",
-    ...(pinned ? { state: selection } : {}) }]}><Routes>
+    ...(pinned ? { state: pinnedSource } : {}) }]}><Routes>
     <Route path="/projects" element={<ProjectsPage />}><Route path=":id" element={<></>} /></Route>
   </Routes></MemoryRouter>)
   return { posts: () => requests.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => String(url)) }
@@ -179,4 +187,37 @@ it("refreshes the restored candidate without changing runtime and protects a dir
   await user.click(screen.getByRole("button", { name: "Edit source files" }))
   expect((await screen.findByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe("// unsaved draft")
   expect(posts()).toEqual([api + "/" + id + "/restore-candidate"])
+})
+
+it("preserves an unsaved draft on an unchanged GitHub update check but loads an explicitly selected matching revision", async () => {
+  const { posts } = setup(true, true, true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Edit source files" }))
+  const editor = await screen.findByLabelText("server.mjs") as HTMLTextAreaElement
+  await user.clear(editor)
+  await user.type(editor, "// unsaved draft")
+  await user.click(within(screen.getByRole("dialog", { name: "Edit source files" })).getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit source files" })).toBeNull())
+  await user.type(screen.getByLabelText("Public GitHub repository"), selection.repository)
+  await user.click(screen.getByRole("button", { name: "Check GitHub updates" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Replace source draft" })).getByRole("button", { name: "Replace draft" }))
+  await screen.findByText(/matches the current staged source. No update needed/)
+  await waitFor(() => expect((screen.getByRole("button", { name: "Edit source files" }) as HTMLButtonElement).disabled).toBe(false))
+  await user.click(screen.getByRole("button", { name: "Edit source files" }))
+  expect((await screen.findByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe("// unsaved draft")
+  await user.click(within(screen.getByRole("dialog", { name: "Edit source files" })).getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit source files" })).toBeNull())
+  const load = screen.getByRole("button", { name: "Load selected GitHub source" })
+  await user.click(load)
+  await user.click(within(await screen.findByRole("dialog", { name: "Replace source draft" })).getByRole("button", { name: "Cancel" }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Replace source draft" })).toBeNull())
+  expect(posts()).toEqual([api + "/github/preview"])
+  await user.click(load)
+  await user.click(within(await screen.findByRole("dialog", { name: "Replace source draft" })).getByRole("button", { name: "Replace draft" }))
+  await screen.findByText("Selected GitHub source matches the current staged candidate. Verified source loaded into editor; no process changed.")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Edit source files" }) as HTMLButtonElement).disabled).toBe(false))
+  expect((screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(screen.getByRole("button", { name: "Edit source files" }))
+  expect((await screen.findByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe(serverSource)
+  expect(posts()).toEqual([api + "/github/preview", api + "/github/preview"])
 })

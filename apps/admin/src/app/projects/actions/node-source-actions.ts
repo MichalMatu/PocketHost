@@ -80,9 +80,17 @@ export async function reviewGithubSource(controller: SelectedNodeController, sel
     if (JSON.stringify(oldAssets) !== JSON.stringify(fetchedAssets))
       changed.push("binary assets")
     if (!changed.length) {
-      setGithubReview(null)
-      setMessage("GitHub commit " + data.commit.slice(0, 12) +
-        " matches the current staged source. No update needed.")
+      if (selection) {
+        applyCandidateSource(controller, {
+          manifest: staged.manifest, lockfile: staged.lockfile, source: staged.serverSource,
+          extraFiles: oldExtras, assetFiles: oldAssets,
+        })
+        setMessage("Selected GitHub source matches the current staged candidate. Verified source loaded into editor; no process changed.")
+      } else {
+        setGithubReview(null)
+        setMessage("GitHub commit " + data.commit.slice(0, 12) +
+          " matches the current staged source. No update needed.")
+      }
       return
     }
   }
@@ -122,14 +130,18 @@ export async function readCandidateSource(getJson: SelectedNodeController["getJs
   }
 }
 
-export async function loadCandidateSource(controller: SelectedNodeController) {
-  const { getJson, selected, setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setApproved, setBuildCheck, setPreview, setEditorDirty, setGithubReview, setDependencyReview, setMessage } = controller
-  const value = await readCandidateSource(getJson, selected.id, selected.candidateRelease)
+function applyCandidateSource(controller: SelectedNodeController, value: Awaited<ReturnType<typeof readCandidateSource>>) {
+  const { setManifest, setLockfile, setSource, setSourceOrigin, setExtraFiles, setAssetFiles, setApproved, setBuildCheck, setPreview, setEditorDirty, setGithubReview, setDependencyReview } = controller
   setManifest(value.manifest); setLockfile(value.lockfile)
   setSource(value.source); setSourceOrigin("staged"); setExtraFiles(value.extraFiles)
   setAssetFiles(value.assetFiles); setApproved(false)
   setBuildCheck(null); setPreview(null); setEditorDirty(false); setGithubReview(null)
   setDependencyReview(null)
+}
+
+export async function loadCandidateSource(controller: SelectedNodeController) {
+  const { getJson, selected, setMessage } = controller
+  applyCandidateSource(controller, await readCandidateSource(getJson, selected.id, selected.candidateRelease))
   setMessage("Verified staged source loaded into editor; no process changed.")
 }
 
