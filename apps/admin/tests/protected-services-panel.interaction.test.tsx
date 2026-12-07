@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ProtectedServicePanel, ProtectedServicePanels } from "@/app/termux/protected-services-panel"
 import { protectedServiceSchema } from "@/lib/protected-service-schema"
 
@@ -82,4 +82,23 @@ describe("SSH and Mosquitto diagnostic cards", () => {
       ...make("sshd"), config: { ...make("sshd").config, raw: "password x" },
     })).toThrow()
   })
+})
+
+it("allows only verified MQTT actions and refreshes the actual receipt", async () => {
+  let running = false
+  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === "POST") {
+      expect(JSON.parse(String(init.body))).toEqual({ action: "mqtt-lifecycle", name: "start" })
+      running = true
+      return { ok: true, json: async () => ({ verified: true, state: "running", autostart: false }) }
+    }
+    return { ok: true, json: async () => url.includes("mqtt-loopback-health")
+      ? { version: 1, checkedAt: "2026-11-13T18:00:00.000Z", state: "ready", reason: "mqtt-connack" }
+      : { ...make("mosquitto"), mqttLifecycle: { verified: true, state: running ? "running" : "stopped", autostart: false } } }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<ProtectedServicePanel service="mosquitto" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }))
+  await waitFor(() => expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(fetcher.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
 })

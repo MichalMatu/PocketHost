@@ -201,3 +201,21 @@ test('Cloudflare account routes use the existing typed intent boundary and local
   );
   assert.deepEqual(calls, ['status', ['test', 'fixture-only', ''], 'remove']);
 });
+
+test('MQTT lifecycle uses fixed action only, without service paths', async () => {
+  const calls = [];
+  const api = fixture({
+    mqttLifecycle: {
+      apply(name) {
+        calls.push(name);
+        return { verified: true, state: 'running', autostart: false };
+      },
+    },
+  });
+  const input = { action: 'mqtt-lifecycle', name: 'start' };
+  assert.equal((await api({ method: 'POST' }, JSON.stringify(input))).status, 403);
+  assert.equal((await api(post, JSON.stringify({ ...input, path: 'sshd' }))).status, 409);
+  assert.deepEqual(calls, []);
+  assert.equal((await api(post, JSON.stringify(input))).status, 200);
+  assert.deepEqual(calls, ['start']);
+});
