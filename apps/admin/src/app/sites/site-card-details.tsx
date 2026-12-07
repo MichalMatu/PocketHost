@@ -6,7 +6,7 @@ import { formatBytes } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
 import type { FleetRelease, FleetSite } from "@/lib/site-fleet-schema"
 
-export function SiteProcessSummary({ site, details = [], pending = false }: { pending?: boolean; site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds">; details?: { label: string; value: string }[] }) {
+export function SiteProcessSummary({ site, details = [], pending = false }: { pending?: boolean; site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds">; details?: { label: string; value: string; title?: string }[] }) {
   return (
     <>
         <WorkspaceCard title="Runtime metrics">
@@ -44,7 +44,7 @@ export function SiteProcessSummary({ site, details = [], pending = false }: { pe
             </div>
             {details.map(detail => <div key={detail.label} className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">{detail.label}</dt>
-              <dd className="break-words text-sm font-medium">{detail.value}</dd>
+              <dd className="break-words text-sm font-medium" title={detail.title}>{detail.value}</dd>
             </div>)}
           </dl>
         </WorkspaceCard>

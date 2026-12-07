@@ -8,6 +8,7 @@ import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/compon
 import { TrafficPanel } from "@/components/traffic-panel"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
 import { SiteProcessSummary } from "@/app/sites/site-card-details"
+import { localEventTime, shortRelease } from "../node-project-display"
 import { NodeLifecycleActions } from "../node-lifecycle-actions"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeRuntimeHistory } from "../node-runtime-history"
@@ -65,6 +66,8 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
     selected.candidateRelease !== summaryRuntime.lastGoodRelease
   const activeVersion = c.releasesChecked && !c.releasesError && c.releases.find(release =>
     release.id === summaryRuntime?.activeRelease && release.sourceIntegrity === "verified")
+  const activation = summaryRuntime?.activeRelease ? [...summaryRuntime.history].reverse().find(event =>
+    event.release === summaryRuntime.activeRelease && ["start", "update", "rollback"].includes(event.action)) : undefined
   const lanPort = summaryRuntime?.lanPort
   const openAddress = direct && summaryRuntime?.state === "running" && lanPort &&
     typeof window !== "undefined" ? "http://" + window.location.hostname + ":" + lanPort + "/" : null
@@ -105,8 +108,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
           activeRelease: summaryRuntime?.activeRelease ?? null, pid: summaryRuntime?.metrics?.pid ?? null,
           startTicks: summaryRuntime?.metrics?.startTicks ?? null, memoryBytes: summaryRuntime?.metrics?.memoryBytes ?? null,
           uptimeSeconds: summaryRuntime?.metrics?.uptimeSeconds ?? null }} details={[
-          { label: "Application version", value: activeVersion ? activeVersion.dependencyPlan.packageVersion : c.initialInspectionPending || c.releasesLoading ? "Reading…" : "Not verified" },
           { label: "Runtime environment", value: "Node.js" },
+          { label: "Application version", value: activeVersion ? activeVersion.dependencyPlan.packageVersion : c.initialInspectionPending || c.releasesLoading ? "Reading…" : "Not verified" },
+          { label: "Last activation", value: activation ? localEventTime(activation.at) : readingOverview ? "Reading…" : "Not recorded" },
+          { label: "Rollback target", value: summaryRuntime ? summaryRuntime.previousGoodRelease ? shortRelease(summaryRuntime.previousGoodRelease) : "None" : readingOverview ? "Reading…" : "Not verified", title: summaryRuntime?.previousGoodRelease ?? undefined },
         ]} />}
         {tab === "overview" && !c.initialInspectionPending && needsPreparation && <WorkspaceCard title="Deployment preparation">
           <NodeDeploymentProgress controller={c} displayProgress={sample?.progress} />

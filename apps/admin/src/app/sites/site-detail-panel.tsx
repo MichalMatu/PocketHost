@@ -21,6 +21,7 @@ import { CodeTextarea } from "@/components/project-code-textarea"
 import { ProjectLogOutput } from "@/components/project-log-output"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
+import { localEventTime, shortRelease } from "../projects/node-project-display"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
@@ -41,6 +42,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
   const [verifying, setVerifying] = React.useState(false)
   const [logSnapshot, setLogSnapshot] = React.useState<{ site: FleetSite; lines: string[] | null } | null>(null)
   const currentLogs = logSnapshot?.site === site ? logSnapshot : null
+  const activation = site.activeRelease && site.history.find(event =>
+    event.to === site.activeRelease && event.action !== "prune" && Number.isFinite(Date.parse(event.at)))
   const registerRead = usePageReadRegistration()
   React.useEffect(() => {
     const revision = ++readEpoch.current
@@ -283,8 +286,12 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
         {feedback}
       </WorkspaceCard>}>
           <ProjectWorkspacePanel value="Overview" keepMounted>
-            <SiteProcessSummary site={site} details={[{ label: "Release activated",
-              value: (() => { const event = site.history.find(item => item.to === site.activeRelease); return event ? new Date(event.at).toLocaleString() : "Not recorded" })() }]} />
+            <SiteProcessSummary site={site} details={[
+              { label: "Runtime environment", value: "Node.js · static HTTP server" },
+              { label: "Activation method", value: activation ? ({ publish: "Publish", rollback: "Rollback", restore: "Restore", prune: "Not recorded" })[activation.action] : "Not recorded" },
+              { label: "Last activation", value: activation ? localEventTime(activation.at) : "Not recorded" },
+              { label: "Rollback target", value: site.previousRelease ? shortRelease(site.previousRelease) : "None", title: site.previousRelease ?? undefined },
+            ]} />
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Files" keepMounted>
             <WorkspaceCard title="Quick HTML website">
