@@ -11,7 +11,7 @@ purpose: Ordered post-v1 backlog and scope boundaries
 
 ## Current state
 
-**P01–P08 CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md) and [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
+**P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
 
 ## Completed
 
@@ -19,6 +19,7 @@ purpose: Ordered post-v1 backlog and scope boundaries
 - Final UX: broadly accepted by owner; frozen appearance, controls and shared foundations.
 - P01 selected matching GitHub source; P02 static staging/path conflict; P03 Node backup lock; P04 File Manager response attestation; P05 traffic final flush; P06 Local Agent stop inventory guard; P07 local Cloudflare read/write correction. Seven focused QA and guarded deployment receipts.
 - P08 evidence reconciliation and canonical documentation; no new runtime change.
+- U1–U5 scoped micro-polish and MQTT lifecycle; dedicated Demo retired, preserved static/Node hosting and shared gateway verified.
 
 ## Current feature — Termux capability catalog
 

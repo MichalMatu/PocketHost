@@ -399,7 +399,7 @@ before migrating each route. No real mutations for visual QA.
 - **Agent:** /local-agent (Overview, Tasks & activity, Live console, Control, Diagnostics).
 - **Tools:** /shizuku (apps/packages/permissions/processes/services/shell); /phone-settings; /packages (installed/available/filter/review); /files (browse/import/editor); /terminal (inactive/connected); /backups (archive/restore review).
 - **Automation/settings:** /agents; /settings/platform; /settings/network; /settings/appearance (modes, customizer, sidebar).
-- **Additional:** /owned-site DEV-only; catch-all 404; redirects /, /termux, /system; global search, mobile sidebar, navigation loading/error, focus and dialog/sheet states.
+- **Additional:** retired /owned-site and catch-all 404; redirects /, /termux, /system; global search, mobile sidebar, navigation loading/error, focus and dialog/sheet states.
 
 Record route/state, reference, divergence, before/after capture IDs,
 computed geometry/style vector, functional test evidence, exception or none,

@@ -94,12 +94,12 @@ The last four views share the TermuxCenterPage section shell; these are separate
 | -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
 | Agents & API   | `/agents`              | Local Agent / AI control API information and copyable example.                                        |
 | Platform       | `/settings/platform`   | Git checkout/origin and detailed Termux:Boot observation; contextual links to Network, SSH and Runit. |
-| Network access | `/settings/network`    | Gateway observation, interfaces/bind selection, enable/disable Home LAN and observed admin/demo URLs. |
+| Network access | `/settings/network`    | Gateway observation, interfaces/bind selection, enable/disable Home LAN and observed admin and shared site gateway URLs. |
 | Appearance     | `/settings/appearance` | Color theme selection. Header also exposes theme customization.                                       |
 
 Global shell: sidebar/logo to Dashboard, command search derived from navigation, sidebar toggle and appearance controls. Hosting detail routes highlight their catalog; both creation forms highlight Add project.
 
-Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned-site` is the separately enabled owned demo workspace (not a sidebar item); catch-all is not-found.
+Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned-site` is retired and resolves to catch-all not-found.
 
 ## Remaining consolidation recommendations
 

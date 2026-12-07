@@ -7,7 +7,13 @@ purpose: Current PocketHost source, live boundary and scoped closeout
 
 # PocketHost — current handoff
 
-## Current checkpoint — existing-code stabilization (7 December)
+## Current checkpoint — U1–U5 and Demo retirement (7 December)
+
+**CLOSED_SCOPED / STOP autonomous development.** U1–U5 and owner-approved Demo retirement completed. Implementation and last verified A8 LIVE: `fc572d63feb9499968fdcacf3cceb814ec0a0c29`. Final mapped QA 7/7, UX-LOCK 169 paths, guarded deploy and final read-only hosting regression PASS. MQTT five operations PASS, initial stopped/disabled restored. Demo route/API/runtime retired; static and Node catalogs, shared gateway and BizPage preserved. No new owner hands-on acceptance claimed. Documentation-only descendants are not new runtime revisions.
+
+Read [exact-source closeout](checkpoints/2026-12-07-u1-u5-demo-closeout.md), [roadmap](ROADMAP.md) and [agent rules](../AGENTS.md). At final A8 inventory 1820/1820 tasks matched result files; no outstanding task or unknown effect to replay. No further autonomous work within this completed scope.
+
+## Historical checkpoint — existing-code stabilization (7 December)
 
 **CLOSED_SCOPED / STOP autonomous development.** P01–P07 focused QA and guarded DEV deployment passed. P08 reconciles evidence and documentation; no new owner hands-on acceptance claimed. Implementation and last verified A8 LIVE: `7e44b688d29ec004f777152e1588bae37bdc8ec2`. Documentation-only descendants are not new runtime revisions.
 
