@@ -112,19 +112,48 @@ test('owner-approved Demo removal permits only the exact deletions and registrat
   const unrelated = '  { path: "/sites" },\n';
   const before = registration + unrelated;
   const change = [{ file: target, status: 'M' }];
-  assert.deepEqual(inspectUxChanges(change, () => before, () => unrelated), []);
-  assert.ok(inspectUxChanges(change, () => before, () => '').length);
-  assert.ok(inspectUxChanges(change, () => before, () => unrelated + '<div style={{}} />').length);
+  assert.deepEqual(
+    inspectUxChanges(
+      change,
+      () => before,
+      () => unrelated,
+    ),
+    [],
+  );
+  assert.ok(
+    inspectUxChanges(
+      change,
+      () => before,
+      () => '',
+    ).length,
+  );
+  assert.ok(
+    inspectUxChanges(
+      change,
+      () => before,
+      () => unrelated + '<div style={{}} />',
+    ).length,
+  );
   const config = 'apps/admin/vite.config.ts';
   const configBefore =
     'import { ownedDemoApi } from "./plugins/owned-demo-api.ts"\n' +
     'plugins: [ownedDemoApi(), ownedSiteFleetApi()]';
   const configChange = [{ file: config, status: 'M' }];
   assert.deepEqual(
-    inspectUxChanges(configChange, () => configBefore, () => 'plugins: [ownedSiteFleetApi()]'),
+    inspectUxChanges(
+      configChange,
+      () => configBefore,
+      () => 'plugins: [ownedSiteFleetApi()]',
+    ),
     [],
   );
-  assert.ok(inspectUxChanges(configChange, () => configBefore, () => 'plugins: []').length);
+  assert.ok(
+    inspectUxChanges(
+      configChange,
+      () => configBefore,
+      () => 'plugins: []',
+    ).length,
+  );
   assert.ok(uxPathPolicy('apps/admin/src/app/sites/page.tsx', 'D'));
   assert.ok(uxPathPolicy('apps/admin/src/config/navigation.ts', 'M'));
 });
