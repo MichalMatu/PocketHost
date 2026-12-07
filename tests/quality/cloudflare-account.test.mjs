@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -87,4 +88,17 @@ test('CF3 account-only configuration persists and can clear a previous default z
   });
   assert.deepEqual(reopened.status(), { configured: true, account, zone: null });
   assert.equal(calls.length, before);
+});
+
+test('CF3 local readback refuses non-regular or oversized records without remote calls', (t) => {
+  const { host, calls, directory } = fixture(t);
+  mkdirSync(directory, { mode: 0o700 });
+  const file = path.join(directory, 'cloudflare-account.json');
+  writeFileSync(file, 'x'.repeat(4097), { mode: 0o600 });
+  assert.throws(() => host.status(), /cloudflare-storage-unavailable/);
+  rmSync(file);
+  // Private disposable fixture; no reader or writer is attached to the FIFO.
+  execFileSync('mkfifo', ['-m', '600', file], { timeout: 5000 });
+  assert.throws(() => host.status(), /cloudflare-storage-unavailable/);
+  assert.equal(calls.length, 0);
 });

@@ -6,7 +6,7 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
-  readFileSync,
+  readSync,
   renameSync,
   unlinkSync,
   writeFileSync,
@@ -86,11 +86,20 @@ export class CloudflareAccountHost {
     let fd: number | undefined;
     try {
       this.checkDirectory();
-      fd = openSync(this.file, constants.O_RDONLY | constants.O_NOFOLLOW);
+      // A malformed or replaced FIFO must never block the local status request.
+      fd = openSync(this.file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
       const info = fstatSync(fd);
       if (!info.isFile() || info.nlink !== 1 || (info.mode & 0o077) !== 0 || info.size > 4096)
         throw Error('cloudflare-storage-unavailable');
-      const raw = record(JSON.parse(readFileSync(fd, 'utf8')));
+      const buffer = Buffer.alloc(info.size + 1);
+      let offset = 0;
+      while (offset < buffer.length) {
+        const count = readSync(fd, buffer, offset, buffer.length - offset, offset);
+        if (!count) break;
+        offset += count;
+      }
+      if (offset !== info.size) throw Error('cloudflare-storage-unavailable');
+      const raw = record(JSON.parse(buffer.subarray(0, offset).toString('utf8')));
       return {
         token: validToken(raw.token),
         account: entry(raw.account),
