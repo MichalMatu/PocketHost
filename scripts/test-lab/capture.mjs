@@ -279,7 +279,8 @@ async function main() {
       await page.setViewportSize({ width: 1440, height: 900 });
       let status = null,
         navigationError = null;
-      let navigationMode = first || detail || expectedRoute.androidSection || expectedRoute.agentSection
+      let navigationMode =
+        first || detail || expectedRoute.androidSection || expectedRoute.agentSection
           ? 'document'
           : 'spa';
       const priorDetail = previousDetail;
