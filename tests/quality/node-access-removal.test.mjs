@@ -473,9 +473,9 @@ test('an unfinished Node request body does not occupy the mutation queue', async
       if (fast) await fast;
     }
     assert.equal(response.statusCode, 201);
-    assert.deepEqual(
-      (await call('/')).body.projects.map((project) => project.name).sort(),
-      ['Fast fixture', 'Slow fixture'],
-    );
+    assert.deepEqual((await call('/')).body.projects.map((project) => project.name).sort(), [
+      'Fast fixture',
+      'Slow fixture',
+    ]);
   });
 });
