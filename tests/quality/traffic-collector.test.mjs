@@ -58,6 +58,31 @@ test('bounded project snapshots preserve identity and survive recorder restart',
   }
 });
 
+test('close waits for the final write started by another concurrent flush', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pockethost-traffic-'));
+  const root = path.join(dir, 'traffic');
+  try {
+    const recorder = createTrafficRecorder(root, first, options);
+    assert.ok(recorder);
+    // Initial empty snapshot is still in flight. Two callers queue behind it.
+    assert.equal(recorder.record(observation), true);
+    const flushing = recorder.flush();
+    try {
+      assert.equal(await recorder.close(), true);
+      const result = readTraffic(root, first, '24h', start);
+      assert.equal(result.state, 'available');
+      assert.equal(result.summary.requests, 1);
+      assert.equal(result.summary.bytes, 6);
+      assert.equal(recorder.record(observation), false);
+    } finally {
+      // Even the negative control must wait before deleting the private fixture.
+      await flushing;
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('invalid storage is unavailable and never overwritten', async () => {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'pockethost-traffic-'));
   try {

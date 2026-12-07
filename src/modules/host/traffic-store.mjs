@@ -238,7 +238,9 @@ export function createTrafficRecorder(
       clearTimeout(timer);
       timer = null;
     }
-    if (pending !== null) await pending;
+    // Another waiter may start a new write while this caller is suspended.
+    // In particular, close must not acknowledge an unfinished final snapshot.
+    while (pending !== null) await pending;
     if (failed || !dirty) return !failed;
     dirty = false;
     pending = persist().catch(() => {
