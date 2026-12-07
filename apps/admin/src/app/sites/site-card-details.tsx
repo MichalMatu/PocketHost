@@ -6,40 +6,40 @@ import { formatBytes } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
 import type { FleetRelease, FleetSite } from "@/lib/site-fleet-schema"
 
-export function SiteProcessSummary({ site, details = [] }: { site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds">; details?: { label: string; value: string }[] }) {
+export function SiteProcessSummary({ site, details = [], pending = false }: { pending?: boolean; site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds">; details?: { label: string; value: string }[] }) {
   return (
     <>
         <WorkspaceCard title="Runtime metrics">
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <dl className="grid gap-4 text-sm sm:grid-cols-2" aria-busy={pending}>
           <div className="min-w-0 space-y-1">
             <dt className="text-xs text-muted-foreground">Process memory</dt>
             <dd className="text-lg font-semibold tabular-nums">
-              {site.memoryBytes === null ? "Not measured" : formatBytes(site.memoryBytes)}
+              {pending ? "Reading…" : site.memoryBytes === null ? "Not measured" : formatBytes(site.memoryBytes)}
             </dd>
             <dd className="text-xs text-muted-foreground">Verified child process</dd>
           </div>
           <div className="min-w-0 space-y-1">
             <dt className="text-xs text-muted-foreground">Uptime</dt>
             <dd className="text-lg font-semibold tabular-nums">
-              {site.uptimeSeconds === null ? (site.state === "stopped" ? "Not running" : "Not measured") : formatUptime(site.uptimeSeconds)}
+              {pending ? "Reading…" : site.uptimeSeconds === null ? (site.state === "stopped" ? "Not running" : "Not measured") : formatUptime(site.uptimeSeconds)}
             </dd>
             <dd className="text-xs text-muted-foreground">Since process start</dd>
           </div>
         </dl>
         </WorkspaceCard>
         <WorkspaceCard title="Runtime details">
-          <dl className="grid gap-4 sm:grid-cols-2">
+          <dl className="grid gap-4 sm:grid-cols-2" aria-busy={pending}>
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Active release</dt>
               <dd className="truncate font-mono text-sm font-medium"
                 title={site.activeRelease ?? "No release published"}>
-                {site.activeRelease ? site.activeRelease.slice(0, 12) + "…" : "Not published"}
+                {pending ? "Reading…" : site.activeRelease ? site.activeRelease.slice(0, 12) + "…" : "Not published"}
               </dd>
             </div>
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Verified process</dt>
               <dd className="font-mono text-sm font-medium tabular-nums" title={site.startTicks === null ? undefined : "Start ticks: " + site.startTicks}>
-                {site.pid === null ? (site.state === "stopped" ? "Not running" : "Not verified") : "PID " + site.pid}
+                {pending ? "Reading…" : site.pid === null ? (site.state === "stopped" ? "Not running" : "Not verified") : "PID " + site.pid}
               </dd>
             </div>
             {details.map(detail => <div key={detail.label} className="min-w-0 space-y-1">

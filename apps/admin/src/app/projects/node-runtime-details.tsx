@@ -31,7 +31,25 @@ export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyRevie
           No automatic restart is authorized.
         </p>
   </div>
-  if (standalone) return <WorkspaceCard title="Technical details">{content}</WorkspaceCard>
+  if (standalone) return <WorkspaceCard title="Technical details">
+    <dl className="grid gap-4 text-sm sm:grid-cols-2">
+      {[
+        ["Device loopback", runtime?.port ? `http://127.0.0.1:${runtime.port}/` : "Not assigned"],
+        ["Node.js version", plan?.nodeVersion ?? "Not verified"],
+        ["npm version", plan?.npmVersion ?? "Not verified"],
+        ["Staged candidate", plan?.reason?.replaceAll("-", " ") ?? "Not checked"],
+        ["Previous good release", shortRelease(runtime?.previousGoodRelease)],
+        ["Desired runtime state", runtime?.desired ?? "Unknown"],
+        ["Health policy", runtime?.healthDecision?.reason?.replaceAll("-", " ") ?? "Not checked"],
+      ].map(([label, value]) => <div key={label} className="min-w-0 space-y-1">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="break-words font-medium">{value}</dd>
+      </div>)}
+    </dl>
+    <p className="text-xs text-muted-foreground">Loopback is device-only. No automatic restart is authorized.</p>
+    <NodeBuildObservation buildReview={buildReview} />
+    <NodeDependencyObservation dependencyReview={dependencyReview} />
+  </WorkspaceCard>
   return <details data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
     <summary className="cursor-pointer font-medium">Technical details</summary>
     <div className="mt-2">{content}</div>

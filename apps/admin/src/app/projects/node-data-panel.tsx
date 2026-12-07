@@ -320,12 +320,13 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
     })
   }
 
+  const inspectAction = <Button variant="outline" disabled={!ownerAuthorized || busy}
+    onClick={() => action(inspect)}>Inspect data storage</Button>
   const content = <>
       <p className="text-sm text-muted-foreground">
         Inspect persistent application files independently of source releases and encrypted source Restic backups.
       </p>
-      <Button variant="outline" disabled={!ownerAuthorized || busy}
-        onClick={() => action(inspect)}>Inspect data storage</Button>
+      {!standalone && inspectAction}
       {!ownerAuthorized && <p className="text-xs text-muted-foreground">
         Unlock the Node owner session to inspect private application data.
       </p>}
@@ -411,7 +412,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
   const sqlite = <NodeSqlitePanel standalone={standalone} projectId={projectId}
     ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
   if (standalone) return <>
-    <WorkspaceCard title="Application data" description="Uploads · database · state">{content}</WorkspaceCard>
+    <WorkspaceCard title="Application data" description="Uploads · database · state" action={inspectAction}>{content}</WorkspaceCard>
     {migration}
     {sqlite}
   </>

@@ -57,7 +57,9 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
   const pending = busy && c.pendingView?.project === selected ? c.pendingView : null
   const sample = busy && refreshSample && sameNodeRevision(refreshSample.project, selected) &&
     refreshSample.accessMode === c.accessMode && refreshSample.ownerAuthorized === ownerAuthorized ? refreshSample : null
-  const summaryRuntime = runtime ?? (busy ? sample?.runtime ?? pending?.runtime ?? null : null)
+  const summaryRuntime = runtime ?? (c.initialInspectionPending && ownerAuthorized ? c.runtimePresentation : null) ??
+    (busy ? sample?.runtime ?? pending?.runtime ?? null : null)
+  const readingOverview = c.initialInspectionPending && !summaryRuntime
   const needsPreparation = !summaryRuntime || summaryRuntime.state === "unknown" ||
     !selected.candidateRelease || c.editorDirty || selected.candidateRelease !== summaryRuntime.activeRelease ||
     selected.candidateRelease !== summaryRuntime.lastGoodRelease
@@ -79,7 +81,13 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
           <Badge variant="outline" role="status">HTTP: {readiness.checking ? "checking" :
             !c.health ? "not checked" : c.health.ready === true ? "ready" : c.health.ready === false ? "not ready" : "not probed"}</Badge>
         </span>} />
-        <NodeLifecycleActions compact direct={direct} projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
+        {readingOverview ? <div className="flex flex-wrap gap-2" aria-label="Reading runtime actions" aria-busy="true">
+          <Button variant="outline" disabled>Open application</Button>
+          <Button variant="outline" disabled>Restart</Button>
+          <Button variant="outline" disabled>Stop</Button>
+          <Button variant="outline" disabled>Rollback</Button>
+          <Button variant="outline" disabled>Verify HTTP</Button>
+        </div> : <NodeLifecycleActions compact direct={direct} projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
           leading={openAddress && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={openAddress}>Open application</a>}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
@@ -87,17 +95,17 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
             onClick={() => direct ? action(() => runRuntimeAction(selected.id, "rollback", { approved: true },
               "Previous verified Node release restored by host.")) : onTab("deployments")}><History aria-hidden="true" />{direct ? "Rollback" : "Review rollback"}</Button>
           <Button variant="outline" disabled={busy} onClick={readiness.verify}><Activity aria-hidden="true" />Verify HTTP</Button>
-        </NodeLifecycleActions>
+        </NodeLifecycleActions>}
       </div>
       <NodeFeedback controller={c} showDiagnostics={false} scope="readiness" />
       {feedback}
     </WorkspaceCard>}>
       <ProjectWorkspacePanel value="overview">
-        {tab === "overview" && <SiteProcessSummary site={{ state: summaryRuntime?.state === "running" ? "running" : summaryRuntime?.state === "stopped" ? "stopped" : "unknown",
+        {tab === "overview" && <SiteProcessSummary pending={readingOverview} site={{ state: summaryRuntime?.state === "running" ? "running" : summaryRuntime?.state === "stopped" ? "stopped" : "unknown",
           activeRelease: summaryRuntime?.activeRelease ?? null, pid: summaryRuntime?.metrics?.pid ?? null,
           startTicks: summaryRuntime?.metrics?.startTicks ?? null, memoryBytes: summaryRuntime?.metrics?.memoryBytes ?? null,
           uptimeSeconds: summaryRuntime?.metrics?.uptimeSeconds ?? null }} details={[
-          { label: "Application version", value: activeVersion ? activeVersion.dependencyPlan.packageVersion : "Not verified" },
+          { label: "Application version", value: activeVersion ? activeVersion.dependencyPlan.packageVersion : c.initialInspectionPending || c.releasesLoading ? "Reading…" : "Not verified" },
           { label: "Runtime environment", value: "Node.js" },
         ]} />}
         {tab === "overview" && !c.initialInspectionPending && needsPreparation && <WorkspaceCard title="Deployment preparation">

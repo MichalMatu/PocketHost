@@ -88,7 +88,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   }, [])
   const {
     releases, releasesLoading, releasesChecked, releasesError,
-    runtime, runtimeLoading, setRuntime, plan, setPlan,
+    runtime, runtimePresentation, runtimeLoading, setRuntime, plan, setPlan,
     executionEnabled, setExecutionEnabled, loadReleases, loadRuntime, beginInspection,
   } = useNodeProjectInspection(getJson, resetRuntimeReviews)
   // Discard one-shot approvals whenever the owner identity changes or locks.
@@ -233,8 +233,8 @@ export function useNodeProjectController(routeProject?: string | null) {
     setManifest(examplePackage); setLockfile(exampleLock); setSource(exampleSource); setSourceOrigin("example")
     setExtraFiles({}); setAssetFiles({}); setBuildCheck(null); setEditorDirty(false)
     setGithubReview(null); setDependencyReview(null); setGithubRepository("")
-    // Do not mount a partially populated detail workspace while its first
-    // runtime/plan and release reads settle. Later refreshes retain the workspace.
+    // Overview may show read-only data while the complete inspection settles.
+    // All write controls remain blocked during initial inspection.
     void Promise.allSettled([loadReleases(requestedProject), loadRuntime(requestedProject)])
       .then(results => {
         if (initialInspectionSequence.current !== inspection || appliedDeepLink.current !== requestedProject) return
@@ -338,7 +338,7 @@ export function useNodeProjectController(routeProject?: string | null) {
     setMessage, nodeTools, registries, toolchainStatus, registryStatus, toolchainError,
     registryError, checkTools, inspectRegistries, invalidateRead, readScoped, logLines,
     logsLoading, logsError, logsChecked, resetLogs, loadLogs, resetRuntimeReviews,
-    releases, releasesLoading, releasesChecked, releasesError, runtime, runtimeLoading, setRuntime,
+    releases, releasesLoading, releasesChecked, releasesError, runtime, runtimePresentation, runtimeLoading, setRuntime,
     plan, setPlan, executionEnabled, setExecutionEnabled, loadReleases, loadRuntime,
     beginInspection, revokeOwnerAccess, selected, canPublish, refresh, action,
     runRuntimeAction, setSearchParams, lanView, selectProject,

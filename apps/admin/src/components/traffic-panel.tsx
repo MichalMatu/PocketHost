@@ -98,7 +98,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
         </dl>
         <p className="text-xs text-muted-foreground">
           {data.current ? "Current process snapshot at last read" : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
-          {" "}Writes are batched; recent traffic may not be included yet. RPS is unavailable when the snapshot is older than 30 seconds.
+          {" "}Recent traffic may be delayed.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
           <HistoryChart summary={data.summary} metric="requests" />
@@ -120,7 +120,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
       </>}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">About traffic measurements</summary>
-        <p className="mt-2">Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
+        <p className="mt-2">Writes are batched. RPS is unavailable when the snapshot is older than 30 seconds. Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
       </details>
     </>}
   </>

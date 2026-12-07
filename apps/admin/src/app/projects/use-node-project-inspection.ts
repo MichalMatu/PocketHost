@@ -14,6 +14,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
   const [releasesError, setReleasesError] = React.useState(false)
   const [runtimeLoading, setRuntimeLoading] = React.useState(false)
   const [runtime, setRuntime] = React.useState<RuntimeState | null>(null)
+  const [runtimePresentation, setRuntimePresentation] = React.useState<RuntimeState | null>(null)
   const [plan, setPlan] = React.useState<RuntimePlan | null>(null)
   const [executionEnabled, setExecutionEnabled] = React.useState(false)
   const generation = React.useRef(0)
@@ -30,6 +31,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     setReleasesChecked(false)
     setReleasesError(false)
     setRuntime(null)
+    setRuntimePresentation(null)
     setPlan(null)
     setExecutionEnabled(false)
     resetRuntimeReviews()
@@ -70,21 +72,29 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     // A fresh review invalidates the previous runtime/plan immediately.
     // Failed or invalid readback must never leave a stale publish gate enabled.
     setRuntime(null)
+    setRuntimePresentation(null)
     setPlan(null)
     setExecutionEnabled(false)
     resetRuntimeReviews()
     setRuntimeLoading(true)
     let status: Record<string, unknown>
     let preview: Record<string, unknown>
+    let acceptingPresentation = true
     try {
       const data = await Promise.all([
-        getJson(api + "/" + id + "/runtime"),
+        getJson(api + "/" + id + "/runtime").then(report => {
+          const observed = parseRuntimeState(report.runtime)
+          // Display only; authorization still requires the complete runtime and plan review.
+          if (current() && acceptingPresentation) setRuntimePresentation(observed)
+          return report
+        }),
         getJson(api + "/" + id + "/plan"),
       ])
       status = data[0]
       preview = data[1]
     } catch (cause) {
-      if (current()) throw cause
+      acceptingPresentation = false
+      if (current()) { setRuntimePresentation(null); throw cause }
       return null
     } finally {
       if (current()) setRuntimeLoading(false)
@@ -149,7 +159,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
 
   return {
     releases, releasesLoading, releasesChecked, releasesError,
-    runtime, runtimeLoading, setRuntime, plan, setPlan,
+    runtime, runtimePresentation, runtimeLoading, setRuntime, plan, setPlan,
     executionEnabled, setExecutionEnabled, beginInspection, loadReleases, loadRuntime,
   }
 }
