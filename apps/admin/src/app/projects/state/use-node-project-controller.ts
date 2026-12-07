@@ -41,7 +41,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   const [manifest, setManifest] = React.useState(examplePackage)
   const [lockfile, setLockfile] = React.useState(exampleLock)
   const [source, setSource] = React.useState(exampleSource)
-  const [sourceOrigin, setSourceOrigin] = React.useState<"example" | "github" | "local" | "staged" | "edited">("example")
+  const [sourceOrigin, setSourceOrigin] = React.useState<"example" | "github" | "local" | "staged" | "edited" | "unverified">("example")
   const [extraFiles, setExtraFiles] = React.useState<Record<string, string>>({})
   const [assetFiles, setAssetFiles] = React.useState<Record<string, string>>({})
   const [githubRepository, setGithubRepository] = React.useState("")
@@ -141,6 +141,10 @@ export function useNodeProjectController(routeProject?: string | null) {
         setPreview(null)
         setBuildCheck(null)
         setGithubReview(null)
+      }
+      if (selectedBefore && selectedAfter && selectedBefore.candidateRelease !== selectedAfter.candidateRelease) {
+        // Previously loaded source belongs to the old candidate, not the new one.
+        setSourceOrigin(origin => origin === "staged" ? "unverified" : origin)
       }
       verifiedCatalog.current = catalog
       setProjects(catalog)

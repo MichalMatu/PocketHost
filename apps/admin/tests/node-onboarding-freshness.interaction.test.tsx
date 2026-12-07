@@ -23,12 +23,15 @@ const extraFiles = { "index.html": "<main>Fixture</main>" }
 const selection = { repository: "fixture/private", commit: "a".repeat(40), directory: "ops", draftWithoutLock: true as const }
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(pinned = false) {
+function setup(pinned = false, restorable = false) {
+  const prior = "r-" + "c".repeat(32)
+  const restoredSource = "// restored candidate"
   let project = {
     id, name: "Onboarding fixture", kind: "node", state: "created",
     runtime: "not-provisioned", activeRelease: null, candidateRelease: null as string | null,
-    previousCandidate: null, deploymentCount: 0, createdAt: "2026-12-06T12:00:00Z",
+    previousCandidate: null as string | null, deploymentCount: 0, createdAt: "2026-12-06T12:00:00Z",
   }
+  if (restorable) project = { ...project, state: "source-staged", candidateRelease: release, previousCandidate: prior, deploymentCount: 1 }
   const ok = (value: unknown) => ({ ok: true, json: async () => value })
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
     const endpoint = String(url)
@@ -41,6 +44,11 @@ function setup(pinned = false) {
       if (pinned && endpoint === api + "/" + id + "/resolve-lock") {
         expect(body).toEqual({ packageJson: pkg, expectedCandidate: null, expectedRevision: 0 })
         return ok({ lock: { packageLock: lock, candidateRelease: null, revision: 0 } })
+      }
+      if (restorable && endpoint === api + "/" + id + "/restore-candidate") {
+        expect(body).toEqual({ expectedCandidate: release, expectedRevision: 1 })
+        project = { ...project, candidateRelease: prior, previousCandidate: release, deploymentCount: 2 }
+        return ok({ project })
       }
       if (endpoint === api + "/" + id + "/stage") {
         expect(body).toEqual({ packageJson: pkg, packageLock: lock, serverSource,
@@ -60,6 +68,11 @@ function setup(pinned = false) {
         dependencyCount: 1, allowed: false, reason: "no-candidate" },
       executionEnabled: true,
     })
+    if (restorable && endpoint === api + "/" + id + "/source") return ok({ source: {
+      release: project.candidateRelease, manifest: JSON.stringify(pkg), lockfile: JSON.stringify(lock),
+      serverSource: project.candidateRelease === prior ? restoredSource : serverSource,
+      extraFiles: {}, assetFiles: {},
+    } })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
     throw new Error("Unexpected endpoint " + endpoint)
   })
@@ -85,13 +98,13 @@ it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on ex
   const bytes = packSelectedZip(files)
   await user.upload(input, new File([bytes], "project.zip", { type: "application/zip" }))
   await screen.findByText("Local project ZIP reviewed. Validate and stage to save its files; no code executed.")
-  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(screen.getByLabelText("Imported frontend files").textContent).toBe("1 additional source file")
   expect(posts()).toEqual([])
   await waitFor(() => expect((method as HTMLSelectElement).disabled).toBe(false))
   await user.selectOptions(method, "folder")
   expect(screen.queryByLabelText("Load Node project ZIP")).toBeNull()
   expect(screen.getByLabelText("Load Node project folder")).toBeTruthy()
-  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(screen.getByLabelText("Imported frontend files").textContent).toBe("1 additional source file")
   expect(posts()).toEqual([])
   await user.selectOptions(method, "zip")
   const damaged = bytes.slice()
@@ -99,9 +112,15 @@ it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on ex
   // The success toast can render before the action finally releases the input.
   await waitFor(() => expect((screen.getByLabelText("Load Node project ZIP") as HTMLInputElement).disabled).toBe(false))
   await user.upload(screen.getByLabelText("Load Node project ZIP"), new File([damaged], "damaged.zip", { type: "application/zip" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Replace source draft" })).getByRole("button", { name: "Replace draft" }))
   await screen.findByText("ZIP payload integrity mismatch.")
-  expect(screen.getByLabelText("Imported frontend files").textContent).toContain("index.html")
+  expect(screen.getByLabelText("Imported frontend files").textContent).toBe("1 additional source file")
   expect(posts()).toEqual([])
+  await waitFor(() => expect((screen.getByRole("button", { name: "Clear imported draft files" }) as HTMLButtonElement).disabled).toBe(false))
+  await user.click(screen.getByRole("button", { name: "Clear imported draft files" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Clear imported files" })).getByRole("button", { name: "Cancel" }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Clear imported files" })).toBeNull())
+  expect(screen.getByLabelText("Imported frontend files").textContent).toBe("1 additional source file")
   const stage = screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement
   await waitFor(() => expect(stage.disabled).toBe(false))
   await user.click(stage)
@@ -135,4 +154,29 @@ it("requires a pinned missing-lock draft to resolve its npm lock before explicit
   await user.click(stage)
   await screen.findByText("Source candidate staged. Review the execution plan before deploying.")
   expect(posts()).toEqual([api + "/github/preview", api + "/" + id + "/resolve-lock", api + "/" + id + "/stage"])
+})
+
+it("refreshes the restored candidate without changing runtime and protects a dirty draft from reload", async () => {
+  const { posts } = setup(false, true)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole("button", { name: "Edit source files" }))
+  expect((await screen.findByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe(serverSource)
+  await user.click(within(screen.getByRole("dialog", { name: "Edit source files" })).getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit source files" })).toBeNull())
+  await user.click(screen.getByRole("button", { name: "Restore previous candidate" }))
+  await screen.findByText("Previous source candidate restored. No live process was changed.")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Edit source files" }) as HTMLButtonElement).disabled).toBe(false))
+  await user.click(screen.getByRole("button", { name: "Edit source files" }))
+  const editor = await screen.findByLabelText("server.mjs") as HTMLTextAreaElement
+  expect(editor.value).toBe("// restored candidate")
+  await user.clear(editor)
+  await user.type(editor, "// unsaved draft")
+  await user.click(within(screen.getByRole("dialog", { name: "Edit source files" })).getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit source files" })).toBeNull())
+  await user.click(screen.getByRole("button", { name: "Load staged source" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Replace source draft" })).getByRole("button", { name: "Cancel" }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Replace source draft" })).toBeNull())
+  await user.click(screen.getByRole("button", { name: "Edit source files" }))
+  expect((await screen.findByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe("// unsaved draft")
+  expect(posts()).toEqual([api + "/" + id + "/restore-candidate"])
 })

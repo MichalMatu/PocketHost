@@ -18,7 +18,7 @@ export function NodeRuntimeConfigView({ controller: c, dialog = false }: { contr
   const [name, setName] = useState("")
   const [value, setValue] = useState("")
   const disabled = c.busy || !c.ownerAuthorized
-  const loaded = c.sourceOrigin !== "example" || c.editorDirty
+  const loaded = c.editorDirty || (c.sourceOrigin !== "example" && c.sourceOrigin !== "unverified")
   let config: ReturnType<typeof parseNodeRuntimeConfig> | null = null
   if (loaded) {
     try { config = parseNodeRuntimeConfig(JSON.parse(c.manifest)) }

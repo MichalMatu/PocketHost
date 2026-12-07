@@ -13,7 +13,7 @@ export function NodeRequirementsView({ controller: c, dialog = false }: { contro
   const [range, setRange] = useState("")
   const [field, setField] = useState<RequirementField>("dependencies")
   const disabled = c.busy || !c.ownerAuthorized
-  const loaded = c.sourceOrigin !== "example" || c.editorDirty
+  const loaded = c.editorDirty || (c.sourceOrigin !== "example" && c.sourceOrigin !== "unverified")
   let draft: ReturnType<typeof readRequirements> | null = null
   if (loaded) {
     try { draft = readRequirements(c.manifest, c.lockfile) }
