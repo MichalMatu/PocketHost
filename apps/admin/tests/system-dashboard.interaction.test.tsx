@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import SystemPage from "@/app/termux/system-page"
 
@@ -185,7 +185,7 @@ describe("PocketHost real-data dashboard", () => {
     })).getAttribute("datetime")).toBe(older.toISOString())
   })
 
-  it("keeps unknown / inaccessible Android CPU explicitly unavailable", async () => {
+  it("omits unavailable optional CPU and device cards without inventing zeros", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
       ok: true,
       json: async () => url.includes("shizuku")
@@ -196,8 +196,11 @@ describe("PocketHost real-data dashboard", () => {
     render(<MemoryRouter><SystemPage /></MemoryRouter>)
     const metrics = screen.getByTestId("system-metrics")
     await within(metrics).findByText("4 / 4")
-    expect(within(metrics).getAllByText("Unavailable")).toHaveLength(1)
-    expect(screen.getByText(/PocketHost Companion disconnected/)).toBeTruthy()
+    expect(within(metrics).queryByText("Android CPU")).toBeNull()
+    expect(within(metrics).queryByText("Unavailable")).toBeNull()
+    expect(screen.queryByText("Battery · Termux:API / sysfs")).toBeNull()
+    expect(screen.queryByText("DNS · Termux")).toBeNull()
+    expect(screen.getByText("Device uptime")).toBeTruthy()
     expect(screen.queryByText("Monitoring status")).toBeNull()
     expect(screen.queryByRole("link", { name: "Android & Shizuku settings" })).toBeNull()
     expect(screen.queryByText("Android Bridge connectivity")).toBeNull()
@@ -215,13 +218,12 @@ describe("PocketHost real-data dashboard", () => {
   it("reports genuine API and bridge unavailability without fabricated samples", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))
     render(<MemoryRouter><SystemPage /></MemoryRouter>)
-    const metrics = screen.getByTestId("system-metrics")
-    await within(metrics).findAllByText("Unavailable")
-    expect(within(metrics).getAllByText("Unavailable")).toHaveLength(4)
+    await screen.findByText("Termux measurements unavailable.")
+    expect(screen.queryByTestId("system-metrics")).toBeNull()
+    expect(screen.queryByTestId("device-status")).toBeNull()
     expect(screen.getByText("No successful Internet TCP connection measured yet.")).toBeTruthy()
     expect(screen.getByText(/1 unavailable/)).toBeTruthy()
     expect(screen.getByText(/0 failures/)).toBeTruthy()
-    expect(screen.getByText(/Companion status API unavailable/)).toBeTruthy()
     await screen.findByText(/Saved history unavailable/)
     expect(screen.getAllByTestId("live-chart")).toHaveLength(3)
     for (const axis of screen.getAllByTestId("history-time-axis")) {
@@ -234,4 +236,22 @@ describe("PocketHost real-data dashboard", () => {
     expect(screen.queryByTestId("bridge-chart-slot")).toBeNull()
     expect(screen.getByTestId("power-chart-slot").className).toContain("h-[190px]")
   })
+})
+
+it("retains zero-valued measurements and visible cards while a refresh is pending", async () => {
+  let pending = false
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (pending) return await new Promise(() => {})
+    return { ok: true, json: async () => url.includes("shizuku")
+      ? { ...bridgeFixture(), cpuPercent: 0 }
+      : url.includes("internet-connectivity") ? internetFixture()
+      : url.includes("dashboard/history") ? historyFixture() : hostFixture }
+  }))
+  render(<MemoryRouter><SystemPage /></MemoryRouter>)
+  const metrics = screen.getByTestId("system-metrics")
+  await within(metrics).findByText("0.0%")
+  pending = true
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
+  expect(within(metrics).getByText("0.0%")).toBeTruthy()
+  expect(within(metrics).queryByLabelText("Loading")).toBeNull()
 })

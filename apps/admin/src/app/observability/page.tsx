@@ -1,6 +1,6 @@
 import * as React from "react"
 import { Activity, ChevronDown, ChevronRight, Info } from "lucide-react"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ContentLoading } from "@/components/content-loading"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -86,9 +86,8 @@ function AccessInfoDialog({ snapshot }: { snapshot: ObservabilitySnapshot }) {
 function PendingPanel() {
   return <Card aria-busy="true">
     <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
-    <CardContent className="space-y-3" aria-label="Loading">
-      <Skeleton className="h-4 w-3/4 animate-none" />
-      <Skeleton className="h-4 w-1/2 animate-none" />
+    <CardContent>
+      <ContentLoading panel label="Loading process diagnostics" />
     </CardContent>
   </Card>
 }

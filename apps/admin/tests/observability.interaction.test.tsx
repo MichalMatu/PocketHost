@@ -60,8 +60,12 @@ describe("Monitoring process presentation", () => {
       { pid: 20, ppid: 1, startTicks: "40", cpuTicks: 50, rssMiB: 227, name: "MainThread", ownership: "self" },
     ] } }
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => observed })))
-    render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
+    const { container } = render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
+    const loading = container.querySelector("[data-content-loading]")
+    expect(loading?.textContent).toContain("Loading process diagnostics")
+    expect(loading?.children).toHaveLength(2)
     const table = await screen.findByRole("table", { name: "Termux-visible process details" })
+    expect(container.querySelector("[data-content-loading]")).toBeNull()
     expect(within(table).getAllByRole("row")[1].textContent).toContain("PocketHost panel")
     expect(screen.queryByText("Telemetry sources")).toBeNull()
     expect(screen.queryByRole("button", { name: "CPU ticks" })).toBeNull()
