@@ -541,7 +541,10 @@ export class NodeRunitHost {
       ? current
       : null;
   }
-  status(id: string, includeMetrics = false): {
+  status(
+    id: string,
+    includeMetrics = false,
+  ): {
     state: 'not-provisioned' | 'stopped' | 'running' | 'unknown';
     port: number | null;
     activeRelease: string | null;
@@ -566,7 +569,9 @@ export class NodeRunitHost {
       };
     let uptimeSeconds: number | null = null;
     const current = state.activeRelease
-      ? this.observe(id, state.activeRelease, Infinity, (seconds) => { uptimeSeconds = seconds; })
+      ? this.observe(id, state.activeRelease, Infinity, (seconds) => {
+          uptimeSeconds = seconds;
+        })
       : this.unitState(id) === 'down'
         ? 'down'
         : 'unknown';
