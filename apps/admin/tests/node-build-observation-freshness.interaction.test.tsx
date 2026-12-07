@@ -138,6 +138,10 @@ it("retains verified display data during a same-candidate refresh without promot
   expect(hook.result.current.displayBuild?.release).toBe(oldRelease)
   expect(hook.result.current.dependencyPending).toBe(true)
   expect(hook.result.current.buildPending).toBe(true)
+  expect(hook.result.current.dependencyEnabled).toBe(false)
+  expect(hook.result.current.buildEnabled).toBe(false)
+  expect(hook.result.current.displayDependencyEnabled).toBe(true)
+  expect(hook.result.current.displayBuildEnabled).toBe(true)
   await act(async () => {
     d.resolve({ review: dependency(oldRelease), dependencyInstallEnabled: true })
     b.resolve({ review: build(oldRelease), buildEnabled: true })

@@ -55,13 +55,14 @@ test('SPA detail transitions are restricted to distinct fixed tabs of one verifi
   );
 });
 
-test('Hosting detail audit covers all seven Static and eight Node tabs', () => {
+test('Hosting detail audit covers all seven Static and nine Node tabs', () => {
   const aliases = Object.keys(detailRoutes);
   assert.equal(aliases.filter((x) => x.startsWith('site')).length, 7);
-  assert.equal(aliases.filter((x) => x.startsWith('node')).length, 8);
+  assert.equal(aliases.filter((x) => x.startsWith('node')).length, 9);
   assert.deepEqual(detailRoutes.sitedeployments, ['sites', 'deployments', 'Deployments']);
   assert.deepEqual(detailRoutes.sitesettings, ['sites', 'settings', 'Settings']);
   assert.deepEqual(detailRoutes.nodedeployments, ['projects', 'deployments', 'Deployments']);
   assert.deepEqual(detailRoutes.nodedata, ['projects', 'data', 'Data']);
+  assert.deepEqual(detailRoutes.nodepublic, ['projects', 'public-access', 'Public access']);
   assert.deepEqual(detailRoutes.nodesettings, ['projects', 'settings', 'Settings']);
 });

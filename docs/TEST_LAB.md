@@ -119,9 +119,10 @@ See the [handoff](HANDOFF_NEXT_CHAT.md) for scoped closure and remaining gaps.
 The owner requested a complete Hosting composition re-audit before using
 Hosting as the reference for other modules. Cover Add project,
 Static and Node catalogs, both creation pages, Node backups
-and diagnostics, all seven Static and eight Node detail tabs (including
-Settings), and the dependent legacy Project logs viewer. The five newly
-allowlisted detail aliases are `sitedeployments,sitesettings,nodedeployments,nodedata,nodesettings`;
+and diagnostics, all seven Static and nine Node detail tabs (including
+Public access and Settings), and the dependent legacy Project logs viewer.
+The added detail aliases are
+`sitedeployments,sitesettings,nodedeployments,nodedata,nodepublic,nodesettings`;
 `nodebackups,nodediagnostics` are fixed standalone routes. Use separate
 bounded batches of at most 12 aliases. The opt-in `--composition=true`
 records the existing metadata-only composition vectors alongside each
@@ -147,6 +148,8 @@ resolved owned Node project with a verified candidate. It requires both
 review GETs to be recorded and replayed for that exact project in each
 viewport, with both review statuses checked before and after the refresh.
 An absent candidate, ambiguous inventory or missing review is unqualified.
+The nine Node workspace aliases are also available as one bounded refresh
+batch: `nodeoverview,nodesource,nodebuild,nodedeployments,nodelogs,nodetraffic,nodedata,nodepublic,nodesettings`.
 Only fixed allowlisted cases are allowed. The browser records bounded same-origin
 GET responses locally, then replays them with a 700 ms delay for every refresh
 read. Shizuku 503 and traffic chart cases use deterministic local fixtures;

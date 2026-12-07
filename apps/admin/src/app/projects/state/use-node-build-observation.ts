@@ -19,7 +19,7 @@ function useReview<T extends { release: string }>(
     // remain visible until the independent read settles.
     if (busy) {
       setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : supplied,
-        enabled: false, settled: false }))
+        enabled: previous?.identity === identity ? previous.enabled : suppliedEnabled, settled: false }))
       return
     }
     if (supplied) {
@@ -28,7 +28,7 @@ function useReview<T extends { release: string }>(
     }
     let current = true
     setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : null,
-      enabled: false, settled: false }))
+      enabled: previous?.identity === identity ? previous.enabled : false, settled: false }))
     void read(getJson, { id, candidateRelease: release }).then(({ review, enabled }) => {
       if (current) setObservation({ key, identity, review, enabled, settled: true })
     }, () => {
@@ -40,8 +40,10 @@ function useReview<T extends { release: string }>(
   const sample = key && cached?.key === key && cached.settled ? cached : null
   const review = key && !busy ? supplied ?? sample?.review ?? null : null
   const pending = Boolean(key && (busy || (!sample && !review)))
-  return { review, display: review ?? (pending ? cached?.review ?? supplied : null),
-    pending, enabled: Boolean(review && (supplied ? suppliedEnabled : sample?.enabled)) }
+  const display = review ?? (pending ? cached?.review ?? supplied : null)
+  const enabled = Boolean(review && (supplied ? suppliedEnabled : sample?.enabled))
+  const displayEnabled = Boolean(display && (review ? enabled : cached?.review ? cached.enabled : suppliedEnabled))
+  return { review, display, pending, enabled, displayEnabled }
 }
 
 /** Informational only: never populate controller approval or execution gates. */
@@ -62,5 +64,6 @@ export function useNodeBuildObservation(c: SelectedNodeController, direct: boole
     : "Could not verify " + label + ". Refresh to retry."
   return { dependency: d.review, build: b.review, displayDependency: d.display, displayBuild: b.display,
     dependencyPending: d.pending, buildPending: b.pending, dependencyEnabled: d.enabled, buildEnabled: b.enabled,
+    displayDependencyEnabled: d.displayEnabled, displayBuildEnabled: b.displayEnabled,
     dependencyStatus: status(d, "dependencies"), buildStatus: status(b, "build") }
 }

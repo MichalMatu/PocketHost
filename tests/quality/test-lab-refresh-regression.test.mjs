@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { detailRoutes } from '../../scripts/test-lab/detail-routes.mjs';
 import {
   finishRefreshGeometry,
   installRefreshGeometry,
@@ -98,6 +99,12 @@ test('browser regression accepts only pinned, explicitly allowlisted private HTT
   assert.deepEqual(refreshOptions([...args.slice(0, 2), '--cases=nodebuild']).selected, [
     'nodebuild',
   ]);
+  const nodeTabs = Object.keys(detailRoutes).filter((alias) => alias.startsWith('node'));
+  assert.equal(nodeTabs.length, 9);
+  assert.deepEqual(
+    refreshOptions([...args.slice(0, 2), '--cases=' + nodeTabs.join(',')]).selected,
+    nodeTabs,
+  );
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=terminal']));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=deployments']));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=hosting']));

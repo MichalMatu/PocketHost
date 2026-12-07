@@ -14,6 +14,7 @@ export const detailRoutes = Object.freeze({
   nodetraffic: ['projects', 'traffic', 'Traffic'],
   nodelogs: ['projects', 'logs', 'Logs'],
   nodedata: ['projects', 'data', 'Data'],
+  nodepublic: ['projects', 'public-access', 'Public access'],
   nodesettings: ['projects', 'settings', 'Settings'],
 });
 

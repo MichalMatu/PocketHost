@@ -17,6 +17,8 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
   const d = observed.dependency
   const b = observed.build
+  const displayedDependency = observed.displayDependency
+  const displayedBuild = observed.displayBuild
   const directDisabled = busy || !ownerAuthorized || editorDirty || !selected.candidateRelease
   const dependencies = <div className={direct ? "flex flex-wrap gap-2" : "grid justify-items-start gap-3"}>
       <NodeRequirementsView key={selected.id} controller={depsController} dialog={standalone} />
@@ -78,11 +80,13 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
       {direct ? <>
         <div aria-label="Dependency verification" data-review-state={d ? "checked" : "unverified"}>
           <RefreshStatus pageRead pending={observed.dependencyPending}>
-            <span aria-label="Node dependency setup">{d ? dependencySummary(d.status, observed.dependencyEnabled) : observed.dependencyStatus}</span>
+            <span aria-label="Node dependency setup">
+              {observed.dependencyPending && displayedDependency && <span className="sr-only">Previous result while refreshing. </span>}
+              {displayedDependency ? dependencySummary(displayedDependency.status, observed.displayDependencyEnabled) : observed.dependencyStatus}
+            </span>
           </RefreshStatus>
-          {observed.dependencyPending && observed.displayDependency && <p className="text-xs text-muted-foreground">Previous result: {dependencySummary(observed.displayDependency.status, true)}</p>}
-          {d && (d.status === "blocked" || d.status === "review-required") && d.blockers.length > 0 &&
-            <p className="text-sm break-words text-muted-foreground">{d.blockers.join(", ")}</p>}
+          {displayedDependency && (displayedDependency.status === "blocked" || displayedDependency.status === "review-required") && displayedDependency.blockers.length > 0 &&
+            <p className="text-sm break-words text-muted-foreground">{displayedDependency.blockers.join(", ")}</p>}
         </div>
         <NodeDependencyInventory stable pending={observed.dependencyPending} dependencyReview={observed.displayDependency} />
       </> : <>
@@ -95,12 +99,14 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
       {build}
       {direct ? <div aria-label="Build verification" data-review-state={b ? "checked" : "unverified"}>
         <RefreshStatus pageRead pending={observed.buildPending}>
-          <span aria-label="Node build setup">{b ? buildSummary(b.status, observed.buildEnabled) : observed.buildStatus}</span>
+          <span aria-label="Node build setup">
+            {observed.buildPending && displayedBuild && <span className="sr-only">Previous result while refreshing. </span>}
+            {displayedBuild ? buildSummary(displayedBuild.status, observed.displayBuildEnabled) : observed.buildStatus}
+          </span>
         </RefreshStatus>
-        {observed.buildPending && observed.displayBuild && <p className="text-xs text-muted-foreground">Previous result: {buildSummary(observed.displayBuild.status, true)}</p>}
-        {b?.status === "verified" && b.artifact && <p className="text-sm text-muted-foreground">{b.artifact.entries} files · {formatBytes(b.artifact.bytes)}</p>}
-        {b && b.buildRequired && b.status !== "verified" && b.status !== "not-required" && b.blockers.length > 0 &&
-          <p className="text-sm break-words text-muted-foreground">{b.blockers.join(", ")}</p>}
+        {displayedBuild?.status === "verified" && displayedBuild.artifact && <p className="text-sm text-muted-foreground">{displayedBuild.artifact.entries} files · {formatBytes(displayedBuild.artifact.bytes)}</p>}
+        {displayedBuild && displayedBuild.buildRequired && displayedBuild.status !== "verified" && displayedBuild.status !== "not-required" && displayedBuild.blockers.length > 0 &&
+          <p className="text-sm break-words text-muted-foreground">{displayedBuild.blockers.join(", ")}</p>}
         {buildCheck?.release === selected.candidateRelease && !editorDirty && <p className="text-xs text-muted-foreground" role="status">Candidate syntax: {buildCheck.status} · No project code executed.</p>}
       </div> : <NodeBuildObservation buildReview={buildReview} />}
       <NodeFeedback controller={controller} showDiagnostics={false} scope="build" />
