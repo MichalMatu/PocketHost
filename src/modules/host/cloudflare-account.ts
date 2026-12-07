@@ -224,7 +224,10 @@ export class CloudflareAccountHost {
     const fd = openSync(tmp, 'wx', 0o600);
     try {
       try {
-        writeFileSync(fd, JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n');
+        writeFileSync(
+          fd,
+          JSON.stringify({ token: credential, account, zone: zone ?? null }) + '\n',
+        );
       } finally {
         closeSync(fd);
       }
