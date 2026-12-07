@@ -45,7 +45,10 @@ test('partial write failure removes only our staging file and retains the old ma
     throw failure;
   });
   try {
-    assert.throws(() => writeAtomicReplacement(temporary, target, 'new'), (e) => e === failure);
+    assert.throws(
+      () => writeAtomicReplacement(temporary, target, 'new'),
+      (e) => e === failure,
+    );
     unchanged(target, temporary);
   } finally {
     write.mock.restore();
@@ -76,7 +79,10 @@ test('rename failure retains the previous file and removes staging', (t) => {
     throw failure;
   });
   try {
-    assert.throws(() => writeAtomicReplacement(temporary, target, 'new'), (e) => e === failure);
+    assert.throws(
+      () => writeAtomicReplacement(temporary, target, 'new'),
+      (e) => e === failure,
+    );
     unchanged(target, temporary);
   } finally {
     rename.mock.restore();
