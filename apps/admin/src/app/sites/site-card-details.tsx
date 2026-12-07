@@ -6,7 +6,7 @@ import { formatBytes } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
 import type { FleetRelease, FleetSite } from "@/lib/site-fleet-schema"
 
-export function SiteProcessSummary({ site }: { site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds"> }) {
+export function SiteProcessSummary({ site, details = [] }: { site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds">; details?: { label: string; value: string }[] }) {
   return (
     <>
         <WorkspaceCard title="Runtime metrics">
@@ -38,13 +38,14 @@ export function SiteProcessSummary({ site }: { site: Pick<FleetSite, "state" | "
             </div>
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Verified process</dt>
-              <dd className="font-mono text-sm font-medium tabular-nums">
+              <dd className="font-mono text-sm font-medium tabular-nums" title={site.startTicks === null ? undefined : "Start ticks: " + site.startTicks}>
                 {site.pid === null ? (site.state === "stopped" ? "Not running" : "Not verified") : "PID " + site.pid}
               </dd>
-              {site.startTicks !== null && <dd className="text-xs text-muted-foreground tabular-nums">
-                Start ticks: {site.startTicks}
-              </dd>}
             </div>
+            {details.map(detail => <div key={detail.label} className="min-w-0 space-y-1">
+              <dt className="text-xs text-muted-foreground">{detail.label}</dt>
+              <dd className="break-words text-sm font-medium">{detail.value}</dd>
+            </div>)}
           </dl>
         </WorkspaceCard>
     </>
@@ -109,7 +110,7 @@ export function SiteDeploymentHistory({ site }: { site: FleetSite }) {
           <ol className="max-h-48 space-y-1 overflow-auto text-xs">
             {site.history.map((event, i) => <li key={event.at + i} className="flex flex-wrap justify-between gap-2 border-b py-1">
               <span>{event.action} · {event.from?.slice(0, 11) ?? "new"} → {event.to.slice(0, 11)}</span>
-              <time className="text-muted-foreground">{event.at}</time>
+              <time dateTime={event.at} className="text-muted-foreground">{new Date(event.at).toLocaleString()}</time>
             </li>)}
           </ol>
         </section> : <p className="text-muted-foreground">No deployment history yet.</p>}

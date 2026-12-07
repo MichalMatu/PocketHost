@@ -199,6 +199,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
       {extraNames.length > 0 && <> · <span aria-label="Imported frontend files">{extraNames.length} additional source {extraNames.length === 1 ? "file" : "files"}</span></>}
       {assetNames.length > 0 && <> · <span aria-label="Imported binary assets">{assetNames.length} binary {assetNames.length === 1 ? "asset" : "assets"}</span></>}
     </p>}
+    <div className={standalone ? "flex flex-wrap items-center gap-2" : "contents"}>
     {standalone ? <Dialog>
       <DialogTrigger render={<Button variant="outline" disabled={busy || !ownerAuthorized || sourceUnavailable} />}>Edit source files</DialogTrigger>
       <DialogContent>
@@ -250,6 +251,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         setBuildReview(null)
         setPlan(null)
       }}>{standalone ? "Clear imported draft files" : "Clear imported frontend files"}</Button>}
+    </div>
     {!sourceUnavailable && !lockfile.trim() && <p className="text-sm text-muted-foreground">Resolve npm lock in Dependencies &amp; build before staging this draft.</p>}
     {standalone && !sourceUnavailable && selected.candidateRelease && !editorDirty && <p className="text-sm text-muted-foreground">No unstaged changes.</p>}
     <div className="flex flex-wrap gap-2">

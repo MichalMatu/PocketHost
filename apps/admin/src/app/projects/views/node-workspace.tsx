@@ -61,6 +61,8 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
   const needsPreparation = !summaryRuntime || summaryRuntime.state === "unknown" ||
     !selected.candidateRelease || c.editorDirty || selected.candidateRelease !== summaryRuntime.activeRelease ||
     selected.candidateRelease !== summaryRuntime.lastGoodRelease
+  const activeVersion = c.releasesChecked && !c.releasesError && c.releases.find(release =>
+    release.id === summaryRuntime?.activeRelease && release.sourceIntegrity === "verified")
   const lanPort = summaryRuntime?.lanPort
   const openAddress = direct && summaryRuntime?.state === "running" && lanPort &&
     typeof window !== "undefined" ? "http://" + window.location.hostname + ":" + lanPort + "/" : null
@@ -94,8 +96,11 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
         {tab === "overview" && <SiteProcessSummary site={{ state: summaryRuntime?.state === "running" ? "running" : summaryRuntime?.state === "stopped" ? "stopped" : "unknown",
           activeRelease: summaryRuntime?.activeRelease ?? null, pid: summaryRuntime?.metrics?.pid ?? null,
           startTicks: summaryRuntime?.metrics?.startTicks ?? null, memoryBytes: summaryRuntime?.metrics?.memoryBytes ?? null,
-          uptimeSeconds: summaryRuntime?.metrics?.uptimeSeconds ?? null }} />}
-        {tab === "overview" && needsPreparation && <WorkspaceCard title="Deployment preparation">
+          uptimeSeconds: summaryRuntime?.metrics?.uptimeSeconds ?? null }} details={[
+          { label: "Application version", value: activeVersion ? activeVersion.dependencyPlan.packageVersion : "Not verified" },
+          { label: "Runtime environment", value: "Node.js" },
+        ]} />}
+        {tab === "overview" && !c.initialInspectionPending && needsPreparation && <WorkspaceCard title="Deployment preparation">
           <NodeDeploymentProgress controller={c} displayProgress={sample?.progress} />
           {!direct && summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
           <NodeRuntimeOperations controller={scopedNodeController(c, "runtime")} readiness={readiness} standalone

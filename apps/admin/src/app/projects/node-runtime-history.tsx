@@ -9,11 +9,11 @@ export function NodeRuntimeHistory({ history, standalone = false }: Props) {
   if (history.length === 0) return null
 
   const events = (
-      <ol className="space-y-1" aria-label="Node runtime history">
+      <ol className="max-h-48 space-y-1 overflow-auto text-sm" aria-label="Node runtime history">
         {history.slice(-8).reverse().map((event, i) =>
-          <li key={event.at + i}>
-            <span className="text-muted-foreground">{localEventTime(event.at)}</span> · {event.action} ·
-            <span title={event.release}> {shortRelease(event.release)}</span>
+          <li key={event.at + i} className="flex flex-wrap justify-between gap-2 border-b py-1">
+            <span>{event.action} · <span title={event.release}>{shortRelease(event.release)}</span></span>
+            <time dateTime={event.at} className="text-muted-foreground">{localEventTime(event.at)}</time>
           </li>)}
       </ol>
   )

@@ -72,7 +72,7 @@ export function NodeDependencyInventory({ dependencyReview, stable = false, pend
   if (!dependencyReview && !stable) return null
   return <section className="space-y-2" aria-label="Declared dependency inventory" aria-busy={pending}>
     <h3 className="text-sm font-medium">Declared dependencies</h3>
-    <div className={stable ? "max-h-40 overflow-auto" : "max-h-48 overflow-auto"}>
+    <div className={stable ? "h-40 overflow-auto" : "max-h-48 overflow-auto"}>
       {!dependencyReview ? pending ? <HostingLoading label="Reading dependencies…" rows={2} /> :
         <p className="text-sm text-muted-foreground">Dependency inventory unavailable.</p> :
         dependencyReview.rows === undefined ? <p className="text-sm">Dependency inventory unavailable.</p> :
@@ -93,6 +93,6 @@ export function NodeDependencyInventory({ dependencyReview, stable = false, pend
           </tr>)}</tbody>
         </table>}
     </div>
-    {(!stable || (dependencyReview?.rows?.length ?? 0) > 0) && <p className="text-xs text-muted-foreground">Lockfile versions, not installed versions.</p>}
+    <p className="text-xs text-muted-foreground">Lockfile versions, not installed versions.</p>
   </section>
 }

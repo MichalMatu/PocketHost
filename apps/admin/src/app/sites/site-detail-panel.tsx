@@ -283,7 +283,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
         {feedback}
       </WorkspaceCard>}>
           <ProjectWorkspacePanel value="Overview" keepMounted>
-            <SiteProcessSummary site={site} />
+            <SiteProcessSummary site={site} details={[{ label: "Release activated",
+              value: (() => { const event = site.history.find(item => item.to === site.activeRelease); return event ? new Date(event.at).toLocaleString() : "Not recorded" })() }]} />
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Files" keepMounted>
             <WorkspaceCard title="Quick HTML website">
