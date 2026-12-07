@@ -20,6 +20,13 @@ export function fixedRouteExpectation(alias, path) {
       title: 'Android & Shizuku',
       androidSection: 'phone-settings',
     };
+  if (alias === 'agents')
+    return {
+      path: '/local-agent',
+      search: '?tab=api',
+      title: 'Local Agent',
+      agentSection: 'api',
+    };
   return { path, title: routeTitles[alias] ?? null };
 }
 
@@ -52,6 +59,20 @@ export function isRouteReady(expected, context = {}) {
     if (
       tab?.getAttribute('aria-selected') !== 'true' ||
       tab.getAttribute('aria-controls') !== 'android-module-panel' ||
+      panel?.getAttribute('aria-labelledby') !== id ||
+      panel.hidden ||
+      !panel.getClientRects().length
+    )
+      return false;
+  }
+  if (expected.agentSection) {
+    if (win.location.search !== expected.search) return false;
+    const id = 'agent-tab-' + expected.agentSection;
+    const tab = doc.getElementById(id);
+    const panel = doc.getElementById('agent-section-panel');
+    if (
+      tab?.getAttribute('aria-selected') !== 'true' ||
+      tab.getAttribute('aria-controls') !== 'agent-section-panel' ||
       panel?.getAttribute('aria-labelledby') !== id ||
       panel.hidden ||
       !panel.getClientRects().length

@@ -1,4 +1,4 @@
-/** Fixed aliases for a single verified owned project, never caller-supplied URLs. */
+/** Fixed aliases for verified owned projects, never caller-supplied URLs. */
 export const detailRoutes = Object.freeze({
   siteoverview: ['sites', 'overview', 'Overview'],
   sitefiles: ['sites', 'files', 'Files'],
@@ -18,15 +18,30 @@ export const detailRoutes = Object.freeze({
   nodesettings: ['projects', 'settings', 'Settings'],
 });
 
-export function resolveDetailRoute(alias, catalog) {
+export function resolveDetailRoute(alias, catalog, siteSlot = null) {
   if (!Object.hasOwn(detailRoutes, alias) || !catalog || typeof catalog !== 'object') return null;
   const [kind, query, tab] = detailRoutes[alias];
   const entries = kind === 'sites' ? catalog.sites : catalog.projects;
-  // No arbitrary selection or fallback if inventory is empty, ambiguous or malformed.
-  if (!Array.isArray(entries) || entries.length !== 1) return null;
-  const id = entries[0]?.id;
+  // Default remains single-project only. The explicit Static audit slot requires
+  // a complete, bounded and unique owned inventory matching the declared count.
   const valid = kind === 'sites' ? /^site-[a-f0-9]{32}$/ : /^node-[a-f0-9]{32}$/;
-  if (typeof id !== 'string' || !valid.test(id)) return null;
+  if (!Array.isArray(entries)) return null;
+  let id;
+  if (siteSlot !== null) {
+    const match = typeof siteSlot === 'string' && /^([1-8])\/([1-8])$/.exec(siteSlot);
+    if (kind !== 'sites' || !match) return null;
+    const slot = Number(match[1]),
+      count = Number(match[2]);
+    if (slot > count || entries.length !== count) return null;
+    const ids = entries.map((entry) => entry?.id);
+    if (ids.some((value) => typeof value !== 'string' || !valid.test(value))) return null;
+    if (new Set(ids).size !== count) return null;
+    id = ids.sort()[slot - 1];
+  } else {
+    if (entries.length !== 1) return null;
+    id = entries[0]?.id;
+    if (typeof id !== 'string' || !valid.test(id)) return null;
+  }
   return {
     path: '/' + kind + '/' + id,
     search: '?tab=' + query,

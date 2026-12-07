@@ -33,7 +33,7 @@ function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
     const match =
-      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation|composition)=(.+)$/.exec(
+      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation|composition|site-slot)=(.+)$/.exec(
         input,
       );
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
@@ -88,10 +88,19 @@ function options(argv) {
       throw Error('Selection not allowlisted');
     return list;
   };
+  const pages = select(args.routes || 'dashboard,sites,projects', routes);
+  const siteSlot = args['site-slot'] ?? null;
+  if (
+    siteSlot !== null &&
+    (!/^[1-8]\/[1-8]$/.test(siteSlot) ||
+      pages.some((alias) => detailRoutes[alias]?.[0] !== 'sites'))
+  )
+    throw Error('Static audit slot requires only fixed Static detail routes');
   return {
     origin: base.origin,
     sha: args.sha,
-    pages: select(args.routes || 'dashboard,sites,projects', routes),
+    pages,
+    siteSlot,
     probes: args.api ? select(args.api, apis) : [],
     mobileMenu: args['mobile-menu'] === 'true',
     commandSearch: args['command-search'] === 'true',
@@ -243,7 +252,7 @@ async function main() {
         const [kind] = detailRoutes[route];
         if (!catalogs.has(kind))
           catalogs.set(kind, await readDetailCatalog(ctx.request, config.origin, kind));
-        expectedRoute = resolveDetailRoute(route, catalogs.get(kind));
+        expectedRoute = resolveDetailRoute(route, catalogs.get(kind), config.siteSlot);
         if (!expectedRoute) {
           previousDetail = null;
           for (const vp of screens)
@@ -261,7 +270,7 @@ async function main() {
               failedRequests: 0,
               blockedRequests: 0,
               canceledRequests: 0,
-              error: 'Single owned project not verified',
+              error: 'Owned project selection not verified',
             });
           continue;
         }
@@ -270,7 +279,9 @@ async function main() {
       await page.setViewportSize({ width: 1440, height: 900 });
       let status = null,
         navigationError = null;
-      let navigationMode = first || detail || expectedRoute.androidSection ? 'document' : 'spa';
+      let navigationMode = first || detail || expectedRoute.androidSection || expectedRoute.agentSection
+          ? 'document'
+          : 'spa';
       const priorDetail = previousDetail;
       previousDetail = null;
       let navigationReadyMs = null;
@@ -295,7 +306,7 @@ async function main() {
             .getByRole('tab', { name: expectedRoute.tab, exact: true })
             .click({ timeout: 5000 });
           await page.waitForURL(destination, { timeout: 12000 });
-        } else if (first || detail || expectedRoute.androidSection) {
+        } else if (first || detail || expectedRoute.androidSection || expectedRoute.agentSection) {
           const response = await page.goto(destination, {
             waitUntil: 'commit',
             timeout: 18000,
@@ -517,6 +528,7 @@ async function main() {
   const report = {
     kind: 'PocketHostTestLab',
     sourceSha: config.sha,
+    siteSlot: config.siteSlot,
     origin: config.origin,
     mode: 'read-only',
     at: new Date().toISOString(),

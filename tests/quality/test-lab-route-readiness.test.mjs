@@ -122,3 +122,32 @@ test('Phone settings requires the canonical Android tab, not its legacy redirect
   panel.hidden = true;
   assert.equal(isRouteReady(expected, context), false);
 });
+
+test('legacy Agents alias requires the canonical Local Agent API panel', () => {
+  const expected = fixedRouteExpectation('agents', '/agents');
+  assert.deepEqual(expected, {
+    path: '/local-agent',
+    search: '?tab=api',
+    title: 'Local Agent',
+    agentSection: 'api',
+  });
+  const context = pageState('/local-agent', { title: expected.title });
+  context.win.location.search = expected.search;
+  const tab = {
+    getAttribute: (name) =>
+      ({ 'aria-selected': 'true', 'aria-controls': 'agent-section-panel' })[name],
+  };
+  const panel = {
+    hidden: false,
+    getAttribute: () => 'agent-tab-api',
+    getClientRects: () => [{}],
+  };
+  context.doc.getElementById = (id) =>
+    id === 'agent-tab-api' ? tab : id === 'agent-section-panel' ? panel : null;
+  assert.equal(isRouteReady(expected, context), true);
+  context.win.location.search = '?tab=overview';
+  assert.equal(isRouteReady(expected, context), false);
+  context.win.location.search = expected.search;
+  panel.hidden = true;
+  assert.equal(isRouteReady(expected, context), false);
+});

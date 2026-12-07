@@ -66,3 +66,17 @@ test('Hosting detail audit covers all seven Static and nine Node tabs', () => {
   assert.deepEqual(detailRoutes.nodepublic, ['projects', 'public-access', 'Public access']);
   assert.deepEqual(detailRoutes.nodesettings, ['projects', 'settings', 'Settings']);
 });
+
+test('explicit Static audit slot requires exact unique owned inventory and stable ID order', () => {
+  const other = { id: 'site-' + 'c'.repeat(32) };
+  const catalog = { sites: [other, site] };
+  assert.equal(resolveDetailRoute('siteoverview', catalog), null);
+  assert.equal(resolveDetailRoute('siteoverview', catalog, '1/2').path, '/sites/' + site.id);
+  assert.equal(resolveDetailRoute('sitefiles', catalog, '2/2').path, '/sites/' + other.id);
+  for (const slot of ['1/1', '3/2', '0/2', '1/9', 'site-' + 'a'.repeat(32)]) {
+    assert.equal(resolveDetailRoute('siteoverview', catalog, slot), null);
+  }
+  assert.equal(resolveDetailRoute('nodeoverview', { projects: [node] }, '1/1'), null);
+  assert.equal(resolveDetailRoute('siteoverview', { sites: [site, site] }, '1/2'), null);
+  assert.equal(resolveDetailRoute('siteoverview', { sites: [site, node] }, '1/2'), null);
+});

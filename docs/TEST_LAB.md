@@ -65,6 +65,15 @@ canonical project path and fixed tab query; arbitrary caller-supplied
 IDs, paths and queries remain prohibited. It verifies the exact path,
 query, workspace, selected tab and visible panel before capturing.
 No action buttons are clicked and all existing network protections apply.
+
+For an explicitly scoped audit of **multiple owned Static sites**, use
+`--site-slot=1/2` (one-based slot / exact inventory count, each 1–8) with only
+fixed Static detail aliases. The complete local inventory must match the declared
+count and contain unique, valid Static IDs. IDs are sorted locally; no caller-supplied
+ID, arbitrary URL or implicit fallback is accepted. Run each requested slot once
+and report only slot number and text-free measurements. The default single-project
+rule and Node selection are unchanged. The `agents` alias resolves the canonical
+Local Agent API tab and verifies its visible panel.
 The legacy composition runner remains fixed to its original routes.
 
 The private report adds `navigationReadyMs`, the elapsed time from the
