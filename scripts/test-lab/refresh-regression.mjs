@@ -47,6 +47,7 @@ const cases = Object.freeze({
   sitetraffic: { route: 'sitetraffic', api: projectApi, traffic: true },
   nodetraffic: { route: 'nodetraffic', api: projectApi, traffic: true },
   nodeoverview: { route: 'nodeoverview', api: projectApi },
+  nodebuild: { route: 'nodebuild', api: projectApi, buildReviews: true },
   sitepublic: { route: 'sitepublic', api: projectApi },
 });
 
@@ -123,6 +124,20 @@ export function trafficFixture(url) {
   };
 }
 
+/** Both review GETs must belong to the exact resolved single project. */
+export function buildReviewKind(url, projectPath) {
+  if (!/^\/projects\/node-[a-f0-9]{32}$/.test(projectPath ?? '') || url.search)
+    return null;
+  const prefix = '/api/v1/node-projects/' + projectPath.split('/').at(-1) + '/';
+  if (url.pathname === prefix + 'dependency-review') return 'dependency';
+  if (url.pathname === prefix + 'build-review') return 'build';
+  return null;
+}
+
+export function replayedBothBuildReviews(before, after) {
+  return after.dependency > before.dependency && after.build > before.build;
+}
+
 async function quiet(state, before, timeout = 35000) {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
@@ -172,6 +187,8 @@ async function inspectCase(browser, config, name) {
     errors: 0,
   };
   const snapshots = new Map();
+  const buildReads = { dependency: 0, build: 0 };
+  let projectPath = null;
   const rows = [];
   let stage = 'interception';
   try {
@@ -203,7 +220,10 @@ async function inspectCase(browser, config, name) {
           }
           state.replayed++;
           if (isCatalog(url)) state.catalogReplayed++;
-          return await route.fulfill(recorded);
+          await route.fulfill(recorded);
+          const kind = scenario.buildReviews ? buildReviewKind(url, projectPath) : null;
+          if (kind) buildReads[kind]++;
+          return;
         }
         let recorded;
         const fixture = scenario.traffic ? trafficFixture(url) : null;
@@ -251,6 +271,7 @@ async function inspectCase(browser, config, name) {
     const expected = Object.hasOwn(detailRoutes, scenario.route)
       ? await detailRoute(context, config.origin, scenario.route)
       : fixedRouteExpectation(scenario.route, routePaths[scenario.route]);
+    if (scenario.buildReviews) projectPath = expected.path;
     await page.goto(config.origin + expected.path + (expected.search ?? ''), {
       waitUntil: 'domcontentloaded',
       timeout: 25000,
@@ -272,6 +293,17 @@ async function inspectCase(browser, config, name) {
       if ((await failedProbes.count()) !== 3) throw Error('Diagnostics fixture not verified');
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
+    const buildChecked = async () => {
+      await page.getByText('Current candidate: dependencies checked.', { exact: true }).waitFor();
+      await page.getByText('Current candidate: build checked.', { exact: true }).waitFor();
+    };
+    if (scenario.buildReviews) {
+      await buildChecked();
+      const kinds = new Set(
+        [...snapshots.keys()].map((key) => buildReviewKind(new URL(key), projectPath)),
+      );
+      if (!kinds.has('dependency') || !kinds.has('build')) throw Error('Review baseline unavailable');
+    }
     const catalogTable = page.getByRole('table', { name: 'Integration catalog', exact: true });
     if (scenario.catalog) {
       stage = 'catalog-detected-row';
@@ -297,11 +329,13 @@ async function inspectCase(browser, config, name) {
       const catalogBefore = scenario.catalog ? await catalogTable.innerText() : null;
       await page.evaluate(installRefreshGeometry);
       const before = { ...state };
+      const beforeBuild = { ...buildReads };
       state.phase = 'replay';
       let settled = false;
       try {
         await action.click({ timeout: 5000 });
         await quiet(state, before.requests);
+        if (scenario.buildReviews) await buildChecked();
         settled = true;
       } catch {
         // A missing or stalled cycle is not a pass.
@@ -315,6 +349,8 @@ async function inspectCase(browser, config, name) {
         !scenario.catalog ||
         (state.catalogReplayed > before.catalogReplayed &&
           (await catalogTable.innerText()) === catalogBefore);
+      const buildStable =
+        !scenario.buildReviews || replayedBothBuildReviews(beforeBuild, buildReads);
       rows.push({
         case: name,
         viewport: viewport.name,
@@ -322,11 +358,19 @@ async function inspectCase(browser, config, name) {
         status:
           settled &&
           catalogStable &&
+          buildStable &&
           errors === 0 &&
           qualifiesRefresh(geometry, replayed, unknown, writes)
             ? 'PASS'
             : 'REVIEW',
         settled,
+        ...(scenario.buildReviews
+          ? {
+              buildStable,
+              dependencyReplayed: buildReads.dependency - beforeBuild.dependency,
+              buildReplayed: buildReads.build - beforeBuild.build,
+            }
+          : {}),
         ...(scenario.catalog
           ? { catalogStable, catalogReplayed: state.catalogReplayed - before.catalogReplayed }
           : {}),

@@ -142,7 +142,12 @@ node scripts/test-lab/refresh-regression.mjs \
   --cases=shizuku-error,shizuku-diagnostics,network,sites,projects,phone,logs,sitetraffic,nodetraffic,sitepublic
 ```
 
-Only those fixed cases are allowed. The browser records bounded same-origin
+The `nodebuild` case additionally covers Dependencies & build for the single
+resolved owned Node project with a verified candidate. It requires both
+review GETs to be recorded and replayed for that exact project in each
+viewport, with both review statuses checked before and after the refresh.
+An absent candidate, ambiguous inventory or missing review is unqualified.
+Only fixed allowlisted cases are allowed. The browser records bounded same-origin
 GET responses locally, then replays them with a 700 ms delay for every refresh
 read. Shizuku 503 and traffic chart cases use deterministic local fixtures;
 all other recorded data stays in browser memory. No real API writes or service

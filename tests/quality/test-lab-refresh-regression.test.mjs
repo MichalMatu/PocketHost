@@ -5,7 +5,12 @@ import {
   installRefreshGeometry,
   qualifiesRefresh,
 } from '../../scripts/test-lab/refresh-geometry.mjs';
-import { refreshOptions, trafficFixture } from '../../scripts/test-lab/refresh-regression.mjs';
+import {
+  buildReviewKind,
+  refreshOptions,
+  replayedBothBuildReviews,
+  trafficFixture,
+} from '../../scripts/test-lab/refresh-regression.mjs';
 
 test('refresh geometry detects transient displacement and removed elements', () => {
   let top = 100;
@@ -89,6 +94,9 @@ test('browser regression accepts only pinned, explicitly allowlisted private HTT
   ]);
   const overviewArgs = [...args.slice(0, 2), '--cases=nodeoverview'];
   assert.deepEqual(refreshOptions(overviewArgs).selected, ['nodeoverview']);
+  assert.deepEqual(refreshOptions([...args.slice(0, 2), '--cases=nodebuild']).selected, [
+    'nodebuild',
+  ]);
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=terminal']));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=deployments']));
   assert.throws(() => refreshOptions([...args.slice(0, 2), '--cases=hosting']));
@@ -111,4 +119,23 @@ test('traffic fixture is scoped to an exact owned-project-shaped route and range
   assert.equal(trafficFixture(new URL(endpoint + id + '/traffic?range=30d')), null);
   const wrongKind = new URL('http://localhost/api/v1/sites/' + id + '/traffic?range=24h');
   assert.equal(trafficFixture(wrongKind), null);
+});
+
+test('Build refresh requires both exact-project review replays', () => {
+  const id = 'node-' + 'b'.repeat(32);
+  const path = '/projects/' + id;
+  const base = 'http://localhost/api/v1/node-projects/';
+  assert.equal(buildReviewKind(new URL(base + id + '/dependency-review'), path), 'dependency');
+  assert.equal(buildReviewKind(new URL(base + id + '/build-review'), path), 'build');
+  assert.equal(buildReviewKind(new URL(base + id + '/build-review?extra=1'), path), null);
+  assert.equal(buildReviewKind(new URL(base + id + '/install-dependencies'), path), null);
+  assert.equal(buildReviewKind(new URL(base + id + '/build-review'), '/projects/node-invalid'), null);
+  assert.equal(
+    buildReviewKind(new URL(base + id + '/build-review'), '/projects/node-' + 'c'.repeat(32)),
+    null,
+  );
+  const before = { dependency: 2, build: 2 };
+  assert.equal(replayedBothBuildReviews(before, { dependency: 3, build: 2 }), false);
+  assert.equal(replayedBothBuildReviews(before, { dependency: 2, build: 3 }), false);
+  assert.equal(replayedBothBuildReviews(before, { dependency: 3, build: 3 }), true);
 });
