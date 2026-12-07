@@ -64,6 +64,7 @@ const base = baseFlag[0]?.slice('--base='.length);
 const timeoutMs = timeoutFlag.length
   ? Number(timeoutFlag[0].slice('--timeout-ms='.length))
   : 180000;
+const reviewFlags = [cssFlags, templateFlags, transitionFlags, hostingFlags, demoFlags];
 const optionsValid =
   allowed &&
   baseFlag.length === 1 &&
@@ -78,8 +79,7 @@ const optionsValid =
   transitionFlags.length <= 1 &&
   hostingFlags.length <= 1 &&
   demoFlags.length <= 1 &&
-  cssFlags.length + templateFlags.length + transitionFlags.length + hostingFlags.length + demoFlags.length <=
-    1 &&
+  reviewFlags.flat().length <= 1 &&
   (execute
     ? approvalFlags.length === 1 &&
       /^[0-9a-f]{40}$/.test(approvedHead ?? '') &&

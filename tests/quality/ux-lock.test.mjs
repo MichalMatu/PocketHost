@@ -95,9 +95,13 @@ test('owner-approved Demo removal permits only the exact deletions and registrat
     assert.equal(uxPathPolicy(target, 'D'), null);
     assert.ok(uxPathPolicy(target, 'M'));
     assert.deepEqual(
-      inspectUxChanges([{ file: target, status: 'D' }], () => '', () => {
-        throw Error('Deleted source must not be read');
-      }),
+      inspectUxChanges(
+        [{ file: target, status: 'D' }],
+        () => '',
+        () => {
+          throw Error('Deleted source must not be read');
+        },
+      ),
       [],
     );
   }
