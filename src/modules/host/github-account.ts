@@ -226,7 +226,11 @@ export class GitHubAccountHost {
     this.load();
     this.checkDirectory(true);
     const tmp = path.join(this.directoryRoot, '.github-' + randomUUID());
-    writeAtomicReplacement(tmp, this.file, JSON.stringify({ token, login: inventory.login }) + '\n');
+    writeAtomicReplacement(
+      tmp,
+      this.file,
+      JSON.stringify({ token, login: inventory.login }) + '\n',
+    );
     return inventory;
   }
 
