@@ -21,6 +21,20 @@ its exact A8 receipt and real browser geometry verification. The named-dialog
 interaction at `725e581` passed [focused QA](https://github.com/MichalMatu/local-agent/commit/68bef14ab29dcc49f934b551e5acb9be112ff9ae).
 Keep the remaining owner feedback open; stop any conflicting or regression-prone change.
 
+Additional owner screenshot confirms concrete Overview scope under UX-02/04/05:
+remove the empty readiness disclosure and duplicate Deployment preparation
+navigation/status/port/data reminder; retain only actionable preparation for
+a genuinely unprepared candidate, preserve manual HTTP history and diagnostic
+preview in their canonical contexts. See the 7 December screenshot checklist
+in UX_EXECUTION_PLAN.md. Implementation remains OPEN.
+
+Dependencies & build source QA passed at 149c5a1; Test Lab source QA passed at
+b912e67. Real browser baseline was unqualified; direct A8 loopback review
+GETs returned HTTP 200 for the same candidate. No deployment or restart.
+Offline predeployment browser qualification remains HOLD pending explicit
+approval for the isolated frontend package transfer; the screenshot feedback
+does not authorize that transfer.
+
 ## Final checkpoint — N1–N5 CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE (7 December)
 
 **STOP autonomous development.** All five overnight technical scopes are qualified. Owner acceptance remains pending; do not start a new sprint or security work. No production frontend changes, UX-LOCK exception or protected-service modifications were made.

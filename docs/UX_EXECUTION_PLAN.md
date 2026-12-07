@@ -49,6 +49,40 @@ changes; do not claim visual acceptance or full cleanup.
 Use existing Test Lab delayed GET replay on 390/768/1440, with stable anchors
 (maximum 2 CSS px and CLS 0.02), no stale cross-release data or writes.
 
+### 7 December — owner screenshot, Node Overview (UX-02/04/05)
+
+Concrete owner evidence: running candidate, Overview, Runtime operations and
+Deployment preparation cards. This is a bounded addition to the existing
+UX-02/04/05 checklist, not a new redesign or a global disclosure ban.
+
+- Remove the Readiness observations disclosure from Overview; do not show
+  an empty history block (0/20), redundant explanations or technical release
+  identifiers there. Preserve accepted manual HTTP observations, up to 20,
+  and their truthful semantics in one appropriate existing diagnostic view;
+  no inferred uptime or background monitoring. Keep Verify HTTP and its
+  current result in the primary summary.
+- Remove redundant Deployment preparation navigation (Open source, Open
+  dependencies, Open data): Source, Dependencies & build and Data already
+  have canonical top tabs. Remove the repeated runtime/deployment and HTTP
+  status, loopback port, generic persistent-data reminder and startup
+  contract from Overview. Keep useful technical details in the existing
+  appropriate Settings or Data view, without creating new pages.
+- A running, already-prepared candidate needs no Deployment preparation
+  card. For a genuinely new or unprepared candidate, show only a concise
+  actionable unmet prerequisite or verified blocker; do not present unknown
+  or loading as a completed step. Preserve actual deploy/update controls,
+  permissions, release freshness, dirty-draft checks and recovery behavior.
+- Review Preview local response: it is a distinct plain-text diagnostic,
+  not equivalent to Open application. Preserve its capability in a
+  suitable existing diagnostic context rather than duplicating normal
+  application access. Remove raw plan identifiers and Node/npm/dependency
+  metadata from Overview when available in their canonical views; retain
+  actionable errors.
+- Regression tests cover the running candidate (no redundant card or
+  disclosure), new/dirty/blocked candidate (needed steps and guarded
+  actions remain), manual readiness history, and stable loading/refresh
+  geometry. No shared theme/CSS or backend/data changes.
+
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.
