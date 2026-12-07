@@ -157,7 +157,7 @@ export class LocalAgentOperationsHost {
         results = entries('results');
       const done = new Set(results);
       // Keep directory order for equal timestamps, matching the prior stable sort.
-      type Entry = { name: string; stat: ReturnType<typeof statSync> };
+      type Entry = { name: string; stat: { mtimeMs: number; size: number } };
       const newest = (kind: 'claims' | 'results', names: string[], limit: number) => {
         const selected: Entry[] = [];
         for (const name of names) {
