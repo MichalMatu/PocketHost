@@ -63,7 +63,7 @@ export default function SitesPage() {
       {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} />
         : !creation.creating && selected
           ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
-              onBack={() => void navigate("/sites")} feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading}
+              feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading}
               onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
               onChange={removedId => reload(undefined, removedId)}
               onRemoved={name => {

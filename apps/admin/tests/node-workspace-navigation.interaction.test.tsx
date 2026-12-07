@@ -120,7 +120,7 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
   return requests
 }
 
-it("keeps the initial workspace in the native loading state until the runtime read settles", async () => {
+it("keeps initial loading until runtime settles", async () => {
   let finish!: () => void
   const gate = new Promise<void>(resolve => { finish = resolve })
   const requests = setup("/projects/" + id, release, () => gate)
@@ -174,6 +174,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   await user.click(await screen.findByRole("button", { name: "Workspace demo" }))
   await screen.findByRole("heading", { name: "Workspace demo" })
   await screen.findByRole("button", { name: "Start", exact: true })
+  expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
   const summary = screen.getByLabelText("Node runtime summary")
   const actions = screen.getByRole("region", { name: "Node runtime actions" })
   const summaryRow = summary.closest("[data-node-summary-row]")
@@ -214,8 +215,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.queryByRole("button", { name: "Refresh releases" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Settings" }))
   expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
-  const archive = await screen.findByRole("button", { name: /Archive project/i })
-  expect(archive.closest('[data-slot="card"]')?.querySelector('section[aria-label="Archive Node project"]')?.classList.contains("border")).toBe(false)
+  expect((await screen.findByRole("button", { name: "Archive project" })).closest("section")?.matches(".border")).toBe(false)
 })
 
 it("rolls back directly on trusted LAN without a redundant approval step", async () => {
@@ -231,33 +231,32 @@ it("rolls back directly on trusted LAN without a redundant approval step", async
   expect(requests.mock.calls.every(([url]) => !String(url).endsWith("/rollback-preview"))).toBe(true)
 })
 
-it("shows one persistent Verify HTTP action and result in the common project summary", async () => {
+it("keeps Verify HTTP in the common summary", async () => {
   let finish!: () => void
   const gate = new Promise<void>(resolve => { finish = resolve })
   const requests = setup("/projects/" + id, release, undefined, () => gate)
   const user = userEvent.setup()
   await screen.findByRole("button", { name: "Start", exact: true })
-  const initial = screen.getByText("HTTP: Not checked")
+  const initial = screen.getByText("HTTP: not checked")
   await user.click(screen.getByRole("button", { name: "Verify HTTP" }))
-  expect(screen.getByText("HTTP: Checking")).toBe(initial)
+  expect(screen.getByText("HTTP: checking")).toBe(initial)
   await act(async () => { finish() })
-  const badge = await screen.findByText("HTTP: Not ready")
+  const badge = await screen.findByText("HTTP: not ready")
   expect(badge).toBe(initial)
   expect(badge.getAttribute("data-slot")).toBe("badge")
   expect(screen.getByLabelText("Node runtime summary").contains(badge)).toBe(true)
-  const operations = screen.getByRole("heading", { name: "Runtime operations" }).closest('[data-slot="card"]')
-  expect(operations?.contains(badge)).toBe(false)
+  expect(screen.queryByRole("heading", { name: "Deployment preparation" })).toBeNull()
   const verify = screen.getByRole("button", { name: "Verify HTTP" })
   expect(screen.getByRole("region", { name: "Node runtime actions" }).contains(verify)).toBe(true)
   expect(screen.getAllByRole("button", { name: "Verify HTTP" })).toHaveLength(1)
   await user.click(screen.getByRole("tab", { name: "Source" }))
   expect(screen.getByRole("button", { name: "Verify HTTP" })).toBe(verify)
-  expect(screen.getByText("HTTP: Not ready")).toBe(badge)
+  expect(screen.getByText("HTTP: not ready")).toBe(badge)
+  await user.click(screen.getByRole("tab", { name: "Deployments" }))
+  expect(screen.getByRole("heading", { name: "HTTP check history" })).toBeTruthy()
+  expect(screen.getByLabelText("Manual readiness history")).toBeTruthy()
   await user.click(screen.getByRole("tab", { name: "Overview" }))
-  expect(screen.getByText("Readiness observations (1/20)")).toBeTruthy()
-  const currentOperations = screen.getByRole("heading", { name: "Runtime operations" }).closest('[data-slot="card"]')
-  expect(screen.queryByRole("button", { name: "Review plan" })).toBeNull()
-  expect(currentOperations?.contains(screen.getByLabelText("Node runtime plan"))).toBe(true)
+  expect(screen.queryByLabelText("Manual readiness history")).toBeNull()
   expect(screen.queryByText("Current Node readiness checked against verified local ownership.")).toBeNull()
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
@@ -277,6 +276,8 @@ it("keeps legacy deep links and starts directly on trusted LAN", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
   expect(screen.queryByRole("dialog", { name: "Start Node application" })).toBeNull()
   const open = screen.getByRole("link", { name: "Open application" })
+  expect(open.parentElement?.firstElementChild).toBe(open)
+  expect(screen.queryByRole("heading", { name: "Deployment preparation" })).toBeNull()
   expect(open.getAttribute("href")).toBe("http://" + window.location.hostname + ":19300/")
   expect(open.getAttribute("target")).toBe("_blank")
   expect(requests.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
@@ -335,8 +336,7 @@ it("loads only active Node observation tabs and uses one master refresh", async 
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
-
-it("retains the compact runtime summary and locks lifecycle actions during master refresh", async () => {
+it("retains summary and locks actions during refresh", async () => {
   const delay = { gate: undefined as Promise<void> | undefined }
   let finish!: () => void
   const requests = setup("/projects/" + id + "?tab=traffic", release, async () => { await delay.gate })
@@ -359,8 +359,7 @@ it("retains the compact runtime summary and locks lifecycle actions during maste
   expect(summary.textContent).toBe(original)
 })
 
-
-it("reads diagnostics only in their dedicated workspace and refreshes them without separate buttons", async () => {
+it("reads diagnostics only in their workspace", async () => {
   const requests = setup("/projects/diagnostics")
   const user = userEvent.setup()
   await screen.findByText("Node: available · npm: 11.6.2")
@@ -386,26 +385,23 @@ it("keeps the catalog free of diagnostic reads on entry and refresh", async () =
   expect(requests.mock.calls.every(([url, options]) => String(url) === api && options?.method !== "POST")).toBe(true)
 })
 
-it("retains the plan and deployment presentation during an unchanged master refresh without enabling actions", async () => {
+it("retains preparation while locking actions during refresh", async () => {
   const delay: { gate?: Promise<void> } = {}
   let finish!: () => void
-  const requests = setup("/projects/" + id, release, async () => { await delay.gate })
+  const requests = setup("/projects/" + id, "r-" + "c".repeat(32), async () => { await delay.gate })
   const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
-  const plan = screen.getByLabelText("Node runtime plan")
   const progress = screen.getByLabelText("Deployment progress")
-  const priorPlan = plan.textContent
   const priorProgress = progress.textContent
   const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
   delay.gate = new Promise(resolve => { finish = resolve })
   await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
   await waitFor(() => expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length).toBeGreaterThan(before))
-  expect(screen.getByLabelText("Node runtime plan")).toBe(plan)
-  expect(plan.textContent).toBe(priorPlan)
   expect(screen.getByLabelText("Deployment progress")).toBe(progress)
   expect(progress.textContent).toBe(priorProgress)
   expect(progress.getAttribute("aria-busy")).toBe("true")
   expect(start.disabled).toBe(true)
-  expect((screen.getByRole("button", { name: "Open source" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole("button", { name: "Open source" })).toBeNull()
+  expect((screen.getByRole("button", { name: "Publish update" }) as HTMLButtonElement).disabled).toBe(true)
   await act(async () => { finish() })
   await waitFor(() => expect(start.disabled).toBe(false))
   expect(progress.textContent).toBe(priorProgress)
@@ -413,15 +409,15 @@ it("retains the plan and deployment presentation during an unchanged master refr
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
-it("discards the previous plan and presentation when master refresh fails", async () => {
+it("discards stale preparation after failed refresh", async () => {
   let fail = false
-  const requests = setup("/projects/" + id, release, async () => { if (fail) throw new Error("offline") })
+  const requests = setup("/projects/" + id, "r-" + "c".repeat(32), async () => { if (fail) throw new Error("offline") })
   await screen.findByRole("button", { name: "Start", exact: true })
-  expect(screen.getByLabelText("Node runtime plan")).toBeTruthy()
+  expect(screen.getByLabelText("Deployment progress").textContent).toBe("Candidate ready to deploy.")
   fail = true
   await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
   await waitFor(() => expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Unverified"))
-  expect(screen.queryByLabelText("Node runtime plan")).toBeNull()
+  expect(screen.getByLabelText("Deployment progress").textContent).not.toBe("Candidate ready to deploy.")
   expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull()
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
@@ -467,7 +463,6 @@ it("offers the existing publication flow when enabled without automatically publ
   await waitFor(() => expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull())
 })
 
-
 it("loads verified staged source on Source entry and preserves unsaved edits across tabs", async () => {
   let finish!: () => void
   const gate = new Promise<void>(resolve => { finish = resolve })
@@ -499,8 +494,7 @@ it("makes a failed automatic staged-source read explicit without staging a draft
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
-
-it("observes dependency and build state on entry and route refresh without executing code", async () => {
+it("reads build reviews without executing code", async () => {
   const requests = setup("/projects/" + id)
   const user = userEvent.setup()
   await screen.findByRole("button", { name: "Start", exact: true })

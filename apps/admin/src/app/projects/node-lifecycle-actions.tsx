@@ -6,10 +6,10 @@ import type { RuntimeState } from "./node-project-client"
 
 type Operation = "start" | "stop" | "restart"
 
-export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId, children, direct = false }: {
+export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, onAction, compact = false, projectName, projectId, leading, children, direct = false }: {
   runtime: RuntimeState | null; approved: boolean; onApprove: (value: boolean) => void
   projectName?: string; projectId?: string
-  children?: ReactNode; compact?: boolean; direct?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
+  leading?: ReactNode; children?: ReactNode; compact?: boolean; direct?: boolean; disabled: boolean; onAction: (operation: Operation, message: string) => void
 }) {
   const drift = runtime?.state === "stopped" && runtime.desired === "running"
   const blocked = disabled || (!compact && !approved)
@@ -36,6 +36,7 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
       Approve runtime actions for this trusted application.
     </label>}
     <div className="flex flex-wrap gap-2">
+      {leading}
       {(!compact || (runtime?.state === "stopped" && !drift && verified)) && <Button variant={compact ? "default" : "outline"} disabled={blocked || runtime?.state !== "stopped" || drift || !verified}
         onClick={() => invoke("start", "Previously verified Node release started and readiness confirmed.", "Start")}>
         <Play aria-hidden="true" />{compact ? "Start" : "Start stopped service"}

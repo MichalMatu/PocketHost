@@ -7,7 +7,7 @@ import { RefreshStatus } from "@/components/refresh-status"
 import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
-import { ProjectBack, ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
+import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { StaticPublicAccessPanel } from "./static-public-access-panel"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
@@ -24,9 +24,9 @@ import { formatBytes } from "@/lib/format-memory"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
-export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack, feedback, refreshVersion = 0, inventoryLoading = false }: {
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
-  onBack?: () => void; feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean
+  feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean
   onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
@@ -246,18 +246,17 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, onBack,
       onTab={value => onTab?.(value as SiteTab)}
       tabs={[["Overview", "Overview"], ["Files", "Files"], ["Versions", "Deployments"], ["Logs", "Logs"],
         ["Traffic", "Traffic"], ["Public access", "Public access"], ["Settings", "Settings"]]}
-      summary={<WorkspaceCard title={site.name}
-        action={onBack && <ProjectBack label="Show all sites" onBack={onBack} />}>
+      summary={<WorkspaceCard title={site.name}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <span role="status" className="sr-only" data-inventory-read-status="">{inventoryLoading ? "Reading owned site inventory…" : ""}</span>
           <Badge variant={site.state === "running" ? "secondary" : "outline"}>{site.state}</Badge>
-          <span>127.0.0.1:{site.port}</span>
+          <span>Port: {site.port}</span>
           <span>{site.fileCount} files · {formatBytes(site.bytes)}</span>
           <span>{site.releases} releases</span>
           <span className="min-w-36 shrink-0">
             <Badge variant="outline" role={health === "error" ? "alert" : "status"}>
               HTTP: {verifying ? "checking" : health === null ? "not checked" :
-                health === "error" ? "check failed" : health ? "healthy" : "unavailable"}
+                health === "error" ? "check failed" : health ? "ready" : "not ready"}
             </Badge>
           </span>
         </div>

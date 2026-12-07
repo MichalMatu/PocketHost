@@ -71,7 +71,7 @@ export default function ProjectsPage() {
     {detail && c.catalogState === "ready" && selected && !c.initialInspectionPending
       ? <NodeWorkspace key={selected.id} controller={{ ...c, selected }} tab={nodeWorkspaceTab(params.get("tab"))}
           githubSelection={githubSelection}
-          back={back} feedback={feedback} refreshVersion={refreshVersion}
+          feedback={feedback} refreshVersion={refreshVersion}
           refreshSample={c.busy ? refreshSample : null}
           onTab={tab => setParams(current => { const next = new URLSearchParams(current); next.set("tab", tab); return next }, { replace: true })}
           onRemoved={() => go("/projects")} />

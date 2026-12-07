@@ -9,8 +9,7 @@ export function NodeProjectSummary({ controller, compact = false, httpStatus }: 
   if (compact) return <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Node runtime summary">
       <Badge variant={runtime?.state === "running" ? "secondary" : "outline"}>{runtime?.state ?? "Unverified"}</Badge>
       <span>Port: {runtime ? runtime.port ?? "Not assigned" : "Unknown"}</span>
-      {runtime?.activeRelease && <span title={runtime.activeRelease}>Release: {shortRelease(runtime.activeRelease)}</span>}
-      {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update ready</span>}
+      {runtime && selected.candidateRelease && selected.candidateRelease !== runtime.activeRelease && <span>Update pending</span>}
       {httpStatus}
   </div>
   return <>

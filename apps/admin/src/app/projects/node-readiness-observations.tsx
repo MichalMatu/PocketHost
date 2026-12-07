@@ -1,3 +1,4 @@
+import { WorkspaceCard } from "@/components/project-workspace"
 import type { NodeHealth } from "./node-project-client"
 import { shortRelease } from "./node-project-display"
 
@@ -22,10 +23,9 @@ export function readinessObservationLabel(sample: NodeHealth): string {
 }
 
 /** Historical manual observations only, never inferred continuous availability. */
-export function NodeReadinessObservations({ samples }: { samples: ReadinessObservation[] }) {
+export function NodeReadinessObservations({ samples, standalone = false }: { samples: ReadinessObservation[]; standalone?: boolean }) {
   const count = (label: string) => samples.filter(sample => readinessObservationLabel(sample) === label).length
-  return <details className="space-y-2">
-    <summary className="cursor-pointer text-sm font-medium">Readiness observations ({samples.length}/{limit})</summary>
+  const content = <>
     <p className="text-xs text-muted-foreground">
       Last 20 accepted manual checks in this view. Failed or invalidated checks are not observations.
       Check duration includes panel verification and network time; it is not application HTTP latency.
@@ -45,5 +45,11 @@ export function NodeReadinessObservations({ samples }: { samples: ReadinessObser
         </li>)}
       </ul>
     </>}
+  </>
+  if (standalone) return samples.length > 0
+    ? <WorkspaceCard title="HTTP check history">{content}</WorkspaceCard> : null
+  return <details className="space-y-2">
+    <summary className="cursor-pointer text-sm font-medium">Readiness observations ({samples.length}/{limit})</summary>
+    {content}
   </details>
 }

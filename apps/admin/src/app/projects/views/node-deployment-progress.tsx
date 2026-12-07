@@ -1,5 +1,3 @@
-import { WorkspaceCard } from "@/components/project-workspace"
-import { Button } from "@/components/ui/button"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
 type ProgressState = Pick<SelectedNodeController, "selected" | "editorDirty" | "plan" | "runtime" | "health" | "busy" | "ownerAuthorized" | "executionEnabled" | "canPublish" | "catalogState">
@@ -24,30 +22,18 @@ export function deploymentProgress(c: ProgressState) {
   }
 }
 
-/** Navigation and observation only; all mutations stay in existing workspace actions. */
-export function NodeDeploymentProgress({ controller: c, onTab, displayProgress }: {
-  controller: ProgressState; onTab: (tab: string) => void; displayProgress?: ReturnType<typeof deploymentProgress>
+/** Presentation only; the summary and dedicated tabs own navigation and status. */
+export function NodeDeploymentProgress({ controller: c, displayProgress }: {
+  controller: ProgressState; displayProgress?: ReturnType<typeof deploymentProgress>
 }) {
   const progress = displayProgress ?? deploymentProgress(c)
-  return <WorkspaceCard title="Deployment preparation">
-    <dl className="grid gap-3 text-sm" aria-label="Deployment progress" aria-busy={c.busy}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><dt className="text-muted-foreground">Source</dt><dd>{progress.source}</dd></div>
-        <Button variant="outline" disabled={c.busy} onClick={() => onTab("source")}>Open source</Button>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><dt className="text-muted-foreground">Dependencies and build</dt><dd>{progress.preparation}</dd></div>
-        <Button variant="outline" disabled={c.busy} onClick={() => onTab("build")}>Open dependencies</Button>
-      </div>
-      <div><dt className="text-muted-foreground">Local deployment</dt><dd>{progress.deployment}</dd></div>
-      <div><dt className="text-muted-foreground">HTTP readiness</dt><dd>{progress.readiness}</dd></div>
-      <div><dt className="text-muted-foreground">Loopback port</dt><dd>{progress.port}</dd></div>
-      <div><dt className="text-muted-foreground">Startup contract</dt><dd><code>node server.mjs</code> · <code>NODE_ENV=production</code> · host-provided <code>PORT</code></dd></div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><dt className="text-muted-foreground">Persistent data</dt><dd>Inspect private data scope before deployment. Source releases are not persistent storage.</dd></div>
-        <Button variant="outline" disabled={c.busy} onClick={() => onTab("data")}>Open data</Button>
-      </div>
-    </dl>
-    <p className="text-xs text-muted-foreground">Use the runtime controls above for explicit local deployment and HTTP readiness. No automatic installation, execution or publication. Additional application environment variables are not configured here.</p>
-  </WorkspaceCard>
+  const message = progress.source === "Not confirmed" ? "Deployment state unconfirmed. Refresh before acting." :
+    progress.source === "Unstaged draft" ? "Validate and stage the draft in Source." :
+    progress.source === "Stage source first" ? "Import and stage the application in Source." :
+    progress.preparation !== "Host plan ready" ? "Review Dependencies & build before deployment." :
+    progress.deployment === "Ready for explicit deployment" ? "Candidate ready to deploy." :
+    progress.deployment === "Candidate stopped" ? "Candidate is stopped." :
+    progress.deployment === "Candidate running" ? "Candidate is running." :
+    "Deployment requires a verified plan and available execution."
+  return <p role="status" aria-label="Deployment progress" aria-busy={c.busy} className="text-sm text-muted-foreground">{message}</p>
 }

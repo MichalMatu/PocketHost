@@ -17,7 +17,7 @@ export function NodeRuntimeOperations({ controller, readiness, standalone = fals
   displayExecutionEnabled = controller.executionEnabled }: { controller: SelectedNodeController; standalone?: boolean;
   readiness: ReturnType<typeof useNodeReadiness>;
   displayRuntime?: RuntimeState | null; displayPlan?: RuntimePlan | null; displayExecutionEnabled?: boolean }) {
-  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, readScoped, setPreview, loadLogs, preview, logLines, logsLoading, logsError, logsChecked } = controller
+  const { ownerAuthorized, runtime, plan, buildReview, dependencyReview, selected, busy, action, loadRuntime, setMessage, canPublish, runRuntimeAction, loadLogs, logLines, logsLoading, logsError, logsChecked } = controller
   const { samples, verify } = readiness
   return <>
     {!ownerAuthorized && <p role="status" className="text-xs text-muted-foreground">
@@ -32,11 +32,10 @@ export function NodeRuntimeOperations({ controller, readiness, standalone = fals
         ...plan.missingTools, ...plan.conflicts, ...(plan.dependencyIssues ?? []),
       ].join(", ")}</p>}
     <div className="flex flex-wrap gap-2">
-      {(!standalone || controller.accessMode !== "trusted-lan") && <Button disabled={busy} variant="outline" onClick={() => action(async () => {
+      {!standalone && <Button disabled={busy} variant="outline" onClick={() => action(async () => {
         await loadRuntime(selected.id); setMessage("Runtime status and plan refreshed.")
       })}><RefreshCw aria-hidden="true" />Review plan</Button>}
       {(!standalone || selected.candidateRelease !== displayRuntime?.activeRelease) && <Button disabled={!canPublish} variant={canPublish ? "default" : "outline"}
-        className={!canPublish ? "cursor-not-allowed opacity-35" : undefined}
         title={!canPublish ? "A prepared staged release and available runtime are required." : "Deploy the staged release"}
         onClick={() => action(async () => {
           await runRuntimeAction(selected.id, "deploy",
@@ -44,7 +43,28 @@ export function NodeRuntimeOperations({ controller, readiness, standalone = fals
             "Owned Node release started and readiness verified by host.")
         })}>{displayRuntime?.activeRelease ? "Publish update" : "Deploy selected release"}</Button>}
       {!standalone && <Button variant="outline" disabled={busy} onClick={verify}><Activity aria-hidden="true" />Check live readiness</Button>}
-      <Button variant="outline" disabled={busy || !ownerAuthorized ||
+      {!standalone && <NodeLocalResponseAction controller={controller} />}
+      {!standalone && <Button variant="outline" disabled={busy} onClick={() => action(async () => {
+        const current = await loadLogs(selected.id)
+        if (current) setMessage("Bounded runit logs loaded.")
+      })}>View logs</Button>}
+    </div>
+    {standalone && displayPlan && (displayPlan.missingTools.length > 0 || displayPlan.conflicts.length > 0 ||
+        (displayPlan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
+      {[...displayPlan.missingTools, ...displayPlan.conflicts, ...(displayPlan.dependencyIssues ?? [])].join(", ")}
+    </p>}
+    {!standalone && <NodeReadinessObservations samples={samples} />}
+    {!displayExecutionEnabled && ownerAuthorized && (!standalone || displayRuntime !== null) && <p className="text-xs text-muted-foreground">
+      Execution unavailable; review runtime permissions.
+    </p>}
+    {!standalone && <NodeLocalResponseBody controller={controller} />}
+    {!standalone && <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />}
+  </>
+}
+
+export function NodeLocalResponseAction({ controller }: { controller: SelectedNodeController }) {
+  const { busy, ownerAuthorized, runtime, selected, action, readScoped, setPreview, setMessage } = controller
+  return <Button variant="outline" disabled={busy || !ownerAuthorized ||
         runtime?.state !== "running" || !runtime?.activeRelease}
         onClick={() => action(async () => {
           // Do not retain a previous page body while a new inspection is pending or fails.
@@ -62,25 +82,11 @@ export function NodeRuntimeOperations({ controller, readiness, standalone = fals
           setPreview({ release: value.release, body: value.body })
           setMessage("Private loopback response inspected as plain text, not published.")
         })}><Eye aria-hidden="true" />Preview local response</Button>
-      {!standalone && <Button variant="outline" disabled={busy} onClick={() => action(async () => {
-        const current = await loadLogs(selected.id)
-        if (current) setMessage("Bounded runit logs loaded.")
-      })}>View logs</Button>}
-    </div>
-    {standalone && displayPlan && (displayPlan.missingTools.length > 0 || displayPlan.conflicts.length > 0 ||
-        (displayPlan.dependencyIssues?.length ?? 0) > 0) && <p role="alert" className="text-sm text-destructive">
-      {[...displayPlan.missingTools, ...displayPlan.conflicts, ...(displayPlan.dependencyIssues ?? [])].join(", ")}
-    </p>}
-    {standalone && displayPlan && <p className="text-xs text-muted-foreground" aria-label="Node runtime plan" aria-busy={busy}>
-      Plan: {displayPlan.reason} · Dependencies: {displayPlan.dependencyCount ?? "unknown"} · Node: {displayPlan.nodeVersion ?? "unknown"} · npm: {displayPlan.npmVersion ?? "unknown"}
-    </p>}
-    <NodeReadinessObservations samples={samples} />
-    {!displayExecutionEnabled && ownerAuthorized && (!standalone || displayRuntime !== null) && <p className="text-xs text-muted-foreground">
-      Execution unavailable; review runtime permissions.
-    </p>}
-    {preview && <pre aria-label="Local Node response" className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">
-      {preview.body}
-    </pre>}
-    {!standalone && <NodeProjectLogFeedback lines={logLines} loading={logsLoading} error={logsError} checked={logsChecked} />}
-  </>
+}
+
+export function NodeLocalResponseBody({ controller }: { controller: SelectedNodeController }) {
+  const { preview } = controller
+  return preview ? <pre aria-label="Local Node response" className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">
+    {preview.body}
+  </pre> : null
 }

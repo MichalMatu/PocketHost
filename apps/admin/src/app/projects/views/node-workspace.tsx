@@ -10,6 +10,7 @@ import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
 import { NodeLifecycleActions } from "../node-lifecycle-actions"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeRuntimeHistory } from "../node-runtime-history"
+import { NodeReadinessObservations } from "../node-readiness-observations"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
 import { NodeAccessView } from "./node-access-view"
 import { NodeBuildView } from "./node-build-view"
@@ -17,7 +18,7 @@ import { NodeDataView } from "./node-data-view"
 import { NodeRecoveryView } from "./node-recovery-view"
 import { NodeReleasesView } from "./node-releases-view"
 import { NodeRemoveView } from "./node-remove-view"
-import { NodeRuntimeOperations } from "./node-runtime-view"
+import { NodeRuntimeOperations, NodeLocalResponseAction, NodeLocalResponseBody } from "./node-runtime-view"
 import { NodeDeploymentProgress } from "./node-deployment-progress"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
@@ -34,9 +35,9 @@ export function nodeWorkspaceTab(value: string | null) {
   return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
 }
 
-export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feedback, refreshVersion = 0, refreshSample = null, githubSelection }: {
+export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, refreshVersion = 0, refreshSample = null, githubSelection }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void
-  back?: ReactNode; feedback?: ReactNode; refreshVersion?: number; refreshSample?: NodeRefreshSample | null
+  feedback?: ReactNode; refreshVersion?: number; refreshSample?: NodeRefreshSample | null
   githubSelection?: GitHubNodeSelection
 }) {
   const { selected, runtime, approved, setApproved, busy, ownerAuthorized, executionEnabled,
@@ -56,6 +57,9 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   const sample = busy && refreshSample && sameNodeRevision(refreshSample.project, selected) &&
     refreshSample.accessMode === c.accessMode && refreshSample.ownerAuthorized === ownerAuthorized ? refreshSample : null
   const summaryRuntime = runtime ?? (busy ? sample?.runtime ?? pending?.runtime ?? null : null)
+  const needsPreparation = !summaryRuntime || summaryRuntime.state === "unknown" ||
+    !selected.candidateRelease || c.editorDirty || selected.candidateRelease !== summaryRuntime.activeRelease ||
+    selected.candidateRelease !== summaryRuntime.lastGoodRelease
   const lanPort = summaryRuntime?.lanPort
   const openAddress = direct && summaryRuntime?.state === "running" && lanPort &&
     typeof window !== "undefined" ? "http://" + window.location.hostname + ":" + lanPort + "/" : null
@@ -66,16 +70,16 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
   </label>
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
-    summary={<WorkspaceCard title={selected.name} action={back}>
+    summary={<WorkspaceCard title={selected.name}>
       <div className="space-y-4" data-node-summary-row="" aria-busy={busy}>
         <NodeProjectSummary controller={{ ...c, runtime: summaryRuntime }} compact httpStatus={<span className="min-w-36 shrink-0">
-          <Badge variant="outline" role="status">HTTP: {readiness.checking ? "Checking" :
-            !c.health ? "Not checked" : c.health.ready === true ? "Ready" : c.health.ready === false ? "Not ready" : "Not probed"}</Badge>
+          <Badge variant="outline" role="status">HTTP: {readiness.checking ? "checking" :
+            !c.health ? "not checked" : c.health.ready === true ? "ready" : c.health.ready === false ? "not ready" : "not probed"}</Badge>
         </span>} />
         <NodeLifecycleActions compact direct={direct} projectId={selected.id} projectName={selected.name} runtime={summaryRuntime} approved={approved} onApprove={setApproved}
           disabled={busy || !ownerAuthorized || !executionEnabled}
+          leading={openAddress && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={openAddress}>Open application</a>}
           onAction={(op, message) => action(() => runRuntimeAction(selected.id, op, { approved: true }, message))}>
-          {openAddress && <a className={buttonVariants({ variant: "outline" })} target="_blank" rel="noopener noreferrer" href={openAddress}>Open application</a>}
           <Button variant="outline" disabled={busy || !ownerAuthorized || !runtime?.previousGoodRelease || runtime.state === "unknown" || (direct && !executionEnabled)}
             onClick={() => direct ? action(() => runRuntimeAction(selected.id, "rollback", { approved: true },
               "Previous verified Node release restored by host.")) : onTab("deployments")}><History aria-hidden="true" />{direct ? "Rollback" : "Review rollback"}</Button>
@@ -86,16 +90,14 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       {feedback}
     </WorkspaceCard>}>
       <ProjectWorkspacePanel value="overview">
-        {tab === "overview" && <>
-          <WorkspaceCard title="Runtime operations">
-            {!direct && summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
-            <NodeRuntimeOperations controller={scopedNodeController(c, "runtime")} readiness={readiness} standalone
-              displayRuntime={summaryRuntime} displayPlan={plan ?? sample?.plan ?? pending?.plan ?? null}
-              displayExecutionEnabled={sample?.executionEnabled ?? pending?.executionEnabled ?? executionEnabled} />
-            <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
-          </WorkspaceCard>
-          <NodeDeploymentProgress controller={c} onTab={onTab} displayProgress={sample?.progress} />
-        </>}
+        {tab === "overview" && needsPreparation && <WorkspaceCard title="Deployment preparation">
+          <NodeDeploymentProgress controller={c} displayProgress={sample?.progress} />
+          {!direct && summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}
+          <NodeRuntimeOperations controller={scopedNodeController(c, "runtime")} readiness={readiness} standalone
+            displayRuntime={summaryRuntime} displayPlan={plan ?? sample?.plan ?? pending?.plan ?? null}
+            displayExecutionEnabled={sample?.executionEnabled ?? pending?.executionEnabled ?? executionEnabled} />
+          <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
+        </WorkspaceCard>}
       </ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="source">{tab === "source" && <NodeSourceView controller={scopedNodeController(c, "source")} standalone githubSelection={githubSelection} />}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="build">{tab === "build" && <>
@@ -105,6 +107,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
         <NodeReleasesView controller={c} standalone />
         {!direct && <NodeRecoveryView controller={scopedNodeController(c, "rollback")} standalone approval={runtime?.previousGoodRelease ? approval : undefined} />}
         <NodeRuntimeHistory standalone history={runtime?.history ?? []} />
+        <NodeReadinessObservations standalone samples={readiness.samples} />
       </>}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="logs">{tab === "logs" && <>
         <WorkspaceCard title="Runtime logs">
@@ -120,6 +123,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
+        <WorkspaceCard title="Local response" description="Read-only HTTP response" action={<NodeLocalResponseAction controller={scopedNodeController(c, "runtime")} />}>
+          <NodeLocalResponseBody controller={c} />
+          <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
+        </WorkspaceCard>
         <WorkspaceCard title="Danger zone"><NodeRemoveView standalone controller={c} onRemoved={onRemoved} /></WorkspaceCard>
       </>}</ProjectWorkspacePanel>
   </ProjectWorkspace>
