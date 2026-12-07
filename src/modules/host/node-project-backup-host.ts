@@ -1,4 +1,4 @@
-import { readdirSync, existsSync, lstatSync, openSync, closeSync, rmSync } from 'node:fs';
+import { readdirSync, existsSync, lstatSync, fstatSync, openSync, closeSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost, type NodeProjectSummary } from './node-project-host.ts';
@@ -37,7 +37,11 @@ export class NodeProjectBackupHost {
   inspectConfiguration(): ReturnType<ResticWorkspaceAdmin['inspectConfiguration']> {
     return this.restic.inspectConfiguration();
   }
-  private inspectScope(root: string, projects: readonly NodeProjectSummary[]): void {
+  private inspectScope(
+    root: string,
+    projects: readonly NodeProjectSummary[],
+    heldLock?: number,
+  ): void {
     if (projects.length === 0) {
       throw new Error('At least one explicitly created PocketHost Node project is required');
     }
@@ -66,7 +70,10 @@ export class NodeProjectBackupHost {
         }
       }
     };
-    exact(root, projectIds, projectIds);
+    const rootEntries = new Set(projectIds);
+    const lock = path.join(root, '.node-ports.lock');
+    if (heldLock !== undefined) rootEntries.add('.node-ports.lock');
+    exact(root, rootEntries, projectIds);
     const marker = new Set(['.pockethost-node.json', '.pockethost-node-runtime.json', 'releases']);
     const attested = new NodeProjectHost(root);
     for (const project of projects) {
@@ -112,12 +119,19 @@ export class NodeProjectBackupHost {
         }
       }
     }
-    if (existsSync(path.join(root, '.node-ports.lock'))) {
+    if (heldLock !== undefined) {
+      const current = lstatSync(lock);
+      const held = fstatSync(heldLock);
+      if (
+        !current.isFile() ||
+        current.nlink !== 1 ||
+        current.dev !== held.dev ||
+        current.ino !== held.ino
+      )
+        throw new Error('Node backup lock identity changed');
+    } else if (existsSync(lock)) {
       throw new Error('Node deployment in progress: backup refused');
     }
-  }
-  private requireCreatedProjects(): void {
-    this.inspectScope(this.root, this.projects.list());
   }
   private inspectRestored(root: string): number {
     const restored = new NodeProjectHost(root);
@@ -136,19 +150,16 @@ export class NodeProjectBackupHost {
   }
   async backup(approved: boolean, run: Exec = executeFixed): Promise<{ output: string }> {
     if (approved !== true) throw new Error('Explicit Node backup approval required');
-    this.requireCreatedProjects();
-    // The same exclusive lock is used by Node runtime deploy/stop.
-    // A crash leaves the lock in place for manual owner reconciliation.
-    const lock = path.join(this.root, '.node-ports.lock');
-    const fd = openSync(lock, 'wx', 0o600);
-    closeSync(fd);
-    try {
+    if (!existsSync(this.root))
+      throw new Error('At least one explicitly created PocketHost Node project is required');
+    // Validate the source after taking the same exclusive lock as mutations.
+    // Restic excludes this exact ephemeral root lock from the snapshot.
+    return this.withSnapshotLock(async (fd) => {
+      this.inspectScope(this.root, this.projects.list(), fd);
       const result = await this.restic.backup(run);
       if (result.exit !== 0) throw new Error('Owned Node Restic backup failed');
       return { output: result.output };
-    } finally {
-      rmSync(lock);
-    }
+    });
   }
   async exportSnapshot(snapshot: string, approved: boolean, run: Exec = executeFixed) {
     if (approved !== true) throw new Error('Explicit Node export approval required');
@@ -170,7 +181,7 @@ export class NodeProjectBackupHost {
     });
   }
 
-  private async withSnapshotLock<T>(operation: () => Promise<T>): Promise<T> {
+  private async withSnapshotLock<T>(operation: (fd: number) => Promise<T>): Promise<T> {
     const root = lstatSync(this.root);
     if (
       !root.isDirectory() ||
@@ -179,9 +190,16 @@ export class NodeProjectBackupHost {
     )
       throw new Error('Unverified Node project root');
     const lock = path.join(this.root, '.node-ports.lock');
-    const fd = openSync(lock, 'wx', 0o600);
+    let fd: number;
     try {
-      return await operation();
+      fd = openSync(lock, 'wx', 0o600);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+        throw new Error('Node deployment in progress: backup refused', { cause: error });
+      throw error;
+    }
+    try {
+      return await operation(fd);
     } finally {
       try {
         releaseRecoveryLock(fd, lock);

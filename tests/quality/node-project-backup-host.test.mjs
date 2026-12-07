@@ -7,6 +7,8 @@ import {
   symlinkSync,
   writeFileSync,
   existsSync,
+  readFileSync,
+  renameSync,
   rmSync,
 } from 'node:fs';
 import os from 'node:os';
@@ -265,4 +267,28 @@ test('M2 Node Restic excludes mutable application data and rejects foreign neste
   await assert.rejects(host.backup(true, run), /Unexpected file|Unexpected entry/);
   assert.equal(invocations, 0);
   assert.equal(projects.inspect(project.id).candidateRelease, staged.project.candidateRelease);
+});
+
+test('M2 source backup holds the mutation lock and never unlinks a replacement lock', async (t) => {
+  const { root, state, host, projects } = setup(t);
+  projects.create('Owned source');
+  const lock = path.join(root, '.node-ports.lock');
+  const replaced = path.join(root, '.original-lock');
+  const run = async (_binary, args) => {
+    assert.equal(existsSync(lock), true);
+    assert.throws(() => projects.create('Concurrent project'), /EEXIST/);
+    if (args.includes('init')) {
+      mkdirSync(path.join(state, 'repo'), { recursive: true, mode: 0o700 });
+      writeFileSync(path.join(state, 'repo', 'config'), '{}', { mode: 0o600 });
+    }
+    if (args.includes('backup')) {
+      renameSync(lock, replaced);
+      writeFileSync(lock, 'replacement', { mode: 0o600 });
+    }
+    return { exit: 0, output: 'ok' };
+  };
+  await assert.rejects(host.backup(true, run), /lock identity changed/);
+  assert.equal(readFileSync(lock, 'utf8'), 'replacement');
+  assert.equal(existsSync(replaced), true);
+  assert.equal(projects.list().length, 1);
 });
