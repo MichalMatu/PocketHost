@@ -3,48 +3,64 @@ import { readBuildReview, readDependencyReview } from "../actions/node-build-act
 import type { BuildReview, DependencyReview } from "../node-project-client"
 import type { SelectedNodeController } from "./use-node-project-controller"
 
-type Observation = {
-  key: string
-  identity: string
-  dependency: DependencyReview | null
-  build: BuildReview | null
+type Target = Pick<SelectedNodeController["selected"], "id" | "candidateRelease">
+type Reader<T> = (getJson: SelectedNodeController["getJson"], target: Target) => Promise<{ review: T; enabled: boolean }>
+type Observation<T> = { key: string; identity: string; review: T | null; enabled: boolean; settled: boolean }
+
+function useReview<T extends { release: string }>(
+  identity: string | null, key: string | null, busy: boolean,
+  getJson: SelectedNodeController["getJson"], id: string, release: string | null,
+  read: Reader<T>, supplied: T | null, suppliedEnabled: boolean,
+) {
+  const [observation, setObservation] = useState<Observation<T> | null>(null)
+  useEffect(() => {
+    if (!key || !identity) { setObservation(null); return }
+    // A busy operation invalidates current evidence, but same-revision data can
+    // remain visible until the independent read settles.
+    if (busy) {
+      setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : supplied,
+        enabled: false, settled: false }))
+      return
+    }
+    if (supplied) {
+      setObservation({ key, identity, review: supplied, enabled: suppliedEnabled, settled: true })
+      return
+    }
+    let current = true
+    setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : null,
+      enabled: false, settled: false }))
+    void read(getJson, { id, candidateRelease: release }).then(({ review, enabled }) => {
+      if (current) setObservation({ key, identity, review, enabled, settled: true })
+    }, () => {
+      if (current) setObservation({ key, identity, review: null, enabled: false, settled: true })
+    })
+    return () => { current = false }
+  }, [identity, key, busy, getJson, id, release, read, supplied, suppliedEnabled])
+  const cached = identity && observation?.identity === identity ? observation : null
+  const sample = key && cached?.key === key && cached.settled ? cached : null
+  const review = key && !busy ? supplied ?? sample?.review ?? null : null
+  const pending = Boolean(key && (busy || (!sample && !review)))
+  return { review, display: review ?? (pending ? cached?.review ?? supplied : null),
+    pending, enabled: Boolean(review && (supplied ? suppliedEnabled : sample?.enabled)) }
 }
 
 /** Informational only: never populate controller approval or execution gates. */
 export function useNodeBuildObservation(c: SelectedNodeController, direct: boolean, refreshVersion: number) {
   const { selected, ownerAuthorized, editorDirty, busy, getJson, dependencyReview, buildReview } = c
-  const identity = direct && ownerAuthorized && !editorDirty && selected.candidateRelease
-    ? JSON.stringify([selected.id, selected.candidateRelease, selected.deploymentCount]) : null
+  const release = selected.candidateRelease
+  const identity = direct && ownerAuthorized && !editorDirty && release
+    ? JSON.stringify([selected.id, release, selected.deploymentCount]) : null
   const key = identity ? JSON.stringify([identity, refreshVersion]) : null
-  const [observation, setObservation] = useState<Observation | null>(null)
-  useEffect(() => {
-    if (!key || !identity || busy) return
-    let current = true
-    const deps = dependencyReview?.release === selected.candidateRelease ? dependencyReview : null
-    const build = buildReview?.release === selected.candidateRelease ? buildReview : null
-    void Promise.allSettled([
-      deps ? Promise.resolve({ review: deps }) : readDependencyReview(getJson, selected),
-      build ? Promise.resolve({ review: build }) : readBuildReview(getJson, selected),
-    ]).then(([d, b]) => {
-      if (current) setObservation({ key, identity,
-        dependency: d.status === "fulfilled" ? d.value.review : null,
-        build: b.status === "fulfilled" ? b.value.review : null })
-    })
-    return () => { current = false }
-  }, [key, identity, busy, getJson, selected, dependencyReview, buildReview])
-  const cached = identity && observation?.identity === identity ? observation : null
-  const sample = key && cached?.key === key ? cached : null
-  const dependency = key ? (dependencyReview?.release === selected.candidateRelease ? dependencyReview : sample?.dependency ?? null) : null
-  const build = key ? (buildReview?.release === selected.candidateRelease ? buildReview : sample?.build ?? null) : null
-  const status = (available: boolean, label: string) => !key
-    ? (editorDirty ? "Stage the draft to check " + label + "." : "Stage source to check " + label + ".")
-    : busy ? "Operation in progress." : available ? "Current candidate: " + label + " checked."
-    : sample ? "Could not verify " + label + ". Refresh to retry." : "Checking " + label + "…"
-  const dependencyPending = Boolean(key && !sample && !dependency)
-  const buildPending = Boolean(key && !sample && !build)
-  const displayDependency = dependency ?? (dependencyPending ? cached?.dependency ?? null : null)
-  const displayBuild = build ?? (buildPending ? cached?.build ?? null : null)
-  return { dependency, build, displayDependency, displayBuild, dependencyPending, buildPending,
-    dependencyStatus: dependencyPending && displayDependency ? "Refreshing dependencies; previous result shown." : status(!!dependency, "dependencies"),
-    buildStatus: buildPending && displayBuild ? "Refreshing build; previous result shown." : status(!!build, "build") }
+  const d = useReview<DependencyReview>(identity, key, busy, getJson, selected.id, release, readDependencyReview,
+    dependencyReview?.release === release ? dependencyReview : null, c.dependencyInstallEnabled)
+  const b = useReview<BuildReview>(identity, key, busy, getJson, selected.id, release, readBuildReview,
+    buildReview?.release === release ? buildReview : null, c.buildEnabled)
+  const status = (part: typeof d | typeof b, label: string) => !key
+    ? (!ownerAuthorized ? "Owner access is required." : editorDirty ? "Stage the draft to check " + label + "." : "Stage source to check " + label + ".")
+    : busy ? "Operation in progress." : part.review ? "Current candidate: " + label + " checked."
+    : part.pending ? part.display ? "Refreshing " + label + "; previous result shown." : "Checking " + label + "…"
+    : "Could not verify " + label + ". Refresh to retry."
+  return { dependency: d.review, build: b.review, displayDependency: d.display, displayBuild: b.display,
+    dependencyPending: d.pending, buildPending: b.pending, dependencyEnabled: d.enabled, buildEnabled: b.enabled,
+    dependencyStatus: status(d, "dependencies"), buildStatus: status(b, "build") }
 }

@@ -126,7 +126,10 @@ it("retains verified display data during a same-candidate refresh without promot
   })
   const { c } = controller(oldRelease, getJson)
   const hook = renderHook(({ version }) => useNodeBuildObservation(c, true, version), { initialProps: { version: 0 } })
-  await waitFor(() => expect(hook.result.current.displayDependency?.release).toBe(oldRelease))
+  await waitFor(() => {
+    expect(hook.result.current.displayDependency?.release).toBe(oldRelease)
+    expect(hook.result.current.displayBuild?.release).toBe(oldRelease)
+  })
   refreshing = true
   hook.rerender({ version: 1 })
   expect(hook.result.current.dependency).toBeNull()
@@ -141,4 +144,31 @@ it("retains verified display data during a same-candidate refresh without promot
   })
   await waitFor(() => expect(hook.result.current.dependencyPending).toBe(false))
   expect(hook.result.current.buildPending).toBe(false)
+})
+
+it.each(["dependency", "build"] as const)("settles %s independently while the other read is pending or fails", async first => {
+  const d = deferred()
+  const b = deferred()
+  const getJson = vi.fn(async (url: string) => url.endsWith("/dependency-review") ? d.promise : b.promise)
+  const { c } = controller(oldRelease, getJson)
+  const hook = renderHook(({ c }) => useNodeBuildObservation(c, true, 0), { initialProps: { c } })
+  await act(async () => {
+    if (first === "dependency") d.resolve({ review: dependency(oldRelease), dependencyInstallEnabled: true })
+    else b.resolve({ review: build(oldRelease), buildEnabled: true })
+  })
+  const other = first === "dependency" ? "build" : "dependency"
+  expect(hook.result.current[first]?.release).toBe(oldRelease)
+  expect(hook.result.current[first + "Pending" as "dependencyPending" | "buildPending"]).toBe(false)
+  expect(hook.result.current[other]).toBeNull()
+  expect(hook.result.current[other + "Pending" as "dependencyPending" | "buildPending"]).toBe(true)
+  hook.rerender({ c: { ...c, selected: { ...c.selected } } })
+  expect(getJson).toHaveBeenCalledTimes(2)
+  await act(async () => {
+    // Invalid readback is a failed observation, never a successful review.
+    if (other === "dependency") d.resolve({ review: dependency(newRelease) })
+    else b.resolve({ review: build(newRelease) })
+  })
+  expect(hook.result.current[first]?.release).toBe(oldRelease)
+  expect(hook.result.current[other]).toBeNull()
+  expect(hook.result.current[other + "Status" as "dependencyStatus" | "buildStatus"]).toContain("Could not verify")
 })

@@ -1,6 +1,7 @@
 import { useNodeBuildObservation } from "../state/use-node-build-observation"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { RefreshStatus } from "@/components/refresh-status"
+import { formatBytes } from "@/lib/format-memory"
 import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventory } from "../node-runtime-details"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import { Button } from "@/components/ui/button"
@@ -14,9 +15,12 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
   const observed = useNodeBuildObservation(controller, direct, refreshVersion)
   const depsController = standalone ? scopedNodeController(controller, "dependencies") : controller
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
-  const dependencies = <div className="grid justify-items-start gap-3">
+  const d = observed.dependency
+  const b = observed.build
+  const directDisabled = busy || !ownerAuthorized || editorDirty || !selected.candidateRelease
+  const dependencies = <div className={direct ? "flex flex-wrap gap-2" : "grid justify-items-start gap-3"}>
       <NodeRequirementsView key={selected.id} controller={depsController} dialog={standalone} />
-      {direct ? <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
+      {direct ? <Button variant="outline" disabled={directDisabled || !observed.dependencyEnabled || d?.status !== "review-required" || !d.installRequired || d.blockers.length > 0}
         onClick={() => depsController.action(() => prepareDependencies(depsController))}>Install dependencies</Button> : <>
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => depsController.action(async () => {
@@ -37,8 +41,8 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
           await installDependencies(depsController)
         })}>Install approved dependencies</Button></>}
   </div>
-  const build = <div className="grid justify-items-start gap-3">
-      {direct ? <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
+  const build = <div className={direct ? "flex flex-wrap items-start gap-2" : "grid justify-items-start gap-3"}>
+      {direct ? <Button variant="outline" disabled={directDisabled || !observed.buildEnabled || b?.status !== "ready-to-build" || !b.buildRequired || !b.dependenciesPrepared || b.blockers.length > 0}
         onClick={() => buildController.action(() => prepareBuild(buildController))}>Build</Button> : <>
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => buildController.action(async () => {
@@ -64,17 +68,21 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
         variant="outline" onClick={() => buildController.action(async () => {
           await checkBuildSyntax(buildController)
         })}>Check Node build syntax</Button>
-    <p className="text-muted-foreground text-xs min-h-8 sm:min-h-4" role="status">
+    {!direct && <p className="text-muted-foreground text-xs min-h-8 sm:min-h-4" role="status">
       {buildCheck && <>Candidate syntax: {buildCheck.status} · No project code executed.</>}
-    </p>
+    </p>}
   </div>
   if (standalone) return <>
     <WorkspaceCard title="Dependencies">
       {dependencies}
       {direct ? <>
-        <div className="h-16 overflow-auto" aria-label="Dependency verification">
-          <RefreshStatus pageRead pending={observed.dependencyPending}>{observed.dependencyStatus}</RefreshStatus>
-          <NodeDependencyObservation dependencyReview={observed.displayDependency} />
+        <div aria-label="Dependency verification" data-review-state={d ? "checked" : "unverified"}>
+          <RefreshStatus pageRead pending={observed.dependencyPending}>
+            <span aria-label="Node dependency setup">{d ? dependencySummary(d.status, observed.dependencyEnabled) : observed.dependencyStatus}</span>
+          </RefreshStatus>
+          {observed.dependencyPending && observed.displayDependency && <p className="text-xs text-muted-foreground">Previous result: {dependencySummary(observed.displayDependency.status, true)}</p>}
+          {d && (d.status === "blocked" || d.status === "review-required") && d.blockers.length > 0 &&
+            <p className="text-sm break-words text-muted-foreground">{d.blockers.join(", ")}</p>}
         </div>
         <NodeDependencyInventory stable pending={observed.dependencyPending} dependencyReview={observed.displayDependency} />
       </> : <>
@@ -85,9 +93,15 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
     </WorkspaceCard>
     <WorkspaceCard title="Build">
       {build}
-      {direct ? <div className="h-24 overflow-auto" aria-label="Build verification">
-        <RefreshStatus pageRead pending={observed.buildPending}>{observed.buildStatus}</RefreshStatus>
-        <NodeBuildObservation buildReview={observed.displayBuild} />
+      {direct ? <div aria-label="Build verification" data-review-state={b ? "checked" : "unverified"}>
+        <RefreshStatus pageRead pending={observed.buildPending}>
+          <span aria-label="Node build setup">{b ? buildSummary(b.status, observed.buildEnabled) : observed.buildStatus}</span>
+        </RefreshStatus>
+        {observed.buildPending && observed.displayBuild && <p className="text-xs text-muted-foreground">Previous result: {buildSummary(observed.displayBuild.status, true)}</p>}
+        {b?.status === "verified" && b.artifact && <p className="text-sm text-muted-foreground">{b.artifact.entries} files · {formatBytes(b.artifact.bytes)}</p>}
+        {b && b.buildRequired && b.status !== "verified" && b.status !== "not-required" && b.blockers.length > 0 &&
+          <p className="text-sm break-words text-muted-foreground">{b.blockers.join(", ")}</p>}
+        {buildCheck?.release === selected.candidateRelease && !editorDirty && <p className="text-xs text-muted-foreground" role="status">Candidate syntax: {buildCheck.status} · No project code executed.</p>}
       </div> : <NodeBuildObservation buildReview={buildReview} />}
       <NodeFeedback controller={controller} showDiagnostics={false} scope="build" />
     </WorkspaceCard>
@@ -99,4 +113,23 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
     <div className="mt-3 space-y-4">{dependencies}
       <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />{build}</div>
   </section>
+}
+
+function dependencySummary(status: "not-required" | "review-required" | "prepared" | "blocked", enabled: boolean) {
+  switch (status) {
+    case "not-required": return "No dependency installation required."
+    case "prepared": return "Installed dependencies verified."
+    case "blocked": return "Dependency installation blocked."
+    case "review-required": return enabled ? "Dependency installation required." : "Dependency installation unavailable."
+  }
+}
+
+function buildSummary(status: "not-required" | "requires-dependencies" | "ready-to-build" | "verified" | "blocked", enabled: boolean) {
+  switch (status) {
+    case "not-required": return "No build required."
+    case "requires-dependencies": return "Prepare dependencies before building."
+    case "verified": return "Build artifact verified."
+    case "blocked": return "Build blocked."
+    case "ready-to-build": return enabled ? "Ready to build." : "Build execution unavailable."
+  }
 }

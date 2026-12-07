@@ -293,8 +293,14 @@ async function inspectCase(browser, config, name) {
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
     const buildChecked = async () => {
-      await page.getByText('Current candidate: dependencies checked.', { exact: true }).waitFor();
-      await page.getByText('Current candidate: build checked.', { exact: true }).waitFor();
+      await page
+        .getByText('Current candidate: dependencies checked.', { exact: true })
+        .or(page.locator('[aria-label="Dependency verification"][data-review-state="checked"]'))
+        .waitFor();
+      await page
+        .getByText('Current candidate: build checked.', { exact: true })
+        .or(page.locator('[aria-label="Build verification"][data-review-state="checked"]'))
+        .waitFor();
     };
     if (scenario.buildReviews) {
       await buildChecked();

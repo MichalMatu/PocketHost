@@ -1,7 +1,7 @@
 import { api, validDependencyRows, type DependencyReview, type BuildReview } from "../node-project-client"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export async function readDependencyReview(getJson: SelectedNodeController["getJson"], selected: SelectedNodeController["selected"]) {
+export async function readDependencyReview(getJson: SelectedNodeController["getJson"], selected: Pick<SelectedNodeController["selected"], "id" | "candidateRelease">) {
   const result = await getJson(api + "/" + selected.id + "/dependency-review")
   const review = result.review as Partial<DependencyReview> | undefined
   if (!review || review.release !== selected.candidateRelease ||
@@ -77,7 +77,7 @@ export async function installDependencies(controller: SelectedNodeController, ch
     : "Owned Node packages installed and SHA-256 integrity verified. Review deploy plan.")
 }
 
-export async function readBuildReview(getJson: SelectedNodeController["getJson"], selected: SelectedNodeController["selected"]) {
+export async function readBuildReview(getJson: SelectedNodeController["getJson"], selected: Pick<SelectedNodeController["selected"], "id" | "candidateRelease">) {
   const result = await getJson(api + "/" + selected.id + "/build-review")
   const review = result.review as Partial<BuildReview> | undefined
   if (!review || review.release !== selected.candidateRelease ||

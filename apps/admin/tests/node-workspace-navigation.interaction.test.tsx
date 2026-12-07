@@ -295,23 +295,15 @@ it("deploys a prepared trusted-LAN candidate without an approval checkbox", asyn
   expect(requests.mock.calls.filter(([url, options]) => String(url).endsWith("/deploy") && options?.method === "POST")).toHaveLength(1)
 })
 
-it("automatically checks dependency and build requirements without separate approval clicks", async () => {
+it("does not offer redundant install or build for a verified no-op candidate", async () => {
   const requests = setup("/projects/" + id + "?tab=build")
-  const user = userEvent.setup()
   const install = await screen.findByRole("button", { name: "Install dependencies", exact: true })
   expect(screen.queryByRole("checkbox", { name: "Approve Node dependency install" })).toBeNull()
   expect(screen.queryByRole("checkbox", { name: "Approve Node build execution" })).toBeNull()
-  await screen.findByLabelText("Node dependency setup")
-  await screen.findByLabelText("Node build setup")
-  const beforeInstall = requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review")).length
-  await user.click(install)
   await screen.findByText("No dependency installation required.")
-  await waitFor(() => expect((screen.getByRole("button", { name: "Build", exact: true }) as HTMLButtonElement).disabled).toBe(false))
-  const beforeBuild = requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review")).length
-  await user.click(screen.getByRole("button", { name: "Build", exact: true }))
   await screen.findByText("No build required.")
-  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/dependency-review")).length).toBeGreaterThan(beforeInstall)
-  expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/build-review")).length).toBeGreaterThan(beforeBuild)
+  expect((install as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole("button", { name: "Build", exact: true }) as HTMLButtonElement).disabled).toBe(true)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
@@ -505,8 +497,8 @@ it("reads build reviews without executing code", async () => {
   expect(reads("/dependency-review")).toBe(0)
   expect(reads("/build-review")).toBe(0)
   await user.click(screen.getByRole("tab", { name: "Dependencies & build" }))
-  expect((await screen.findByLabelText("Node dependency setup")).textContent).toContain("not-required")
-  expect((await screen.findByLabelText("Node build setup")).textContent).toContain("not-required")
+  await screen.findByText("No dependency installation required.")
+  await screen.findByText("No build required.")
   expect(reads("/dependency-review")).toBe(1)
   expect(reads("/build-review")).toBe(1)
   await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
