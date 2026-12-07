@@ -26,10 +26,11 @@ export function SiteCatalog({ sites, loading, error, creating, onAdd }: {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
-        {loading && <HostingLoading label="Reading owned site inventory…" rows={sites.length} />}
+        {loading && sites.length === 0 && <HostingLoading label="Reading owned site inventory…" />}
+        {loading && sites.length > 0 && <span role="status" className="sr-only">Refreshing owned site inventory…</span>}
         {error && <p role="alert" className="text-destructive">{error}</p>}
         {creating && <p role="status">Creating site and verifying readback…</p>}
-        {!loading && !error && !creating && (sites.length === 0
+        {(!loading || sites.length > 0) && !error && !creating && (sites.length === 0
           ? <p className="text-muted-foreground">No static sites yet.</p>
           : <InventoryList>
             {sites.map(site => (
