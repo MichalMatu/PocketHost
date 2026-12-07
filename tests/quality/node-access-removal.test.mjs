@@ -140,6 +140,7 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
   try {
     await fn({
       call,
+      handler,
       home,
       root,
       serviceRoot,
@@ -423,4 +424,58 @@ test('Node publication API protects reads and mutations, defaults off and blocks
     },
     publications,
   );
+});
+
+test('an unfinished Node request body does not occupy the mutation queue', async () => {
+  await fixture('protected', TOKEN, async ({ call, handler }) => {
+    const auth = { 'x-pockethost-node-owner': TOKEN };
+    const slow = new PassThrough();
+    const payload = JSON.stringify({ name: 'Slow fixture' });
+    Object.assign(slow, {
+      method: 'POST',
+      url: '/',
+      socket: { remoteAddress: '127.0.0.1' },
+      headers: {
+        host: '127.0.0.1:8787',
+        origin: 'http://127.0.0.1:8787',
+        'x-pockethost-intent': 'owned-node-project',
+        'content-length': String(Buffer.byteLength(payload)),
+        ...auth,
+      },
+    });
+    let started;
+    const reading = new Promise((resolve) => {
+      started = resolve;
+    });
+    slow.setTimeout = (ms) => {
+      if (ms > 0) started();
+      return slow;
+    };
+    const response = {
+      statusCode: 0,
+      setHeader() {},
+      end() {},
+    };
+    const pending = handler(slow, response);
+    const timeout = Symbol('unfinished request blocked queue');
+    let fast;
+    try {
+      assert.notEqual(await Promise.race([reading, delay(5000, timeout, { ref: false })]), timeout);
+      slow.write(payload.slice(0, 5));
+      fast = call('/', { name: 'Fast fixture' }, auth);
+      const result = await Promise.race([fast, delay(5000, timeout, { ref: false })]);
+      assert.notEqual(result, timeout);
+      assert.equal(result.status, 201);
+      assert.equal(response.statusCode, 0);
+    } finally {
+      slow.end(payload.slice(5));
+      await pending;
+      if (fast) await fast;
+    }
+    assert.equal(response.statusCode, 201);
+    assert.deepEqual(
+      (await call('/')).body.projects.map((project) => project.name).sort(),
+      ['Fast fixture', 'Slow fixture'],
+    );
+  });
 });

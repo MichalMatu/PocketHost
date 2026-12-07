@@ -224,9 +224,16 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
             response.end(JSON.stringify({ preview }))
             return
           }
+          if ((backupOp || dataAction && op !== "data-scope") && !backupEnabled) throw new Error("Node backup mutations disabled")
+          if (resolveLock && !dependencyInstallEnabled) throw new Error("Node dependency preparation disabled")
+          if (installDependencies && !dependencyInstallEnabled) throw new Error("Node dependency installation disabled")
+          if (executeBuild && !buildEnabled) throw new Error("Node build execution disabled")
+          if ((deploy || start || stop || restart || rollback) && !executionEnabled) throw new Error("Node runtime activation disabled")
+          // Read the bounded body before admission; state-dependent checks stay serialized.
+          const input = await readJson(request, stage ? 1200 * 1024 : resolveLock ? 150 * 1024 : 1024)
           const result = await serial(async () => {
             if (publish || unpublish) {
-              const body = await readJson(request, 1024)
+              const body = input
               if (!body || typeof body !== "object" || Array.isArray(body) ||
                   Object.keys(body).join(",") !== "approved" || (body as { approved: unknown }).approved !== true)
                 throw new RangeError("Explicit publication approval required")
@@ -241,22 +248,17 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 throw new Error("Unpublish Node project before changing runtime")
             }
             if (dataAction) {
-              if (op === "data-scope") return runNodeDataProvision(nodeData!, nodeRoot, runtime!, id!, await readJson(request, 1024))
-              if (!backupEnabled) throw new Error("Node backup mutations disabled")
-              return runNodeDataAction(dataSnapshots!, nodeRoot, runtime!, id!, snap?.[2], await readJson(request, 1024))
+              if (op === "data-scope") return runNodeDataProvision(nodeData!, nodeRoot, runtime!, id!, input)
+              return runNodeDataAction(dataSnapshots!, nodeRoot, runtime!, id!, snap?.[2], input)
             }
             if (backupOp) {
-              if (!backupEnabled) throw new Error("Node backup mutations disabled")
-              const body = await readJson(request, 1024)
+              const body = input
               return runNodeBackupAction(nodeBackup!, backupOp, body)
             }
             if (resolveLock) {
-              if (!dependencyInstallEnabled) throw new Error("Node dependency preparation disabled")
-              return { lock: await preparer!.resolveLock(id!, await readJson(request, 150 * 1024)) }
+              return { lock: await preparer!.resolveLock(id!, input) }
             }
             if (installDependencies) {
-              if (!dependencyInstallEnabled) throw new Error("Node dependency installation disabled")
-              const input = await readJson(request, 1024)
               if (!input || typeof input !== "object" || Array.isArray(input))
                 throw new RangeError("Invalid dependency installation approval")
               const body = input as Record<string, unknown>
@@ -276,8 +278,6 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               return { dependencies: { ...prepared, verified: true } }
             }
             if (executeBuild) {
-              if (!buildEnabled) throw new Error("Node build execution disabled")
-              const input = await readJson(request, 1024)
               if (!input || typeof input !== "object" || Array.isArray(input))
                 throw new RangeError("Invalid build approval")
               const body = input as Record<string, unknown>
@@ -297,7 +297,6 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               return { build: { ...published, verified: true } }
             }
             if (checkBuild) {
-              const input = await readJson(request, 1024)
               if (!input || typeof input !== "object" || Array.isArray(input) ||
                   Object.keys(input).join(",") !== "release" ||
                   typeof (input as Record<string, unknown>).release !== "string")
@@ -307,8 +306,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
               ) }
             }
             if (deploy || start || stop || restart || rollback) {
-              if (!executionEnabled) throw new Error("Node runtime activation disabled")
-              const requestBody = await readJson(request, 1024)
+              const requestBody = input
               if (!requestBody || typeof requestBody !== "object" || Array.isArray(requestBody))
                 throw new RangeError("Invalid runtime approval")
               const body = requestBody as Record<string, unknown>
@@ -325,11 +323,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 start ? await runtime!.start(id!, true) : await runtime!.stop(id!, true) }
             }
             if (remove) {
-              const body = await readJson(request, 1024)
+              const body = input
               return runtime!.removeProject(id!, body)
             }
             if (restore) {
-              const input = await readJson(request, 1024)
               if (!input || typeof input !== "object" || Array.isArray(input) ||
                   Object.keys(input).sort().join(",") !== "expectedCandidate,expectedRevision")
                 throw new RangeError("Invalid candidate restore revision")
@@ -344,7 +341,6 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 id!, body.expectedCandidate, body.expectedRevision as number,
               ) }
             }
-            const input = await readJson(request, stage ? 1200 * 1024 : 1024)
             if (create) {
               if (!input || typeof input !== "object" || Array.isArray(input) ||
                   Object.keys(input).join(",") !== "name") throw new RangeError("Invalid project")
