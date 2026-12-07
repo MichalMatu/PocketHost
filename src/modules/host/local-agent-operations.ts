@@ -144,49 +144,60 @@ export class LocalAgentOperationsHost {
       return false;
     }
   }
-  private tasks(): Pick<AgentOperationsSnapshot, 'current' | 'recent' | 'claims' | 'results'> {
+  private tasks(
+    strict = false,
+  ): Pick<AgentOperationsSnapshot, 'current' | 'recent' | 'claims' | 'results'> {
     const fallback = { current: [], recent: [], claims: null, results: null };
     try {
       const entries = (kind: 'claims' | 'results') =>
         readdirSync(path.join(this.root, kind), { withFileTypes: true })
           .filter((x) => x.isFile() && id.test(x.name))
-          .map((x) => ({
-            name: x.name,
-            stat: statSync(path.join(this.root, kind, x.name)),
-          }));
+          .map((x) => x.name);
       const claims = entries('claims'),
         results = entries('results');
-      const done = new Set(results.map((x) => x.name));
-      const current = claims
-        .filter((x) => !done.has(x.name))
-        .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs)
-        .slice(0, 12)
-        .map((x) => ({ id: x.name.slice(0, -5), since: new Date(x.stat.mtimeMs).toISOString() }));
-      const recent = results
-        .sort((a, b) => b.stat.mtimeMs - a.stat.mtimeMs)
-        .slice(0, 24)
-        .flatMap((x) => {
-          try {
-            if (x.stat.size > 4 * 1024 * 1024) return [];
-            const parsed = JSON.parse(
-              readFileSync(path.join(this.root, 'results', x.name), 'utf8'),
-            ) as Record<string, unknown>;
-            if (
-              parsed.id !== x.name.slice(0, -5) ||
-              !['done', 'failed', 'unknown'].includes(String(parsed.status))
-            )
-              return [];
-            return [
-              {
-                id: x.name.slice(0, -5),
-                status: parsed.status as 'done' | 'failed' | 'unknown',
-                at: new Date(x.stat.mtimeMs).toISOString(),
-              },
-            ];
-          } catch {
+      const done = new Set(results);
+      // Keep directory order for equal timestamps, matching the prior stable sort.
+      type Entry = { name: string; stat: ReturnType<typeof statSync> };
+      const newest = (kind: 'claims' | 'results', names: string[], limit: number) => {
+        const selected: Entry[] = [];
+        for (const name of names) {
+          const completed = kind === 'claims' && done.has(name);
+          if (completed && !strict) continue;
+          const stat = statSync(path.join(this.root, kind, name));
+          if (completed) continue;
+          const position = selected.findIndex((entry) => entry.stat.mtimeMs < stat.mtimeMs);
+          if (position >= 0) selected.splice(position, 0, { name, stat });
+          else if (selected.length < limit) selected.push({ name, stat });
+          if (selected.length > limit) selected.pop();
+        }
+        return selected;
+      };
+      const current = newest('claims', claims, 12).map((x) => ({
+        id: x.name.slice(0, -5),
+        since: new Date(x.stat.mtimeMs).toISOString(),
+      }));
+      const recent = newest('results', results, 24).flatMap((x) => {
+        try {
+          if (x.stat.size > 4 * 1024 * 1024) return [];
+          const parsed = JSON.parse(
+            readFileSync(path.join(this.root, 'results', x.name), 'utf8'),
+          ) as Record<string, unknown>;
+          if (
+            parsed.id !== x.name.slice(0, -5) ||
+            !['done', 'failed', 'unknown'].includes(String(parsed.status))
+          )
             return [];
-          }
-        });
+          return [
+            {
+              id: x.name.slice(0, -5),
+              status: parsed.status as 'done' | 'failed' | 'unknown',
+              at: new Date(x.stat.mtimeMs).toISOString(),
+            },
+          ];
+        } catch {
+          return [];
+        }
+      });
       return { current, recent, claims: claims.length, results: results.length };
     } catch {
       return fallback;
@@ -238,7 +249,7 @@ export class LocalAgentOperationsHost {
       return this.inspect();
     }
     if (action === 'agent-stop') {
-      const tasks = this.tasks();
+      const tasks = this.tasks(true);
       if (tasks.claims === null || tasks.results === null)
         throw Error('agent-task-inventory-unverified');
       if (tasks.current.length) throw Error('agent-active-task-not-finished');

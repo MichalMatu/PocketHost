@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { LocalAgentOperationsHost } from '../../src/modules/host/local-agent-operations.ts';
@@ -97,5 +98,61 @@ test('Agent stop refuses unknown inventory and unfinished tasks before lifecycle
     assert.ok(commands.every((args) => args[0] === 'status'));
   } finally {
     rmSync(f.home, { recursive: true, force: true });
+  }
+});
+
+test('task projections retain stable limits and avoid completed claim stats only for reads', (t) => {
+  const f = fixture();
+  const claims = path.join(f.root, 'claims');
+  const results = path.join(f.root, 'results');
+  mkdirSync(claims);
+  mkdirSync(results);
+  t.after(() => rmSync(f.home, { recursive: true, force: true }));
+  const time = new Date('2026-01-01T00:00:00Z');
+  const completed = [];
+  for (let i = 0; i < 40; i++) {
+    const id = 'finished-' + String(i).padStart(2, '0');
+    completed.push(id);
+    for (const folder of [claims, results]) {
+      const file = path.join(folder, id + '.json');
+      writeFileSync(file, JSON.stringify({ id, status: 'done' }));
+      fs.utimesSync(file, time, time);
+    }
+  }
+  for (let i = 0; i < 20; i++) {
+    const file = path.join(claims, 'active-' + String(i).padStart(2, '0') + '.json');
+    writeFileSync(file, '{}');
+    fs.utimesSync(file, time, time);
+  }
+  const names = (folder) => fs.readdirSync(folder, { withFileTypes: true }).map((x) => x.name);
+  const expectedCurrent = names(claims)
+    .filter((name) => name.startsWith('active-'))
+    .slice(0, 12)
+    .map((name) => name.slice(0, -5));
+  const expectedRecent = names(results)
+    .slice(0, 24)
+    .map((name) => name.slice(0, -5));
+  const original = fs.statSync;
+  const observed = [];
+  const mock = t.mock.method(fs, 'statSync', (file, ...args) => {
+    observed.push(file);
+    return original(file, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    const host = new LocalAgentOperationsHost(f.home);
+    const snapshot = host.tasks();
+    assert.equal(snapshot.claims, 60);
+    assert.equal(snapshot.results, 40);
+    assert.deepEqual(snapshot.current.map((task) => task.id), expectedCurrent);
+    assert.deepEqual(snapshot.recent.map((task) => task.id), expectedRecent);
+    assert.equal(observed.length, 60);
+    observed.length = 0;
+    assert.deepEqual(host.tasks(true), snapshot);
+    assert.equal(observed.length, 100);
+    assert.ok(completed.every((id) => observed.includes(path.join(claims, id + '.json'))));
+  } finally {
+    mock.mock.restore();
+    syncBuiltinESMExports();
   }
 });
