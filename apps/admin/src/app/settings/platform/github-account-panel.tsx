@@ -116,10 +116,14 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
 
   return <section aria-label="GitHub repository access" className={onboarding ? "space-y-3" : "space-y-3 border-t pt-3"}>
     <RefreshStatus pageRead pending={reading || (onboarding && busy)}>
-      {failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
-        status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" : "GitHub status unavailable"}
+      <span>
+        <span>{failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
+          status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" :
+            reading ? "Reading GitHub status…" : "GitHub status unavailable"}</span>
+        {!onboarding && status?.login && <> · <span>Account: {status.login}</span></>}
+      </span>
     </RefreshStatus>
-    {status?.login && <p className="text-sm">Account: {status.login}</p>}
+    {onboarding && status?.login && <p className="text-sm">Account: {status.login}</p>}
     {onboarding ? <div className="flex flex-wrap gap-2">
       <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
       {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}

@@ -1,6 +1,5 @@
 import * as React from "react"
 import { RefreshStatus } from "@/components/refresh-status"
-import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 type BootObservation = {
@@ -73,27 +72,13 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
     <CardContent className="space-y-2">
     <RefreshStatus pageRead pending={loading} className="text-xs">
       {error ? "Boot configuration unavailable." :
-        boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()} · read-only` : <span className="sr-only">Reading local boot configuration…</span>}
+        boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()}` : "Reading local boot configuration…"}
     </RefreshStatus>
-    {!boot && loading && <ContentLoading rows={2} />}
-    {boot && <div className="space-y-1 text-xs text-muted-foreground">
-      <p>{boot.state === "scripts-present"
-        ? boot.scriptCount + " local boot script(s) detected. Commands and ownership unverified."
-        : boot.state === "no-scripts"
-          ? "No local Termux:Boot scripts detected."
-          : "Boot configuration cannot be safely inspected."}</p>
-      {boot.state !== "unverified" && <p>
-        Owner-executable bit set: {boot.ownerExecutableCount}/{boot.scriptCount} local script(s).
-        {boot.scriptCount! > boot.ownerExecutableCount! &&
-          " Some scripts lack the owner's execute permission."}
-        {" Mode bits do not prove that Android will execute these scripts on boot."}
-      </p>}
-      <p>Android boot permission and reboot behavior: unverified.</p>
-      <p>Runit autostart does not prove Android startup.</p>
-    </div>}
-      <p className="text-xs text-muted-foreground">
-        No scripts are executed.
-      </p>
+    <div className="space-y-1 text-xs text-muted-foreground">
+      <p>Local scripts: {boot?.scriptCount ?? "—"}</p>
+      <p>Owner-executable scripts: {boot?.ownerExecutableCount ?? "—"}{boot?.scriptCount != null && " / " + boot.scriptCount}</p>
+      <p>Android boot permission, script ownership and reboot behavior: unverified.</p>
+    </div>
     </CardContent>
   </Card>
 }

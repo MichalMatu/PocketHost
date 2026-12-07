@@ -1,6 +1,5 @@
 import * as React from "react"
 import { RefreshStatus } from "@/components/refresh-status"
-import { ContentLoading } from "@/components/content-loading"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { settingsWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
@@ -61,10 +60,9 @@ export default function PlatformPage() {
       <CardContent className="space-y-2">
         <RefreshStatus pageRead pending={loading}>
           {status?.git === "available" ? "Checkout " + status.checkout + " · origin " + status.origin :
-            loading ? <span className="sr-only">Reading Git status…</span> : "Local Git unverified"}
+            loading ? "Reading Git status…" : "Local Git unverified"}
         </RefreshStatus>
-        {status?.head ? <p className="text-sm text-muted-foreground">Local HEAD: <code>{status.head.slice(0, 12)}</code> · {status.branch}</p> :
-          loading ? <ContentLoading rows={1} className="max-w-sm" /> : null}
+        <p className="text-sm text-muted-foreground">Local HEAD: <code>{status?.head?.slice(0, 12) ?? "—"}</code>{status?.head && " · " + status.branch}</p>
         <GitHubAccountPanel refreshToken={refreshId} />
       </CardContent>
     </Card>
