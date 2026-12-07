@@ -166,8 +166,14 @@ test('Node and Static read contracts preserve owned project boundaries', async (
       assert.equal(releases.find((r) => r.id === second.candidateRelease).candidate, true);
       assert.ok(releases.every((r) => !r.active && r.sourceIntegrity === 'verified'));
       const otherReleases = (await owned(b.id, 'releases')).releases;
-      assert.deepEqual(otherReleases.map((r) => r.id), [other.candidateRelease]);
-      for (const [project, staged, label] of [[a, second, 'current'], [b, other, 'other']]) {
+      assert.deepEqual(
+        otherReleases.map((r) => r.id),
+        [other.candidateRelease],
+      );
+      for (const [project, staged, label] of [
+        [a, second, 'current'],
+        [b, other, 'other'],
+      ]) {
         const { source: candidate } = await owned(project.id, 'source');
         assert.equal(candidate.release, staged.candidateRelease);
         assert.equal(JSON.parse(candidate.manifest).pockethostRuntime.environment.APP_LABEL, label);
