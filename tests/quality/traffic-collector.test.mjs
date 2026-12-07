@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -202,4 +203,63 @@ test('native Node HTTP channel observes only the selected port and excludes read
     },
   );
   assert.deepEqual(hits, [{ at: start, status: 200, bytes: 4, path: '/data', durationUs: 1000 }]);
+});
+
+test('failed analytics staging preserves the prior snapshot and cleans only its own file', async (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pockethost-traffic-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = path.join(dir, 'traffic');
+  const recorder = createTrafficRecorder(root, first, options);
+  assert.ok(recorder);
+  recorder.record(observation);
+  assert.equal(await recorder.close(), true);
+  const target = path.join(root, first + '.json');
+  const staging = path.join(root, first + '.tmp');
+  const before = readFileSync(target, 'utf8');
+  const open = fs.open;
+  const failWrite = t.mock.method(fs, 'open', async (...args) => {
+    const handle = await open(...args);
+    const write = handle.writeFile.bind(handle);
+    handle.writeFile = async () => {
+      await write('partial');
+      throw new Error('injected write failure');
+    };
+    return handle;
+  });
+  try {
+    const next = createTrafficRecorder(root, first, options);
+    assert.ok(next);
+    assert.equal(await next.close(), false);
+    assert.equal(readFileSync(target, 'utf8'), before);
+    assert.equal(existsSync(staging), false);
+  } finally {
+    failWrite.mock.restore();
+  }
+
+  const failRename = t.mock.method(fs, 'rename', async () => {
+    throw new Error('injected rename failure');
+  });
+  try {
+    const next = createTrafficRecorder(root, first, options);
+    assert.ok(next);
+    assert.equal(await next.close(), false);
+    assert.equal(readFileSync(target, 'utf8'), before);
+    assert.equal(existsSync(staging), false);
+  } finally {
+    failRename.mock.restore();
+  }
+
+  const collide = t.mock.method(fs, 'open', async (...args) => {
+    writeFileSync(staging, 'other writer', { flag: 'wx', mode: 0o600 });
+    return open(...args);
+  });
+  try {
+    const next = createTrafficRecorder(root, first, options);
+    assert.ok(next);
+    assert.equal(await next.close(), false);
+    assert.equal(readFileSync(target, 'utf8'), before);
+    assert.equal(readFileSync(staging, 'utf8'), 'other writer');
+  } finally {
+    collide.mock.restore();
+  }
 });

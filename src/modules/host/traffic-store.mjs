@@ -11,7 +11,7 @@ import {
   readFileSync,
   unlinkSync,
 } from 'node:fs';
-import { writeFile, rename, unlink } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TrafficHistory } from './traffic-history.mjs';
 
@@ -218,10 +218,25 @@ export function createTrafficRecorder(
     const stale = optionalStat(temporary);
     if (stale) {
       safeFile(stale);
-      await unlink(temporary);
+      await fs.unlink(temporary);
     }
-    await writeFile(temporary, payload, { flag: 'wx', mode: 0o600 });
-    await rename(temporary, file);
+    const handle = await fs.open(temporary, 'wx', 0o600);
+    try {
+      try {
+        await handle.writeFile(payload);
+      } finally {
+        await handle.close();
+      }
+      await fs.rename(temporary, file);
+    } catch (error) {
+      try {
+        await fs.unlink(temporary);
+      } catch (cleanupError) {
+        if (cleanupError?.code !== 'ENOENT')
+          throw new AggregateError([error, cleanupError], 'Analytics staging cleanup failed');
+      }
+      throw error;
+    }
   }
 
   function schedule() {
