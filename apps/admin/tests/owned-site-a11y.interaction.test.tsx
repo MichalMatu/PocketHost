@@ -118,7 +118,7 @@ it("keeps the existing demo HTTP badge mounted during verification", async () =>
   let gate: Promise<void> | undefined
   let finish!: () => void
   renderWithSite(ownedSite(), true, async () => { await gate })
-  const badge = await screen.findByText("HTTP: ready")
+  const badge = await screen.findByText("HTTP: healthy")
   const button = screen.getByRole("button", { name: "Verify HTTP" }) as HTMLButtonElement
   await waitFor(() => expect(button.disabled).toBe(false))
   gate = new Promise(resolve => { finish = resolve })
@@ -126,5 +126,5 @@ it("keeps the existing demo HTTP badge mounted during verification", async () =>
   expect(screen.getByText("HTTP: checking")).toBe(badge)
   expect(screen.queryByText("Reading project and checking HTTP…")).toBeNull()
   await act(async () => { finish() })
-  expect(await screen.findByText("HTTP: ready")).toBe(badge)
+  expect(await screen.findByText("HTTP: healthy")).toBe(badge)
 })

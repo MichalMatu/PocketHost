@@ -1,6 +1,5 @@
-import { expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { expect, it } from "vitest"
+import { render, screen, within } from "@testing-library/react"
 import { NodeDeploymentProgress, deploymentProgress } from "@/app/projects/views/node-deployment-progress"
 import type { SelectedNodeController } from "@/app/projects/state/use-node-project-controller"
 
@@ -32,14 +31,17 @@ it("never uses the previous running release or dirty draft as candidate readines
   expect(deploymentProgress({ ...live, ownerAuthorized: false })).toMatchObject({ readiness: "Not checked for running candidate" })
 })
 
-it("guides the owner to existing workspaces without a new deployment action", async () => {
-  const onTab = vi.fn()
-  const user = userEvent.setup()
-  render(<NodeDeploymentProgress controller={state} onTab={onTab} />)
-  expect(screen.getByText("Ready for explicit deployment")).toBeTruthy()
-  await user.click(screen.getByRole("button", { name: "Open source" }))
-  await user.click(screen.getByRole("button", { name: "Open dependencies" }))
-  await user.click(screen.getByRole("button", { name: "Open data" }))
-  expect(onTab.mock.calls).toEqual([["source"], ["build"], ["data"]])
-  expect(screen.queryByRole("button", { name: /deploy|install|publish/i })).toBeNull()
+it("shows only the actionable preparation state without duplicate navigation", () => {
+  const { rerender } = render(<NodeDeploymentProgress controller={state} />)
+  const status = screen.getByLabelText("Deployment progress")
+  expect(status.textContent).toBe("Candidate ready to deploy.")
+  expect(screen.queryByRole("button")).toBeNull()
+  expect(within(status).queryByRole("link")).toBeNull()
+  rerender(<NodeDeploymentProgress controller={{ ...state, editorDirty: true, canPublish: false }} />)
+  expect(status.textContent).toBe("Validate and stage the draft in Source.")
+  rerender(<NodeDeploymentProgress controller={{ ...state, busy: true }} displayProgress={deploymentProgress(state)} />)
+  expect(status.getAttribute("aria-busy")).toBe("true")
+  expect(status.textContent).toBe("Candidate ready to deploy.")
+  rerender(<NodeDeploymentProgress controller={{ ...state, runtime: null, plan: null, canPublish: false, ownerAuthorized: false }} />)
+  expect(status.textContent).toBe("Deployment state unconfirmed. Refresh before acting.")
 })
