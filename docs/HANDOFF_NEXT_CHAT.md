@@ -21,6 +21,12 @@ its exact A8 receipt and real browser geometry verification. The named-dialog
 interaction at `725e581` passed [focused QA](https://github.com/MichalMatu/local-agent/commit/68bef14ab29dcc49f934b551e5acb9be112ff9ae).
 Keep the remaining owner feedback open; stop any conflicting or regression-prone change.
 
+Owner comparison screenshots add concrete UX-01 acceptance: align Static and
+Node summary cards to the existing Static composition, remove both duplicate
+back-to-list buttons, unify action order/icons/HTTP wording, and retain
+verified workload-specific information and existing operation guards.
+Implementation remains OPEN; see the Static/Node summary parity checklist.
+
 Additional owner screenshot confirms concrete Overview scope under UX-02/04/05:
 remove the empty readiness disclosure and duplicate Deployment preparation
 navigation/status/port/data reminder; retain only actionable preparation for

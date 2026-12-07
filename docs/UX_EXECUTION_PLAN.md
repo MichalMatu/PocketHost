@@ -49,6 +49,34 @@ changes; do not claim visual acceptance or full cleanup.
 Use existing Test Lab delayed GET replay on 390/768/1440, with stable anchors
 (maximum 2 CSS px and CLS 0.02), no stale cross-release data or writes.
 
+### 7 December — owner screenshots, Static/Node summary parity (UX-01)
+
+Owner compared the BizPage G5 Node summary with the Orbit Static summary.
+Use the accepted Static composition as the reference for both cards, with
+only meaningful workload-specific differences.
+
+- Remove Applications and Show all sites back-to-list buttons from both
+  selected-project summary cards; the existing Node.js applications and
+  Static websites sidebar entries already provide that navigation. Retain
+  list access, browser navigation and appropriate recovery/creation routes.
+- Use matching title placement, status row, spacing, native button variants,
+  icons and alignment, with no custom styling or shared primitive changes.
+- Use the same action order: Open application/site, Start or Restart, Stop,
+  Rollback, Verify HTTP. Match labels for equivalent operations and use
+  consistent HTTP state wording/capitalization, including not checked,
+  checking, ready, not ready and unknown/unverified as appropriate.
+- Align address/port presentation without implying a loopback address is
+  reachable from another device. Keep the actual verified access URL and
+  current action guards unchanged. Do not copy workload-specific metrics
+  across types: preserve useful verified Static file/size/release counts;
+  move the technical Node release ID to Deployments rather than showing it
+  as a prominent summary label. Keep an actionable pending update indicator.
+- Test both cards for consistent action order, absence of duplicate back
+  navigation, preserved sidebar/list access and guarded lifecycle actions;
+  verify running, stopped, unknown and delayed-refresh states on mobile,
+  tablet and desktop. No invented Node metrics or changes to backend,
+  routing, global theme, shared navigation or UX-LOCK baseline.
+
 ### 7 December — owner screenshot, Node Overview (UX-02/04/05)
 
 Concrete owner evidence: running candidate, Overview, Runtime operations and
