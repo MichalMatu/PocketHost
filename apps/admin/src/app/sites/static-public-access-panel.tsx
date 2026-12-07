@@ -99,7 +99,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   }
 
   return <WorkspaceCard title="Public access · Quick Tunnel" description="Temporary public HTTPS address.">
-    {(error || action || !item || item.state !== "stopped") && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
+    {(error || action || (item && item.state !== "stopped")) && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
       {error ?? (action === "publish-public" ? "Starting tunnel…" : action === "unpublish-public" ? "Stopping…" :
         item ? statusLabel(item) : "Checking publication…")}
     </RefreshStatus>}
@@ -109,7 +109,8 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
         <Button size="icon" variant="outline" aria-label="Copy link" onClick={() => void copyLink()}><Copy aria-hidden="true" /></Button>
       </div>
     </>}
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2" aria-busy={foregroundPending}>
+      {!item && !error && <span className="sr-only" role="status">Checking publication…</span>}
       {url && <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
         Open public site <ExternalLink aria-hidden="true" />
       </a>}
