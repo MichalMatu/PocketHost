@@ -231,17 +231,15 @@ secondary information. No nested Card inside Card for independent functions.
 Use the accepted Static workspace as reference; do not modify shared
 primitives/theme/global CSS or introduce new screen-specific styling.
 
-| Tab | Functional purpose and concrete source audit |
-| --- | --- |
-| Overview | Current runtime and actionable next step only; remove duplicated deployment preparation, readiness disclosure and raw plan/port details as above. |
-| Source | One import select, honest draft/candidate/live state, compact inventory, explicit edit/stage/recovery. Remove redundant disclosure and long file-name dump. |
-| Dependencies & build | One package inventory, standard editing dialog, aligned actions and independent verified reads; no unnecessary commands/flags, duplicated list or artificial space. |
-| Deployments | Verified source/release roles and bounded lifecycle history; history visible in its normal card, no Show/Hide. Keep protected-mode rollback review distinct from source restoration. Avoid extra refresh buttons and raw release IDs as primary labels. |
-| Logs | One runtime log card with shared loading and honest empty/error states. Retain raw log lines unchanged, do not repeat runtime status. Verify delayed refresh and no stale log from another project. |
-| Traffic | Already shared with Static. Keep metrics, charts, HTTP status and paths; shorten generic explanations where useful without losing measurement scope/currentness. No duplicate graph or new disclosure. Do not change shared view absent evidence of a concrete regression. |
-| Data | Current storage, detached local snapshots, project migration and read-only SQLite have different purposes. Remove nested decorative borders; use peer cards for independent functions, retain explicit read/verify/restore approvals and truthful storage/backup limitations. Review schema presentation, long IDs, empty rows and loading separately. |
-| Public access | Shared Static/Node component. One status, address and appropriate actions; inspect repeated explanations, publish/unpublish feedback and URL changes. Preserve public reachability distinction, exact project matching and authorization. |
-| Settings | Technical details and archive action, owner access when required. Eliminate nested border in Danger zone; prevent duplicated runtime/HTTP facts and avoid exposing technical internals as primary status. Preserve owner and stopped-runtime checks. |
+- **Overview:** Current runtime and actionable next step only; remove duplicated deployment preparation, readiness disclosure and raw plan/port details as above.
+- **Source:** One import select, honest draft/candidate/live state, compact inventory, explicit edit/stage/recovery. Remove redundant disclosure and long file-name dump.
+- **Dependencies & build:** One package inventory, standard editing dialog, aligned actions and independent verified reads; no unnecessary commands/flags, duplicated list or artificial space.
+- **Deployments:** Verified source/release roles and bounded lifecycle history; history visible in its normal card, no Show/Hide. Keep protected-mode rollback review distinct from source restoration. Avoid extra refresh buttons and raw release IDs as primary labels.
+- **Logs:** One runtime log card with shared loading and honest empty/error states. Retain raw log lines unchanged, do not repeat runtime status. Verify delayed refresh and no stale log from another project.
+- **Traffic:** Already shared with Static. Keep metrics, charts, HTTP status and paths; shorten generic explanations where useful without losing measurement scope/currentness. No duplicate graph or new disclosure. Do not change shared view absent evidence of a concrete regression.
+- **Data:** Current storage, detached local snapshots, project migration and read-only SQLite have different purposes. Remove nested decorative borders; use peer cards for independent functions, retain explicit read/verify/restore approvals and truthful storage/backup limitations. Review schema presentation, long IDs, empty rows and loading separately.
+- **Public access:** Shared Static/Node component. One status, address and appropriate actions; inspect repeated explanations, publish/unpublish feedback and URL changes. Preserve public reachability distinction, exact project matching and authorization.
+- **Settings:** Technical details and archive action, owner access when required. Eliminate nested border in Danger zone; prevent duplicated runtime/HTTP facts and avoid exposing technical internals as primary status. Preserve owner and stopped-runtime checks.
 
 Initial structural implementation of this review: standalone Runtime history
 is visible without a disclosure; Data storage, migration and SQLite render
