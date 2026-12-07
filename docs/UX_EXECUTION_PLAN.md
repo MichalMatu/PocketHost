@@ -123,10 +123,24 @@ the intended workflow. Correct the existing UI, not the backend contract.
   from the staged candidate and current draft. Derive dirty state explicitly
   rather than solely from source origin; keep the verified same-revision
   presentation during reads without treating a stale draft as current.
-- One Import source entry using the existing framework dialog and controls;
-  keep existing GitHub review/pinned selection, ZIP, folder, three-file
-  import and starter capabilities inside that entry. Do not invent a
-  repository association or automatically fetch, stage, install or run.
+- One Source/import-method select, following the existing Static Hosting
+  creation pattern in apps/admin/src/app/sites/site-creation-form.tsx:
+  labelled selection followed by only the chosen method's controls.
+  This supersedes the earlier proposed import-selection dialog. Reuse
+  existing framework Select/Input/Button controls and accepted spacing;
+  do not copy bespoke control styling or introduce a new visual pattern.
+  Node options retain GitHub review/pinned selection, Import ZIP, Import
+  folder, Import local files and Starter template. A neutral unselected
+  state is appropriate when an existing candidate is displayed.
+  Switching the method alone must neither replace a draft nor trigger
+  a network request, stage, install or run. Do not invent repository
+  association; preserve selected GitHub provenance and existing guards.
+- Apply the same existing UI pattern to equivalent operations throughout
+  this bounded UX correction: first inspect the accepted Static screen
+  or existing framework component, then reuse its structure, labels and
+  interaction semantics where equivalent. Prefer an existing pattern over
+  a new per-page design; differences must reflect real functional needs.
+  No global redesign, shared primitive changes or custom screen CSS.
 - Show a compact source inventory with meaningful file/asset counts and
   an explicit file review/edit action using existing framework controls.
   Keep the existing package.json, package-lock.json and server.mjs editors
@@ -145,8 +159,10 @@ the intended workflow. Correct the existing UI, not the backend contract.
   Clearly protect dirty drafts against accidental replacement or clearing
   and keep imported-file clearing an explicitly scoped draft operation;
   verify current replacement and restoration semantics before changing UI.
-- Regression tests: all existing import paths, damaged ZIP retains the
-  draft, missing lock blocks staging, explicit stage only, stale responses
+- Regression tests: only the selected import method is visible; changing
+  methods does not mutate the draft or start an import; all existing import
+  paths, damaged ZIP retains the draft, missing lock blocks staging,
+  explicit stage only, stale responses
   and dirty draft protection, previous-candidate restoration, unchanged
   live release, and stable geometry during reads. Use existing framework
   dialogs, loading and feedback; no global theme/CSS or backend changes.

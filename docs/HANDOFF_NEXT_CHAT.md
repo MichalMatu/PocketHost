@@ -37,6 +37,10 @@ in UX_EXECUTION_PLAN.md. Implementation remains OPEN.
 The Source screenshot adds concrete UX-03/05/06 scope: one import entry,
 clear staged/live/draft distinction, compact file inventory and editors,
 release-scoped runtime settings, explicit staging and safe draft recovery.
+Owner clarified that the import method must use the existing Static site
+creation select-and-conditional-fields pattern, not a bespoke import
+modal. Reuse established framework patterns for equivalent operations
+across the bounded UX corrections; no new per-screen style.
 No feature removal or new source editing capability. Implementation OPEN;
 see the Source workflow checklist.
 
