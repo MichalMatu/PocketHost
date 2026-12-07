@@ -6,7 +6,7 @@ import { formatBytes } from "@/lib/format-memory"
 import { formatUptime } from "@/lib/format-uptime"
 import type { FleetRelease, FleetSite } from "@/lib/site-fleet-schema"
 
-export function SiteProcessSummary({ site }: { site: FleetSite }) {
+export function SiteProcessSummary({ site }: { site: Pick<FleetSite, "state" | "activeRelease" | "pid" | "startTicks" | "memoryBytes" | "uptimeSeconds"> }) {
   return (
     <>
         <WorkspaceCard title="Runtime metrics">

@@ -119,6 +119,24 @@ export function observedTicks(pid: number): string | null {
     return null;
   }
 }
+/** Presentation only; recheck the already-attested PID around the RSS read. */
+export function readOwnedNodeMetrics(
+  proof: { pid: number; ticks: string },
+  uptimeSeconds: number | null,
+) {
+  if (observedTicks(proof.pid) !== proof.ticks) return null;
+  let memoryBytes: number | null = null;
+  try {
+    const rss = /^VmRSS:\s+(\d+)\s+kB/m.exec(readFileSync('/proc/' + proof.pid + '/status', 'utf8'));
+    const bytes = rss ? Number(rss[1]) * 1024 : NaN;
+    if (Number.isSafeInteger(bytes) && bytes >= 0) memoryBytes = bytes;
+  } catch {
+    // Android may deny RSS access.
+  }
+  return observedTicks(proof.pid) === proof.ticks
+    ? { pid: proof.pid, startTicks: proof.ticks, memoryBytes, uptimeSeconds }
+    : null;
+}
 export function pause(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 250));
 }

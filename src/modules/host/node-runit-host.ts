@@ -49,6 +49,7 @@ import {
   nodeLogRun,
   runScript,
   observedTicks,
+  readOwnedNodeMetrics,
   pause,
   portFree,
   selectUnreservedNodePort,
@@ -157,6 +158,7 @@ export class NodeRunitHost {
     id: string,
     release: string,
     deadline = Infinity,
+    onUptime?: (seconds: number | null) => void,
   ): ProcessProof | 'down' | 'unknown' {
     const { service } = this.context(id);
     const running = this.unitState(id, deadline);
@@ -190,6 +192,9 @@ export class NodeRunitHost {
     } catch {
       return 'unknown';
     }
+    const age = /\(pid \d+\) (\d+)s/.exec(result.stdout);
+    const seconds = age ? Number(age[1]) : null;
+    onUptime?.(seconds !== null && Number.isSafeInteger(seconds) ? seconds : null);
     return { pid, ticks };
   }
   private writeState(id: string, state: RuntimeRecord): void {
@@ -536,7 +541,7 @@ export class NodeRunitHost {
       ? current
       : null;
   }
-  status(id: string): {
+  status(id: string, includeMetrics = false): {
     state: 'not-provisioned' | 'stopped' | 'running' | 'unknown';
     port: number | null;
     activeRelease: string | null;
@@ -545,6 +550,7 @@ export class NodeRunitHost {
     desired: 'stopped' | 'running';
     history: RuntimeRecord['history'];
     healthDecision: HealthDecision;
+    metrics?: ReturnType<typeof readOwnedNodeMetrics>;
   } {
     const state = this.record(id);
     if (!state)
@@ -558,8 +564,9 @@ export class NodeRunitHost {
         history: [],
         healthDecision: { action: 'none', reason: 'not-provisioned', nextEligibleAtMs: null },
       };
+    let uptimeSeconds: number | null = null;
     const current = state.activeRelease
-      ? this.observe(id, state.activeRelease)
+      ? this.observe(id, state.activeRelease, Infinity, (seconds) => { uptimeSeconds = seconds; })
       : this.unitState(id) === 'down'
         ? 'down'
         : 'unknown';
@@ -599,6 +606,9 @@ export class NodeRunitHost {
       desired: state.desired,
       history: state.history,
       healthDecision,
+      ...(includeMetrics && matches && current !== 'down' && current !== 'unknown'
+        ? { metrics: readOwnedNodeMetrics(current, uptimeSeconds) }
+        : {}),
     };
   }
   /** New runit directories are discovered asynchronously by the installed service-daemon. */

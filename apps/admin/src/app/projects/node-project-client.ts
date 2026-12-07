@@ -64,6 +64,7 @@ export type RuntimeState = {
   state: "not-provisioned" | "running" | "stopped" | "unknown"
   port: number | null
   lanPort?: number | null
+  metrics?: { pid: number; startTicks: string; memoryBytes: number | null; uptimeSeconds: number | null } | null
   desired: "running" | "stopped"
   activeRelease: string | null
   lastGoodRelease: string | null
@@ -107,7 +108,15 @@ export function parseRuntimeState(value: unknown): RuntimeState {
         (!Number.isSafeInteger((decision as Record<string, unknown>).nextEligibleAtMs) ||
          ((decision as Record<string, unknown>).nextEligibleAtMs as number) < 0))))
     throw new Error("Invalid Node runtime state")
+  const m = runtime.metrics as Record<string, unknown> | null | undefined
+  const nonnegative = (n: unknown) => n === null || (Number.isSafeInteger(n) && (n as number) >= 0)
+  const metrics = runtime.state === "running" && m && Number.isSafeInteger(m.pid) &&
+    (m.pid as number) > 1 && typeof m.startTicks === "string" && /^\d{1,24}$/.test(m.startTicks) &&
+    nonnegative(m.memoryBytes) && nonnegative(m.uptimeSeconds)
+    ? { pid: m.pid as number, startTicks: m.startTicks, memoryBytes: m.memoryBytes as number | null,
+        uptimeSeconds: m.uptimeSeconds as number | null } : null
   return {
+    ...(runtime.metrics !== undefined ? { metrics } : {}),
     state: runtime.state as RuntimeState["state"],
     desired: runtime.desired as RuntimeState["desired"],
     port: (runtime.port as number | null | undefined) ?? null,

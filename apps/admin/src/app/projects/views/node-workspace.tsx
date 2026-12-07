@@ -7,6 +7,7 @@ import type { GitHubNodeSelection } from "@/app/hosting/github-node-selection"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
+import { SiteProcessSummary } from "@/app/sites/site-card-details"
 import { NodeLifecycleActions } from "../node-lifecycle-actions"
 import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeRuntimeHistory } from "../node-runtime-history"
@@ -90,6 +91,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
       {feedback}
     </WorkspaceCard>}>
       <ProjectWorkspacePanel value="overview">
+        {tab === "overview" && <SiteProcessSummary site={{ state: summaryRuntime?.state === "running" ? "running" : summaryRuntime?.state === "stopped" ? "stopped" : "unknown",
+          activeRelease: summaryRuntime?.activeRelease ?? null, pid: summaryRuntime?.metrics?.pid ?? null,
+          startTicks: summaryRuntime?.metrics?.startTicks ?? null, memoryBytes: summaryRuntime?.metrics?.memoryBytes ?? null,
+          uptimeSeconds: summaryRuntime?.metrics?.uptimeSeconds ?? null }} />}
         {tab === "overview" && needsPreparation && <WorkspaceCard title="Deployment preparation">
           <NodeDeploymentProgress controller={c} displayProgress={sample?.progress} />
           {!direct && summaryRuntime && selected.candidateRelease && selected.candidateRelease !== summaryRuntime.activeRelease && approval}

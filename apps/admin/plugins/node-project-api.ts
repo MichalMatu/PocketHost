@@ -61,7 +61,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
       const publicEnabled = executionEnabled && (!roots || !!roots.publications) &&
         process.env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV === "1"
       const runtimeReport = (id: string) => {
-        const report = runtime!.status(id)
+        const report = runtime!.status(id, true)
         return { ...report, lanPort: report.state === "running" ? nodeLanPort(report.port) : null }
       }
       const dependencyInstallEnabled = process.env.POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV === "1"
