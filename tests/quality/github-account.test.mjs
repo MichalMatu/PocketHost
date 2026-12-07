@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import crypto from 'node:crypto';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -163,4 +165,25 @@ test('authenticated Node preview keeps the stored credential on the host', async
   assert.equal(preview.source.serverSource, files['server.mjs']);
   assert.equal(JSON.stringify(preview).includes(token), false);
   assert.deepEqual(host.status(), { configured: true, login: 'fixture' });
+});
+
+test('GitHub account save preserves an existing staging collision', async (t) => {
+  const { host, root } = fixture(t);
+  await host.connect(token);
+  const target = path.join(root, 'github-account.json');
+  const before = readFileSync(target, 'utf8');
+  const id = '00000000-0000-4000-8000-000000000001';
+  const staging = path.join(root, '.github-' + id);
+  writeFileSync(staging, 'other writer', { mode: 0o600 });
+  const random = t.mock.method(crypto, 'randomUUID', () => id);
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(host.connect(token), { code: 'EEXIST' });
+    assert.equal(readFileSync(staging, 'utf8'), 'other writer');
+    assert.equal(readFileSync(target, 'utf8'), before);
+    assert.deepEqual(host.status(), { configured: true, login: 'fixture' });
+  } finally {
+    random.mock.restore();
+    syncBuiltinESMExports();
+  }
 });

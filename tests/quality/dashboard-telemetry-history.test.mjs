@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -495,5 +497,28 @@ test('retired external service IDs are not required to restore persisted telemet
     assert.deepEqual(history.events, []);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Dashboard history preserves an existing staging collision and reports unavailable', (t) => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pockethost-history-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'history.json');
+  const store = new DashboardHistoryStore(file, () => initial);
+  assert.equal(store.append(point()), true);
+  const before = readFileSync(file, 'utf8');
+  const id = '00000000-0000-4000-8000-000000000001';
+  const staging = path.join(dir, '.dashboard-history-' + id);
+  writeFileSync(staging, 'other writer', { mode: 0o600 });
+  const random = t.mock.method(crypto, 'randomUUID', () => id);
+  syncBuiltinESMExports();
+  try {
+    store.flush();
+    assert.equal(store.history().state, 'unavailable');
+    assert.equal(readFileSync(file, 'utf8'), before);
+    assert.equal(readFileSync(staging, 'utf8'), 'other writer');
+  } finally {
+    random.mock.restore();
+    syncBuiltinESMExports();
   }
 });

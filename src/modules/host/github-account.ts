@@ -7,12 +7,11 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
-  renameSync,
   unlinkSync,
-  writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { analyzeProjectManifest } from './github-project-analysis.ts';
 import { previewPinnedGitHubNodeSource } from './node-github-source.ts';
 
@@ -227,20 +226,7 @@ export class GitHubAccountHost {
     this.load();
     this.checkDirectory(true);
     const tmp = path.join(this.directoryRoot, '.github-' + randomUUID());
-    try {
-      writeFileSync(tmp, JSON.stringify({ token, login: inventory.login }) + '\n', {
-        flag: 'wx',
-        mode: 0o600,
-      });
-      renameSync(tmp, this.file);
-    } catch (error) {
-      try {
-        unlinkSync(tmp);
-      } catch (cleanupError) {
-        if (!missing(cleanupError)) throw cleanupError;
-      }
-      throw error;
-    }
+    writeAtomicReplacement(tmp, this.file, JSON.stringify({ token, login: inventory.login }) + '\n');
     return inventory;
   }
 

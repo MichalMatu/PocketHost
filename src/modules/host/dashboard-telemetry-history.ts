@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { promisify } from 'node:util';
-import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { readHostSnapshot } from './host-snapshot.ts';
 import { readBatteryPercent } from './observability-probes.ts';
 import { readCompanionStatus } from './shizuku-companion.mjs';
@@ -491,11 +492,10 @@ export class DashboardHistoryStore {
 
   flush(): void {
     if (this.readState !== 'ok') return;
-    let temporary: string | null = null;
     try {
       privateParent(this.file);
       privateFile(this.file);
-      temporary = path.join(path.dirname(this.file), '.dashboard-history-' + randomUUID());
+      const temporary = path.join(path.dirname(this.file), '.dashboard-history-' + randomUUID());
       const content =
         JSON.stringify({
           version: 1,
@@ -505,18 +505,10 @@ export class DashboardHistoryStore {
         }) + '\n';
       if (Buffer.byteLength(content) > MAX_FILE_BYTES)
         throw new Error('Dashboard history cap exceeded');
-      writeFileSync(temporary, content, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
-      renameSync(temporary, this.file);
+      writeAtomicReplacement(temporary, this.file, content);
       this.lastSavedAt = this.now();
     } catch {
       this.readState = 'unavailable';
-      if (temporary) {
-        try {
-          unlinkSync(temporary);
-        } catch {
-          /* no host state changes outside owned temp */
-        }
-      }
     }
   }
 
