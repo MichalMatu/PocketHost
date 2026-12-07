@@ -10,6 +10,7 @@ import {
   refreshOptions,
   replayedBothBuildReviews,
   trafficFixture,
+  waitForBuildReviews,
 } from '../../scripts/test-lab/refresh-regression.mjs';
 
 test('refresh geometry detects transient displacement and removed elements', () => {
@@ -141,4 +142,47 @@ test('Build refresh requires both exact-project review replays', () => {
   assert.equal(replayedBothBuildReviews(before, { dependency: 3, build: 2 }), false);
   assert.equal(replayedBothBuildReviews(before, { dependency: 2, build: 3 }), false);
   assert.equal(replayedBothBuildReviews(before, { dependency: 3, build: 3 }), true);
+});
+
+test('Build readiness requires both current reviews, on legacy and corrected UI', async () => {
+  for (const mode of ['legacy', 'corrected']) {
+    const checked = [];
+    let secondReady = false;
+    const page = {
+      getByText(text, options) {
+        assert.equal(options.exact, true);
+        const kind =
+          text === 'Current candidate: dependencies checked.' ? 'Dependency' : 'Build';
+        assert.equal(
+          text,
+          kind === 'Dependency'
+            ? 'Current candidate: dependencies checked.'
+            : 'Current candidate: build checked.',
+        );
+        return {
+          or(selector) {
+            assert.equal(
+              selector,
+              '[aria-label="' + kind + ' verification"][data-review-state="checked"]',
+            );
+            return {
+              async waitFor() {
+                if (kind === 'Build' && !secondReady) throw new Error('Review pending');
+                checked.push(mode === 'legacy' ? text : selector);
+              },
+            };
+          },
+        };
+      },
+      locator(selector) {
+        return selector;
+      },
+    };
+    await assert.rejects(waitForBuildReviews(page), /Review pending/);
+    assert.equal(checked.length, 1);
+    checked.length = 0;
+    secondReady = true;
+    await waitForBuildReviews(page);
+    assert.equal(checked.length, 2);
+  }
 });

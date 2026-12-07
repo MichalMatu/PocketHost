@@ -137,6 +137,18 @@ export function replayedBothBuildReviews(before, after) {
   return after.dependency > before.dependency && after.build > before.build;
 }
 
+/** Accept the legacy live baseline and the new semantic current-review marker. */
+export async function waitForBuildReviews(page) {
+  await page
+    .getByText('Current candidate: dependencies checked.', { exact: true })
+    .or(page.locator('[aria-label="Dependency verification"][data-review-state="checked"]'))
+    .waitFor();
+  await page
+    .getByText('Current candidate: build checked.', { exact: true })
+    .or(page.locator('[aria-label="Build verification"][data-review-state="checked"]'))
+    .waitFor();
+}
+
 async function quiet(state, before, timeout = 35000) {
   const until = Date.now() + timeout;
   while (Date.now() < until) {
@@ -292,16 +304,7 @@ async function inspectCase(browser, config, name) {
       if ((await failedProbes.count()) !== 3) throw Error('Diagnostics fixture not verified');
     }
     if (scenario.traffic) await page.getByRole('img', { name: 'HTTP requests per hour' }).waitFor();
-    const buildChecked = async () => {
-      await page
-        .getByText('Current candidate: dependencies checked.', { exact: true })
-        .or(page.locator('[aria-label="Dependency verification"][data-review-state="checked"]'))
-        .waitFor();
-      await page
-        .getByText('Current candidate: build checked.', { exact: true })
-        .or(page.locator('[aria-label="Build verification"][data-review-state="checked"]'))
-        .waitFor();
-    };
+    const buildChecked = () => waitForBuildReviews(page);
     if (scenario.buildReviews) {
       await buildChecked();
       const kinds = new Set(
