@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { screen, waitFor } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
@@ -104,13 +104,15 @@ it("requires a pinned missing-lock draft to resolve its npm lock before explicit
   expect((screen.getByRole("button", { name: "Install dependencies", exact: true }) as HTMLButtonElement).disabled).toBe(true)
   expect((screen.getByRole("button", { name: "Build", exact: true }) as HTMLButtonElement).disabled).toBe(true)
   await user.click(await screen.findByRole("button", { name: "Edit draft requirements" }))
-  expect(screen.getByRole("dialog")).toBeTruthy()
-  expect(screen.getByText("Current lockfile: not recorded")).toBeTruthy()
-  await user.click(screen.getByRole("button", { name: "Resolve npm lock" }))
+  const dialog = screen.getByRole("dialog", { name: "Edit draft requirements" })
+  expect(screen.getAllByRole("dialog").filter(element => element.getAttribute("data-slot") === "dialog-content")).toEqual([dialog])
+  expect(within(dialog).getByText("Current lockfile: not recorded")).toBeTruthy()
+  await user.click(within(dialog).getByRole("button", { name: "Resolve npm lock" }))
   await screen.findByText("npm lock resolved in the draft. Stage source before reviewing installation. No packages installed.")
-  expect(screen.getByText("Current lockfile: 3.0.1")).toBeTruthy()
+  expect(within(dialog).getByText("Current lockfile: 3.0.1")).toBeTruthy()
   expect(posts()).toEqual([api + "/github/preview", api + "/" + id + "/resolve-lock"])
-  await user.click(screen.getByRole("button", { name: "Close", exact: true }))
+  await user.click(within(dialog).getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit draft requirements" })).toBeNull())
   await user.click(screen.getByRole("tab", { name: "Source" }))
   const stage = await screen.findByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement
   await waitFor(() => expect(stage.disabled).toBe(false))
