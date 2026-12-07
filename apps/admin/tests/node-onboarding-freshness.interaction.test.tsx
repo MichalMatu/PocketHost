@@ -74,7 +74,7 @@ function setup(pinned = false) {
 it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on explicit action", async () => {
   const { posts } = setup()
   const user = userEvent.setup()
-  const method = await screen.findByLabelText("Source")
+  const method = await screen.findByRole("combobox", { name: "Source", exact: true })
   expect(screen.queryByLabelText("Load Node project ZIP")).toBeNull()
   await user.selectOptions(method, "zip")
   expect(screen.queryByLabelText("Load Node project folder")).toBeNull()

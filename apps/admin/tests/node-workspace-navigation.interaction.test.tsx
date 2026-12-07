@@ -196,7 +196,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.queryByLabelText("Project name")).toBeNull()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Source" }))
-  await user.selectOptions(await screen.findByLabelText("Source"), "github")
+  await user.selectOptions(await screen.findByRole("combobox", { name: "Source", exact: true }), "github")
   expect(screen.getByLabelText("Public GitHub repository")).toBeTruthy()
   await user.click(screen.getByRole("tab", { name: "Dependencies & build" }))
   const deps = await screen.findByRole("heading", { name: "Dependencies", exact: true })
@@ -464,7 +464,7 @@ it("offers the existing publication flow when enabled without automatically publ
   await waitFor(() => expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull())
 })
 
-it("loads verified staged source on Source entry and preserves unsaved edits across tabs", async () => {
+it("preserves verified source and unsaved edits across tabs", async () => {
   let finish!: () => void
   const gate = new Promise<void>(resolve => { finish = resolve })
   const requests = setup("/projects/" + id + "?tab=source", release, undefined, undefined, null, false, () => gate)
@@ -474,20 +474,21 @@ it("loads verified staged source on Source entry and preserves unsaved edits acr
   expect(screen.queryByText("Example — not deployed")).toBeNull()
   await act(async () => { finish() })
   await user.click(await screen.findByRole("button", { name: "Edit source files" }))
-  const editor = screen.getByLabelText("server.mjs") as HTMLTextAreaElement
+  const editor = await screen.findByLabelText("server.mjs") as HTMLTextAreaElement
   expect(editor.value).toBe("// verified staged source")
   await user.clear(editor)
   await user.type(editor, "// unsaved draft")
   await user.click(screen.getByRole("button", { name: "Close", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit source files" })).toBeNull())
   await user.click(screen.getByRole("tab", { name: "Overview" }))
   await user.click(screen.getByRole("tab", { name: "Source" }))
   await user.click(screen.getByRole("button", { name: "Edit source files" }))
-  expect((screen.getByLabelText("server.mjs") as HTMLTextAreaElement).value).toBe("// unsaved draft")
+  expect(((await screen.findByLabelText("server.mjs")) as HTMLTextAreaElement).value).toBe("// unsaved draft")
   expect(requests.mock.calls.filter(([url]) => String(url).endsWith("/source"))).toHaveLength(1)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
 
-it("makes a failed automatic staged-source read explicit without staging a draft", async () => {
+it("reports failed source read without staging", async () => {
   const requests = setup("/projects/" + id + "?tab=source", release, undefined, undefined, null, false,
     async () => { throw new Error("offline") })
   await screen.findByText("Example — staged source could not be loaded")
