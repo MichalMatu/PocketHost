@@ -120,7 +120,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, back, feed
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
-        <WorkspaceCard title="Danger zone"><NodeRemoveView controller={c} onRemoved={onRemoved} /></WorkspaceCard>
+        <WorkspaceCard title="Danger zone"><NodeRemoveView standalone controller={c} onRemoved={onRemoved} /></WorkspaceCard>
       </>}</ProjectWorkspacePanel>
   </ProjectWorkspace>
 }

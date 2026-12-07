@@ -219,6 +219,41 @@ dialog/table/fixed-slot slice is only a starting point, not visual acceptance.
   unintended writes. Keep valid explicit-action regression tests. Real
   browser measurement remains required; no deploy based on unit tests alone.
 
+### 7 December — whole Node workspace functional/visual review (UX-01–07)
+
+Owner rejects incremental cosmetic fixes that merely hide clutter behind
+disclosures. Review all nine selected-project tabs as a single composition.
+A disclosure is not a solution to redundant or poorly organized content.
+Remove unnecessary information, use normal peer cards and existing
+framework lists/tables, and retain optional detail only when it serves a
+distinct purpose. No blanket removal of menus, selects, or legitimate
+secondary information. No nested Card inside Card for independent functions.
+Use the accepted Static workspace as reference; do not modify shared
+primitives/theme/global CSS or introduce new screen-specific styling.
+
+| Tab | Functional purpose and concrete source audit |
+| --- | --- |
+| Overview | Current runtime and actionable next step only; remove duplicated deployment preparation, readiness disclosure and raw plan/port details as above. |
+| Source | One import select, honest draft/candidate/live state, compact inventory, explicit edit/stage/recovery. Remove redundant disclosure and long file-name dump. |
+| Dependencies & build | One package inventory, standard editing dialog, aligned actions and independent verified reads; no unnecessary commands/flags, duplicated list or artificial space. |
+| Deployments | Verified source/release roles and bounded lifecycle history; history visible in its normal card, no Show/Hide. Keep protected-mode rollback review distinct from source restoration. Avoid extra refresh buttons and raw release IDs as primary labels. |
+| Logs | One runtime log card with shared loading and honest empty/error states. Retain raw log lines unchanged, do not repeat runtime status. Verify delayed refresh and no stale log from another project. |
+| Traffic | Already shared with Static. Keep metrics, charts, HTTP status and paths; shorten generic explanations where useful without losing measurement scope/currentness. No duplicate graph or new disclosure. Do not change shared view absent evidence of a concrete regression. |
+| Data | Current storage, detached local snapshots, project migration and read-only SQLite have different purposes. Remove nested decorative borders; use peer cards for independent functions, retain explicit read/verify/restore approvals and truthful storage/backup limitations. Review schema presentation, long IDs, empty rows and loading separately. |
+| Public access | Shared Static/Node component. One status, address and appropriate actions; inspect repeated explanations, publish/unpublish feedback and URL changes. Preserve public reachability distinction, exact project matching and authorization. |
+| Settings | Technical details and archive action, owner access when required. Eliminate nested border in Danger zone; prevent duplicated runtime/HTTP facts and avoid exposing technical internals as primary status. Preserve owner and stopped-runtime checks. |
+
+Initial structural implementation of this review: standalone Runtime history
+is visible without a disclosure; Data storage, migration and SQLite render
+as peer cards; redundant inner borders are removed in standalone Data and
+Danger zone. Legacy embedded behavior and all API/authorization contracts
+remain unchanged. Other listed corrections are OPEN, not automatically
+qualified. Add focused regression assertions for composition and preserve
+functional tests. Final acceptance must cover all nine tabs at 390/768/1440,
+including initial read, refresh, empty/error, relevant running/stopped and
+draft states. Inspect shared components without redesigning accepted screens.
+No deployment until required QA and browser qualification.
+
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.

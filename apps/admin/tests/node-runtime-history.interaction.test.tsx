@@ -1,6 +1,6 @@
 import * as React from "react"
 import { expect, it } from "vitest"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { NodeRuntimeHistory } from "@/app/projects/node-runtime-history"
 import type { RuntimeState } from "@/app/projects/node-project-client"
 
@@ -29,13 +29,11 @@ it("shows exactly the newest eight events in reverse order, with original releas
   expect(rows.every(row => row.textContent?.includes("…"))).toBe(true)
 })
 
-it("uses a native card and accessible disclosure for standalone history", () => {
+it("shows standalone history in one native card without a disclosure", () => {
   render(<NodeRuntimeHistory standalone history={[entry(1), entry(2)]} />)
   const card = screen.getByTestId("node-history")
   expect(card.getAttribute("data-slot")).toBe("card")
-  const toggle = screen.getByRole("button", { name: "Show history" })
-  expect(toggle.getAttribute("aria-expanded")).toBe("false")
-  fireEvent.click(toggle)
-  expect(screen.getByRole("button", { name: "Hide history" }).getAttribute("aria-expanded")).toBe("true")
+  expect(screen.queryByRole("button", { name: /(?:Show|Hide) history/ })).toBeNull()
+  expect(card.querySelector("details, [aria-expanded]")).toBeNull()
   expect(within(screen.getByLabelText("Node runtime history")).getAllByRole("listitem")).toHaveLength(2)
 })

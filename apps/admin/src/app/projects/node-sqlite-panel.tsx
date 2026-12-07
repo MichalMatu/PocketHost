@@ -1,4 +1,5 @@
 import * as React from "react"
+import { WorkspaceCard } from "@/components/project-workspace"
 import { Button } from "@/components/ui/button"
 import { RefreshStatus } from "@/components/refresh-status"
 import {
@@ -7,6 +8,7 @@ import {
 } from "../../../../../src/shared/node-sqlite-studio.ts"
 
 type Props = {
+  standalone?: boolean
   projectId: string
   ownerAuthorized: boolean
   busy: boolean
@@ -45,7 +47,7 @@ function State({ value }: { value: SqliteState }) {
 export function NodeSqlitePanel(props: Props) {
   return <SqliteContent key={props.projectId + ":" + String(props.ownerAuthorized)} {...props} />
 }
-function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
+function SqliteContent({ projectId, ownerAuthorized, busy, getJson, standalone = false }: Props) {
   const [catalog, setCatalog] = React.useState<Catalog | null>(null)
   const [tables, setTables] = React.useState<Tables | null>(null)
   const [rows, setRows] = React.useState<Rows | null>(null)
@@ -110,14 +112,15 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
   const selectedDb = catalog?.databases.find(item => item.id === databaseId)
   const selectedTable = tables?.tables.find(item => item.id === tableId)
   const disabled = busy || !ownerAuthorized
-  return <section aria-label="SQLite Studio" className="rounded-lg border p-3 space-y-3 text-sm">
-    <div className="flex flex-wrap gap-2 items-center justify-between">
+  const browse = <Button variant="outline" disabled={disabled} onClick={() => void load(catalogQuery)}>
+    {catalog ? "Refresh databases" : "Browse databases"}
+  </Button>
+  const content = <>
+    {!standalone && <div className="flex flex-wrap gap-2 items-center justify-between">
       <div><h3 className="font-semibold">SQLite Studio</h3>
         <p className="text-xs text-muted-foreground">Read-only · this project&apos;s private db directory</p></div>
-      <Button variant="outline" disabled={disabled} onClick={() => void load(catalogQuery)}>
-        {catalog ? "Refresh databases" : "Browse databases"}
-      </Button>
-    </div>
+      {browse}
+    </div>}
     {!ownerAuthorized && <p className="text-xs text-muted-foreground">Unlock the Node owner session to browse private databases.</p>}
     {ownerAuthorized && <>
       <RefreshStatus pending={loading}>
@@ -210,5 +213,7 @@ function SqliteContent({ projectId, ownerAuthorized, busy, getJson }: Props) {
           {" "}Text and BLOB values are bounded previews.</p>
       </>}
     </>}
-  </section>
+  </>
+  if (standalone) return <WorkspaceCard title="SQLite Studio" description="Read-only · this project’s private db directory" action={browse}>{content}</WorkspaceCard>
+  return <section aria-label="SQLite Studio" className="rounded-lg border p-3 space-y-3 text-sm">{content}</section>
 }

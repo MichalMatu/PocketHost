@@ -51,6 +51,13 @@ independent review completion and stable first-load/refresh geometry. Prior
 unshipped slice is a starting point only; full screenshot acceptance OPEN.
 See the Dependencies & build checklist.
 
+Owner requires a whole-workspace review, not endless isolated cosmetic fixes.
+The nine-tab matrix in UX_EXECUTION_PLAN.md records source-derived findings
+and canonical responsibilities. Initial structural slice makes standalone
+runtime history visible, separates Data/migration/SQLite into peer cards and
+removes redundant inner borders in Data/Danger zone. Source and functional
+acceptance remains pending; other listed corrections remain OPEN.
+
 Dependencies & build source QA passed at 149c5a1; Test Lab source QA passed at
 b912e67. Real browser baseline was unqualified; direct A8 loopback review
 GETs returned HTTP 200 for the same candidate. No deployment or restart.

@@ -2,15 +2,15 @@ import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import type { Project, RuntimeState } from "./node-project-client"
 
-export function NodeProjectRemoval({ project, runtime, disabled, onRemove }: {
-  project: Project; runtime: RuntimeState | null; disabled: boolean; onRemove: () => void
+export function NodeProjectRemoval({ project, runtime, disabled, onRemove, standalone = false }: {
+  project: Project; runtime: RuntimeState | null; disabled: boolean; onRemove: () => void; standalone?: boolean
 }) {
   const stopped = runtime?.desired === "stopped" &&
     (runtime.state === "stopped" || runtime.state === "not-provisioned")
   const confirmation = useActionConfirmation(
     JSON.stringify([project.id, project.name, runtime]), !disabled && stopped,
   )
-  return <section className="space-y-2 rounded-md border p-3" aria-label="Archive Node project">
+  return <section className={standalone ? "space-y-2" : "space-y-2 rounded-md border p-3"} aria-label="Archive Node project">
     <p className="text-sm text-muted-foreground">
       Archive this stopped project from Hosting. Source, data and logs are retained. Archived project files: File Manager → Home → PocketHost-NodeProjects-retired.
       {!stopped && (runtime?.state === "stopped" && runtime.desired === "running"

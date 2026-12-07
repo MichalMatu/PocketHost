@@ -214,7 +214,8 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(screen.queryByRole("button", { name: "Refresh releases" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Settings" }))
   expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
-  expect(await screen.findByRole("button", { name: /Archive project/i })).toBeTruthy()
+  const archive = await screen.findByRole("button", { name: /Archive project/i })
+  expect(archive.closest('[data-slot="card"]')?.querySelector('section[aria-label="Archive Node project"]')?.classList.contains("border")).toBe(false)
 })
 
 it("rolls back directly on trusted LAN without a redundant approval step", async () => {

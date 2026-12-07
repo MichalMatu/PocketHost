@@ -1,4 +1,5 @@
 import * as React from "react"
+import { WorkspaceCard } from "@/components/project-workspace"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -49,8 +50,8 @@ function useLiveSession() {
 
 /** Explicit selection of one verified source release and one detached v2 snapshot. */
 export function NodeMigrationExport({ projectId, releases, snapshots, enabled, ownerAuthorized,
-  busy, getJson, action, onMessage }: Common & {
-    projectId: string; releases: Candidate[]; snapshots: DataSnapshot[]; enabled: boolean
+  busy, getJson, action, onMessage, standalone = false }: Common & {
+    projectId: string; releases: Candidate[]; snapshots: DataSnapshot[]; enabled: boolean; standalone?: boolean
   }) {
   const [release, setRelease] = React.useState<string | null>(null)
   const [snapshot, setSnapshot] = React.useState<string | null>(null)
@@ -88,8 +89,8 @@ export function NodeMigrationExport({ projectId, releases, snapshots, enabled, o
       }
     })
   }
-  return <section aria-label="Project migration export" className="space-y-2 rounded-md border p-3">
-    <h3 className="text-sm font-semibold">Project migration</h3>
+  const content = <>
+    {!standalone && <h3 className="text-sm font-semibold">Project migration</h3>}
     <p className="text-xs text-muted-foreground">Export one source release and one detached data snapshot as an encrypted archive. Recovery requires the separate Restic key.</p>
     <div className="flex flex-wrap gap-2">
       <Select value={release} onValueChange={setRelease} disabled={!enabled || !ownerAuthorized || busy || uncertain}>
@@ -109,7 +110,9 @@ export function NodeMigrationExport({ projectId, releases, snapshots, enabled, o
     {!availableReleases.length && <p className="text-xs text-muted-foreground">Refresh verified source releases before exporting.</p>}
     {!availableSnapshots.length && <p className="text-xs text-muted-foreground">A schema-v2 detached data snapshot is required.</p>}
     {confirmation.dialog}
-  </section>
+  </>
+  if (standalone) return <WorkspaceCard title="Project migration">{content}</WorkspaceCard>
+  return <section aria-label="Project migration export" className="space-y-2 rounded-md border p-3">{content}</section>
 }
 
 /** Archive inventory is independent of the source Restic repository. */

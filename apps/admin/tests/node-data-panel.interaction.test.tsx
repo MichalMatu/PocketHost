@@ -296,3 +296,22 @@ it("prepares missing private data only after explicit confirmation and reads bac
   expect(requests.mock.calls.filter(([, method]) => method === "POST")).toHaveLength(1)
   expect(screen.queryByRole("button", { name: "Prepare private storage" })).toBeNull()
 })
+
+it("uses peer cards for standalone storage, migration and SQLite without starting an inspection", async () => {
+  const requests = vi.fn(async (url: string) => url.endsWith("/data-scope") ? scope : index)
+  const action = (fn: () => Promise<void>) => { void fn().catch(() => undefined) }
+  render(<NodeDataPanel standalone projectId={PROJECT} ownerAuthorized busy={false}
+    getJson={requests} action={action} migrationReleases={[]} />)
+  const storage = screen.getByRole("heading", { name: "Application data" }).closest('[data-slot="card"]')
+  const sqlite = screen.getByRole("heading", { name: "SQLite Studio" }).closest('[data-slot="card"]')
+  expect(storage).not.toBeNull()
+  expect(sqlite).not.toBeNull()
+  expect(storage?.contains(sqlite)).toBe(false)
+  expect(requests).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button", { name: "Inspect data storage" }))
+  const migration = (await screen.findByRole("heading", { name: "Project migration" })).closest('[data-slot="card"]')
+  expect(migration).not.toBeNull()
+  expect(storage?.contains(migration)).toBe(false)
+  expect(screen.getByRole("button", { name: "Browse databases" }).closest('[data-slot="card"]')).toBe(sqlite)
+  expect(requests.mock.calls.map(([url]) => url.split("/").at(-1)).sort()).toEqual(["data-scope", "data-snapshots"])
+})

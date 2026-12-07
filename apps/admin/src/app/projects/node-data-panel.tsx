@@ -340,7 +340,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
         <div className="grid gap-2 sm:grid-cols-3" aria-label="Application data by category">
           {(["uploads", "db", "state"] as const).map((kind) => {
             const usage = report.data.categories[kind]
-            return <div key={kind} className="rounded-md border p-3">
+            return <div key={kind} className={standalone ? "space-y-1" : "rounded-md border p-3"}>
               <p className="font-medium">{kind === "db" ? "Database" : kind === "state" ? "State" : "Uploads"}</p>
               <p>{usage.fileCount} files · {usage.totalBytes.toLocaleString()} bytes</p>
               <p className="text-xs text-muted-foreground">
@@ -351,7 +351,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
         </div>
         <p>Runtime observation: {report.recovery.runtimeState}.</p>
         <NodeDataProvision key={requestVersion.current} projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} report={report} getJson={getJson} action={action} onVerified={inspect} onMessage={onMessage} />
-        <div className="space-y-1 rounded-md border p-3 text-xs" aria-label="Recovery prerequisites">
+        <div className={standalone ? "space-y-1 text-xs" : "space-y-1 rounded-md border p-3 text-xs"} aria-label="Recovery prerequisites">
           <p className="font-medium">Recovery checklist (read-only)</p>
           <p>Private data directory: {report.recovery.requirements.dataOwned ? "verified" : "missing"}</p>
           <p>Owned runtime stopped: {report.recovery.requirements.runtimeStopped ? "observed" : "not verified"}</p>
@@ -371,7 +371,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
         {indexUnavailable && <p className="text-xs text-muted-foreground">
           Detached snapshots could not be listed. No recovery copy has been confirmed.
         </p>}
-        {snapshots && <div className="space-y-2 rounded-md border p-3 text-xs" aria-label="Detached local snapshots">
+        {snapshots && <div className={standalone ? "space-y-2 text-sm" : "space-y-2 rounded-md border p-3 text-xs"} aria-label="Detached local snapshots">
           <p className="font-medium">Detached local snapshots ({snapshots.length})</p>
           {snapshots.length === 0 ? <p>No snapshots recorded for this project.</p> :
             snapshots.map((snapshot) => <div key={snapshot.snapshot} className="space-y-1 border-t pt-2">
@@ -401,18 +401,24 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           onClick={() => void createSnapshot()}>Create snapshot</Button>}
         <p className="text-xs text-muted-foreground">{creationEnabled ? "Snapshots are private local copies, not encrypted or off-device." : "Snapshot creation is unavailable."} {restoreEnabled ? "Restore creates a separate local copy only." : "Staging restore is unavailable."}</p>
       </div>}
-      {migrationReleases && snapshots && <NodeMigrationExport key={JSON.stringify(migrationReleases.map(item => [item.id, item.sourceIntegrity]))}
-        projectId={projectId} releases={migrationReleases} snapshots={snapshots}
-        enabled={restoreEnabled && !indexUnavailable} ownerAuthorized={ownerAuthorized} busy={busy}
-        getJson={getJson} action={action} onMessage={onMessage} />}
-      <NodeSqlitePanel projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
       {confirmation.dialog}
   </>
-  if (standalone) return <WorkspaceCard title="Application data" description="Uploads · database · state">{content}</WorkspaceCard>
+  const migration = migrationReleases && snapshots && <NodeMigrationExport standalone={standalone}
+    key={JSON.stringify(migrationReleases.map(item => [item.id, item.sourceIntegrity]))}
+    projectId={projectId} releases={migrationReleases} snapshots={snapshots}
+    enabled={restoreEnabled && !indexUnavailable} ownerAuthorized={ownerAuthorized} busy={busy}
+    getJson={getJson} action={action} onMessage={onMessage} />
+  const sqlite = <NodeSqlitePanel standalone={standalone} projectId={projectId}
+    ownerAuthorized={ownerAuthorized} busy={busy} getJson={getJson} />
+  if (standalone) return <>
+    <WorkspaceCard title="Application data" description="Uploads · database · state">{content}</WorkspaceCard>
+    {migration}
+    {sqlite}
+  </>
   return <details data-testid="node-data-panel" className="rounded-xl border bg-card text-card-foreground">
     <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Application data
       <span className="ml-2 text-xs font-normal text-muted-foreground">Uploads · database · state</span>
     </summary>
-    <div className="space-y-3 border-t px-4 py-4">{content}</div>
+    <div className="space-y-3 border-t px-4 py-4">{content}{migration}{sqlite}</div>
   </details>
 }
