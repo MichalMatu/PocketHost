@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 
 export interface SSHConnection {
   id: string;
@@ -58,8 +59,7 @@ export class SSHConnectionsHost {
     const dir = path.dirname(this.file);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const tmp = path.join(dir, '.ssh-profiles-' + randomUUID());
-    writeFileSync(tmp, JSON.stringify(items, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
-    renameSync(tmp, this.file);
+    writeAtomicReplacement(tmp, this.file, JSON.stringify(items, null, 2) + '\n');
   }
   save(input: unknown, id?: string): SSHConnection[] {
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('bad-ssh-profile');

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { safeFile } from './termux-file-attestation.ts';
 import { isReserved } from './termux-service-path.ts';
 import { PREFIX, isStagedWorker, valid } from './termux-worker-scripts.ts';
@@ -52,17 +53,7 @@ export function writeRunitRegistry(registerFile: string, registrations: Registra
     throw new Error('Unsafe runit registry parent');
   safeFile(registerFile); // refuse an existing symlink, directory or malformed filesystem object
   const temporary = path.join(folder, '.runit-registry-' + randomUUID());
-  writeFileSync(temporary, JSON.stringify(registrations) + '\n', { flag: 'wx', mode: 0o600 });
-  try {
-    renameSync(temporary, registerFile);
-  } catch (error) {
-    try {
-      rmSync(temporary, { force: true });
-    } catch {
-      /* best effort */
-    }
-    throw error;
-  }
+  writeAtomicReplacement(temporary, registerFile, JSON.stringify(registrations) + '\n');
 }
 
 /**
@@ -142,10 +133,5 @@ export function writeArchivedWorkers(archiveFile: string, items: ArchivedWorker[
   // Refuse an existing archive with unsafe permissions or identity.
   readArchivedWorkers(archiveFile);
   const temporary = path.join(folder, '.archived-worker-' + randomUUID());
-  writeFileSync(temporary, JSON.stringify(items) + '\n', { flag: 'wx', mode: 0o600 });
-  try {
-    renameSync(temporary, archiveFile);
-  } finally {
-    if (existsSync(temporary)) rmSync(temporary, { force: true });
-  }
+  writeAtomicReplacement(temporary, archiveFile, JSON.stringify(items) + '\n');
 }
