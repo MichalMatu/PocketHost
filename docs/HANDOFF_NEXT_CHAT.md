@@ -44,6 +44,13 @@ across the bounded UX corrections; no new per-screen style.
 No feature removal or new source editing capability. Implementation OPEN;
 see the Source workflow checklist.
 
+Additional Dependencies & build screenshot clarifies UX-03/04/05/07:
+align card actions, use one package inventory, concise semantic review states,
+remove irrelevant build warnings and raw command/boolean dumps, audit
+independent review completion and stable first-load/refresh geometry. Prior
+unshipped slice is a starting point only; full screenshot acceptance OPEN.
+See the Dependencies & build checklist.
+
 Dependencies & build source QA passed at 149c5a1; Test Lab source QA passed at
 b912e67. Real browser baseline was unqualified; direct A8 loopback review
 GETs returned HTTP 200 for the same candidate. No deployment or restart.

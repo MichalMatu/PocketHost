@@ -167,6 +167,58 @@ the intended workflow. Correct the existing UI, not the backend contract.
   live release, and stable geometry during reads. Use existing framework
   dialogs, loading and feedback; no global theme/CSS or backend changes.
 
+### 7 December — owner screenshot, Dependencies & build (UX-03/04/05/07)
+
+The live screenshot shows uneven stacked actions, two disclosures, raw npm
+commands, repeated technical status, an ambiguous release-in-use blocker
+despite build not being required, and blank space before the build result.
+Owner reports delayed rendering and page jumps. The earlier unshipped
+dialog/table/fixed-slot slice is only a starting point, not visual acceptance.
+
+- Reuse the existing card header, status row, action alignment, table and
+  feedback patterns from accepted screens. Dependencies and Build use the
+  same hierarchy: meaningful current-candidate status, relevant data,
+  concise actions. Group equivalent buttons in a responsive row, not
+  arbitrarily stacked; use the existing framework table and button variants.
+  No new screen-specific styling or changes to shared primitives.
+- One always-accessible package inventory: package, required range, locked
+  version and dependency type. No collapsed list, repeated package listings
+  or raw candidate ID. Clearly distinguish lockfile versions from installed
+  versions and verified package integrity from mere declared requirements.
+  Keep draft requirements editing in the existing framework dialog.
+- Map verified review states to concise human-readable statuses (prepared,
+  installation required, not required, blocked, unverified; build not
+  required, dependencies needed, ready to build, verified, blocked).
+  Avoid repeated checked/setup labels, command dumps, true/false flags,
+  irrelevant artifact warnings and raw blocker codes. For not-required
+  build, artifactVerified=false and release-in-use are not a failed build;
+  retain actual blockers whenever an operation is applicable. Preserve
+  commands and review information when needed for explicit approval.
+- Present Install dependencies and Build according to the current verified
+  requirement and eligibility; do not suggest reinstall/build for an
+  already prepared or not-required candidate. Keep useful syntax validation
+  independent of build execution; give concise disabled explanations when
+  prerequisites are unmet. Re-read authorization/eligibility on explicit
+  actions; presentation-only cached results never authorize mutations.
+- Audit initial entry, refresh, draft edits and candidate/revision changes.
+  The current observation hook uses Promise.allSettled and commits both
+  reviews together, so the faster response can be held by the slower one;
+  inspect repeated GETs, independent read completion and effect cancellation
+  before changing it. Keep each card's loading and verified display stable;
+  never show another revision's result, or treat failed reads as success.
+  Use shared HostingLoading/RefreshStatus and existing page loading
+  indicator. No duplicate spinners, inline expanding notifications,
+  arbitrary blank spacers, clipped text or unnecessary nested scrollbars.
+  Existing fixed-height slots alone are not proof of good geometry; avoid
+  replacing jumps with permanently oversized empty cards.
+- Test first entry and refresh with independently delayed, failed and
+  out-of-order review responses, both arrival orders, empty/large inventories,
+  dirty draft, prepared/not-required and genuinely blocked candidates.
+  Check stable controls/card anchors at 390/768/1440, maximum 2 CSS px and
+  CLS 0.02 during refresh, no overlap/overflow, no cross-release data or
+  unintended writes. Keep valid explicit-action regression tests. Real
+  browser measurement remains required; no deploy based on unit tests alone.
+
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.
