@@ -76,3 +76,26 @@ test('Agent pause refuses a runtime without attested pause support', async () =>
     rmSync(f.home, { recursive: true, force: true });
   }
 });
+
+test('Agent stop refuses unknown inventory and unfinished tasks before lifecycle calls', async () => {
+  const f = fixture();
+  const commands = [];
+  try {
+    const host = new LocalAgentOperationsHost(f.home, (args) => {
+      commands.push(args);
+      return { status: 0, stdout: 'run: ' + args[1] + ': (pid 123) 10s' };
+    });
+    await assert.rejects(host.apply('agent-stop'), /agent-task-inventory-unverified/);
+    const claims = path.join(f.root, 'claims');
+    const results = path.join(f.root, 'results');
+    mkdirSync(claims);
+    await assert.rejects(host.apply('agent-stop'), /agent-task-inventory-unverified/);
+    mkdirSync(results);
+    writeFileSync(path.join(claims, 'fixture-task.json'), '{}');
+    await assert.rejects(host.apply('agent-stop'), /agent-active-task-not-finished/);
+    assert.ok(commands.length >= 3);
+    assert.ok(commands.every((args) => args[0] === 'status'));
+  } finally {
+    rmSync(f.home, { recursive: true, force: true });
+  }
+});

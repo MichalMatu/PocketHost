@@ -237,8 +237,12 @@ export class LocalAgentOperationsHost {
       }
       return this.inspect();
     }
-    if (action === 'agent-stop' && this.tasks().current.length)
-      throw Error('agent-active-task-not-finished');
+    if (action === 'agent-stop') {
+      const tasks = this.tasks();
+      if (tasks.claims === null || tasks.results === null)
+        throw Error('agent-task-inventory-unverified');
+      if (tasks.current.length) throw Error('agent-active-task-not-finished');
+    }
     const name: Service = action.startsWith('ssh-') ? 'a8-operator-sshd' : 'termux-agent';
     const before = this.status(name);
     if (before.state === 'unavailable') throw Error('service-unverified');
