@@ -1,13 +1,15 @@
 ---
 status: index
 owner: core
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-07
 purpose: Essential evidence index with permanent Git history archive
 ---
 
 # Evidence and history
 
 High-value reference checkpoints:
+
+- [7 December existing-code closeout](2026-12-07-existing-code-closeout.md) — P01–P07 exact QA/deploy evidence and P08 scope.
 
 - [3 December UX QA and build](2026-12-03-ux-final-qa-build.md) — previous exact-source engineering PASS; visual acceptance pending.
 - [23 November G2 qualification](2026-11-23-g2-full-qualification.md) — initial failure and later exact-SHA full qualification PASS.
