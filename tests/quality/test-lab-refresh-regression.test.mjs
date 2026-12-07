@@ -129,7 +129,10 @@ test('Build refresh requires both exact-project review replays', () => {
   assert.equal(buildReviewKind(new URL(base + id + '/build-review'), path), 'build');
   assert.equal(buildReviewKind(new URL(base + id + '/build-review?extra=1'), path), null);
   assert.equal(buildReviewKind(new URL(base + id + '/install-dependencies'), path), null);
-  assert.equal(buildReviewKind(new URL(base + id + '/build-review'), '/projects/node-invalid'), null);
+  assert.equal(
+    buildReviewKind(new URL(base + id + '/build-review'), '/projects/node-invalid'),
+    null,
+  );
   assert.equal(
     buildReviewKind(new URL(base + id + '/build-review'), '/projects/node-' + 'c'.repeat(32)),
     null,

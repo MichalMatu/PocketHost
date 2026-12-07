@@ -126,8 +126,7 @@ export function trafficFixture(url) {
 
 /** Both review GETs must belong to the exact resolved single project. */
 export function buildReviewKind(url, projectPath) {
-  if (!/^\/projects\/node-[a-f0-9]{32}$/.test(projectPath ?? '') || url.search)
-    return null;
+  if (!/^\/projects\/node-[a-f0-9]{32}$/.test(projectPath ?? '') || url.search) return null;
   const prefix = '/api/v1/node-projects/' + projectPath.split('/').at(-1) + '/';
   if (url.pathname === prefix + 'dependency-review') return 'dependency';
   if (url.pathname === prefix + 'build-review') return 'build';
@@ -302,7 +301,8 @@ async function inspectCase(browser, config, name) {
       const kinds = new Set(
         [...snapshots.keys()].map((key) => buildReviewKind(new URL(key), projectPath)),
       );
-      if (!kinds.has('dependency') || !kinds.has('build')) throw Error('Review baseline unavailable');
+      if (!kinds.has('dependency') || !kinds.has('build'))
+        throw Error('Review baseline unavailable');
     }
     const catalogTable = page.getByRole('table', { name: 'Integration catalog', exact: true });
     if (scenario.catalog) {
