@@ -24,7 +24,7 @@ const stale = {
 }
 
 describe("Network Access manual refresh", () => {
-  it("uses standard large link targets without changing LAN destinations or submitting writes", async () => {
+  it("shows only the working admin destination and keeps static hosting addresses in Hosting", async () => {
     const siteUrl = "http://192.168.0.16:18879/"
     const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
       void url
@@ -35,13 +35,16 @@ describe("Network Access manual refresh", () => {
     render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
 
     expect(screen.getByRole("navigation", { name: "Settings sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/settings/network")
-    for (const url of [live.adminUrl, siteUrl]) {
-      const link = await screen.findByRole("link", { name: url })
-      expect(link.getAttribute("href")).toBe(url)
-      expect(link.getAttribute("target")).toBe("_blank")
-      expect(link.getAttribute("rel")).toBe("noreferrer")
-      expect(link.classList.contains("h-9")).toBe(true)
-    }
+    const link = await screen.findByRole("link", { name: live.adminUrl })
+    expect(link.getAttribute("href")).toBe(live.adminUrl)
+    expect(link.getAttribute("target")).toBe("_blank")
+    expect(link.getAttribute("rel")).toBe("noreferrer")
+    expect(link.classList.contains("h-9")).toBe(true)
+    expect(screen.queryByRole("link", { name: siteUrl })).toBeNull()
+    expect(screen.queryByText("Demo:")).toBeNull()
+    expect(screen.getByText("Static site addresses are available in Hosting.")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Enable Home LAN" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Disable Home LAN" })).toBeTruthy()
     expect(fetcher.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
@@ -59,7 +62,7 @@ describe("Network Access manual refresh", () => {
     const initialField = screen.getByRole("combobox", { name: "Phone Wi-Fi address" }) as HTMLSelectElement
     expect(initialField.disabled).toBe(true)
     expect(screen.getByRole("button", { name: "Enable Home LAN" }).hasAttribute("disabled")).toBe(true)
-    expect(screen.getByRole("button", { name: "Disable Home LAN" }).hasAttribute("disabled")).toBe(true)
+    expect(screen.queryByRole("button", { name: "Disable Home LAN" })).toBeNull()
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
@@ -89,9 +92,11 @@ it("keeps LAN controls mounted but locked during refresh and a failed read", asy
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
   const field = screen.getByRole("combobox", { name: "Phone Wi-Fi address" })
-  const disable = screen.getByRole("button", { name: "Disable Home LAN" }) as HTMLButtonElement
-  expect(disable.disabled).toBe(true)
+  const enable = screen.getByRole("button", { name: "Enable Home LAN" }) as HTMLButtonElement
+  expect(enable.disabled).toBe(true)
+  const disable = await screen.findByRole("button", { name: "Disable Home LAN" }) as HTMLButtonElement
   await waitFor(() => expect(disable.disabled).toBe(false))
+  expect(disable).toBe(enable)
   expect(screen.getByRole("combobox", { name: "Phone Wi-Fi address" })).toBe(field)
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))

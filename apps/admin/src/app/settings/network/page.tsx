@@ -1,7 +1,5 @@
 import { RefreshStatus } from "@/components/refresh-status"
-import { ContentLoading } from "@/components/content-loading"
 import * as React from "react"
-import { ShieldCheck } from "lucide-react"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { settingsWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -67,7 +65,6 @@ export default function NetworkAccessPage() {
     // A pending read is not allowed to overwrite the independent POST readback.
     activeRead.current?.abort()
     activeRead.current = null
-    setStatus(null)
     setBusy(true)
     setError(null)
     try {
@@ -103,31 +100,18 @@ export default function NetworkAccessPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2>Admin network access</h2></CardTitle>
-            <CardDescription>
-              Admin always stays on 127.0.0.1:8787. Home LAN uses one exact private phone address and dedicated ports 18878/18879.
-            </CardDescription>
+            <CardDescription>Access PocketHost from your private Wi-Fi.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="outline"><ShieldCheck className="size-3" /> {!status
-                ? "LAN mode unverified"
-                : status.mode === "auto" ? "Private LAN auto-starts with PocketHost" : "Manual LAN startup"}</Badge>
               <Badge variant="secondary">{!status
                 ? "Gateway state unverified" : status.enabled ? "Home LAN enabled" : "Managed gateway off"}</Badge>
+              {status && <span className="text-xs text-muted-foreground">{status.mode === "auto" ? "Automatic startup" : "Manual startup"}</span>}
             </div>
             <RefreshStatus pageRead={!busy} pending={reading || busy} error={Boolean(error && error !== readUnavailable)}>
-              {error ? error + (status ? " Last sample shown; controls locked." : "") : reading ? <span className="sr-only">Reading network interfaces…</span> : busy ? "Checking gateway change…" : "Network settings verified."}
+              {error ? error + (status ? " Last sample shown; controls locked." : "") : busy ? "Checking gateway change…" : status?.health && status.enabled ? "LAN listeners: " + status.health.state : reading ? "Reading network interfaces…" : status ? "Gateway settings read" : "LAN settings unavailable."}
             </RefreshStatus>
-            {!status && (reading || busy) && <ContentLoading rows={1} />}
-            {status?.health && (
-                  <p className="text-muted-foreground text-xs" aria-label="Owned gateway observation">
-                    Owned gateway: {status.health.state}
-                    {" · Recovery count: "}{status.health.recoveryCount}
-                    {" · Startup failures: "}{status.health.startupFailures}.
-                    {status.health.lastError && <> Last issue: {status.health.lastError}.</>}
-                    {" This is a session observation, not Android boot verification."}
-                  </p>
-                )}
+            {status?.health?.lastError && <p className="text-muted-foreground text-xs">Gateway issue: {status.health.lastError}</p>}
                 <Field>
                   <FieldLabel htmlFor="network-bind">Phone Wi-Fi address</FieldLabel>
                   <select id="network-bind" className="h-8 max-w-sm rounded-lg border border-input bg-background px-2.5 text-sm"
@@ -140,8 +124,7 @@ export default function NetworkAccessPage() {
                   </select>
                 </Field>
                 <div className="flex flex-wrap gap-2">
-                  <Button className={pageActionClass} disabled={busy || reading || Boolean(error) || !status || status.enabled || !bind} onClick={() => void change(true)}>Enable Home LAN</Button>
-                  <Button variant="outline" className={pageActionClass} disabled={busy || reading || Boolean(error) || !status?.enabled} onClick={() => void change(false)}>Disable Home LAN</Button>
+                  <Button className={pageActionClass} disabled={busy || reading || Boolean(error) || !status || (!status.enabled && !bind)} onClick={() => void change(!status?.enabled)}>{status?.enabled ? "Disable Home LAN" : "Enable Home LAN"}</Button>
                 </div>
                 {status?.adminUrl && (
                   <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -150,17 +133,9 @@ export default function NetworkAccessPage() {
                       href={status.adminUrl} target="_blank" rel="noreferrer">{status.adminUrl}</a>
                   </div>
                 )}
-                {status?.siteUrl && (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span>Demo:</span>
-                    <a className={buttonVariants({ variant: "link", size: "lg", className: "underline" })}
-                      href={status.siteUrl} target="_blank" rel="noreferrer">{status.siteUrl}</a>
-                  </div>
-                )}
+                {status?.siteUrl && <p className="text-xs text-muted-foreground">Static site addresses are available in Hosting.</p>}
             <p className="text-muted-foreground text-xs">
-              Only a gateway started by this panel session can be disabled here. An older separately started gateway is not managed or stopped by these buttons.
-              LAN has no login and uses unencrypted HTTP: use only on your trusted private Wi-Fi, never on guest networks or with router port forwarding.
-              Switching the panel off or restarting it closes only its own gateway; it does not change any other Termux services.
+              No login or HTTPS. Use only on trusted private Wi-Fi, without router port forwarding.
             </p>
           </CardContent>
         </Card>
