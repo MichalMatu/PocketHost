@@ -301,10 +301,10 @@ function NodeBackupSession({
   if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic" action={back}>
     {feedback}{content}
   </WorkspaceCard>
-  return <details data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground">
-    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Scoped Node project backups
+  return <section data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground">
+    <h3 className="px-4 py-3 text-sm font-semibold">Scoped Node project backups
       <span className="ml-2 text-xs font-normal text-muted-foreground">Encrypted Restic · advanced</span>
-    </summary>
+    </h3>
     <div className="space-y-3 border-t px-4 py-4">{content}</div>
-  </details>
+  </section>
 }

@@ -48,15 +48,15 @@ export function GitHubProjectReview({ analysis }: { analysis: z.infer<typeof pro
     {analysis.blockers.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">
       {analysis.blockers.map(code => <li key={code}>{descriptions[code]}</li>)}
     </ul>}
-    <details className="rounded-lg border p-3">
-      <summary className="cursor-pointer text-sm font-medium">Declared dependencies ({analysis.requirements.length})</summary>
+    <section className="rounded-lg border p-3">
+      <h3 className="text-sm font-medium">Declared dependencies ({analysis.requirements.length})</h3>
       {analysis.requirements.length ? <ul className="divide-y">
         {analysis.requirements.map(item => <li key={item.kind + ":" + item.name} className="grid gap-1 py-2 text-sm sm:grid-cols-2">
           <span className="min-w-0 break-all">{item.name}</span>
           <span className="min-w-0 break-all text-muted-foreground">{item.version} · {item.kind}</span>
         </li>)}
       </ul> : <p className="pt-2 text-sm text-muted-foreground">No dependencies declared.</p>}
-    </details>
+    </section>
     <p className="text-sm text-muted-foreground">Analysis only. No project created, source staged, dependency installed or code executed. Import and execution require separate review.</p>
   </section>
 }

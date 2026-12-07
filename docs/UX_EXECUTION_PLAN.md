@@ -9,6 +9,48 @@ purpose: Detailed UX sprint acceptance checklist
 
 **Baseline status: ACCEPTED / CLOSED_SCOPED (4 December 2026); current owner feedback queued below.** The owner accepted the current panel appearance and requested closure. See the [current handoff](HANDOFF_NEXT_CHAT.md) for authoritative live/tool SHAs, receipts and nonblocking observations. All older dated sections and the original checklist below are historical scope/evidence, not active instructions. Unchecked comprehensive items remain unqualified or deferred, not passed by implication. No further UX implementation or test repetition without concrete new feedback or a new owner-authorized scope.
 
+## 7 December — final owner acceptance corrections (UX-01–07, OPEN)
+
+Owner reported the following bounded final iteration. This supersedes the
+nightly frontend freeze **only for these corrections**. Preserve the accepted
+theme, global CSS, navigation primitives, runtime actions, data and UX-LOCK
+baseline. No security sprint or new features.
+
+- UX-01: align Static and Node project summary labels, icons, HTTP status and
+  action order; remove duplicate back-to-list navigation when the existing menu
+  provides it.
+- UX-02: simplify Node runtime operations, replace technical identifiers with
+  useful labels, retain honest manual HTTP history and avoid redundant actions.
+- UX-03: zero custom screen CSS, inline styles or hand-styled standard controls;
+  reuse existing framework components and shared loading/feedback.
+- UX-04: one function in one canonical place. Remove duplicate deployment
+  preparation navigation and repeated runtime/HTTP/port information; only show
+  useful unmet preparation steps for a new candidate.
+- UX-05: no native details/summary or content Accordion/Collapsible anywhere in
+  the panel. Navigation-only grouping and unused framework primitives are not
+  content disclosures. Remove redundant sections rather than replacing them
+  mechanically with a new accordion. Add an exact-target source regression
+  gate with negative controls; no new legacy allowances.
+- UX-06: organize Source around one import entry, staged/draft state, source
+  editing and explicit staging; retain exact release/ownership and dirty-draft
+  protections. No arbitrary new source editing capabilities.
+- UX-07: stable Dependencies & build cards before/during/after delayed reads;
+  one declared/locked package inventory, standard dialog for edits, useful
+  build/install actions and clear status. Retain previous verified same-revision
+  presentation during refresh without using it as current execution approval.
+
+Initial implementation slice removes native content disclosures and the runtime
+history Collapsible; changes the embedded traffic toggle into an explicit
+read; uses a framework dialog and stable theme-token scroll slots in Build.
+No deployment until scoped QA and real browser geometry qualification.
+The frozen shared theme-customizer Brand Colors Accordion is one remaining
+known exception: exact removal requires a narrow shared-path UX-LOCK decision.
+The existing UX-LOCK baseline and path rules remain unchanged. Other owner
+corrections above remain OPEN; do not claim visual acceptance or full cleanup.
+Use existing Test Lab delayed GET replay on 390/768/1440, with stable anchors
+(maximum 2 CSS px and CLS 0.02), no stale cross-release data or writes.
+
+
 ## 6 December — Node Hosting UX regression (owner reopened, implementation pending)
 
 Owner screenshots compare the running BizPage G5 test project with the accepted Static Hosting Orbit workspace. G1–G5 backend qualification remains CLOSED_SCOPED; new browser acceptance is HOLD. Current source at admission: `5129f5b8e6793bf69cd348ae8a27c36867b5e77a`; last historical live evidence: `2a40f7f046e1cb730be1f4d0924459b2c06cf8f6`. Re-attest live before changing runtime source.

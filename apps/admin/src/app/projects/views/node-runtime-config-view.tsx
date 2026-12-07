@@ -33,8 +33,8 @@ export function NodeRuntimeConfigView({ controller: c }: { controller: SelectedN
       return false
     }
   }
-  return <details className="rounded-lg border p-3" data-testid="node-runtime-config">
-    <summary className="cursor-pointer text-sm font-medium">Application runtime settings</summary>
+  return <section className="rounded-lg border p-3" data-testid="node-runtime-config">
+    <h3 className="text-sm font-medium">Application runtime settings</h3>
     {!loaded ? <p className="mt-2 text-sm text-muted-foreground">Load or edit project source before configuring runtime settings.</p> :
       !config ? <p className="mt-2 text-sm text-destructive">Repair runtime settings in package.json before editing.</p> : <div className="mt-3 space-y-3">
         <p className="text-xs text-muted-foreground">Non-secret APP_ settings become part of the staged source. Never enter passwords, tokens or other secrets. Changes require staging and a new deployment.</p>
@@ -68,5 +68,5 @@ export function NodeRuntimeConfigView({ controller: c }: { controller: SelectedN
           }}>Add setting</Button>
         </div>
       </div>}
-  </details>
+  </section>
 }

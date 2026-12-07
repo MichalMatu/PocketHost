@@ -422,10 +422,9 @@ it("loads one local project folder including frontend assets and stages only aft
   expect(calls.mock.calls.filter(([url]) => String(url).endsWith("/deploy"))).toHaveLength(0)
 })
 
-it("collapses secondary Node controls by default", () => {
+it("does not render native content disclosures", () => {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ projects: [] }) })))
   const { container } = renderBase(<MemoryRouter><ProjectsPage /></MemoryRouter>)
-  expect(Array.from(container.querySelectorAll<HTMLDetailsElement>("details"))
-    .every(section => !section.open)).toBe(true)
+  expect(container.querySelector("details, summary")).toBeNull()
 })
 

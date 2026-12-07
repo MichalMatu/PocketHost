@@ -126,8 +126,8 @@ export function RunitServiceRow({
         </Link>
       </div>}
       {service.control === "standalone" && !isPanelService(service) &&
-        (mode === "combined" ? <details className="basis-full">
-          <summary className="w-fit cursor-pointer text-sm font-medium">Manage {service.name}</summary>
+        (mode === "combined" ? <section className="basis-full">
+          <h3 className="w-fit text-sm font-medium">Manage {service.name}</h3>
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-2">{lifecycleActions}</div>
             <div className="flex flex-wrap items-center gap-2">
@@ -136,7 +136,7 @@ export function RunitServiceRow({
             </div>
             {healthControls && <div className="space-y-3 border-t pt-3">{healthControls}</div>}
           </div>
-        </details> : <div className="flex flex-wrap gap-1">
+        </section> : <div className="flex flex-wrap gap-1">
           {mode === "lifecycle" ? lifecycleActions : autostartActions}
         </div>)}
   </div>

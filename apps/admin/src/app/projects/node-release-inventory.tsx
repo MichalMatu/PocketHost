@@ -55,15 +55,15 @@ export function NodeReleaseInventory({
         </li>)}
       </ul> : <div className="space-y-2 text-sm">
         {releases.map(release => <div key={release.id} className="rounded-md border px-3 py-2">
-          <details>
-            <summary className="cursor-pointer">
+          <section>
+            <h3 >
               <span className="font-medium">{releaseRole(release, activeRelease, running)}</span>
               <span className="ml-2 text-xs text-muted-foreground" title={release.id}>{shortRelease(release.id)}</span>
-            </summary>
+            </h3>
             <p className="mt-2 text-xs text-muted-foreground">
               {release.dependencyPlan.packageName}@{release.dependencyPlan.packageVersion} · {release.dependencyPlan.dependencyCount} dependencies
             </p>
-          </details>
+          </section>
           {release.sourceIntegrity === "legacy-needs-restaging" &&
             <p className="mt-1 text-xs text-destructive">Restaging required before use.</p>}
         </div>)}

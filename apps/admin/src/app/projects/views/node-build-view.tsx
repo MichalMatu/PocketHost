@@ -1,5 +1,6 @@
 import { useNodeBuildObservation } from "../state/use-node-build-observation"
 import { WorkspaceCard } from "@/components/project-workspace"
+import { RefreshStatus } from "@/components/refresh-status"
 import { NodeBuildObservation, NodeDependencyObservation, NodeDependencyInventory } from "../node-runtime-details"
 import { NodeFeedback, scopedNodeController } from "./node-feedback"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,7 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
   const depsController = standalone ? scopedNodeController(controller, "dependencies") : controller
   const buildController = standalone ? scopedNodeController(controller, "build") : controller
   const dependencies = <div className="grid justify-items-start gap-3">
-      <NodeRequirementsView key={selected.id} controller={depsController} />
+      <NodeRequirementsView key={selected.id} controller={depsController} dialog={standalone} />
       {direct ? <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
         onClick={() => depsController.action(() => prepareDependencies(depsController))}>Install dependencies</Button> : <>
       <Button variant="outline" disabled={busy || !ownerAuthorized || editorDirty || !selected.candidateRelease}
@@ -68,23 +69,34 @@ export function NodeBuildView({ controller, standalone = false, refreshVersion =
     </p>
   </div>
   if (standalone) return <>
-    <WorkspaceCard title="Dependencies">{dependencies}
-      {direct && <p className="text-muted-foreground text-xs" role="status">{observed.dependencyStatus}</p>}
-      <NodeDependencyObservation dependencyReview={direct ? observed.dependency : dependencyReview} />
-      <NodeDependencyInventory dependencyReview={direct ? observed.dependency : dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />
+    <WorkspaceCard title="Dependencies">
+      {dependencies}
+      {direct ? <>
+        <div className="h-16 overflow-auto" aria-label="Dependency verification">
+          <RefreshStatus pageRead pending={observed.dependencyPending}>{observed.dependencyStatus}</RefreshStatus>
+          <NodeDependencyObservation dependencyReview={observed.displayDependency} />
+        </div>
+        <NodeDependencyInventory stable pending={observed.dependencyPending} dependencyReview={observed.displayDependency} />
+      </> : <>
+        <NodeDependencyObservation dependencyReview={dependencyReview} />
+        <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />
+      </>}
       <NodeFeedback controller={controller} showDiagnostics={false} scope="dependencies" />
     </WorkspaceCard>
-    <WorkspaceCard title="Build">{build}
-      {direct && <p className="text-muted-foreground text-xs" role="status">{observed.buildStatus}</p>}
-      <NodeBuildObservation buildReview={direct ? observed.build : buildReview} />
+    <WorkspaceCard title="Build">
+      {build}
+      {direct ? <div className="h-24 overflow-auto" aria-label="Build verification">
+        <RefreshStatus pageRead pending={observed.buildPending}>{observed.buildStatus}</RefreshStatus>
+        <NodeBuildObservation buildReview={observed.displayBuild} />
+      </div> : <NodeBuildObservation buildReview={buildReview} />}
       <NodeFeedback controller={controller} showDiagnostics={false} scope="build" />
     </WorkspaceCard>
   </>
-  return <details data-testid="node-advanced-setup" className="rounded-lg border p-3">
-    <summary className="cursor-pointer text-sm font-medium">Dependencies &amp; build
+  return <section data-testid="node-advanced-setup" className="rounded-lg border p-3">
+    <h3 className="text-sm font-medium">Dependencies &amp; build
       <span className="ml-2 text-xs font-normal text-muted-foreground">Advanced · separate approval</span>
-    </summary>
+    </h3>
     <div className="mt-3 space-y-4">{dependencies}
       <NodeDependencyInventory dependencyReview={dependencyReview?.release === selected.candidateRelease && !editorDirty ? dependencyReview : null} />{build}</div>
-  </details>
+  </section>
 }

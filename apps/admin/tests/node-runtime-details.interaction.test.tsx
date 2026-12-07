@@ -1,17 +1,15 @@
 import * as React from "react"
 import { expect, it } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import { NodeRuntimeDetails, NodeDependencyInventory } from "@/app/projects/node-runtime-details"
 import { validDependencyRows } from "@/app/projects/node-project-client"
 import type { RuntimeState, RuntimePlan, BuildReview, DependencyReview } from "@/app/projects/node-project-client"
 
-it("keeps advanced runtime details collapsed with unchanged missing-data copy", () => {
+it("keeps runtime details visible with unchanged missing-data copy", () => {
   const view = render(<NodeRuntimeDetails runtime={null} plan={null}
     buildReview={null} dependencyReview={null} />)
-  const details = view.container.querySelector<HTMLDetailsElement>(
-    'details[data-testid="node-runtime-details"]',
-  )
-  expect(details?.open).toBe(false)
+  expect(view.container.querySelector('section[data-testid="node-runtime-details"]')).not.toBeNull()
+  expect(view.container.querySelector("details, summary")).toBeNull()
   expect(screen.getByText("Technical details")).toBeTruthy()
   expect(screen.getByLabelText("Node local address").textContent).toContain("not assigned")
   expect(screen.getByText(/Staged candidate plan:/).textContent).toContain("not checked")
@@ -45,7 +43,7 @@ it("renders verified runtime, dependency and build readbacks without initiating 
   }
   const view = render(<NodeRuntimeDetails runtime={runtime} plan={plan}
     buildReview={buildReview} dependencyReview={dependencyReview} />)
-  expect(view.container.querySelector('details')?.open).toBe(false)
+  expect(view.container.querySelector("details, summary")).toBeNull()
   expect(screen.getByLabelText("Node local address").textContent)
     .toContain("http://127.0.0.1:19090/")
   expect(screen.getByLabelText("Node build setup").textContent)
@@ -72,9 +70,13 @@ it("shows only declared and locked candidate versions, including absent lock ent
     buildCommand: null, blockers: ["missing-lock:@scope/tool"], executed: false, rows,
   }
   const view = render(<NodeDependencyInventory dependencyReview={review} />)
-  expect(view.container.querySelector("details")?.open).toBe(false)
-  expect(screen.getByText("Declared: ^5.0.0 · Locked: 5.1.0")).toBeTruthy()
-  expect(screen.getByText("Declared: ^2.0.0 · Locked: not recorded")).toBeTruthy()
+  expect(view.container.querySelector("details, summary")).toBeNull()
+  const express = screen.getByRole("rowheader", { name: "express" }).closest("tr")!
+  expect(within(express).getByRole("cell", { name: "^5.0.0" })).toBeTruthy()
+  expect(within(express).getByRole("cell", { name: "5.1.0" })).toBeTruthy()
+  const tool = screen.getByRole("rowheader", { name: "@scope/tool" }).closest("tr")!
+  expect(within(tool).getByRole("cell", { name: "^2.0.0" })).toBeTruthy()
+  expect(within(tool).getByRole("cell", { name: "not recorded" })).toBeTruthy()
   view.rerender(<NodeDependencyInventory dependencyReview={{ ...review, rows: undefined }} />)
   expect(screen.getByText("Dependency inventory unavailable.")).toBeTruthy()
 })

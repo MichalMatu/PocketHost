@@ -7,6 +7,18 @@ purpose: Current PocketHost MVP, integration readiness, telemetry, local backup 
 
 # PocketHost — current handoff
 
+## Current owner acceptance — UX corrections OPEN (7 December)
+
+Owner review identified regressions and reopened a bounded final UX iteration;
+the overnight N1–N5 technical results below remain valid. See
+[UX-01–07](UX_EXECUTION_PLAN.md#7-december--final-owner-acceptance-corrections-ux-0107-open).
+No new security sprint, global theme change, backend/data changes or protected
+service changes. Current live remains `9734ee2970b43ac445b47446b73f47d6c22cbe76`
+until guarded qualification and deployment of the explicitly requested corrections.
+The initial content-disclosure and Build stability source slice is unqualified
+until its exact A8 receipt. Keep the remaining owner feedback open.
+
+
 ## Final checkpoint — N1–N5 CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE (7 December)
 
 **STOP autonomous development.** All five overnight technical scopes are qualified. Owner acceptance remains pending; do not start a new sprint or security work. No production frontend changes, UX-LOCK exception or protected-service modifications were made.

@@ -55,8 +55,8 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     setMessage(label + " reviewed. Validate and stage to save its files; no code executed.")
   })
   const content = <>
-    <details data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
-      <summary className="cursor-pointer font-medium">Deployment requirements</summary>
+    <section data-testid="node-source-safety" className="rounded-md border px-3 py-2 text-xs">
+      <h3 className="font-medium">Deployment requirements</h3>
       <p className="mt-2 text-muted-foreground">
         {controller.accessMode === "trusted-lan" ? <>
           The application runs as the Termux user. Use the application link when running;
@@ -69,7 +69,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         /__pockethost/ready must return the private X-PocketHost-Ready nonce.
         No automatic startup or publication.
       </p>
-    </details>
+    </section>
     <Button variant="outline" disabled={busy || !ownerAuthorized}
       onClick={async () => {
         if (!await confirmation.confirm({
@@ -156,10 +156,10 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
           if (file) loadLocalBundle(() => readLocalNodeZip(file), "Local project ZIP")
         }} />
     </label>
-    <details data-testid="node-source-editors" className="rounded-lg border p-3">
-      <summary className="cursor-pointer text-sm font-medium">
+    <section data-testid="node-source-editors" className="rounded-lg border p-3">
+      <h3 className="text-sm font-medium">
         Edit package.json, package-lock.json & server.mjs
-      </summary>
+      </h3>
       <div className="mt-3 space-y-3">
     <label className="grid gap-1 text-sm">package.json
       <CodeTextarea aria-label="package.json" rows={8}
@@ -171,7 +171,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
       <CodeTextarea aria-label="server.mjs" rows={8}
         value={source} onChange={event => { setSource(event.target.value); setEditorDirty(true); setSourceOrigin("edited"); setApproved(false); setGithubReview(null); setDependencyReview(null) }} /></label>
       </div>
-    </details>
+    </section>
     <NodeRuntimeConfigView controller={controller} />
     <p className="text-muted-foreground text-xs" aria-label="Imported frontend files">
       Extra source files: {Object.keys(extraFiles).length ?
@@ -214,10 +214,10 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     <HostingLoading label="Loading staged source…" panel />
   </WorkspaceCard>
   if (standalone) return <WorkspaceCard title="Source files" description={origin}>{content}<NodeFeedback controller={controller} showDiagnostics={false} scope="source" /></WorkspaceCard>
-  return <details id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
-    <summary className="cursor-pointer px-4 py-3 font-semibold">
+  return <section id="node-source" data-testid="node-source-panel" aria-label="Node source editor" className="rounded-lg border">
+    <h3 className="px-4 py-3 font-semibold">
       Source files <span className="ml-2 text-xs font-normal text-muted-foreground">{origin}</span>
-    </summary>
+    </h3>
     <div className="space-y-3 border-t p-4">{content}</div>
-  </details>
+  </section>
 }

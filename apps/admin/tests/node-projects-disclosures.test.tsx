@@ -8,7 +8,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 import ProjectsPage from "./helpers/node-project-workflow-harness"
 import { NodeBackupPanel } from "@/app/projects/node-backup-panel"
 
-it("keeps advanced Node actions and all source editors closed by default", async () => {
+it("renders Node action sections without native disclosures", async () => {
   const id = "node-" + "a".repeat(32)
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     if (url === "/api/v1/node-projects") return { ok: true, json: async () => ({ projects: [{
@@ -31,9 +31,7 @@ it("keeps advanced Node actions and all source editors closed by default", async
   expect(await screen.findByText(/Select a project above to inspect its runtime/)).toBeTruthy()
   await user.click(await screen.findByRole("button", { name: "Sample app" }))
   expect(await screen.findByRole("link", { name: "Unlock owner access" })).toBeTruthy()
-  const technical = document.querySelector<HTMLDetailsElement>('details[data-testid="node-runtime-details"]')
-  expect(technical?.open).toBe(false)
-  fireEvent.click(screen.getByText("Technical details"))
+  expect(document.querySelector('section[data-testid="node-runtime-details"]')).not.toBeNull()
   expect(await screen.findByText(/Staged candidate plan:/)).toBeTruthy()
   const runtimeSection = document.getElementById("node-runtime")
   const createPanel = document.querySelector('[data-testid="node-create-panel"]')
@@ -42,15 +40,13 @@ it("keeps advanced Node actions and all source editors closed by default", async
   expect(Boolean(runtimeSection!.compareDocumentPosition(createPanel!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   expect(Boolean(runtimeSection!.compareDocumentPosition(backupPanel!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true)
   expect(screen.queryByText(/Select a project above to inspect its runtime/)).toBeNull()
-  const source = document.querySelector<HTMLDetailsElement>('details[data-testid="node-source-panel"]')
-  expect(source?.open).toBe(false)
+  const source = document.querySelector('section[data-testid="node-source-panel"]')
+  expect(source).not.toBeNull()
   expect(screen.getByText(/Example — not deployed/)).toBeTruthy()
   for (const id of ["node-advanced-setup", "node-recovery", "node-source-editors"]) {
-    const section = document.querySelector<HTMLDetailsElement>(`details[data-testid="${id}"]`)
-    expect(section?.open).toBe(false)
+    expect(document.querySelector(`section[data-testid="${id}"]`)).not.toBeNull()
   }
-  fireEvent.click(source!.querySelector("summary")!)
-  expect(source?.open).toBe(true)
+  expect(document.querySelector("details, summary")).toBeNull()
 })
 
 it("ignores stale Node releases and runtime after switching deep-linked projects", async () => {
@@ -105,7 +101,6 @@ it("ignores stale Node releases and runtime after switching deep-linked projects
   await waitFor(() => expect(finishFirstReleases).toBeTypeOf("function"))
   await waitFor(() => expect(finishFirstRuntime).toBeTypeOf("function"))
   fireEvent.click(screen.getByRole("button", { name: "Choose second link" }))
-  fireEvent.click(screen.getByText("Technical details"))
   expect(await screen.findByText(/Staged candidate plan: second-current/)).toBeTruthy()
   const outdatedRelease = {
     id: firstRelease, active: false, candidate: true, previousCandidate: false,
@@ -173,7 +168,6 @@ it("does not display stale Node log lines after a deep-link project switch", asy
   await waitFor(() => expect(finishFirst).toBeTypeOf("function"))
   expect(screen.getByText("Reading Node logs for selected project…")).toBeTruthy()
   fireEvent.click(screen.getByRole("button", { name: "Choose second logs app" }))
-  fireEvent.click(screen.getByText("Technical details"))
   expect(await screen.findByText(/Staged candidate plan: second-current/)).toBeTruthy()
   finishFirst?.({ ok: true, json: async () => ({ logs: {
     lines: ["2026-11-22_05:00:00.000000 original first log"],
@@ -314,7 +308,6 @@ it("ignores a late Node readiness result after switching the selected project", 
   fireEvent.click(screen.getByRole("button", { name: "Check live readiness" }))
   await waitFor(() => expect(finishFirst).toBeTypeOf("function"))
   fireEvent.click(screen.getByRole("button", { name: "Choose second probe" }))
-  fireEvent.click(screen.getByText("Technical details"))
   expect(await screen.findByText(/Staged candidate plan: second-current/)).toBeTruthy()
   finishFirst?.({ ok: true, json: async () => ({ health: {
     state: "running", release, ready: true,
@@ -413,7 +406,6 @@ it("invalidates inspected Node backup permissions when the catalog becomes unava
   const action = (fn: () => Promise<void>) => { void fn() }
   const props = { ownerAuthorized: true, busy: false, getJson, action, onMessage: vi.fn() }
   const view = render(<NodeBackupPanel {...props} catalogReady />)
-  fireEvent.click(screen.getByText("Scoped Node project backups"))
   fireEvent.click(screen.getByRole("button", { name: "Inspect Node backups" }))
   await screen.findByText(/Restic: ready\. Mutations: owner-gated\./)
   expect(screen.queryByLabelText("Approve Node Restic operation")).toBeNull()

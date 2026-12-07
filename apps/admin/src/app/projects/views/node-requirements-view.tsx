@@ -1,13 +1,14 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { changeRequirements, resolveRequirements } from "../actions/node-requirements-actions"
 import { loadCandidateSource } from "../actions/node-source-actions"
 import { editRequirement, readRequirements, requirementFields, requirementLabels, type RequirementField } from "../node-requirements-draft"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
 
-export function NodeRequirementsView({ controller: c }: { controller: SelectedNodeController }) {
+export function NodeRequirementsView({ controller: c, dialog = false }: { controller: SelectedNodeController; dialog?: boolean }) {
   const [name, setName] = useState("")
   const [range, setRange] = useState("")
   const [field, setField] = useState<RequirementField>("dependencies")
@@ -26,8 +27,7 @@ export function NodeRequirementsView({ controller: c }: { controller: SelectedNo
       c.setError(error instanceof Error ? error.message : "Invalid requirement")
     }
   }
-  return <details data-testid="node-requirements-editor" className="w-full space-y-3">
-    <summary className="cursor-pointer text-sm font-medium">Edit draft requirements</summary>
+  const content = <>
     {!loaded ? <>
       <p className="text-sm text-muted-foreground">Load project source before editing its requirements.</p>
       <Button variant="outline" disabled={disabled || !c.selected.candidateRelease}
@@ -70,5 +70,19 @@ export function NodeRequirementsView({ controller: c }: { controller: SelectedNo
         Resolve npm lock
       </Button>
     </>}
-  </details>
+  </>
+  if (dialog) return <Dialog>
+    <DialogTrigger render={<Button variant="outline" disabled={disabled} />}>Edit draft requirements</DialogTrigger>
+    <DialogContent data-testid="node-requirements-editor">
+      <DialogHeader>
+        <DialogTitle>Edit draft requirements</DialogTitle>
+        <DialogDescription>Review package versions and resolve the lockfile before staging.</DialogDescription>
+      </DialogHeader>
+      <div className="max-h-80 space-y-3 overflow-y-auto">{content}</div>
+    </DialogContent>
+  </Dialog>
+  return <section data-testid="node-requirements-editor" className="w-full space-y-3">
+    <h3 className="text-sm font-medium">Edit draft requirements</h3>
+    {content}
+  </section>
 }

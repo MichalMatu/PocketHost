@@ -25,8 +25,8 @@ export function appendWorkerInspection(
 
 export function RunitInspectionHistory({ samples }: { samples: WorkerInspection[] }) {
   const count = (state: WorkerInspection["observed"]) => samples.filter(sample => sample.observed === state).length
-  return <details className="space-y-2">
-    <summary className="cursor-pointer text-sm font-medium">Worker inspections ({samples.length}/{limit})</summary>
+  return <section className="space-y-2">
+    <h3 className="text-sm font-medium">Worker inspections ({samples.length}/{limit})</h3>
     <p className="text-xs text-muted-foreground">
       Last 20 accepted manual inspections of the same worker in this view.
       Inventory refresh or worker change clears history. Check duration includes panel verification and network time.
@@ -41,5 +41,5 @@ export function RunitInspectionHistory({ samples }: { samples: WorkerInspection[
         <p className="text-xs text-muted-foreground">{new Date(sample.checkedAt).toLocaleString()} · {sample.elapsedMs} ms check</p>
       </li>)}
     </ul>
-  </details>
+  </section>
 }

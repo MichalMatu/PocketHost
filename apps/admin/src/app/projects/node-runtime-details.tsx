@@ -1,4 +1,5 @@
 import { WorkspaceCard } from "@/components/project-workspace"
+import { HostingLoading } from "@/components/hosting-loading"
 import type {
   RuntimeState,
   RuntimePlan,
@@ -15,7 +16,7 @@ type Props = {
   dependencyReview: DependencyReview | null
 }
 
-/** Presentation only: technical readback and review details remain collapsed by default. */
+/** Presentation only: technical readback and review details. */
 export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyReview, standalone = false }: Props) {
   const content = <div className="space-y-2 text-muted-foreground">
         <p aria-label="Node local address" className="text-sm">
@@ -31,10 +32,10 @@ export function NodeRuntimeDetails({ runtime, plan, buildReview, dependencyRevie
         </p>
   </div>
   if (standalone) return <WorkspaceCard title="Technical details">{content}</WorkspaceCard>
-  return <details data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
-    <summary className="cursor-pointer font-medium">Technical details</summary>
+  return <section data-testid="node-runtime-details" className="rounded-lg border px-3 py-2 text-xs">
+    <h3 className="font-medium">Technical details</h3>
     <div className="mt-2">{content}</div>
-  </details>
+  </section>
 }
 
 export function NodeBuildObservation({ buildReview }: { buildReview: BuildReview | null }) {
@@ -65,18 +66,33 @@ export function NodeDependencyObservation({ dependencyReview }: { dependencyRevi
         </p> : null
 }
 
-export function NodeDependencyInventory({ dependencyReview }: { dependencyReview: DependencyReview | null }) {
-  if (!dependencyReview) return null
-  return <details>
-    <summary className="cursor-pointer text-sm font-medium">Declared dependencies</summary>
-    <p className="text-xs text-muted-foreground">Candidate {shortRelease(dependencyReview.release)} · Lockfile versions, not installed versions.</p>
-    {dependencyReview.rows === undefined ? <p className="text-sm">Dependency inventory unavailable.</p> :
-      dependencyReview.rows.length === 0 ? <p className="text-sm">No declared dependencies.</p> :
-        <ul className="max-h-48 overflow-auto divide-y text-sm" aria-label="Declared dependency inventory">
-          {dependencyReview.rows.map(row => <li key={row.kind + ":" + row.name} className="py-2 break-all">
-            <p className="font-medium">{row.name} · {row.kind}</p>
-            <p className="text-muted-foreground">Declared: {row.declared} · Locked: {row.locked ?? "not recorded"}</p>
-          </li>)}
-        </ul>}
-  </details>
+export function NodeDependencyInventory({ dependencyReview, stable = false, pending = false }: {
+  dependencyReview: DependencyReview | null; stable?: boolean; pending?: boolean
+}) {
+  if (!dependencyReview && !stable) return null
+  return <section className="space-y-2" aria-label="Declared dependency inventory" aria-busy={pending}>
+    <h3 className="text-sm font-medium">Declared dependencies</h3>
+    <div className={stable ? "h-40 overflow-auto" : "max-h-48 overflow-auto"}>
+      {!dependencyReview ? pending ? <HostingLoading label="Reading dependencies…" rows={2} /> :
+        <p className="text-sm text-muted-foreground">Dependency inventory unavailable.</p> :
+        dependencyReview.rows === undefined ? <p className="text-sm">Dependency inventory unavailable.</p> :
+        dependencyReview.rows.length === 0 ? <p className="text-sm">No declared dependencies.</p> :
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Declared and locked candidate versions, not installed versions.</caption>
+          <thead><tr className="border-b text-muted-foreground">
+            <th scope="col" className="py-2 font-medium">Package</th>
+            <th scope="col" className="py-2 font-medium">Required</th>
+            <th scope="col" className="py-2 font-medium">Locked</th>
+            <th scope="col" className="py-2 font-medium">Type</th>
+          </tr></thead>
+          <tbody>{dependencyReview.rows.map(row => <tr key={row.kind + ":" + row.name} className="border-b">
+            <th scope="row" className="py-2 font-medium break-all">{row.name}</th>
+            <td className="py-2 break-all">{row.declared}</td>
+            <td className="py-2 break-all">{row.locked ?? "not recorded"}</td>
+            <td className="py-2">{row.kind}</td>
+          </tr>)}</tbody>
+        </table>}
+    </div>
+    <p className="text-xs text-muted-foreground">Lockfile versions, not installed versions.</p>
+  </section>
 }

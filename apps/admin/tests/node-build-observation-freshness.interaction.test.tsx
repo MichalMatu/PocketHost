@@ -113,3 +113,32 @@ it.each(["dependency", "build"] as const)("rechecks the current release before e
     expect(calls.setBuildEnabled).toHaveBeenCalledWith(false)
   }
 })
+
+it("retains verified display data during a same-candidate refresh without promoting it to current review", async () => {
+  const d = deferred()
+  const b = deferred()
+  let refreshing = false
+  const getJson = vi.fn(async (url: string) => {
+    const deps = url.endsWith("/dependency-review")
+    if (refreshing) return deps ? d.promise : b.promise
+    return deps ? { review: dependency(oldRelease), dependencyInstallEnabled: true }
+      : { review: build(oldRelease), buildEnabled: true }
+  })
+  const { c } = controller(oldRelease, getJson)
+  const hook = renderHook(({ version }) => useNodeBuildObservation(c, true, version), { initialProps: { version: 0 } })
+  await waitFor(() => expect(hook.result.current.displayDependency?.release).toBe(oldRelease))
+  refreshing = true
+  hook.rerender({ version: 1 })
+  expect(hook.result.current.dependency).toBeNull()
+  expect(hook.result.current.build).toBeNull()
+  expect(hook.result.current.displayDependency?.release).toBe(oldRelease)
+  expect(hook.result.current.displayBuild?.release).toBe(oldRelease)
+  expect(hook.result.current.dependencyPending).toBe(true)
+  expect(hook.result.current.buildPending).toBe(true)
+  await act(async () => {
+    d.resolve({ review: dependency(oldRelease), dependencyInstallEnabled: true })
+    b.resolve({ review: build(oldRelease), buildEnabled: true })
+  })
+  await waitFor(() => expect(hook.result.current.dependencyPending).toBe(false))
+  expect(hook.result.current.buildPending).toBe(false)
+})

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
   assertUxLock,
+  contentDisclosureViolations,
   inspectUxChanges,
   uxPathPolicy,
 } from '../../scripts/quality/check-ux-lock.mjs';
@@ -153,4 +154,29 @@ test('exact current source satisfies immutable baseline; all normal entrypoints 
     'ops/termux/refresh-panel.mjs',
   ])
     assert.match(readFileSync(new URL(entry, root), 'utf8'), /assertUxLock\(/, entry);
+});
+
+test('content disclosures cannot be introduced or restored in feature screens', () => {
+  const file = 'apps/admin/src/app/projects/example.tsx';
+  for (const source of [
+    '<details><summary>More</summary></details>',
+    '<summary>More</summary>',
+    'React.createElement("details", null)',
+    'import { Accordion as More } from "@/components/ui/accordion"; <More />',
+    'import { Collapsible } from "@/components/ui/collapsible"; <Collapsible />',
+    'const More = import("@base-ui/react/accordion");',
+    'import { Accordion as More } from "./ui"; <More />',
+  ]) {
+    assert.ok(contentDisclosureViolations(file, source).length, source);
+  }
+  assert.deepEqual(contentDisclosureViolations(file, '<Card><h3>Information</h3></Card>'), []);
+  assert.deepEqual(
+    contentDisclosureViolations(file, '<Dialog><DialogTrigger>Edit</DialogTrigger></Dialog>'),
+    [],
+  );
+  const nav = 'apps/admin/src/components/nav-main.tsx';
+  const navigation = 'import { Collapsible } from "@/components/ui/collapsible"; <Collapsible />';
+  assert.deepEqual(contentDisclosureViolations(nav, navigation), []);
+  assert.ok(contentDisclosureViolations(nav, navigation + ';\n<Collapsible />').length);
+  assert.ok(contentDisclosureViolations(nav, '<details />').length);
 });
