@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
+import { browse } from "@/app/termux/file-transport"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -137,5 +138,54 @@ describe("File Manager multi-file import", () => {
     await user.upload(input, Array.from({ length: 5 }, (_, i) => new File([bytes], i + ".bin")))
     expect((await screen.findByRole("alert")).textContent).toContain("Maximum total import is 8 MiB")
     expect(posts).not.toHaveBeenCalled()
+  })
+})
+
+describe("File Manager response attestation", () => {
+  it("rejects malformed or wrong-directory listings without inventing entries", async () => {
+    const entry = { name: "a.txt", kind: "file", bytes: 1 }
+    const valid = { path: "docs", entries: [entry], truncated: false }
+    for (const data of [
+      null, { ...valid, path: "other" }, { ...valid, truncated: undefined },
+      { ...valid, entries: [null] }, { ...valid, entries: [entry, entry] },
+      { ...valid, entries: [{ ...entry, name: "../a.txt" }] },
+      { ...valid, entries: [{ ...entry, bytes: -1 }] },
+      { ...valid, entries: [{ ...entry, bytes: 1.5 }] },
+    ]) {
+      vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => data })))
+      await expect(browse("home", "docs")).rejects.toThrow("Invalid file listing")
+    }
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => valid })))
+    await expect(browse("home", "docs")).resolves.toEqual(valid)
+  })
+
+  it("does not claim a directory mutation succeeded without changed:true", async () => {
+    const user = userEvent.setup()
+    const posts: Record<string, unknown>[] = []
+    let confirmed = false
+    vi.stubGlobal("fetch", vi.fn(async (url: string, options?: RequestInit) => {
+      if (options?.method === "POST") {
+        posts.push(JSON.parse(String(options.body)) as Record<string, unknown>)
+        return { ok: true, json: async () => ({ changed: confirmed }) }
+      }
+      return { ok: true, json: async () => url.includes("mode=file-roots")
+        ? { roots: [{ id: "home", available: true }] }
+        : { path: new URL(url, "http://localhost").searchParams.get("path") ?? "", entries: [], truncated: false } }
+    }))
+    render(<TermuxFileExplorer />)
+    await screen.findByText("No files in this directory.")
+    await user.type(screen.getByLabelText("Termux file source"), "docs")
+    await user.click(screen.getByRole("button", { name: "New directory" }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Create directory" }))
+      .getByRole("button", { name: "Create directory" }))
+    expect((await screen.findByRole("alert")).textContent).toContain("mkdir result unconfirmed")
+    expect(screen.queryByText("mkdir completed")).toBeNull()
+    expect(posts).toHaveLength(1)
+    confirmed = true
+    await user.click(screen.getByRole("button", { name: "New directory" }))
+    await user.click(within(await screen.findByRole("dialog", { name: "Create directory" }))
+      .getByRole("button", { name: "Create directory" }))
+    await screen.findByText("mkdir completed")
+    expect(posts).toHaveLength(2)
   })
 })

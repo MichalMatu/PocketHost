@@ -177,9 +177,10 @@ export function TermuxFileExplorer({ refreshToken = 0 }: { refreshToken?: number
     setBusy(true); setNotice(""); setError("")
     try {
       try {
-        await operate({ name: operation, root, path: relative,
+        const result = await operate<{ changed?: boolean }>({ name: operation, root, path: relative,
           destination: operation === "move" || operation === "copy" || operation === "copy-tree" ? destination : undefined,
           content: operation === "save" ? content : undefined })
+        if (result?.changed !== true) throw new Error("Unconfirmed change")
       } catch {
         setError(operation + " result unconfirmed. Inspect the directory before retrying.")
         return

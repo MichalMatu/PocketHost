@@ -9,9 +9,14 @@ export async function browse(root: Root, folder: string): Promise<Listing> {
     { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10_000) })
   if (!response.ok) throw new Error("Directory cannot be inspected")
   const data = await response.json() as Listing
-  if (!Array.isArray(data.entries) || data.entries.length > 300 ||
-    !data.entries.every(item => typeof item.name === "string" && typeof item.bytes === "number" &&
-      ["file", "directory", "link", "other"].includes(item.kind)))
+  if (!data || data.path !== folder || typeof data.truncated !== "boolean" ||
+    !Array.isArray(data.entries) || data.entries.length > 300 ||
+    !data.entries.every(item => item && typeof item.name === "string" &&
+      item.name.length > 0 && item.name !== "." && item.name !== ".." &&
+      !item.name.includes("/") && !item.name.includes("\0") &&
+      Number.isSafeInteger(item.bytes) && item.bytes >= 0 &&
+      ["file", "directory", "link", "other"].includes(item.kind)) ||
+    new Set(data.entries.map(item => item.name)).size !== data.entries.length)
     throw new Error("Invalid file listing")
   return data
 }
