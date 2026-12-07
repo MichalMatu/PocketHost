@@ -151,8 +151,7 @@ test('Build readiness requires both current reviews, on legacy and corrected UI'
     const page = {
       getByText(text, options) {
         assert.equal(options.exact, true);
-        const kind =
-          text === 'Current candidate: dependencies checked.' ? 'Dependency' : 'Build';
+        const kind = text === 'Current candidate: dependencies checked.' ? 'Dependency' : 'Build';
         assert.equal(
           text,
           kind === 'Dependency'
