@@ -41,6 +41,8 @@ const transitionFlags = argv.filter((x) => x === '--reviewed-unused-transition-d
 const reviewedTransitionDeletion = transitionFlags.length === 1;
 const hostingFlags = argv.filter((x) => x === '--reviewed-retired-hosting-deletion');
 const reviewedHostingDeletion = hostingFlags.length === 1;
+const demoFlags = argv.filter((x) => x === '--reviewed-owned-demo-deletion');
+const reviewedDemoDeletion = demoFlags.length === 1;
 const timeoutFlag = argv.filter((x) => x.startsWith('--timeout-ms='));
 const allowed = argv.every(
   (x) =>
@@ -52,6 +54,7 @@ const allowed = argv.every(
     x === '--reviewed-unused-app-css-deletion' ||
     x === '--reviewed-unused-transition-deletion' ||
     x === '--reviewed-retired-hosting-deletion' ||
+    x === '--reviewed-owned-demo-deletion' ||
     x === '--execute' ||
     x.startsWith('--approved-head=') ||
     x.startsWith('--approved-checks=') ||
@@ -74,7 +77,9 @@ const optionsValid =
   templateFlags.length <= 1 &&
   transitionFlags.length <= 1 &&
   hostingFlags.length <= 1 &&
-  cssFlags.length + templateFlags.length + transitionFlags.length + hostingFlags.length <= 1 &&
+  demoFlags.length <= 1 &&
+  cssFlags.length + templateFlags.length + transitionFlags.length + hostingFlags.length + demoFlags.length <=
+    1 &&
   (execute
     ? approvalFlags.length === 1 &&
       /^[0-9a-f]{40}$/.test(approvedHead ?? '') &&
@@ -161,6 +166,7 @@ if (!optionsValid) {
       reviewedTemplateDeletion,
       reviewedTransitionDeletion,
       reviewedHostingDeletion,
+      reviewedDemoDeletion,
     });
     const categoryChecks =
       execute && prepared.review.length === 0
@@ -181,6 +187,7 @@ if (!optionsValid) {
         ? { bundleAcceptance: 'PENDING_BEFORE_AFTER' }
         : {}),
       ...(prepared.hostingDeletionReviewed ? { hostingDeletionReviewed: true } : {}),
+      ...(prepared.demoDeletionReviewed ? { demoDeletionReviewed: true } : {}),
       plannedChecks: selectedChecks.map((x) => x.label),
       ...(execute ? { approvedChecks: approvedScope } : {}),
       ...(focused

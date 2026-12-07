@@ -7,7 +7,7 @@ import { startNodeLanOrigins } from './node-lan-origin.mjs';
 
 const ADMIN_PORT = 18878;
 const SITE_PORT = 18879;
-const INTERNAL_PORTS = { admin: 8787, site: 18787 };
+const ADMIN_INTERNAL_PORT = 8787;
 
 function numberOf(ip) {
   const bytes = ip.split('.').map(Number);
@@ -167,7 +167,7 @@ export function gatewayCacheControl(requestPath, method, admin) {
 }
 
 export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
-  const upstreamPort = testUpstreamPort ?? INTERNAL_PORTS[admin ? 'admin' : 'site'];
+  const upstreamPort = testUpstreamPort ?? (admin ? ADMIN_INTERNAL_PORT : null);
   const server = http.createServer((request, response) => {
     const status = requestAllowed(request, bind, port || server.address()?.port, mask, admin);
     if (status !== 200) {
@@ -193,6 +193,10 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
       return;
     }
     const destination = hosted?.port ?? upstreamPort;
+    if (destination === null) {
+      rejected(response, 404);
+      return;
+    }
     const headers = admin
       ? upstreamHeaders(request, upstreamPort)
       : { host: '127.0.0.1:' + destination };
@@ -304,7 +308,7 @@ export async function startLanGateway(bind, { registerSignals = true } = {}) {
     admin,
     site,
     close,
-    adminUrl: 'http://' + bind + ':' + ADMIN_PORT + '/owned-site',
+    adminUrl: 'http://' + bind + ':' + ADMIN_PORT + '/',
     siteUrl: 'http://' + bind + ':' + SITE_PORT + '/',
   };
 }

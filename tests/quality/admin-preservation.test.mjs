@@ -37,7 +37,6 @@ const productPaths = [
   '/backups',
   '/terminal',
   '/agents',
-  '/owned-site',
   '/hosting',
   '/sites',
   '/deployments',
@@ -50,6 +49,7 @@ const productPaths = [
 ];
 
 const retiredPaths = [
+  '/owned-site',
   '/services',
   '/landing',
   '/examples/dashboard',

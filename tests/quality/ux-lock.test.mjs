@@ -86,6 +86,45 @@ test('owner-approved S8C paths admit modifications only and retain the risky sou
   assert.ok(uxPathPolicy('apps/admin/src/components/refresh-status.tsx', 'M'));
 });
 
+test('owner-approved Demo removal permits only the exact deletions and registration removal', () => {
+  for (const target of [
+    'apps/admin/src/app/owned-site/page.tsx',
+    'apps/admin/src/lib/owned-project-schema.ts',
+    'apps/admin/src/lib/owned-site-schema.ts',
+  ]) {
+    assert.equal(uxPathPolicy(target, 'D'), null);
+    assert.ok(uxPathPolicy(target, 'M'));
+    assert.deepEqual(
+      inspectUxChanges([{ file: target, status: 'D' }], () => '', () => {
+        throw Error('Deleted source must not be read');
+      }),
+      [],
+    );
+  }
+  const target = 'apps/admin/src/config/routes.tsx';
+  const registration =
+    '  // PocketHost-owned test site; opt-in DEV-only actions (no external service controls)\n' +
+    '  { path: "/owned-site", lazy: page(() => import("@/app/owned-site/page")) },\n';
+  const unrelated = '  { path: "/sites" },\n';
+  const before = registration + unrelated;
+  const change = [{ file: target, status: 'M' }];
+  assert.deepEqual(inspectUxChanges(change, () => before, () => unrelated), []);
+  assert.ok(inspectUxChanges(change, () => before, () => '').length);
+  assert.ok(inspectUxChanges(change, () => before, () => unrelated + '<div style={{}} />').length);
+  const config = 'apps/admin/vite.config.ts';
+  const configBefore =
+    'import { ownedDemoApi } from "./plugins/owned-demo-api.ts"\n' +
+    'plugins: [ownedDemoApi(), ownedSiteFleetApi()]';
+  const configChange = [{ file: config, status: 'M' }];
+  assert.deepEqual(
+    inspectUxChanges(configChange, () => configBefore, () => 'plugins: [ownedSiteFleetApi()]'),
+    [],
+  );
+  assert.ok(inspectUxChanges(configChange, () => configBefore, () => 'plugins: []').length);
+  assert.ok(uxPathPolicy('apps/admin/src/app/sites/page.tsx', 'D'));
+  assert.ok(uxPathPolicy('apps/admin/src/config/navigation.ts', 'M'));
+});
+
 test('native feature markup and ordinary utility classes are permitted', () => {
   assert.deepEqual(inspect('', '<Card><Button className="gap-2">Start</Button></Card>', 'A'), []);
   assert.deepEqual(inspect('', 'const message = "Success!";', 'A'), []);

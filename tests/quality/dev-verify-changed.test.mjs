@@ -439,3 +439,57 @@ test('focused QA runs only named mapped files and records deferred coverage', ()
   assert.throws(() => focusApprovedTests(checks, [node, ui], ['tests/quality/other.test.mjs']));
   assert.throws(() => focusApprovedTests(checks, [node, ui], [], { visualReviewRequired: true }));
 });
+
+test('reviewed Demo deletion is exact, retains full mapped regression and refuses unrelated deletions', () => {
+  const deletedPaths = [
+    'apps/admin/plugins/owned-demo-api.ts',
+    'apps/admin/src/app/owned-site/page.tsx',
+    'apps/admin/src/lib/owned-project-schema.ts',
+    'apps/admin/src/lib/owned-site-schema.ts',
+    'apps/admin/tests/managed-api-contract.interaction.test.tsx',
+    'apps/admin/tests/owned-project.interaction.test.tsx',
+    'apps/admin/tests/owned-site-a11y.interaction.test.tsx',
+    'src/modules/host/owned-site-host.ts',
+    'src/modules/host/owned-site-server.mjs',
+    'src/modules/runtime/owned-site-runtime.ts',
+    'src/shared/owned-site.ts',
+    'tests/quality/owned-site-host.test.mjs',
+    'tests/quality/owned-site-runtime.test.mjs',
+  ];
+  const changed = [
+    ...deletedPaths,
+    'apps/admin/src/config/routes.tsx',
+    'apps/admin/vite.config.ts',
+    'src/modules/host/lan-gateway.mjs',
+    'tests/quality/owned-site-api-contract.test.mjs',
+    'apps/admin/tests/compact-management-layout.interaction.test.tsx',
+  ];
+  const plan = {
+    ...planChangedChecks(changed, {}, { deletedPaths }),
+    deletedPaths,
+    base: 'ea4cb354952f24c325beef5b31a3805bd73eaa33',
+    head: 'a'.repeat(40),
+  };
+  assert.ok(prepareChangedVerification(plan).review.length);
+  const options = { reviewedDemoDeletion: true };
+  const reviewed = prepareChangedVerification(plan, options);
+  assert.deepEqual(reviewed.review, []);
+  assert.equal(reviewed.demoDeletionReviewed, true);
+  assert.ok(reviewed.checks.some((check) => check.label === 'root incremental typecheck'));
+  assert.ok(!reviewed.checks.some((check) => deletedPaths.includes(check.argv.at(-1))));
+  assert.throws(() => selectApprovedVerification(reviewed.checks, 'node,ui', reviewed));
+  assert.doesNotThrow(() =>
+    selectApprovedVerification(
+      reviewed.checks,
+      'format,structure,boundaries,root-types,admin-types,node,ui',
+      reviewed,
+    ),
+  );
+  for (const invalid of [
+    { ...plan, base: 'b'.repeat(40) },
+    { ...plan, deletedPaths: deletedPaths.slice(1) },
+    { ...plan, review: [...plan.review, 'unrelated review'] },
+    { ...plan, deletedPaths: [...deletedPaths, 'apps/admin/src/app/sites/page.tsx'] },
+  ])
+    assert.ok(prepareChangedVerification(invalid, options).review.length);
+});

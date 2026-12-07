@@ -17,11 +17,35 @@ const approvedSharedPaths = new Map([
   ['apps/admin/src/lib/traffic-analytics.ts', 'M'],
 ]);
 
+// Owner-approved 7 December Demo retirement; the immutable baseline stays fixed.
+const approvedDemoRemovals = new Set([
+  'apps/admin/src/app/owned-site/page.tsx',
+  'apps/admin/src/lib/owned-project-schema.ts',
+  'apps/admin/src/lib/owned-site-schema.ts',
+]);
+const approvedDemoConfigEdits = new Map([
+  [
+    'apps/admin/src/config/routes.tsx',
+    [
+      '  // PocketHost-owned test site; opt-in DEV-only actions (no external service controls)\n' +
+        '  { path: "/owned-site", lazy: page(() => import("@/app/owned-site/page")) },\n',
+    ],
+  ],
+  [
+    'apps/admin/vite.config.ts',
+    ['import { ownedDemoApi } from "./plugins/owned-demo-api.ts"\n', 'ownedDemoApi(), '],
+  ],
+]);
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
   if (!file.startsWith('apps/admin/')) return null;
   if (file.startsWith('apps/admin/tests/') || plugin.test(file)) return null;
+  if (approvedDemoRemovals.has(file))
+    return status === 'D' ? null : 'Demo path may only be removed';
+  if (approvedDemoConfigEdits.has(file))
+    return status === 'M' ? null : 'Demo registration may only be removed';
   if (approvedSharedPaths.has(file))
     return approvedSharedPaths.get(file) === status ? null : 'shared path status not approved';
   if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
@@ -123,6 +147,20 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     const reason = uxPathPolicy(file, status);
     if (reason) {
       errors.push(file + ': ' + reason);
+      continue;
+    }
+    if (approvedDemoRemovals.has(file)) continue;
+    if (approvedDemoConfigEdits.has(file)) {
+      let expected = readBefore(file);
+      for (const fragment of approvedDemoConfigEdits.get(file)) {
+        if (expected.split(fragment).length !== 2) {
+          errors.push(file + ': Demo registration not uniquely present in accepted baseline');
+          break;
+        }
+        expected = expected.replace(fragment, '');
+      }
+      if (readAfter(file) !== expected)
+        errors.push(file + ': unrelated change outside the approved Demo removal');
       continue;
     }
     if (plugin.test(file)) {

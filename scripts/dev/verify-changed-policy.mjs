@@ -44,6 +44,33 @@ const hostingDeletionPaths = [
 ];
 const hostingDeletionReason = 'Deletion needs explicit impact review: ' + hostingDeletionPaths[1];
 
+// Owner-approved Demo removal: exact source baseline and complete deletion set.
+const demoDeletionBase = 'ea4cb354952f24c325beef5b31a3805bd73eaa33';
+const demoDeletionPaths = [
+  'apps/admin/plugins/owned-demo-api.ts',
+  'apps/admin/src/app/owned-site/page.tsx',
+  'apps/admin/src/lib/owned-project-schema.ts',
+  'apps/admin/src/lib/owned-site-schema.ts',
+  'apps/admin/tests/managed-api-contract.interaction.test.tsx',
+  'apps/admin/tests/owned-project.interaction.test.tsx',
+  'apps/admin/tests/owned-site-a11y.interaction.test.tsx',
+  'src/modules/host/owned-site-host.ts',
+  'src/modules/host/owned-site-server.mjs',
+  'src/modules/runtime/owned-site-runtime.ts',
+  'src/shared/owned-site.ts',
+  'tests/quality/owned-site-host.test.mjs',
+  'tests/quality/owned-site-runtime.test.mjs',
+];
+const demoDeletionReasons = demoDeletionPaths
+  .filter((file) => !file.startsWith('apps/admin/src/app/'))
+  .map((file) => 'Deletion needs explicit impact review: ' + file);
+const demoDeletionRequiredChanges = [
+  'apps/admin/src/config/routes.tsx',
+  'apps/admin/vite.config.ts',
+  'src/modules/host/lan-gateway.mjs',
+  'tests/quality/owned-site-api-contract.test.mjs',
+];
+
 function exactSet(actual, expected) {
   return (
     Array.isArray(actual) &&
@@ -59,6 +86,7 @@ export function prepareChangedVerification(
     reviewedTemplateDeletion = false,
     reviewedTransitionDeletion = false,
     reviewedHostingDeletion = false,
+    reviewedDemoDeletion = false,
   } = {},
 ) {
   if (
@@ -113,12 +141,30 @@ export function prepareChangedVerification(
     exactSet(reasons, [hostingDeletionReason]);
   if (hostingEligible) reasons.pop();
   else if (reviewedHostingDeletion) reasons.push('Retired Hosting deletion review scope mismatch');
+  const demoEligible =
+    reviewedDemoDeletion === true &&
+    !reviewedCss &&
+    !reviewedTemplateDeletion &&
+    !reviewedTransitionDeletion &&
+    !reviewedHostingDeletion &&
+    plan.base === demoDeletionBase &&
+    [...demoDeletionPaths, ...demoDeletionRequiredChanges].every((file) =>
+      plan.changed.includes(file),
+    ) &&
+    exactSet(plan.deletedPaths, demoDeletionPaths) &&
+    exactSet(reasons, demoDeletionReasons);
+  if (demoEligible) reasons.length = 0;
+  else if (reviewedDemoDeletion) reasons.push('Owned Demo deletion review scope mismatch');
   const reviewedDeletion = templateEligible || transitionEligible;
   const checks = [];
   const names = new Set();
   for (const file of plan.changed) {
     if (typeof file !== 'string') throw new Error('Invalid path in changed-checks plan');
-    if (/\.m?js$/.test(file) && /^(?:scripts\/|src\/|tests\/)/.test(file)) {
+    if (
+      !plan.deletedPaths?.includes(file) &&
+      /\.m?js$/.test(file) &&
+      /^(?:scripts\/|src\/|tests\/)/.test(file)
+    ) {
       checks.push({ label: 'syntax: ' + file, cwd: '.', argv: ['node', '--check', file] });
     }
   }
@@ -187,6 +233,33 @@ export function prepareChangedVerification(
     )
   )
     reasons.push('Retired Hosting deletion requires complete regression mapping');
+  if (demoEligible && reasons.length === 0) {
+    if (
+      ![
+        'changed-file format',
+        'structure',
+        'boundaries',
+        'admin incremental typecheck',
+        'node tests',
+        'ui tests',
+      ].every((label) => names.has(label))
+    )
+      reasons.push('Owned Demo deletion requires complete regression mapping');
+    if (!names.has('root incremental typecheck'))
+      checks.push({
+        label: 'root incremental typecheck',
+        cwd: '.',
+        argv: [
+          'npm',
+          'run',
+          'typecheck',
+          '--',
+          '--incremental',
+          '--tsBuildInfoFile',
+          '.tmp/root-typecheck.tsbuildinfo',
+        ],
+      });
+  }
   const sorted = checks
     .map((check, index) => ({ check, index }))
     .sort(
@@ -202,6 +275,7 @@ export function prepareChangedVerification(
     ...(cssEligible || reviewedDeletion ? { visualReviewRequired: true } : {}),
     ...(reviewedDeletion ? { templateBundleReviewRequired: true } : {}),
     ...(hostingEligible && reasons.length === 0 ? { hostingDeletionReviewed: true } : {}),
+    ...(demoEligible && reasons.length === 0 ? { demoDeletionReviewed: true } : {}),
   };
 }
 
@@ -231,6 +305,7 @@ export function selectApprovedVerification(
     visualReviewRequired = false,
     templateBundleReviewRequired = false,
     hostingDeletionReviewed = false,
+    demoDeletionReviewed = false,
   } = {},
 ) {
   if (
@@ -241,6 +316,13 @@ export function selectApprovedVerification(
   )
     throw new Error('Invalid explicit QA scope');
   const ids = scope.split(',');
+  if (
+    demoDeletionReviewed &&
+    !['format', 'structure', 'boundaries', 'root-types', 'admin-types', 'node', 'ui'].every((id) =>
+      ids.includes(id),
+    )
+  )
+    throw new Error('Reviewed Demo deletion requires complete mapped QA');
   if (
     hostingDeletionReviewed &&
     !['format', 'admin-types', 'node', 'ui'].every((id) => ids.includes(id))
@@ -294,7 +376,8 @@ export function focusApprovedTests(checks, files, changed, prepared = {}) {
   if (
     prepared.visualReviewRequired ||
     prepared.templateBundleReviewRequired ||
-    prepared.hostingDeletionReviewed
+    prepared.hostingDeletionReviewed ||
+    prepared.demoDeletionReviewed
   )
     throw new Error('Reviewed foundation changes require the complete mapped test scope');
 

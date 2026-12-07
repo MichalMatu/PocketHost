@@ -5,7 +5,6 @@ import { createServer as createSocket } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { ownedDemoApi } from '../../apps/admin/plugins/owned-demo-api.ts';
 import { ownedSiteFleetApi } from '../../apps/admin/plugins/site-fleet-api.ts';
 import { networkAccessApi } from '../../apps/admin/plugins/network-access-api.ts';
 import { createLanControl } from '../../src/modules/host/lan-control.mjs';
@@ -88,12 +87,8 @@ function flags(t, enabled) {
   }
 }
 
-test('disabled hosting registers legacy and fleet routes without creating a fleet', async (t) => {
+test('disabled hosting registers the fleet route without creating a fleet', async (t) => {
   flags(t, false);
-  await withApi(ownedDemoApi(), '/api/v1/owned-site', async (call) => {
-    assert.deepEqual(json(await call()), { enabled: false, site: null });
-    assert.equal((await call('/project')).status, 404);
-  });
   const plugin = ownedSiteFleetApi(() => {
     throw Error('disabled fleet must never be created');
   });

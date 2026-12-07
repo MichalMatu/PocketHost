@@ -185,13 +185,13 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
     const health = await request('/.well-known/pockethost-lan-health');
     assert.equal(health.status, 204);
     assert.equal(health.headers.get('x-pockethost-lan-gateway'), 'owned');
-    let response = await request('/owned-site');
+    let response = await request('/dashboard');
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('www-authenticate'), null);
     let body = await response.json();
     assert.equal(body.host, '127.0.0.1:' + upstream);
     assert.equal(body.authorizationForwarded, false);
-    assert.equal(body.path, '/owned-site');
+    assert.equal(body.path, '/dashboard');
     response = await request('/', { headers: { Authorization: 'Basic should-not-be-needed' } });
     assert.equal(response.status, 200);
     body = await response.json();
@@ -231,18 +231,18 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
     );
     assert.equal((await request('/', { headers: { Origin: 'http://evil.example' } })).status, 403);
     assert.equal((await request('/', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
-    response = await request('/api/v1/owned-site/publish', {
+    response = await request('/api/v1/sites', {
       method: 'POST',
       headers: {
         Origin: url,
-        'X-PocketHost-Intent': 'owned-demo',
+        'X-PocketHost-Intent': 'owned-sites',
         'Content-Length': '0',
       },
     });
     assert.equal(response.status, 200);
     body = await response.json();
     assert.equal(body.origin, 'http://127.0.0.1:' + upstream);
-    assert.equal(body.intent, 'owned-demo');
+    assert.equal(body.intent, 'owned-sites');
     assert.equal(body.authorizationForwarded, false);
   } finally {
     await close(gateway);
@@ -300,6 +300,21 @@ test('LAN site gateway remains read-only GET and HEAD and rejects foreign origin
   } finally {
     await close(gateway);
     await close(backend);
+  }
+});
+
+test('production site gateway retains health but has no legacy Demo fallback', async () => {
+  const gateway = createGateway({ bind, mask, admin: false, port: 0 });
+  try {
+    const port = await listen(gateway);
+    const url = 'http://127.0.0.1:' + port;
+    assert.equal((await fetch(url + '/.well-known/pockethost-lan-health')).status, 204);
+    assert.equal((await fetch(url + '/')).status, 404);
+    assert.equal((await fetch(url + '/unknown', { method: 'HEAD' })).status, 404);
+    assert.equal((await fetch(url + '/h2/not-a-site/')).status, 404);
+    assert.equal((await fetch(url + '/', { method: 'POST' })).status, 405);
+  } finally {
+    await close(gateway);
   }
 });
 

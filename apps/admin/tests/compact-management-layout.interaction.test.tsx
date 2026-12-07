@@ -62,7 +62,6 @@ const managementRoutes = [
   ["/runtime-logs", "Project logs"],
   ["/settings/network", "Network access"],
   ["/settings/appearance", "Appearance"],
-  ["/owned-site", "Owned site"],
   ["/managed-projects", "Managed projects"],
 ] as const
 

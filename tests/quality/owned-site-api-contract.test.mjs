@@ -1,49 +1,35 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
-const vite = readFileSync(new URL('../../apps/admin/vite.config.ts', import.meta.url), 'utf8');
-const demo = readFileSync(
-  new URL('../../apps/admin/plugins/owned-demo-api.ts', import.meta.url),
-  'utf8',
-);
-const page = readFileSync(
-  new URL('../../apps/admin/src/app/owned-site/page.tsx', import.meta.url),
-  'utf8',
-);
+const read = (file) => readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
 
-test('P3 API is explicit DEV opt-in and localhost-only', () => {
-  assert.match(vite, /ownedDemoApi\(\)/);
-  assert.match(demo, /POCKETHOST_ENABLE_OWNED_SITE_DEV/);
-  assert.match(demo, /127\.0\.0\.1:8787/);
-  assert.match(demo, /adapter = enabled \? new OwnedDemoHost/);
-  assert.match(demo, /runtime = adapter \? createOwnedSiteRuntime/);
-  assert.match(demo, /"x-pockethost-intent"/);
-  assert.match(demo, /"transfer-encoding"/);
-  assert.match(demo, /serializeMutation/);
-  assert.match(demo, /"owned-demo"/);
-  assert.match(
-    demo,
-    /allowedActions = new Set\(\["create", "start", "stop", "restart", "publish\/v1", "publish\/v2", "rollback"\]\)/,
-  );
-  assert.match(demo, /action === "publish\/v1" \? runtime\.publish\(1\)/);
-  assert.match(demo, /action === "publish\/v2" \? runtime\.publish\(2\)/);
-  assert.doesNotMatch(demo, /req\.body\.command|shell:\s*true/);
+test('legacy Demo screen, adapter and runtime are removed', () => {
+  for (const file of [
+    'apps/admin/plugins/owned-demo-api.ts',
+    'apps/admin/src/app/owned-site/page.tsx',
+    'apps/admin/src/lib/owned-project-schema.ts',
+    'apps/admin/src/lib/owned-site-schema.ts',
+    'src/modules/host/owned-site-host.ts',
+    'src/modules/host/owned-site-server.mjs',
+    'src/modules/runtime/owned-site-runtime.ts',
+    'src/shared/owned-site.ts',
+  ])
+    assert.equal(existsSync(new URL('../../' + file, import.meta.url)), false, file);
+  assert.doesNotMatch(read('apps/admin/vite.config.ts'), /ownedDemoApi/);
+  assert.doesNotMatch(read('apps/admin/src/config/routes.tsx'), /path: "\/owned-site"/);
+  assert.doesNotMatch(read('src/modules/host/lan-gateway.mjs'), /18787/);
 });
 
-test('P3 UI does not execute host commands and never offers external control', () => {
-  assert.match(page, /PocketHost-owned/);
-  assert.match(page, /readProject\(/);
-  assert.match(page, /readHealth\(/);
-  assert.match(page, /owned && !running/);
-  assert.match(page, /site\.canRollback/);
-  assert.match(page, /Target release/);
-  assert.match(page, /Publish/);
-  assert.match(page, /window\.confirm\(/);
-  assert.match(page, /restart/);
-  assert.match(page, /publish\/v1/);
-  assert.match(page, /publish\/v2/);
-  assert.doesNotMatch(page, /Switch sample version/);
-  assert.match(page, /unknown &&/);
-  assert.doesNotMatch(page, /child_process|exec\(|spawn\(/);
+test('Static and Node Hosting retain their independent registration and shared DEV flag', () => {
+  const vite = read('apps/admin/vite.config.ts');
+  assert.match(vite, /ownedSiteFleetApi\(\)/);
+  assert.match(vite, /nodeProjectApi\(\)/);
+  for (const file of [
+    'apps/admin/plugins/site-fleet-api.ts',
+    'apps/admin/plugins/node-project-api.ts',
+    'ops/termux/panel-service.sh',
+  ])
+    assert.match(read(file), /POCKETHOST_ENABLE_OWNED_SITE_DEV/);
+  assert.match(read('src/modules/host/lan-gateway.mjs'), /const SITE_PORT = 18879;/);
 });

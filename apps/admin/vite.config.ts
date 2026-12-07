@@ -11,13 +11,12 @@ import { shizukuCompanionApi } from "./plugins/shizuku-companion-api.ts"
 import { remoteShellApi } from "./plugins/remote-shell-api.ts"
 import { androidActionApi } from "./plugins/android-action-api.ts"
 import { termuxToolsApi } from "./plugins/termux-tools-api.ts"
-import { ownedDemoApi } from "./plugins/owned-demo-api.ts"
 import { ownedSiteFleetApi } from "./plugins/site-fleet-api.ts"
 import { networkAccessApi } from "./plugins/network-access-api.ts"
 import { termuxAdminApi } from "./plugins/termux-admin-api.ts"
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), termuxReadOnlyApi(), internetConnectivityApi(), dashboardTelemetryApi(), ownedDemoApi(), ownedSiteFleetApi(), nodeProjectApi(), observabilityApi(), shizukuCompanionApi(), remoteShellApi(),
+  plugins: [react(), tailwindcss(), termuxReadOnlyApi(), internetConnectivityApi(), dashboardTelemetryApi(), ownedSiteFleetApi(), nodeProjectApi(), observabilityApi(), shizukuCompanionApi(), remoteShellApi(),
     androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi()],
   server: {
     host: "127.0.0.1",

@@ -56,8 +56,6 @@ export const routes: RouteObject[] = [
   { path: "/backups", lazy: page(() => import("@/app/termux/backups-page")) },
   { path: "/terminal", lazy: page(() => import("@/app/termux/terminal-page")) },
   { path: "/agents", lazy: page(() => import("@/app/termux/agents-page")) },
-  // PocketHost-owned test site; opt-in DEV-only actions (no external service controls)
-  { path: "/owned-site", lazy: page(() => import("@/app/owned-site/page")) },
   { path: "/hosting", element: <Navigate to="/sites" replace /> },
   { path: "/hosting/new", lazy: page(() => import("@/app/hosting/add-project-page")) },
   { path: "/sites", lazy: page(() => import("@/app/sites/page")) },
