@@ -297,6 +297,7 @@ test('reviewed server adapters require strict root and admin types and isolated 
     ['observability-api.ts', 'monitoring-api.test.mjs'],
     ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
     ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
+    ['network-access-api.ts', 'hosting-network-api.test.mjs'],
     ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],
     ['node-github-preview.ts', 'node-github-source.test.mjs'],
     ['node-backup-action.ts', 'node-backup-export.test.mjs'],

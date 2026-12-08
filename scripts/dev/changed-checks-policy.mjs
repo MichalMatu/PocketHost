@@ -8,6 +8,7 @@ const reviewedAdapters = new Map([
   ['observability-api.ts', 'monitoring-api.test.mjs'],
   ['internet-connectivity-api.ts', 'monitoring-api.test.mjs'],
   ['site-fleet-api.ts', 'hosting-network-api.test.mjs'],
+  ['network-access-api.ts', 'hosting-network-api.test.mjs'],
   ['node-project-api.ts', 'traffic-hosting-api.test.mjs'],
   ['node-github-preview.ts', 'node-github-source.test.mjs'],
   ['node-release-reviews.ts', 'node-build-preparer.test.mjs'],

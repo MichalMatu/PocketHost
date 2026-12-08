@@ -12,6 +12,26 @@ export function networkAccessApi({
   let closed = false
   let autoRetry: ReturnType<typeof setInterval> | undefined
   let starting = false
+  let operation: Promise<unknown> | undefined
+  let disableError: string | null = null
+
+  function runOwned<T>(job: () => Promise<T>): Promise<T> {
+    if (closed || operation) throw new Error("busy-or-closed")
+    const result = Promise.resolve().then(job).finally(() => { operation = undefined })
+    operation = result
+    return result
+  }
+
+  async function disableOwned() {
+    try {
+      const state = await controller.disable()
+      disableError = null
+      return state
+    } catch (error) {
+      disableError = "owned-disable-failed"
+      throw error
+    }
+  }
 
   let startFailures = 0
   let nextStartAttempt = 0
@@ -45,7 +65,7 @@ export function networkAccessApi({
 
   function ensurePrivateLan() {
     if (
-      !autoStart || ownerDisabled || closed || starting || controller.status().enabled ||
+      !autoStart || ownerDisabled || closed || starting || operation || controller.status().enabled ||
       Date.now() < nextStartAttempt
     ) return
     const options = interfaces()
@@ -56,7 +76,7 @@ export function networkAccessApi({
       ?? options.find((item) => item.name.startsWith("wlan"))
     if (!selected) return
     starting = true
-    void controller.enable(selected.address)
+    void runOwned(() => controller.enable(selected.address))
       .then(() => {
         startFailures = 0
         nextStartAttempt = 0
@@ -79,11 +99,11 @@ export function networkAccessApi({
         server.httpServer?.once("listening", () => {
           ensurePrivateLan()
           autoRetry = setInterval(() => {
-            if (ownerDisabled || closed || starting) return
+            if (ownerDisabled || closed || starting || operation) return
             if (!controller.status().enabled) {
               ensurePrivateLan()
             } else {
-              void recoverOwnLan().catch(() => undefined)
+              void runOwned(recoverOwnLan).catch(() => undefined)
             }
           }, 8000)
           autoRetry.unref?.()
@@ -92,7 +112,14 @@ export function networkAccessApi({
       server.httpServer?.once("close", () => {
         closed = true
         if (autoRetry) clearInterval(autoRetry)
-        void controller.disable()
+        // Stop admission first, then let the existing owned operation settle.
+        // Recovery observes closed through canRecover and cannot re-enable afterward.
+        void (async () => {
+          try { await operation } catch { /* shutdown still owns cleanup */ }
+          await disableOwned()
+        })().catch(() => {
+          server.config.logger.error("PocketHost owned LAN shutdown failed")
+        })
       })
       server.middlewares.use("/api/v1/network-access", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
@@ -116,6 +143,7 @@ export function networkAccessApi({
             ...controller.status(),
             health: {
               ...recoverOwnLan.health(),
+              lastError: disableError ?? recoverOwnLan.health().lastError,
               startupFailures: startFailures,
               nextStartAttemptAt: nextStartAttempt ? new Date(nextStartAttempt).toISOString() : null,
             },
@@ -146,19 +174,39 @@ export function networkAccessApi({
               response.end(JSON.stringify({ error: "invalid-lan-interface" }))
               return
             }
-            const state = await controller.enable(bind)
+            const state = await runOwned(() => controller.enable(bind))
             ownerDisabled = false
+            disableError = null
             response.end(JSON.stringify(state))
           } else {
-            // Finish the proxied response before closing the gateway that carried it.
-            const state = controller.status()
+            if (closed || operation) throw new Error("busy-or-closed")
             ownerDisabled = true
-            response.once("finish", () => {
-              void controller.disable().catch(() => undefined)
-            })
-            response.end(JSON.stringify({
-              ...state, enabled: false, bind: null, adminUrl: null, siteUrl: null,
-            }))
+            if (request.headers["x-pockethost-lan-proxy"] !== "1" || !controller.status().enabled) {
+              // Loopback can receive a receipt only after owned close completes.
+              response.end(JSON.stringify(await runOwned(disableOwned)))
+            } else {
+              // This response travels through the listener being closed.
+              // Return acceptance and the actual current state, not a fictional
+              // disabled snapshot. The existing independent readback remains required.
+              const state = controller.status()
+              const delivered = new Promise<void>(resolve => {
+                const complete = () => {
+                  response.off("finish", complete)
+                  response.off("close", complete)
+                  resolve()
+                }
+                response.once("finish", complete)
+                response.once("close", complete)
+              })
+              void runOwned(async () => {
+                await delivered
+                await disableOwned()
+              }).catch(() => {
+                server.config.logger.error("PocketHost owned LAN disable failed")
+              })
+              response.statusCode = 202
+              response.end(JSON.stringify(state))
+            }
           }
         } catch {
           // Includes EADDRINUSE: never claim or stop a legacy gateway.

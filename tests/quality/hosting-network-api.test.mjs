@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { EventEmitter } from 'node:events';
 import { createServer as createSocket } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +24,7 @@ async function withApi(plugin, route, run) {
   });
   plugin.configureServer({
     httpServer: server,
+    config: { logger: { error() {} } },
     middlewares: {
       use(prefix, fn) {
         assert.equal(prefix, route);
@@ -164,7 +166,7 @@ test('static API creates, publishes, rolls back and removes only a temporary fix
   });
 });
 
-test('LAN adapter preserves intent, deferred disable and owned-only listener lifecycle', async () => {
+test('LAN adapter preserves intent, confirmed loopback disable and owned-only listener lifecycle', async () => {
   const calls = [];
   const interfaces = () => [{ name: 'wlan0', address: '192.168.0.100' }];
   const control = createLanControl({
@@ -333,4 +335,120 @@ test('closing and reopening the panel does not stop or recreate an active public
       });
     });
   }
+});
+
+function lanAdapterFixture(control, interfaces, autoStart = false) {
+  const events = new EventEmitter();
+  const errors = [];
+  let handler;
+  networkAccessApi({ autoStart, createController: () => control, interfaces }).configureServer({
+    httpServer: events,
+    config: { logger: { error: (message) => errors.push(message) } },
+    middlewares: {
+      use(_route, callback) {
+        handler = callback;
+      },
+    },
+  });
+  const call = (url, proxied = false) => {
+    const response = Object.assign(new EventEmitter(), {
+      statusCode: 200,
+      setHeader() {},
+      end(body) {
+        this.body = JSON.parse(body);
+      },
+    });
+    const pending = handler(
+      {
+        url,
+        method: url === '/' ? 'GET' : 'POST',
+        socket: { remoteAddress: '127.0.0.1' },
+        headers: {
+          host: '127.0.0.1:8787',
+          origin: 'http://127.0.0.1:8787',
+          'x-pockethost-intent': 'lan-control',
+          'x-pockethost-lan-bind': '192.168.0.100',
+          ...(proxied ? { 'x-pockethost-lan-proxy': '1' } : {}),
+        },
+      },
+      response,
+    );
+    return { response, pending };
+  };
+  return { events, errors, call };
+}
+
+test('LAN direct disable reports close failure, proxied disable only acknowledges acceptance', async () => {
+  const interfaces = () => [{ name: 'wlan0', address: '192.168.0.100' }];
+  let closes = 0;
+  let fail = true;
+  const control = createLanControl({
+    interfaces,
+    start: async () => ({
+      close: async () => {
+        closes++;
+        if (fail) throw new Error('fixture close failed');
+      },
+    }),
+  });
+  await control.enable('192.168.0.100');
+  const { call, errors } = lanAdapterFixture(control, interfaces);
+  const direct = call('/disable');
+  await direct.pending;
+  assert.equal(direct.response.statusCode, 409);
+  assert.equal(control.status().enabled, true);
+  const accepted = call('/disable', true);
+  await accepted.pending;
+  assert.equal(accepted.response.statusCode, 202);
+  assert.equal(accepted.response.body.enabled, true);
+  assert.equal(closes, 1);
+  const overlap = call('/enable');
+  await overlap.pending;
+  assert.equal(overlap.response.statusCode, 409);
+  accepted.response.emit('finish');
+  accepted.response.emit('close');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(closes, 2);
+  assert.deepEqual(errors, ['PocketHost owned LAN disable failed']);
+  const observed = call('/');
+  await observed.pending;
+  assert.equal(observed.response.body.enabled, true);
+  assert.equal(observed.response.body.health.lastError, 'owned-disable-failed');
+  fail = false;
+  const retry = call('/disable');
+  await retry.pending;
+  assert.equal(retry.response.statusCode, 200);
+  assert.equal(retry.response.body.enabled, false);
+  assert.equal(closes, 3);
+});
+
+test('LAN panel close waits for owned startup and refuses new mutations', async () => {
+  const interfaces = () => [{ name: 'wlan0', address: '192.168.0.100' }];
+  let ready;
+  let closes = 0;
+  const control = createLanControl({
+    interfaces,
+    start: () =>
+      new Promise((resolve) => {
+        ready = resolve;
+      }),
+  });
+  const { events, call, errors } = lanAdapterFixture(control, interfaces);
+  const start = call('/enable');
+  await Promise.resolve();
+  events.emit('close');
+  const rejected = call('/enable');
+  await rejected.pending;
+  assert.equal(rejected.response.statusCode, 409);
+  assert.equal(closes, 0);
+  ready({
+    close: async () => {
+      closes++;
+    },
+  });
+  await start.pending;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(closes, 1);
+  assert.equal(control.status().enabled, false);
+  assert.deepEqual(errors, []);
 });
