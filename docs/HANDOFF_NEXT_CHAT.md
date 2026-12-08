@@ -1,15 +1,15 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-08
 purpose: Current PocketHost source, live boundary and scoped closeout
 ---
 
 # PocketHost — current handoff
 
-## Current checkpoint — R01 atomic metadata repairs (7 December)
+## Current checkpoint — scoped audit repairs (7–8 December)
 
-**DEPLOYED_SCOPED / HOLD R02–R12 pending original audit mapping.** Last verified A8 LIVE: `58c411726c83ae785c6f354c4b865c1a01f6e8c6`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 169 paths PASS. All five implemented repair slices passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
+**DEPLOYED_SCOPED / original audit mapping incomplete.** Last verified A8 LIVE: `ce12d7702c63d38523d8e31005be00e84ac8ab6a`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 169 paths PASS. Ten implemented repair slices passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
 
 | Repair slice | Qualified source | QA receipt | Deploy receipt |
 | --- | --- | --- | --- |
@@ -18,10 +18,15 @@ purpose: Current PocketHost source, live boundary and scoped closeout
 | R01B SSH and Runit metadata | `4060f94` | [QA](https://github.com/MichalMatu/local-agent/commit/419a546753af1c7cb05d1a8cea485c4adb320ea5) | [deploy](https://github.com/MichalMatu/local-agent/commit/8d905cb7b1de10dd67087fe3befe1404a454932c) |
 | R01B GitHub and Dashboard | `53440c7` | [QA](https://github.com/MichalMatu/local-agent/commit/559bda9619df816ae1aa5615f2d00e70135e7b42) | [deploy](https://github.com/MichalMatu/local-agent/commit/c9092972b59f965f21dfad30f700a327dcbc132d) |
 | R01B traffic snapshot staging | `58c4117` | [QA](https://github.com/MichalMatu/local-agent/commit/33d509199e30bb99c12b75b0b1e76c219b96b946) | [deploy](https://github.com/MichalMatu/local-agent/commit/fb6f021e4540370997cdd016472e8de4bbb5a490) |
+| D54 asynchronous toolchain probes | `d051d69` | [QA](https://github.com/MichalMatu/local-agent/commit/697dbac6c8636d510feb00f1c47c535ed66c2b85) | [deploy](https://github.com/MichalMatu/local-agent/commit/7ab386e5d9c497c618179b91bdb6c089da3d619e) |
+| D46 Node request body outside mutation queue | `e149876` | [QA](https://github.com/MichalMatu/local-agent/commit/ad2d7123eb4500675bb039c58ffa03491957cae5) | [deploy](https://github.com/MichalMatu/local-agent/commit/f667319057f7f94782d50d122010eb8d6738d145) |
+| D51/D52 bounded history projection | `123ab06` | [QA](https://github.com/MichalMatu/local-agent/commit/7e91a3f5c80052740aa25ba899923f3af1de85fa) | [deploy](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-d51-d52-deploy-123ab06-20261208-v1.json) |
+| D53 asynchronous process sampling | `7767f43` | [QA](https://github.com/MichalMatu/local-agent/commit/9415d11a5f7e8a60fa8dc3c5429f4f731db82b5a) | [deploy](https://github.com/MichalMatu/local-agent/commit/705b358e2750690ac673f6f2d58d930d892fac0d) |
+| D45 bounded lifecycle polling | `ce12d77` | [QA](https://github.com/MichalMatu/local-agent/commit/225525423ec419c5f39add5da70b40fcc73e9a02) | [deploy](https://github.com/MichalMatu/local-agent/commit/4d5b0b2ffd688ba1ef52e1f5ff42cf5ae5aee389) |
 
 Carry forward earlier unchanged structure/boundary/lint evidence for R01A and GitHub/Dashboard format-only corrections. R01A resumed on the runtime-only range after verifying the preceding commit changed only documentation. Existing `docs/NAVIGATION_MAP.md` formatting and deferred mapped regression tests remain open. Existing running hosted workers may retain prior traffic code until their normal next start; do not force a restart.
 
-The original AUD-01–AUD-12 defect matrix and exact R02–R12 work-package mapping could not be recovered from repository or accessible conversation context. Do not equate these five repair slices with complete closure of that matrix. Restore the original plan or obtain owner approval of a reconstructed scoped plan before assigning new R-numbered changes. No outstanding task from these five slices; do not repeat their successful QA or deployments. Preserve standing owner consent for routine scoped QA/deploy, FAST FLOW, UX-LOCK, and protected-service boundaries. Documentation-only descendants are not new runtime revisions.
+A partial original audit fragment was recovered from the owner's conversation-file library (AUD-05, findings through D54). D45, D46, D51/D52, D53 and D54 are now deployed scoped. The complete AUD-01–AUD-12 matrix and exact R02–R12 mapping remain unavailable; do not claim complete closure or invent work-package labels. Continue only on concrete original findings in the authorized repair scope; restore the complete plan or obtain owner approval before assigning reconstructed R-numbered changes. No outstanding QA/deploy task for the ten slices. Preserve earlier successful checks across narrow corrections; deferred mapped suites are not a full regression. D45 deadlines apply to individual polling phases, not the entire lifecycle operation; individual synchronous ownership checks remain. D53 retains two CPU samples and D51/D52 still enumerate history entries; no live performance benchmark claimed. Preserve standing owner consent, FAST FLOW, UX-LOCK and protected-service boundaries. Documentation-only descendants are not new runtime revisions.
 
 ## Historical checkpoint — U1–U5 and Demo retirement (7 December)
 
@@ -139,4 +144,4 @@ C2 summary polling narrowed; prior C5 closure is historical.
 
 ## Next-session prompt
 
-Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. R01 repair slices are deployed scoped; restore the original remaining audit mapping or obtain approval of a reconstructed plan before further R-series implementation. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
+Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. Ten repair slices are deployed scoped; continue on verified original audit findings only. Restore the complete audit mapping or obtain approval of a reconstructed plan before assigning further R-series labels. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
