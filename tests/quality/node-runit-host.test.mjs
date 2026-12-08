@@ -690,6 +690,17 @@ test('overlapping version reads share an in-flight probe but completed observati
   assert.deepEqual(readdirSync(serviceRoot), []);
 });
 
+test('Node launch environment rejects every ASCII control character', () => {
+  for (const code of [...Array.from({ length: 32 }, (_, i) => i), 127]) {
+    assert.throws(
+      () =>
+        runScript('/safe/release', 19300, 'a'.repeat(48), { APP_VALUE: String.fromCharCode(code) }),
+      /Invalid application launch environment/,
+    );
+  }
+  assert.ok(runScript('/safe/release', 19300, 'a'.repeat(48), { APP_VALUE: 'safe value' }));
+});
+
 test('Node lifecycle polling shares one deadline and rejects late success', async () => {
   let time = 0;
   const deadlines = [];

@@ -46,7 +46,7 @@ export function runScript(
       if (
         (!/^APP_[A-Z][A-Z0-9_]{0,59}$/.test(name) && name !== 'POCKETHOST_DATA_DIR') ||
         typeof value !== 'string' ||
-        /[\u0000-\u001f\u007f]/.test(value) ||
+        Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) ||
         value.length > 1024
       )
         throw new RangeError('Invalid application launch environment');
@@ -128,7 +128,9 @@ export function readOwnedNodeMetrics(
   if (observedTicks(proof.pid) !== proof.ticks) return null;
   let memoryBytes: number | null = null;
   try {
-    const rss = /^VmRSS:\s+(\d+)\s+kB/m.exec(readFileSync('/proc/' + proof.pid + '/status', 'utf8'));
+    const rss = /^VmRSS:\s+(\d+)\s+kB/m.exec(
+      readFileSync('/proc/' + proof.pid + '/status', 'utf8'),
+    );
     const bytes = rss ? Number(rss[1]) * 1024 : NaN;
     if (Number.isSafeInteger(bytes) && bytes >= 0) memoryBytes = bytes;
   } catch {
