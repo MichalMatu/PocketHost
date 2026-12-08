@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import {
   sameProcessIdentity,
   type ProcessInventory,
   type ProcessObservation,
 } from '../../shared/observability.ts';
-import { readProcessInventory } from './observability-probes.ts';
+import { readProcessInventoryAsync } from './observability-probes.ts';
 
 const execFileAsync = promisify(execFile);
 const PYTHON = '/data/data/com.termux/files/usr/bin/python3';
@@ -96,8 +96,8 @@ function elapsedProcessSeconds(process: ProcessObservation, uptime: number, cloc
 }
 
 type SampleOptions = {
-  enumerate?: () => string[];
-  read?: (path: string) => string;
+  enumerate?: () => string[] | Promise<string[]>;
+  read?: (path: string) => string | Promise<string>;
   monotonic?: () => number;
   uptime?: () => number;
   clock?: () => Promise<ProcessClock | null>;
@@ -108,8 +108,8 @@ type SampleOptions = {
 
 /** Foreground-only bounded samples. A per-PID monotonic stamp accompanies each stat read. */
 export async function readSampledProcessInventory({
-  enumerate = () => readdirSync('/proc'),
-  read = (file) => readFileSync(file, 'utf8'),
+  enumerate = () => readdir('/proc'),
+  read = (file) => readFile(file, 'utf8'),
   monotonic = () => performance.now(),
   uptime = () => os.uptime(),
   clock = readClock,
@@ -118,22 +118,23 @@ export async function readSampledProcessInventory({
   selfPid = process.pid,
 }: SampleOptions = {}): Promise<ProcessInventory> {
   const verified = await clock();
-  const sample = () => {
+  const sample = async (includeStatus: boolean) => {
     const stamps = new Map<number, number>();
-    const inventory = readProcessInventory(
+    const inventory = await readProcessInventoryAsync(
       enumerate,
-      (path) => {
-        const value = read(path);
+      async (path) => {
+        const value = await read(path);
         const pid = /^\/proc\/(\d+)\/stat$/.exec(path)?.[1];
         if (pid) stamps.set(Number(pid), monotonic());
         return value;
       },
       now(),
       selfPid,
+      includeStatus,
     );
     return { inventory, stamps };
   };
-  const first = sample();
+  const first = await sample(!verified);
   if (!verified || first.inventory.state !== 'ok') {
     return {
       ...first.inventory,
@@ -147,7 +148,7 @@ export async function readSampledProcessInventory({
   const bootBefore = uptime();
   const timeBefore = monotonic();
   await pause();
-  const second = sample();
+  const second = await sample(true);
   const bootAfter = uptime();
   const timeAfter = monotonic();
   const clockStable =

@@ -310,3 +310,44 @@ test('sampled process metrics preserve PID identity, zero CPU and unavailable cl
   const missing = await readSampledProcessInventory({ ...options, clock: async () => null });
   assert.ok(missing.processes.every((p) => p.cpuPercent === null && p.uptimeSeconds === null));
 });
+
+test('monitoring reads process status only for the published sample and awaits async probes', async () => {
+  const calls = [];
+  let phase = 0;
+  let mono = 0;
+  const options = {
+    enumerate: async () => ['41', '42'],
+    read: async (file) => {
+      calls.push([phase, file]);
+      await Promise.resolve();
+      const pid = Number(file.split('/')[2]);
+      return file.endsWith('/status') ? 'Name: node\nVmRSS: 2048 kB' : stat(pid, 1);
+    },
+    selfPid: 41,
+    monotonic: () => mono,
+    uptime: () => 500 + mono / 1000,
+    clock: async () => ({ ticksPerSecond: 100 }),
+    pause: async () => {
+      phase++;
+      mono += 250;
+    },
+  };
+  const result = await readSampledProcessInventory(options);
+  assert.equal(result.state, 'ok');
+  assert.equal(result.processes.length, 2);
+  assert.deepEqual(calls, [
+    [0, '/proc/41/stat'],
+    [0, '/proc/42/stat'],
+    [1, '/proc/41/stat'],
+    [1, '/proc/41/status'],
+    [1, '/proc/42/stat'],
+    [1, '/proc/42/status'],
+  ]);
+  assert.ok(result.processes.every((p) => p.cpuPercent === 0 && p.rssMiB === 2));
+  calls.length = 0;
+  phase = 0;
+  const fallback = await readSampledProcessInventory({ ...options, clock: async () => null });
+  assert.equal(fallback.state, 'ok');
+  assert.equal(calls.length, 4);
+  assert.ok(fallback.processes.every((p) => p.cpuPercent === null && p.name === 'node'));
+});

@@ -208,6 +208,48 @@ export function parseProcessRss(status: string): number | null {
   return Number.isSafeInteger(kb) ? Math.round((kb / 1024) * 10) / 10 : null;
 }
 
+function selectProcessIds(entries: string[], selfPid: number) {
+  const ids = [
+    ...new Set([
+      ...entries
+        .filter((entry) => /^[1-9]\d*$/.test(entry))
+        .map(Number),
+      selfPid,
+    ]),
+  ]
+    .filter((pid) => Number.isSafeInteger(pid) && pid > 0)
+    .sort((a, b) => a - b);
+  const truncated = ids.length > MAX_PROCESSES;
+  const selected = ids.slice(0, MAX_PROCESSES - 1);
+  if (!selected.includes(selfPid)) selected.push(selfPid);
+  return { selected, truncated };
+}
+
+function inventoryUnavailable(error: unknown, now: string): ProcessInventory {
+  return {
+    state: reason(error),
+    observedAt: now,
+    partial: true,
+    truncated: false,
+    processes: [],
+  };
+}
+
+function processInventory(
+  processes: ProcessObservation[],
+  denied: boolean,
+  truncated: boolean,
+  now: string,
+): ProcessInventory {
+  return {
+    state: processes.length ? 'ok' : denied ? 'permission-denied' : 'unavailable',
+    observedAt: now,
+    partial: true,
+    truncated,
+    processes,
+  };
+}
+
 /** A bounded and necessarily partial Android /proc view; discovered PIDs are NOT owned. */
 export function readProcessInventory(
   enumerate: () => string[] = () => readdirSync(PROC),
@@ -215,30 +257,13 @@ export function readProcessInventory(
   now = new Date().toISOString(),
   selfPid = process.pid,
 ): ProcessInventory {
-  let ids: number[];
+  let selection: ReturnType<typeof selectProcessIds>;
   try {
-    ids = [
-      ...new Set([
-        ...enumerate()
-          .filter((entry) => /^[1-9]\d*$/.test(entry))
-          .map(Number),
-        selfPid,
-      ]),
-    ]
-      .filter((pid) => Number.isSafeInteger(pid) && pid > 0)
-      .sort((a, b) => a - b);
+    selection = selectProcessIds(enumerate(), selfPid);
   } catch (error) {
-    return {
-      state: reason(error),
-      observedAt: now,
-      partial: true,
-      truncated: false,
-      processes: [],
-    };
+    return inventoryUnavailable(error, now);
   }
-  const truncated = ids.length > MAX_PROCESSES;
-  const selected = ids.slice(0, MAX_PROCESSES - 1);
-  if (!selected.includes(selfPid)) selected.push(selfPid);
+  const { selected, truncated } = selection;
   const processes: ProcessObservation[] = [];
   let denied = false;
   for (const pid of selected) {
@@ -264,13 +289,52 @@ export function readProcessInventory(
       if (reason(error) === 'permission-denied') denied = true;
     }
   }
-  return {
-    state: processes.length ? 'ok' : denied ? 'permission-denied' : 'unavailable',
-    observedAt: now,
-    partial: true,
-    truncated,
-    processes,
-  };
+  return processInventory(processes, denied, truncated, now);
+}
+
+/** Foreground monitoring uses bounded sequential async reads, not synchronous /proc scans. */
+export async function readProcessInventoryAsync(
+  enumerate: () => string[] | Promise<string[]>,
+  read: (file: string) => string | Promise<string>,
+  now: string,
+  selfPid: number,
+  includeStatus: boolean,
+): Promise<ProcessInventory> {
+  let selection: ReturnType<typeof selectProcessIds>;
+  try {
+    selection = selectProcessIds(await enumerate(), selfPid);
+  } catch (error) {
+    return inventoryUnavailable(error, now);
+  }
+  const { selected, truncated } = selection;
+  const processes: ProcessObservation[] = [];
+  let denied = false;
+  for (const pid of selected) {
+    try {
+      const stat = parseProcessStat(await read(`${PROC}/${pid}/stat`), pid);
+      if (!stat) continue;
+      let rss: number | null = null;
+      let name: string | null = null;
+      if (includeStatus) {
+        try {
+          const status = await read(`${PROC}/${pid}/status`);
+          rss = parseProcessRss(status);
+          name = parseProcessName(status);
+        } catch {
+          // A restricted status file does not invalidate the stat observation.
+        }
+      }
+      processes.push({
+        ...stat,
+        name,
+        rssMiB: rss,
+        ownership: pid === selfPid ? 'self' : 'unverified',
+      });
+    } catch (error) {
+      if (reason(error) === 'permission-denied') denied = true;
+    }
+  }
+  return processInventory(processes, denied, truncated, now);
 }
 
 /** Fixed executable/argument pairs only; no shell or caller-controlled commands. */
