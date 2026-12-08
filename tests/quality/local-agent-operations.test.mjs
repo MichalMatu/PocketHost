@@ -144,8 +144,14 @@ test('task projections retain stable limits and avoid completed claim stats only
     const snapshot = host.tasks();
     assert.equal(snapshot.claims, 60);
     assert.equal(snapshot.results, 40);
-    assert.deepEqual(snapshot.current.map((task) => task.id), expectedCurrent);
-    assert.deepEqual(snapshot.recent.map((task) => task.id), expectedRecent);
+    assert.deepEqual(
+      snapshot.current.map((task) => task.id),
+      expectedCurrent,
+    );
+    assert.deepEqual(
+      snapshot.recent.map((task) => task.id),
+      expectedRecent,
+    );
     assert.equal(observed.length, 60);
     observed.length = 0;
     assert.deepEqual(host.tasks(true), snapshot);
