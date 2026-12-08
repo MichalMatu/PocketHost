@@ -210,10 +210,7 @@ export function parseProcessRss(status: string): number | null {
 
 function selectProcessIds(entries: string[], selfPid: number) {
   const ids = [
-    ...new Set([
-      ...entries.filter((entry) => /^[1-9]\d*$/.test(entry)).map(Number),
-      selfPid,
-    ]),
+    ...new Set([...entries.filter((entry) => /^[1-9]\d*$/.test(entry)).map(Number), selfPid]),
   ]
     .filter((pid) => Number.isSafeInteger(pid) && pid > 0)
     .sort((a, b) => a - b);
