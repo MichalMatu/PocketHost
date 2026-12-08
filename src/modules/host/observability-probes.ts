@@ -211,9 +211,7 @@ export function parseProcessRss(status: string): number | null {
 function selectProcessIds(entries: string[], selfPid: number) {
   const ids = [
     ...new Set([
-      ...entries
-        .filter((entry) => /^[1-9]\d*$/.test(entry))
-        .map(Number),
+      ...entries.filter((entry) => /^[1-9]\d*$/.test(entry)).map(Number),
       selfPid,
     ]),
   ]
