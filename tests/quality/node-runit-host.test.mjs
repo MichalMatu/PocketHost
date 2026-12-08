@@ -277,34 +277,51 @@ test('M3 restart refuses approval or missing verified owner without any unit act
   assert.deepEqual((await import('node:fs')).readdirSync(serviceRoot), []);
 });
 
-test('M3 restart coordinates existing stop then start and never starts if stop fails', async (t) => {
-  const { project, host } = fixture(t);
+test('M3 restart retains both locks across stop and start and never starts if stop fails', async (t) => {
+  const { project, host, root } = fixture(t);
+  const { existsSync } = await import('node:fs');
+  const locks = [
+    path.join(root, '.node-ports.lock'),
+    path.join(root, project.id, '.node-runtime.lock'),
+  ];
   const calls = [];
   host.status = () => ({
     state: 'running',
     activeRelease: 'r-' + 'a'.repeat(32),
     lastGoodRelease: 'r-' + 'a'.repeat(32),
   });
-  host.stop = async (id, approved) => {
-    calls.push(['stop', id, approved]);
+  host.stopLocked = async (id) => {
+    calls.push(['stop', id]);
+    assert.ok(locks.every(existsSync));
+    await assert.rejects(host.start(project.id, true), /EEXIST/);
   };
-  host.start = async (id, approved) => {
-    calls.push(['start', id, approved]);
+  host.startLocked = async (id) => {
+    calls.push(['start', id]);
+    assert.ok(locks.every(existsSync));
+    await assert.rejects(host.stop(project.id, true), /EEXIST/);
     return { state: 'running', activeRelease: 'r-' + 'a'.repeat(32) };
   };
   const result = await host.restart(project.id, true);
   assert.equal(result.state, 'running');
   assert.deepEqual(calls, [
-    ['stop', project.id, true],
-    ['start', project.id, true],
+    ['stop', project.id],
+    ['start', project.id],
   ]);
+  assert.ok(locks.every((file) => !existsSync(file)));
   calls.length = 0;
-  host.stop = async () => {
+  host.stopLocked = async () => {
     calls.push(['stop']);
     throw new Error('Owned process identity changed');
   };
   await assert.rejects(host.restart(project.id, true), /identity changed/);
   assert.deepEqual(calls, [['stop']]);
+  assert.ok(locks.every((file) => !existsSync(file)));
+  host.stopLocked = async () => undefined;
+  host.startLocked = async () => {
+    throw new Error('start failed');
+  };
+  await assert.rejects(host.restart(project.id, true), /start failed/);
+  assert.ok(locks.every((file) => !existsSync(file)));
 });
 
 test('M3 refuses redundant deploy of current Node release before touching runit', async (t) => {
