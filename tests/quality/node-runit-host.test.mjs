@@ -753,3 +753,25 @@ test('Node lifecycle polling shares one deadline and rejects late success', asyn
   );
   assert.deepEqual(ready, { pid: 41, ticks: '420' });
 });
+
+test('deploy shares existing lifecycle locks and preserves a competing project lock', async (t) => {
+  const { host, project, projects, root } = fixture(t);
+  const release = projects.stage(project.id, source).project.candidateRelease;
+  const { existsSync } = await import('node:fs');
+  const globalLock = path.join(root, '.node-ports.lock');
+  const projectLock = path.join(root, project.id, '.node-runtime.lock');
+  host.preview = () => ({ allowed: true, release });
+  host.record = () => {
+    assert.ok(existsSync(globalLock));
+    assert.ok(existsSync(projectLock));
+    return { activeRelease: release, desired: 'running' };
+  };
+  writeFileSync(projectLock, 'competing owner', { mode: 0o600 });
+  await assert.rejects(host.deploy(project.id, release, true), /EEXIST/);
+  assert.equal(existsSync(globalLock), false);
+  assert.equal((await import('node:fs')).readFileSync(projectLock, 'utf8'), 'competing owner');
+  rmSync(projectLock);
+  await assert.rejects(host.deploy(project.id, release, true), /already active/);
+  assert.equal(existsSync(globalLock), false);
+  assert.equal(existsSync(projectLock), false);
+});

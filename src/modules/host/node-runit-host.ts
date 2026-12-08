@@ -778,19 +778,7 @@ export class NodeRunitHost {
       if (!plan.allowed || plan.release !== release)
         throw new Error('Dependency/toolchain plan not authorized');
     }
-    const { folder } = this.context(id);
-    const globalLock = path.join(this.projectRoot, '.node-ports.lock');
-    const globalFd = openSync(globalLock, 'wx', 0o600);
-    closeSync(globalFd);
-    const lock = path.join(folder, '.node-runtime.lock');
-    try {
-      const fd = openSync(lock, 'wx', 0o600);
-      closeSync(fd);
-    } catch (error) {
-      rmSync(globalLock, { force: true });
-      throw error;
-    }
-    try {
+    return this.withLifecycleLocks(id, async () => {
       if (!rollback && this.projects.inspect(id).candidateRelease !== release) {
         throw new Error('Node source candidate changed during admission');
       }
@@ -902,10 +890,7 @@ export class NodeRunitHost {
         throw error;
       }
       return this.status(id);
-    } finally {
-      rmSync(lock, { force: true });
-      rmSync(globalLock, { force: true });
-    }
+    });
   }
   private async withLifecycleLocks<T>(id: string, operation: () => Promise<T>): Promise<T> {
     const { folder } = this.context(id);
