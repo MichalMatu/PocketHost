@@ -162,3 +162,37 @@ test('task projections retain stable limits and avoid completed claim stats only
     syncBuiltinESMExports();
   }
 });
+
+test('read-only agent status awaits async probes and preserves strict synchronous parsing', async (t) => {
+  const f = fixture();
+  t.after(() => rmSync(f.home, { recursive: true, force: true }));
+  let complete;
+  let syncCalls = 0;
+  const calls = [];
+  const host = new LocalAgentOperationsHost(
+    f.home,
+    (args) => {
+      syncCalls++;
+      return { status: 0, stdout: 'run: ' + args[1] + ': (pid 123) 10s' };
+    },
+    (args, timeout) => {
+      calls.push([args, timeout]);
+      return new Promise((resolve) => {
+        complete = resolve;
+      });
+    },
+  );
+  const pending = host.statusAsync('termux-agent');
+  assert.equal(syncCalls, 0);
+  const folder = path.join(f.root, 'runit/services/termux-agent');
+  assert.deepEqual(calls, [[['status', folder], 2200]]);
+  complete({ status: 0, stdout: 'run: ' + folder + ': (pid 123) 10s' });
+  assert.deepEqual(await pending, host.status('termux-agent'));
+  assert.equal(syncCalls, 1);
+  const invalid = host.statusAsync('termux-agent');
+  complete({ status: 0, stdout: 'run: /foreign: (pid 123) 10s' });
+  assert.equal((await invalid).state, 'unavailable');
+  const failed = host.statusAsync('termux-agent');
+  complete({ status: null, stdout: '', error: new Error('timeout') });
+  assert.equal((await failed).state, 'unavailable');
+});

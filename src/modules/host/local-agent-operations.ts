@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import os from 'node:os';
@@ -13,6 +13,7 @@ type Run = (
   args: string[],
   timeout: number,
 ) => { status: number | null; stdout: string; error?: Error };
+type AsyncRun = (...args: Parameters<Run>) => Promise<ReturnType<Run>>;
 export type AgentAction =
   | 'agent-start'
   | 'agent-stop'
@@ -63,7 +64,8 @@ export class LocalAgentOperationsHost {
   private readonly home: string;
   private readonly root: string;
   private readonly run: Run;
-  constructor(home = os.homedir(), run?: Run) {
+  private readonly readStatus: AsyncRun;
+  constructor(home = os.homedir(), run?: Run, readStatus?: AsyncRun) {
     this.home = home;
     this.root = path.join(home, '.local/state/local-agent/termux');
     this.run =
@@ -77,6 +79,20 @@ export class LocalAgentOperationsHost {
         });
         return { status: r.status, stdout: r.stdout ?? '', ...(r.error ? { error: r.error } : {}) };
       });
+    this.readStatus =
+      readStatus ??
+      (run
+        ? async (args, timeout) => run(args, timeout)
+        : (args, timeout) =>
+            new Promise((resolve) => {
+              execFile(
+                PREFIX + '/bin/sv',
+                args,
+                { encoding: 'utf8', shell: false, timeout, maxBuffer: 4096 },
+                (error, stdout) =>
+                  resolve({ status: error ? null : 0, stdout, ...(error ? { error } : {}) }),
+              );
+            }));
   }
   private service(name: Service): string {
     return path.join(this.root, 'runit/services', name);
@@ -95,23 +111,33 @@ export class LocalAgentOperationsHost {
         throw Error('runit-service-unavailable');
     }
   }
+  private parseStatus(folder: string, r: ReturnType<Run>): ProcessStatus {
+    if (r.error || r.status !== 0) return empty();
+    const prefix = 'run: ' + folder + ': ';
+    if (r.stdout.startsWith(prefix)) {
+      const match = /^\(pid ([1-9]\d*)\) (\d+)s/.exec(r.stdout.slice(prefix.length));
+      if (match)
+        return { state: 'running', pid: Number(match[1]), uptimeSeconds: Number(match[2]) };
+    }
+    if (r.stdout.startsWith('down: ' + folder + ': '))
+      return { state: 'stopped', pid: null, uptimeSeconds: null };
+    return empty();
+  }
   private status(name: Service): ProcessStatus {
     try {
       const folder = this.service(name);
-      const r = this.run(['status', folder], 2200);
-      if (r.error || r.status !== 0) return empty();
-      const prefix = 'run: ' + folder + ': ';
-      if (r.stdout.startsWith(prefix)) {
-        const match = /^\(pid ([1-9]\d*)\) (\d+)s/.exec(r.stdout.slice(prefix.length));
-        if (match)
-          return { state: 'running', pid: Number(match[1]), uptimeSeconds: Number(match[2]) };
-      }
-      if (r.stdout.startsWith('down: ' + folder + ': '))
-        return { state: 'stopped', pid: null, uptimeSeconds: null };
+      return this.parseStatus(folder, this.run(['status', folder], 2200));
     } catch {
-      /* No guessed service state. */
+      return empty();
     }
-    return empty();
+  }
+  private async statusAsync(name: Service): Promise<ProcessStatus> {
+    try {
+      const folder = this.service(name);
+      return this.parseStatus(folder, await this.readStatus(['status', folder], 2200));
+    } catch {
+      return empty();
+    }
   }
   private marker(): AgentOperationsSnapshot['intake'] {
     try {
@@ -217,9 +243,9 @@ export class LocalAgentOperationsHost {
         remoteQueue: 'not-checked',
       };
     }
-    const agent = this.status('termux-agent'),
+    const agent = await this.statusAsync('termux-agent'),
       sourceSha = this.source();
-    const ssh = this.status('a8-operator-sshd');
+    const ssh = await this.statusAsync('a8-operator-sshd');
     return {
       version: 1,
       observedAt: new Date().toISOString(),
