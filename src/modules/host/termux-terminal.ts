@@ -73,6 +73,7 @@ export class TermuxTerminal {
   private child: ChildProcess | null = null;
   private started: Promise<{ running: boolean; url: string | null }> | null = null;
   private remoteProfileId: string | null = null;
+  private ready = false;
   private stopping: Promise<{ running: boolean; url: null }> | null = null;
 
   private readonly plan: TerminalPlan;
@@ -85,14 +86,21 @@ export class TermuxTerminal {
     return this.status().running ? this.remoteProfileId : null;
   }
 
+  private childAlive(): boolean {
+    return !!this.child && this.child.exitCode === null && this.child.signalCode === null;
+  }
+
   status(): { running: boolean; url: string | null } {
-    const running = !!this.child && this.child.exitCode === null && this.child.signalCode === null;
+    // During startup, a spawned child is not yet a usable terminal. After a
+    // failed cleanup retain the existing owned-child status so Stop is available.
+    const running = this.childAlive() && (!this.started || this.ready);
     return { running, url: running ? this.plan.url : null };
   }
   async start(): Promise<{ running: boolean; url: string | null }> {
     if (this.stopping) throw new Error('Terminal is stopping');
-    if (this.status().running) return this.status();
     if (this.started) return this.started;
+    if (this.status().running) return this.status();
+    this.ready = false;
     this.started = this.startOnce();
     this.remoteProfileId = null;
     try {
@@ -117,6 +125,7 @@ export class TermuxTerminal {
       String(profile.port),
       profile.username + '@' + profile.host,
     ];
+    this.ready = false;
     this.started = this.startOnce(args);
     try {
       const result = await this.started;
@@ -146,7 +155,10 @@ export class TermuxTerminal {
     try {
       for (let count = 0; count < 22; count++) {
         if (child.exitCode !== null || child.signalCode !== null) break;
-        if ((await portOpen(this.plan.port)) && this.status().running) return this.status();
+        if ((await portOpen(this.plan.port)) && this.childAlive()) {
+          this.ready = true;
+          return this.status();
+        }
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
       throw new Error('ttyd failed to bind its dedicated loopback port');
@@ -179,6 +191,7 @@ export class TermuxTerminal {
           !(await portOpen(this.plan.port))
         ) {
           this.child = null;
+          this.ready = false;
           this.remoteProfileId = null;
           return { running: false, url: null };
         }

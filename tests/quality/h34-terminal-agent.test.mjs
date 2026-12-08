@@ -102,3 +102,35 @@ test('A3 terminal stop timeout retains the owned process and permits a deliberat
   assert.deepEqual(await terminal.stop(), { running: false, url: null });
   assert.equal(terminal.status().running, false);
 });
+
+test('terminal startup does not expose a URL or complete another Start before readiness', async (t) => {
+  const terminal = new TermuxTerminal();
+  let complete;
+  let calls = 0;
+  // Simulate the precise interval after spawn and before the loopback probe succeeds.
+  t.mock.method(terminal, 'startOnce', async () => {
+    calls++;
+    terminal.child = { exitCode: null, signalCode: null };
+    await new Promise((resolve) => {
+      complete = resolve;
+    });
+    terminal.ready = true;
+    return terminal.status();
+  });
+  const first = terminal.start();
+  assert.deepEqual(terminal.status(), { running: false, url: null });
+  const second = terminal.start();
+  let completed = false;
+  void second.then(() => {
+    completed = true;
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(completed, false);
+  assert.equal(calls, 1);
+  await assert.rejects(terminal.stop(), /starting/);
+  complete();
+  assert.deepEqual(await first, { running: true, url: '/terminal/' });
+  assert.deepEqual(await second, { running: true, url: '/terminal/' });
+  assert.deepEqual(terminal.status(), { running: true, url: '/terminal/' });
+  terminal.child = null;
+});
