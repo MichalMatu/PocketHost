@@ -1,3 +1,4 @@
+import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import { nodeReleaseReviews } from "./node-release-reviews.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { nodeOwnerAccess } from "../../../src/modules/host/node-owner-access.ts"
@@ -90,12 +91,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         process.env.POCKETHOST_NODE_OWNER_TOKEN ?? "")
       const ownerAuthorized = (request: IncomingMessage) =>
         access.authorized(request.headers["x-pockethost-node-owner"])
-      let pending: Promise<void> = Promise.resolve()
-      function serial<T>(fn: () => T): Promise<T> {
-        const action = pending.then(fn, fn)
-        pending = action.then(() => undefined, () => undefined)
-        return action
-      }
+      const serial = createMutationQueue()
       server.middlewares.use("/api/v1/node-projects", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

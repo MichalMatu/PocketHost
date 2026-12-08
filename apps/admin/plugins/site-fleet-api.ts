@@ -1,3 +1,4 @@
+import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
@@ -46,12 +47,7 @@ export function ownedSiteFleetApi(
       const fleet = enabled ? createFleet() : null
       const publication = fleet ? createPublication() : null
       // Panel exit does not own or stop the detached publication worker.
-      let writes: Promise<void> = Promise.resolve()
-      function serialize<T>(fn: () => Promise<T>): Promise<T> {
-        const result = writes.then(fn, fn)
-        writes = result.then(() => undefined, () => undefined)
-        return result
-      }
+      const serialize = createMutationQueue()
       server.middlewares.use("/api/v1/sites", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

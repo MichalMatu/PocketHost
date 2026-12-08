@@ -1,3 +1,4 @@
+import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { admitsAgentCommand } from "../../../src/modules/host/termux-agent-contract.ts"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
@@ -14,12 +15,7 @@ import { runTermuxAdminAction } from "./termux-admin-action.ts"
 export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminContext()): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
-  let operations: Promise<void> = Promise.resolve()
-  const serialize = <T,>(job: () => Promise<T> | T): Promise<T> => {
-    const result = operations.then(job, job)
-    operations = result.then(() => undefined, () => undefined)
-    return result
-  }
+  const serialize = createMutationQueue()
 
   return {
     name: "pockethost-h3-typed-admin",
