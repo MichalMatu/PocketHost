@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import http from 'node:http';
@@ -139,6 +140,39 @@ export function readOwnedNodeMetrics(
 }
 export function pause(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 250));
+}
+
+/** Read-only fixed command; never wait longer than the remaining polling budget. */
+export function readUnitStatusAsync(service: string, deadline: number): Promise<string | null> {
+  const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
+  if (timeout <= 0) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile(
+      PREFIX + '/bin/sv',
+      ['status', service],
+      { shell: false, encoding: 'utf8', timeout, maxBuffer: 2048 },
+      (error, stdout) => resolve(error || performance.now() >= deadline ? null : stdout),
+    );
+  });
+}
+
+/** A single monotonic deadline covers all attempts and pauses; late success is not evidence. */
+export async function pollOwnedNode<T>(
+  attempt: (deadline: number) => Promise<T | null>,
+  maxAttempts: number,
+  budgetMs: number,
+  now = () => performance.now(),
+  wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+): Promise<T | null> {
+  const deadline = now() + budgetMs;
+  for (let n = 0; n < maxAttempts && now() < deadline; n++) {
+    const result = await attempt(deadline);
+    const remaining = Math.floor(deadline - now());
+    if (remaining <= 0) return null;
+    if (result !== null) return result;
+    if (n + 1 < maxAttempts) await wait(Math.min(250, remaining));
+  }
+  return null;
 }
 export function portFree(port: number): Promise<boolean> {
   return new Promise((resolve) => {

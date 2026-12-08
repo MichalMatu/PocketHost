@@ -50,6 +50,8 @@ import {
   runScript,
   observedTicks,
   readOwnedNodeMetrics,
+  readUnitStatusAsync,
+  pollOwnedNode,
   pause,
   portFree,
   selectUnreservedNodePort,
@@ -172,9 +174,29 @@ export class NodeRunitHost {
       maxBuffer: 2048,
     });
     if (result.error || result.status !== 0) return 'unknown';
-    if (result.stdout.startsWith('down:')) return 'down';
-    if (!result.stdout.startsWith('run:')) return 'unknown';
-    const match = /\(pid (\d+)\)/.exec(result.stdout);
+    return this.proofFromStatus(id, release, result.stdout, onUptime);
+  }
+  private async observeAsync(
+    id: string,
+    release: string,
+    deadline: number,
+  ): Promise<ProcessProof | 'down' | 'unknown'> {
+    const { service } = this.context(id);
+    const running = await readUnitStatusAsync(service, deadline);
+    if (!running?.startsWith('run:')) return running?.startsWith('down:') ? 'down' : 'unknown';
+    const status = await readUnitStatusAsync(service, deadline);
+    if (status === null) return 'unknown';
+    return this.proofFromStatus(id, release, status);
+  }
+  private proofFromStatus(
+    id: string,
+    release: string,
+    stdout: string,
+    onUptime?: (seconds: number | null) => void,
+  ): ProcessProof | 'down' | 'unknown' {
+    if (stdout.startsWith('down:')) return 'down';
+    if (!stdout.startsWith('run:')) return 'unknown';
+    const match = /\(pid (\d+)\)/.exec(stdout);
     if (!match) return 'unknown';
     const pid = Number(match[1]);
     const ticks = observedTicks(pid);
@@ -192,7 +214,7 @@ export class NodeRunitHost {
     } catch {
       return 'unknown';
     }
-    const age = /\(pid \d+\) (\d+)s/.exec(result.stdout);
+    const age = /\(pid \d+\) (\d+)s/.exec(stdout);
     const seconds = age ? Number(age[1]) : null;
     onUptime?.(seconds !== null && Number.isSafeInteger(seconds) ? seconds : null);
     return { pid, ticks };
@@ -619,17 +641,15 @@ export class NodeRunitHost {
   /** New runit directories are discovered asynchronously by the installed service-daemon. */
   private async awaitSupervisor(id: string): Promise<void> {
     const { service } = this.context(id);
-    for (let n = 0; n < 120; n++) {
-      const status = spawnSync(PREFIX + '/bin/sv', ['status', service], {
-        shell: false,
-        encoding: 'utf8',
-        timeout: 1500,
-        maxBuffer: 2048,
-      });
-      if (status.status === 0 && /^(?:run|down): /.test(status.stdout)) return;
-      await pause();
-    }
-    throw new Error('Existing Termux runit did not discover owned Node unit');
+    const ready = await pollOwnedNode(
+      async (deadline) => {
+        const status = await readUnitStatusAsync(service, deadline);
+        return status !== null && /^(?:run|down): /.test(status) ? true : null;
+      },
+      120,
+      30000,
+    );
+    if (!ready) throw new Error('Existing Termux runit did not discover owned Node unit');
   }
   private async settle(
     id: string,
@@ -637,21 +657,30 @@ export class NodeRunitHost {
     port: number,
     nonce: string,
   ): Promise<ProcessProof> {
-    for (let n = 0; n < 40; n++) {
-      const proof = this.observe(id, release);
-      if (proof !== 'down' && proof !== 'unknown' && (await probeOwnedNodeReadiness(port, nonce))) {
-        const after = this.observe(id, release);
+    const result = await pollOwnedNode(
+      async (deadline) => {
+        const proof = await this.observeAsync(id, release, deadline);
+        const timeout = Math.floor(Math.min(1500, deadline - performance.now()));
         if (
-          after !== 'down' &&
+          proof === 'down' ||
+          proof === 'unknown' ||
+          timeout <= 0 ||
+          !(await probeOwnedNodeReadiness(port, nonce, timeout))
+        )
+          return null;
+        const after = await this.observeAsync(id, release, deadline);
+        return after !== 'down' &&
           after !== 'unknown' &&
           after.pid === proof.pid &&
           after.ticks === proof.ticks
-        )
-          return proof;
-      }
-      await pause();
-    }
-    throw new Error('Node runtime failed exact-owner readiness');
+          ? proof
+          : null;
+      },
+      40,
+      10000,
+    );
+    if (!result) throw new Error('Node runtime failed exact-owner readiness');
+    return result;
   }
   private async halt(id: string, state: RuntimeRecord): Promise<void> {
     if (!state.activeRelease) {
@@ -670,11 +699,16 @@ export class NodeRunitHost {
       throw new Error('Unsafe runit owner identity: stop refused');
     const result = await this.admin.apply('stop', state.unit);
     if (result.result?.exit !== 0) throw new Error('Runit stop rejected');
-    for (let i = 0; i < 40; i++) {
-      if (this.observe(id, state.activeRelease) === 'down' && (await portFree(state.port))) return;
-      await pause();
-    }
-    throw new Error('Owned Node process stop not verified');
+    const release = state.activeRelease;
+    const stopped = await pollOwnedNode(
+      async (deadline) =>
+        (await this.observeAsync(id, release, deadline)) === 'down' && (await portFree(state.port))
+          ? true
+          : null,
+      40,
+      10000,
+    );
+    if (!stopped) throw new Error('Owned Node process stop not verified');
   }
   private async initialize(id: string, port: number, release: string): Promise<RuntimeRecord> {
     checkedDirectory(this.serviceRoot);

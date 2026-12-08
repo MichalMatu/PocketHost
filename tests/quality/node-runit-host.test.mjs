@@ -15,6 +15,7 @@ import {
   readBoundedNodePreview,
 } from '../../src/modules/host/node-runit-host.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
+import { pollOwnedNode } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 function fixture(t) {
@@ -687,4 +688,40 @@ test('overlapping version reads share an in-flight probe but completed observati
   assert.notEqual(next, first);
   await next;
   assert.deepEqual(readdirSync(serviceRoot), []);
+});
+
+test('Node lifecycle polling shares one deadline and rejects late success', async () => {
+  let time = 0;
+  const deadlines = [];
+  const waits = [];
+  const wait = async (ms) => {
+    waits.push(ms);
+    time += ms;
+  };
+  const result = await pollOwnedNode(
+    async (deadline) => {
+      deadlines.push(deadline);
+      time += 1500;
+      return deadlines.length === 2 ? true : null;
+    },
+    120,
+    3000,
+    () => time,
+    wait,
+  );
+  assert.equal(result, null);
+  assert.deepEqual(deadlines, [3000, 3000]);
+  assert.deepEqual(waits, [250]);
+  time = 0;
+  const ready = await pollOwnedNode(
+    async () => {
+      time += 500;
+      return { pid: 41, ticks: '420' };
+    },
+    40,
+    1000,
+    () => time,
+    wait,
+  );
+  assert.deepEqual(ready, { pid: 41, ticks: '420' });
 });
