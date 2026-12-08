@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import childProcess from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { syncBuiltinESMExports } from 'node:module';
 import {
   mkdtempSync,
   mkdirSync,
@@ -348,4 +351,54 @@ test('candidate turning active during npm preparation refuses publish and cleans
   );
   assert.equal(existsSync(path.join(root, project.id, 'releases', release, 'node_modules')), false);
   assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
+});
+
+test('npm output limit signals only its separate live group once and never an exited leader', async (t) => {
+  const { root, projects } = fixture(t);
+  const groups = [];
+  const individual = [];
+  const children = [];
+  const spawn = t.mock.method(childProcess, 'spawn', (file, args, options) => {
+    assert.equal(file, '/data/data/com.termux/files/usr/bin/npm');
+    assert.deepEqual(args, ['ci', '--ignore-scripts']);
+    assert.equal(options.detached, true);
+    assert.equal(options.shell, false);
+    const child = Object.assign(new EventEmitter(), {
+      pid: 12345,
+      exitCode: null,
+      signalCode: null,
+      stdout: new EventEmitter(),
+      stderr: new EventEmitter(),
+      kill: (signal) => individual.push(signal),
+    });
+    children.push(child);
+    return child;
+  });
+  const kill = t.mock.method(process, 'kill', (...args) => {
+    groups.push(args);
+    return true;
+  });
+  syncBuiltinESMExports();
+  try {
+    const host = new NodeDependencyPreparer(projects, root, () => false);
+    const run = host.execute(root, ['ci', '--ignore-scripts']);
+    children[0].stdout.emit('data', Buffer.alloc(129 * 1024));
+    children[0].stderr.emit('data', Buffer.alloc(1));
+    children[0].emit('close', null);
+    await assert.rejects(run, /Bounded npm dependency preparation failed/);
+    assert.deepEqual(groups, [[-12345, 'SIGKILL']]);
+    assert.deepEqual(individual, []);
+
+    const exited = host.execute(root, ['ci', '--ignore-scripts']);
+    children[1].exitCode = 0;
+    children[1].stdout.emit('data', Buffer.alloc(129 * 1024));
+    children[1].emit('close', 0);
+    await assert.rejects(exited, /Bounded npm dependency preparation failed/);
+    assert.deepEqual(groups, [[-12345, 'SIGKILL']]);
+    assert.deepEqual(individual, []);
+  } finally {
+    spawn.mock.restore();
+    kill.mock.restore();
+    syncBuiltinESMExports();
+  }
 });

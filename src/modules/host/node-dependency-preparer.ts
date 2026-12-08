@@ -106,6 +106,7 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
   await new Promise<void>((resolve, reject) => {
     const child = spawn(PREFIX + '/bin/npm', [...args], {
       cwd: directory,
+      detached: true,
       shell: false,
       env: {
         PATH: PREFIX + '/bin',
@@ -121,16 +122,26 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
     });
     let output = 0;
     let failed = false;
-    const timeout = setTimeout(() => {
+    const terminate = () => {
+      if (failed) return;
       failed = true;
+      // Only signal the freshly spawned, separate group while its leader
+      // is still tracked as alive. Never discover or adopt an orphan group.
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      if (child.pid && child.pid > 1) {
+        try {
+          process.kill(-child.pid, 'SIGKILL');
+          return;
+        } catch {
+          // Fall back to the owned child if group signalling is unavailable.
+        }
+      }
       child.kill('SIGKILL');
-    }, 120_000);
+    };
+    const timeout = setTimeout(terminate, 120_000);
     const observe = (chunk: Buffer) => {
       output += chunk.byteLength;
-      if (output > 128 * 1024) {
-        failed = true;
-        child.kill('SIGKILL');
-      }
+      if (output > 128 * 1024) terminate();
     };
     child.stdout?.on('data', observe);
     child.stderr?.on('data', observe);
