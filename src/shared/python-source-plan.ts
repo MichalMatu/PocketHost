@@ -94,3 +94,60 @@ export function suggestPythonSourcePlan(
 
   return { entrypoints, entrypoint, requirementsFiles, requirementsFile, frontend, issues };
 }
+
+export interface PythonSourceSelection {
+  entrypoint: string;
+  requirementsFile: string | null;
+  frontendDirectory: string | null;
+}
+
+function relativeSourcePath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 512 &&
+    !value.includes('\\') &&
+    ![...value].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127) &&
+    value.split('/').every((part) => part !== '' && part !== '.' && part !== '..')
+  );
+}
+
+/**
+ * Check an explicitly selected source configuration against a pinned listing.
+ * Null means explicitly omitted, not that dependencies or build are unnecessary.
+ * This is selection validation only, not runtime or filesystem attestation.
+ */
+export function reviewPythonSourceSelection(
+  regularFiles: readonly string[],
+  selection: unknown,
+): PythonSourceSelection {
+  const config = record(selection);
+  if (!config) throw new RangeError('Invalid Python source selection');
+  const files = new Set(regularFiles);
+  const { entrypoint, requirementsFile, frontendDirectory } = config;
+
+  if (!relativeSourcePath(entrypoint) || !entrypoint.endsWith('.py') || !files.has(entrypoint))
+    throw new RangeError('Select a Python entrypoint from the reviewed source');
+  if (
+    requirementsFile !== null &&
+    (!relativeSourcePath(requirementsFile) ||
+      !requirementsFile.endsWith('.txt') ||
+      !files.has(requirementsFile))
+  )
+    throw new RangeError('Select a requirements file or explicitly omit it');
+
+  if (frontendDirectory !== null) {
+    if (frontendDirectory !== '.' && !relativeSourcePath(frontendDirectory))
+      throw new RangeError('Select a frontend directory or explicitly omit it');
+    const prefix = frontendDirectory === '.' ? '' : frontendDirectory + '/';
+    if (
+      !files.has(prefix + 'package.json') ||
+      !files.has(prefix + 'package-lock.json') ||
+      files.has(prefix + 'pnpm-lock.yaml') ||
+      files.has(prefix + 'yarn.lock')
+    )
+      throw new RangeError('Selected frontend requires an unambiguous npm manifest and lockfile');
+  }
+
+  return { entrypoint, requirementsFile, frontendDirectory };
+}
