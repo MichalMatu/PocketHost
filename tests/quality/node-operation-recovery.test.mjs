@@ -171,7 +171,7 @@ test('native detached disposable child and descendant are attested before natura
   const script = [
     "const { spawn } = require('node:child_process');",
     "const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 2500)'], {stdio:'ignore'});",
-    "console.log(child.pid);",
+    'console.log(child.pid);',
   ].join('\n');
   const child = spawn(process.execPath, ['-e', script], {
     detached: true,
