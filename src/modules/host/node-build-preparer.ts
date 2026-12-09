@@ -31,6 +31,9 @@ const MAX_BIN_TOOLS = 64;
 const PACKAGE_BIN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 type RunBuild = (workspace: string) => Promise<void>;
 
+// Preserve private scratch and the mutation lock if termination cannot be verified.
+class BuildCompletionUnknown extends Error {}
+
 function digest(contents: string): string {
   return createHash('sha256').update(contents).digest('hex');
 }
@@ -72,30 +75,55 @@ async function runBuild(workspace: string): Promise<void> {
     });
     let output = 0;
     let exceeded = false;
+    let closeDeadline: ReturnType<typeof setTimeout> | undefined;
     const terminate = () => {
+      if (exceeded) return;
       exceeded = true;
-      // Only the freshly spawned, separate process group may be signalled.
-      if (child.pid) {
+      clearTimeout(timeout);
+      closeDeadline = setTimeout(() => {
+        reject(
+          new BuildCompletionUnknown(
+            'Node build termination unverified; manual reconciliation required',
+          ),
+        );
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+      }, 5_000);
+      // Never signal a group whose freshly spawned leader has already exited.
+      if (child.exitCode !== null || child.signalCode !== null) return;
+      if (child.pid && child.pid > 1) {
         try {
           process.kill(-child.pid, 'SIGKILL');
+          return;
         } catch {
-          child.kill('SIGKILL');
+          // Fall back to the owned child if group signalling is unavailable.
         }
-      } else child.kill('SIGKILL');
+      }
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // The close deadline still bounds the operation if signalling fails.
+      }
     };
     const timeout = setTimeout(terminate, 90_000);
     const observe = (chunk: Buffer) => {
       output += chunk.byteLength;
-      if (output > 96 * 1024 && !exceeded) terminate();
+      if (output > 96 * 1024) terminate();
     };
     child.stdout?.on('data', observe);
     child.stderr?.on('data', observe);
     child.once('error', (error) => {
+      if (exceeded) return;
+      if (child.pid) {
+        terminate();
+        return;
+      }
       clearTimeout(timeout);
       reject(new Error('Owned Node build process unavailable', { cause: error }));
     });
     child.once('close', (status) => {
       clearTimeout(timeout);
+      clearTimeout(closeDeadline);
       if (exceeded || status !== 0) reject(new Error('Bounded owned Node build failed'));
       else resolve();
     });
@@ -448,6 +476,7 @@ export class NodeBuildPreparer {
     const fd = openSync(lock, 'wx', 0o600);
     closeSync(fd);
     let workspace: string | null = null;
+    let completionUnknown = false;
     try {
       if (
         this.projects.inspect(projectId).candidateRelease !== releaseId ||
@@ -561,9 +590,14 @@ export class NodeBuildPreparer {
         throw error;
       }
       return { release: releaseId, entries: proof.entries, bytes: proof.bytes, prepared: true };
+    } catch (error) {
+      completionUnknown = error instanceof BuildCompletionUnknown;
+      throw error;
     } finally {
-      if (workspace) rmSync(workspace, { recursive: true, force: true });
-      rmSync(lock, { force: true });
+      if (!completionUnknown) {
+        if (workspace) rmSync(workspace, { recursive: true, force: true });
+        rmSync(lock, { force: true });
+      }
     }
   }
 }
