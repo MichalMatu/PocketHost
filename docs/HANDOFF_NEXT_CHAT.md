@@ -1,15 +1,15 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-08
+last_reviewed: 2026-12-09
 purpose: Current PocketHost source, live boundary and scoped closeout
 ---
 
 # PocketHost — current handoff
 
-## Current checkpoint — scoped audit repairs (7–8 December)
+## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEPLOYED_SCOPED / original audit mapping incomplete.** Last verified A8 LIVE: `1c98f76924acd635776e6071e414b01491c25e62`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 171 paths PASS. Seventeen implemented repair slices passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
+**DEPLOYED_SCOPED / original audit mapping incomplete.** Last verified A8 LIVE: `f8d0e1026a66fe5a827e5fe9fad4938a85c72051`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 171 paths PASS. Seventeen original repair slices and the D45 bounded-close follow-up passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
 
 | Repair slice | Qualified source | QA receipt | Deploy receipt |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ purpose: Current PocketHost source, live boundary and scoped closeout
 | D47 bounded existing mutation queues | `7c6e726` | [QA](https://github.com/MichalMatu/local-agent/commit/f3c91ffaa690ce2f1db5acbc9ffb89e7eaef149b) | [deploy](https://github.com/MichalMatu/local-agent/commit/8d40aecea8b1d0d9b211e4908dfe4d8e8bae7079) |
 | D50 shared Node lifecycle locks | `da1d029` | [QA](https://github.com/MichalMatu/local-agent/commit/b3de66bdacbc13c58d29658c5f7c0e6e5f8b4a26) | [deploy](https://github.com/MichalMatu/local-agent/commit/e49adfb86d7540abb9aa36179a36e7459ca05a2d) |
 | D41/D42 LAN truthful receipt and ordered shutdown | `1c98f76` | [QA](https://github.com/MichalMatu/local-agent/commit/68f27cfd1b795b86ac59f5fecfa078c857250288) | [deploy](https://github.com/MichalMatu/local-agent/commit/ebb6147f118535d2be5d0463cb061abc089abb7c) |
+| D45 bounded npm close follow-up (partial) | `f8d0e10` | [QA](https://github.com/MichalMatu/local-agent/commit/a0d9adb30b1b82b35948e61a80b76d9b7a9379e9) | [deploy](https://github.com/MichalMatu/local-agent/commit/874f7d1b1a83f1ff7504ce3f3def3fefed939a40) |
 
 Carry forward earlier unchanged structure/boundary/lint evidence for R01A and GitHub/Dashboard format-only corrections. R01A resumed on the runtime-only range after verifying the preceding commit changed only documentation. Existing `docs/NAVIGATION_MAP.md` formatting and deferred mapped regression tests remain open. Existing running hosted workers may retain prior traffic code until their normal next start; do not force a restart.
 
@@ -38,13 +39,13 @@ A partial original audit fragment was recovered from the owner's conversation-fi
 Remaining scope:
 
 - D41/D42: owner-approved adapter mapping added and qualified, with no deferred mapped test files. Loopback disable awaits close; LAN-proxied disable returns HTTP 202 and the current state, then attempts close after the upstream response finishes or closes. Errors are logged and surfaced through existing health.lastError. Panel close stops admission, waits for current owned operation, then disables. Fixture QA does not prove receipt delivery through a real closing LAN gateway; independent browser readback may fail because the connection is intentionally removed. Frozen frontend is unchanged.
-- D45: signals the freshly launched npm group on timeout/output overflow while the leader is tracked alive, with child-only fallback. Does not prove orphan-group extinction after leader exit or bounded cleanup when descendants hold stdio.
-- D48: startup no longer reports success before loopback readiness; subsequent listener/browser availability is not independently verified. Existing API/UI couples running state to Stop availability; do not hide an owned live child or change frozen UI.
+- D45: signals the freshly launched npm group on timeout/output overflow while the leader is tracked alive, with child-only fallback. The follow-up bounds waiting for close by a five-second grace period, rejects unverified completion, releases owned pipe handles and retains the private scratch and existing global mutation lock for manual reconciliation. Fixture QA covers both preparation and lock resolution; no proof of orphan-group extinction or automatic safe recovery. No blind unlock/replay.
+- D48: startup no longer reports success before loopback readiness; subsequent listener/browser availability is not independently verified. The current terminal panel parser requires `running: true` to include `/terminal/`, and the same state drives both the iframe and Stop. Separating process ownership from listener readiness needs a bounded owner-approved terminal/SSH feature-local contract and UI correction; do not hide an owned child or change frozen UX pending that decision.
 - D47: 32 admitted operations (active plus waiting) per existing queue; the chosen limit is an implementation decision, not an owner-specified SLA. This is not a bound on all HTTP requests or pre-admission bodies.
 - D49: informational status reads use asynchronous probes; mutation ownership checks remain synchronous. D44 deadlines apply to polling phases, not the entire operation. D53 retains two CPU samples and D51/D52 still enumerate history entries. No new live performance benchmark claimed.
 - The complete AUD-01–AUD-12 matrix and exact R02–R12 mapping remain unavailable; do not claim complete closure or invent package labels.
 
-No outstanding QA/deploy task for these seventeen slices. Preserve earlier successful checks across narrow corrections; deferred mapped suites are not a full regression. Continue only on verified original findings within authorized scope, preserve standing owner consent, FAST FLOW, UX-LOCK and protected-service boundaries. Documentation-only descendants are not new runtime revisions.
+A8 queue verified 1893/1893 matching task/result files after the D45 follow-up; no outstanding task. D45 format, typecheck and selected test file PASS at the final SHA; unchanged structure/boundary/lint evidence carried forward from the prior format-failing candidate. Preserve earlier successful checks across narrow corrections; deferred mapped suites are not a full regression. Continue only on verified original findings within authorized scope, preserve standing owner consent, FAST FLOW, UX-LOCK and protected-service boundaries. Documentation-only descendants are not new runtime revisions.
 
 ## Historical checkpoint — U1–U5 and Demo retirement (7 December)
 
@@ -162,4 +163,4 @@ C2 summary polling narrowed; prior C5 closure is historical.
 
 ## Next-session prompt
 
-Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. Seventeen repair slices are deployed scoped; continue on verified original audit findings only, subject to the remaining scope above. Restore the complete audit mapping or obtain approval of a reconstructed plan before assigning further R-series labels. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
+Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. Seventeen original repair slices and the D45 follow-up are deployed scoped; D48 contract/UI scope is held pending the owner's decision. Continue on verified original audit findings only, subject to the remaining scope above. Restore the complete audit mapping or obtain approval of a reconstructed plan before assigning further R-series labels. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
