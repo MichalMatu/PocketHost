@@ -4,7 +4,7 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import ProjectsPage from "./helpers/node-project-workflow-harness"
-import { appendReadinessObservation, readinessObservationLabel, type ReadinessObservation } from "@/app/projects/node-readiness-observations"
+import { appendReadinessObservation, readinessObservationLabel, type ReadinessObservation } from "@/app/projects/node-readiness-history"
 
 vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,

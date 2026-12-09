@@ -27,8 +27,3 @@ export function NodeProjectRemoval({ project, runtime, disabled, onRemove, stand
     {confirmation.dialog}
   </section>
 }
-
-export function verifyNodeRemoval(result: Record<string, unknown>, id: string) {
-  if (result.removed !== true || result.id !== id || result.filesRetained !== true)
-    throw new Error("Unverified project removal")
-}

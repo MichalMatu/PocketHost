@@ -1,6 +1,10 @@
 import { api, validProject, NodeProjectValidationError } from "../node-project-client"
-import { verifyNodeRemoval } from "../node-project-removal"
 import type { NodeProjectController, SelectedNodeController } from "../state/use-node-project-controller"
+
+function verifyNodeRemoval(result: Record<string, unknown>, id: string) {
+  if (result.removed !== true || result.id !== id || result.filesRetained !== true)
+    throw new Error("Unverified project removal")
+}
 
 export async function createNodeProject(controller: NodeProjectController, onCreated?: (id: string) => void) {
   const { setCreatePhase, name, getJson, refresh, invalidateRead, beginInspection, resetLogs, setSelectedId, setName, setApproved, setPreview, setMessage, loadRuntime, setError, creatingRef } = controller

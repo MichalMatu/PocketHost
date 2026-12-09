@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { RefreshCw } from "lucide-react"
 import type { Project, RuntimeState, RuntimePlan } from "../node-project-client"
 import type { NodeProjectController } from "../state/use-node-project-controller"
-import { deploymentProgress } from "./node-deployment-progress"
+import { deploymentProgress } from "./node-deployment-state"
 
 export type NodeRefreshSample = {
   project: Project; runtime: RuntimeState; plan: RuntimePlan | null; executionEnabled: boolean

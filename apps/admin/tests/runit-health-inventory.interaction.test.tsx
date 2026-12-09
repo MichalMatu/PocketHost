@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { appendWorkerInspection, type WorkerInspectionHistory } from '@/app/termux/runit-inspection-history';
+import { appendWorkerInspection, type WorkerInspectionHistory } from '@/app/termux/runit-inspection-samples';
 import type { RunitHealth } from '@/app/termux/runit-health-contract';
 import { RunitServiceActions } from '@/app/termux/runit-service-actions';
 

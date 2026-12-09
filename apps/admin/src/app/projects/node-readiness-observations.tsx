@@ -1,26 +1,6 @@
 import { WorkspaceCard } from "@/components/project-workspace"
-import type { NodeHealth } from "./node-project-client"
+import { readinessObservationLabel, readinessObservationLimit, type ReadinessObservation } from "./node-readiness-history"
 import { shortRelease } from "./node-project-display"
-
-export type ReadinessObservation = NodeHealth & {
-  checkedAt: string
-  elapsedMs: number
-}
-
-const limit = 20
-
-export function appendReadinessObservation(
-  previous: ReadinessObservation[], observation: ReadinessObservation,
-): ReadinessObservation[] {
-  return [...previous.slice(-(limit - 1)), observation]
-}
-
-export function readinessObservationLabel(sample: NodeHealth): string {
-  if (sample.state === "stopped") return "Stopped"
-  if (sample.state === "not-provisioned") return "Not provisioned"
-  if (sample.state !== "running" || sample.ready === null) return "Unverified"
-  return sample.ready ? "Ready" : "Not ready"
-}
 
 /** Historical manual observations only, never inferred continuous availability. */
 export function NodeReadinessObservations({ samples, standalone = false }: { samples: ReadinessObservation[]; standalone?: boolean }) {
@@ -49,7 +29,7 @@ export function NodeReadinessObservations({ samples, standalone = false }: { sam
   if (standalone) return samples.length > 0
     ? <WorkspaceCard title="HTTP check history">{content}</WorkspaceCard> : null
   return <details className="space-y-2">
-    <summary className="cursor-pointer text-sm font-medium">Readiness observations ({samples.length}/{limit})</summary>
+    <summary className="cursor-pointer text-sm font-medium">Readiness observations ({samples.length}/{readinessObservationLimit})</summary>
     {content}
   </details>
 }
