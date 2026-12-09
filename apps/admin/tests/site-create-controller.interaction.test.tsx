@@ -197,7 +197,7 @@ it.each(["zip", "folder"] as const)("refuses a %s source without selected files 
 })
 
 it("posts edited HTML, CSS and JavaScript as three separate starter files", async () => {
-  const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => ({ ok: false, status: 400 }))
+  const fetcher = vi.fn<(url: string, options?: RequestInit) => Promise<{ ok: boolean; status: number }>>(async () => ({ ok: false, status: 400 }))
   vi.stubGlobal("fetch", fetcher)
   const hook = renderHook(() => useOwnedSiteCreation({
     sitesCount: 0, loading: false, error: null, setSites: vi.fn(), setError: vi.fn(),

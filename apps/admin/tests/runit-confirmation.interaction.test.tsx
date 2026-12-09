@@ -63,7 +63,7 @@ it.each(["python", "node"] as const)("preserves two decisions and pinned SHA for
   const history = { name, currentSha256: current, execution: "blocked" as const,
     revisions: [{ id, sourceSha256: previous, bytes: 10, savedAt: record.checkedAt }] }
   const confirm = vi.fn<(options: ConfirmationOptions) => Promise<boolean>>()
-  const requests = vi.fn(async (_url: string, init?: RequestInit) => ({
+  const requests = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; json: () => Promise<{ changed: boolean; sourceSha256: string; sourceBytes: number; execution: string }> }>>(async () => ({
     ok: true, json: async () => ({ changed: true, sourceSha256: previous, sourceBytes: 10, execution: "blocked" }),
   }))
   vi.stubGlobal("fetch", requests)

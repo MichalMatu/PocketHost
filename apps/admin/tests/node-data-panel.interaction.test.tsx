@@ -176,7 +176,7 @@ it("does not reuse an in-flight verification after a new inspection", async () =
 })
 
 it("offers staging restore only when the server enables it and the owner confirms", async () => {
-  const post = vi.fn(async (_url: string, _method: string, _body: unknown) => ({
+  const post = vi.fn<(url: string, method: string, body: unknown) => Promise<{ restoredToStaging: boolean; projectId: string; snapshot: string; files: number; stagingId: string }>>(async () => ({
     restoredToStaging: true, projectId: PROJECT, snapshot: SNAPSHOT, files: 1,
     stagingId: "restore-" + "d".repeat(32),
   }))
@@ -234,7 +234,7 @@ it("creates a checked snapshot only after stopped review and explicit confirmati
       requirements: { ...scope.recovery.requirements, dataOwned: true, runtimeStopped: true } },
   }
   const enabled = { ...index, snapshotCreationEnabled: true, snapshotRestoreEnabled: true }
-  const post = vi.fn(async (_url: string, _method: string, _body: unknown) => ({
+  const post = vi.fn<(url: string, method: string, body: unknown) => Promise<{ snapshotCreated: boolean; projectId: string; snapshot: string; files: number; bytes: number }>>(async () => ({
     snapshotCreated: true, projectId: PROJECT, snapshot: SNAPSHOT, files: 1, bytes: 8,
   }))
   const message = vi.fn()
