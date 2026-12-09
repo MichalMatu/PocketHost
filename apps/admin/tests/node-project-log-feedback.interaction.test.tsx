@@ -26,9 +26,10 @@ it("preserves source text and order and keeps same-project lines during loading 
   expect(screen.getByText("Reading Node logs for selected project…").classList.contains("sr-only")).toBe(true)
   expect(screen.getByLabelText("Node runit logs")).toBe(output)
   view.rerender(<NodeProjectLogFeedback {...props} loading={false} error="Read failed" />)
-  const feedback = screen.getByRole("status")
+  const feedback = screen.getByRole("alert")
   expect(feedback.textContent).toBe("Read failed")
-  expect(feedback.classList.contains("text-destructive")).toBe(false)
+  expect(feedback.classList.contains("text-destructive")).toBe(true)
+  expect(feedback.getAttribute("aria-busy")).toBe("false")
   expect(screen.queryByLabelText("Node runit logs")).toBeNull()
 })
 
