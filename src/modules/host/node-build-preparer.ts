@@ -20,6 +20,14 @@ import {
 import path from 'node:path';
 import { NodeProjectHost, decodeNodeAsset } from './node-project-host.ts';
 import { NodeDependencyPreparer, verifyCopiedNodePackages } from './node-dependency-preparer.ts';
+import {
+  awaitNodeOperation,
+  captureNodeScratch,
+  deferNodeScratchRecovery,
+  NodeScratchCompletionUnknown,
+  recoverPendingNodeScratch,
+  releaseNodeScratch,
+} from './node-operation-recovery.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const RELEASE = /^r-[a-f0-9]{32}$/;
@@ -30,9 +38,6 @@ const MAX_ENTRIES = 512;
 const MAX_BIN_TOOLS = 64;
 const PACKAGE_BIN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/;
 type RunBuild = (workspace: string) => Promise<void>;
-
-// Preserve private scratch and the mutation lock if termination cannot be verified.
-class BuildCompletionUnknown extends Error {}
 
 function digest(contents: string): string {
   return createHash('sha256').update(contents).digest('hex');
@@ -55,78 +60,28 @@ function privateDir(folder: string): void {
  * Only trusted owner-reviewed code should be approved for this DEV operation.
  */
 async function runBuild(workspace: string): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(PREFIX + '/bin/npm', ['run', 'build', '--ignore-scripts'], {
-      cwd: workspace,
-      detached: true,
-      shell: false,
-      env: {
-        PATH: PREFIX + '/bin',
-        HOME: workspace,
-        TMPDIR: PREFIX + '/tmp',
-        NODE_ENV: 'production',
-        CI: 'true',
-        npm_config_cache: path.join(workspace, '.npm-cache'),
-        npm_config_audit: 'false',
-        npm_config_fund: 'false',
-        npm_config_update_notifier: 'false',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let output = 0;
-    let exceeded = false;
-    let closeDeadline: ReturnType<typeof setTimeout> | undefined;
-    const terminate = () => {
-      if (exceeded) return;
-      exceeded = true;
-      clearTimeout(timeout);
-      closeDeadline = setTimeout(() => {
-        reject(
-          new BuildCompletionUnknown(
-            'Node build termination unverified; manual reconciliation required',
-          ),
-        );
-        child.stdout?.destroy();
-        child.stderr?.destroy();
-      }, 5_000);
-      // Never signal a group whose freshly spawned leader has already exited.
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      if (child.pid && child.pid > 1) {
-        try {
-          process.kill(-child.pid, 'SIGKILL');
-          return;
-        } catch {
-          // Fall back to the owned child if group signalling is unavailable.
-        }
-      }
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        // The close deadline still bounds the operation if signalling fails.
-      }
-    };
-    const timeout = setTimeout(terminate, 90_000);
-    const observe = (chunk: Buffer) => {
-      output += chunk.byteLength;
-      if (output > 96 * 1024) terminate();
-    };
-    child.stdout?.on('data', observe);
-    child.stderr?.on('data', observe);
-    child.once('error', (error) => {
-      if (exceeded) return;
-      if (child.pid) {
-        terminate();
-        return;
-      }
-      clearTimeout(timeout);
-      reject(new Error('Owned Node build process unavailable', { cause: error }));
-    });
-    child.once('close', (status) => {
-      clearTimeout(timeout);
-      clearTimeout(closeDeadline);
-      if (exceeded || status !== 0) reject(new Error('Bounded owned Node build failed'));
-      else resolve();
-    });
+  const child = spawn(PREFIX + '/bin/npm', ['run', 'build', '--ignore-scripts'], {
+    cwd: workspace,
+    detached: true,
+    shell: false,
+    env: {
+      PATH: PREFIX + '/bin',
+      HOME: workspace,
+      TMPDIR: PREFIX + '/tmp',
+      NODE_ENV: 'production',
+      CI: 'true',
+      npm_config_cache: path.join(workspace, '.npm-cache'),
+      npm_config_audit: 'false',
+      npm_config_fund: 'false',
+      npm_config_update_notifier: 'false',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await awaitNodeOperation(child, {
+    timeoutMs: 90_000,
+    outputLimit: 96 * 1024,
+    failureMessage: 'Bounded owned Node build failed',
+    unavailableMessage: 'Owned Node build process unavailable',
   });
 }
 
@@ -472,10 +427,11 @@ export class NodeBuildPreparer {
     privateDir(source.projectFolder);
     privateDir(source.folder);
 
+    recoverPendingNodeScratch(this.projectRoot);
     const lock = path.join(this.projectRoot, LOCK_NAME);
     const fd = openSync(lock, 'wx', 0o600);
-    closeSync(fd);
     let workspace: string | null = null;
+    let scratch: ReturnType<typeof captureNodeScratch> = null;
     let completionUnknown = false;
     try {
       if (
@@ -494,6 +450,7 @@ export class NodeBuildPreparer {
       const directory = path.join(current.projectFolder, '.node-build-' + randomUUID());
       mkdirSync(directory, { mode: 0o700 });
       workspace = directory;
+      scratch = captureNodeScratch(this.projectRoot, workspace, fd);
       for (const [name, contents] of [
         ['package.json', current.source.manifest],
         ['package-lock.json', current.source.lock],
@@ -591,12 +548,22 @@ export class NodeBuildPreparer {
       }
       return { release: releaseId, entries: proof.entries, bytes: proof.bytes, prepared: true };
     } catch (error) {
-      completionUnknown = error instanceof BuildCompletionUnknown;
+      completionUnknown = error instanceof NodeScratchCompletionUnknown;
+      if (error instanceof NodeScratchCompletionUnknown) {
+        const recovered = deferNodeScratchRecovery(scratch, error);
+        scratch = null; // The recovery helper owns or has released the witness.
+        if (recovered) throw new Error(error.failureMessage);
+      }
       throw error;
     } finally {
-      if (!completionUnknown) {
-        if (workspace) rmSync(workspace, { recursive: true, force: true });
-        rmSync(lock, { force: true });
+      try {
+        if (!completionUnknown) {
+          if (workspace) rmSync(workspace, { recursive: true, force: true });
+          rmSync(lock, { force: true });
+        }
+      } finally {
+        releaseNodeScratch(scratch);
+        closeSync(fd);
       }
     }
   }

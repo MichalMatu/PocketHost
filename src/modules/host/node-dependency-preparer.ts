@@ -19,6 +19,14 @@ import {
 import path from 'node:path';
 import { NodeProjectHost } from './node-project-host.ts';
 import {
+  awaitNodeOperation,
+  captureNodeScratch,
+  deferNodeScratchRecovery,
+  NodeScratchCompletionUnknown,
+  recoverPendingNodeScratch,
+  releaseNodeScratch,
+} from './node-operation-recovery.ts';
+import {
   SAFE_NPM_CI_COMMAND,
   SAFE_NPM_BUILD_CI_COMMAND,
   planNodeDependencies,
@@ -101,80 +109,29 @@ function resolutionManifest(input: unknown): Record<string, unknown> {
 
 type RunNpm = (directory: string, args: readonly string[]) => Promise<void>;
 
-// A child or inherited pipe did not close within the termination grace period.
-// Keep the existing mutation lock and private scratch for manual reconciliation.
-class NpmCompletionUnknown extends Error {}
-
 /** Fixed binary, bounded time and output, no inherited admin environment or shell. */
 async function runNpm(directory: string, args: readonly string[]): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(PREFIX + '/bin/npm', [...args], {
-      cwd: directory,
-      detached: true,
-      shell: false,
-      env: {
-        PATH: PREFIX + '/bin',
-        HOME: directory,
-        TMPDIR: PREFIX + '/tmp',
-        npm_config_cache: path.join(directory, '.npm-cache'),
-        npm_config_ignore_scripts: 'true',
-        npm_config_audit: 'false',
-        npm_config_fund: 'false',
-        npm_config_update_notifier: 'false',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let output = 0;
-    let failed = false;
-    let closeDeadline: ReturnType<typeof setTimeout> | undefined;
-    const terminate = () => {
-      if (failed) return;
-      failed = true;
-      clearTimeout(timeout);
-      closeDeadline = setTimeout(() => {
-        reject(
-          new NpmCompletionUnknown('npm termination unverified; manual reconciliation required'),
-        );
-        // Release only our pipe handles, never signal an exited leader or an
-        // unidentified descendant. A late close cannot authorize cleanup.
-        child.stdout?.destroy();
-        child.stderr?.destroy();
-      }, 5_000);
-      // Only signal the freshly spawned, separate group while its leader
-      // is still tracked as alive. Never discover or adopt an orphan group.
-      if (child.exitCode !== null || child.signalCode !== null) return;
-      if (child.pid && child.pid > 1) {
-        try {
-          process.kill(-child.pid, 'SIGKILL');
-          return;
-        } catch {
-          // Fall back to the owned child if group signalling is unavailable.
-        }
-      }
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        // The close deadline still bounds the operation if signalling fails.
-      }
-    };
-    const timeout = setTimeout(terminate, 120_000);
-    const observe = (chunk: Buffer) => {
-      output += chunk.byteLength;
-      if (output > 128 * 1024) terminate();
-    };
-    child.stdout?.on('data', observe);
-    child.stderr?.on('data', observe);
-    child.once('error', (error) => {
-      if (failed) return; // Wait for close or the existing termination deadline.
-      clearTimeout(timeout);
-      reject(new Error('Bounded npm dependency preparation unavailable', { cause: error }));
-    });
-    child.once('close', (status) => {
-      clearTimeout(timeout);
-      clearTimeout(closeDeadline);
-      if (failed || status !== 0) reject(new Error('Bounded npm dependency preparation failed'));
-      else resolve();
-    });
+  const child = spawn(PREFIX + '/bin/npm', [...args], {
+    cwd: directory,
+    detached: true,
+    shell: false,
+    env: {
+      PATH: PREFIX + '/bin',
+      HOME: directory,
+      TMPDIR: PREFIX + '/tmp',
+      npm_config_cache: path.join(directory, '.npm-cache'),
+      npm_config_ignore_scripts: 'true',
+      npm_config_audit: 'false',
+      npm_config_fund: 'false',
+      npm_config_update_notifier: 'false',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await awaitNodeOperation(child, {
+    timeoutMs: 120_000,
+    outputLimit: 128 * 1024,
+    failureMessage: 'Bounded npm dependency preparation failed',
+    unavailableMessage: 'Bounded npm dependency preparation unavailable',
   });
 }
 
@@ -329,16 +286,18 @@ export class NodeDependencyPreparer {
     privateDirectory(this.projectRoot);
     const projectFolder = path.join(this.projectRoot, projectId);
     privateDirectory(projectFolder);
+    recoverPendingNodeScratch(this.projectRoot);
     const globalLock = path.join(this.projectRoot, LOCK_NAME);
     const lock = openSync(globalLock, 'wx', 0o600);
-    closeSync(lock);
     let workspace: string | null = null;
+    let scratch: ReturnType<typeof captureNodeScratch> = null;
     let completionUnknown = false;
     try {
       assertCandidate();
       const directory = path.join(projectFolder, '.node-lock-' + randomUUID());
       mkdirSync(directory, { mode: 0o700 });
       workspace = directory;
+      scratch = captureNodeScratch(this.projectRoot, workspace, lock);
       const manifestFile = path.join(directory, 'package.json');
       const manifestText = JSON.stringify(npmManifest);
       writeFileSync(manifestFile, manifestText, { flag: 'wx', mode: 0o600 });
@@ -363,12 +322,22 @@ export class NodeDependencyPreparer {
         revision: current.deploymentCount,
       };
     } catch (error) {
-      completionUnknown = error instanceof NpmCompletionUnknown;
+      completionUnknown = error instanceof NodeScratchCompletionUnknown;
+      if (error instanceof NodeScratchCompletionUnknown) {
+        const recovered = deferNodeScratchRecovery(scratch, error);
+        scratch = null; // The recovery helper owns or has released the witness.
+        if (recovered) throw new Error(error.failureMessage);
+      }
       throw error;
     } finally {
-      if (!completionUnknown) {
-        if (workspace) rmSync(workspace, { recursive: true, force: true });
-        rmSync(globalLock);
+      try {
+        if (!completionUnknown) {
+          if (workspace) rmSync(workspace, { recursive: true, force: true });
+          rmSync(globalLock);
+        }
+      } finally {
+        releaseNodeScratch(scratch);
+        closeSync(lock);
       }
     }
   }
@@ -462,10 +431,11 @@ export class NodeDependencyPreparer {
     privateDirectory(verified.projectFolder);
     privateDirectory(verified.folder);
 
+    recoverPendingNodeScratch(this.projectRoot);
     const globalLock = path.join(this.projectRoot, LOCK_NAME);
     const lock = openSync(globalLock, 'wx', 0o600);
-    closeSync(lock);
     let workspace: string | null = null;
+    let scratch: ReturnType<typeof captureNodeScratch> = null;
     let completionUnknown = false;
     try {
       // Reverify under the same lock as deployment/stage/backup.
@@ -480,6 +450,7 @@ export class NodeDependencyPreparer {
       const directory = path.join(current.projectFolder, '.node-packages-' + randomUUID());
       mkdirSync(directory, { mode: 0o700 });
       workspace = directory;
+      scratch = captureNodeScratch(this.projectRoot, workspace, lock);
       writeFileSync(path.join(workspace, 'package.json'), current.source.manifest, {
         flag: 'wx',
         mode: 0o600,
@@ -536,12 +507,22 @@ export class NodeDependencyPreparer {
       }
       return { release: releaseId, dependencyCount: plan.dependencyCount, prepared: true };
     } catch (error) {
-      completionUnknown = error instanceof NpmCompletionUnknown;
+      completionUnknown = error instanceof NodeScratchCompletionUnknown;
+      if (error instanceof NodeScratchCompletionUnknown) {
+        const recovered = deferNodeScratchRecovery(scratch, error);
+        scratch = null; // The recovery helper owns or has released the witness.
+        if (recovered) throw new Error(error.failureMessage);
+      }
       throw error;
     } finally {
-      if (!completionUnknown) {
-        if (workspace) rmSync(workspace, { recursive: true, force: true });
-        rmSync(globalLock);
+      try {
+        if (!completionUnknown) {
+          if (workspace) rmSync(workspace, { recursive: true, force: true });
+          rmSync(globalLock);
+        }
+      } finally {
+        releaseNodeScratch(scratch);
+        closeSync(lock);
       }
     }
   }
