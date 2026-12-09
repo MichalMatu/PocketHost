@@ -46,6 +46,15 @@ Next gate under the A8 reservation:
 - Independently inspect A8 interpreter version/ABI, existing runtime tools, disk/RAM and available native dependency support. No package install, environment changes or PRoot provisioning in read-only preflight.
 - Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
 
+## Selective upstream reuse (source review, 9 December)
+
+- [TermuxPanel pinned MIT source](https://github.com/himalayladha/termux-hosting-panel/tree/0d6ce220885694e62707c9efd37a7af11afc3154): `backend/services/process.service.js` launches Python scripts or Uvicorn module targets with explicit args; `templates/python/app.py` is a standard-library HTTP starter. Reuse these simple launch and fixture patterns, not the in-memory child-process supervisor, inherited global environment or default public-interface binding. `backend/services/packages.service.js` uses global pip commands; do not copy this behavior into release-scoped environments.
+- [Official Termux services](https://github.com/termux/termux-services): reuse existing runit management rather than creating another supervisor.
+- [Heroku Python buildpack](https://github.com/heroku/heroku-buildpack-python) and [Dokku process model](https://dokku.com/docs/processes/process-management/): useful precedents for explicit Python version, dependency detection, web versus worker commands. Do not install their container/buildpack infrastructure on A8.
+- Existing IleStoi Termux launcher and PhotoMap Termux/PRoot development scripts are the most relevant application-specific evidence; qualify the native interpreter and compiled dependencies on A8 first.
+
+No upstream code copied or executed. If source is reused later, record exact upstream SHA/file and preserve required license notices. Keep the existing PocketHost onboarding and supervisor; use proven tools rather than implementing pip, venv or runit substitutes.
+
 ## Ordered implementation slices
 
 1. **PY-01 runtime qualification:** inspect A8 ABI, Python version, existing packages, available disk/RAM; compare native venv feasibility against existing PhotoMap PRoot evidence; validate exact dependencies and startup for a minimal fixture, then IleStoi and PhotoMap separately. No global package changes or PRoot installation without scope review.
