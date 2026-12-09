@@ -17,8 +17,7 @@ import { processGroupAbsent } from './managed-process-guards.ts';
 
 type ProcessIdentity = { startTicks: string; group: number; session: number };
 type ProcessRead =
-  | { state: 'present'; identity: ProcessIdentity }
-  | { state: 'absent' | 'unknown' };
+  { state: 'present'; identity: ProcessIdentity } | { state: 'absent' | 'unknown' };
 type GroupRead = 'absent' | 'present' | 'unknown';
 type Probes = {
   read: (pid: number) => ProcessRead;
@@ -43,7 +42,10 @@ function readOwnedProcess(pid: number): ProcessRead {
     const end = stat.lastIndexOf(') ');
     if (stat.length > 4096 || start < 1 || end <= start || Number(stat.slice(0, start)) !== pid)
       return { state: 'unknown' };
-    const fields = stat.slice(end + 2).trim().split(/\s+/);
+    const fields = stat
+      .slice(end + 2)
+      .trim()
+      .split(/\s+/);
     const group = Number(fields[2]);
     const session = Number(fields[3]);
     const startTicks = fields[19];
@@ -278,7 +280,9 @@ function privatePath(stat: BigIntStats, directory: boolean): boolean {
 }
 
 function samePath(a: BigIntStats, b: BigIntStats, directory: boolean): boolean {
-  return privatePath(a, directory) && privatePath(b, directory) && a.dev === b.dev && a.ino === b.ino;
+  return (
+    privatePath(a, directory) && privatePath(b, directory) && a.dev === b.dev && a.ino === b.ino
+  );
 }
 
 function matches(entry: OwnedPath): boolean {
@@ -305,7 +309,11 @@ export function releaseNodeScratch(scratch: Scratch | null): void {
 
 /** Keep original descriptors open to prevent inode reuse from passing a
  * later path check. The caller still owns its original exclusive lock fd. */
-export function captureNodeScratch(root: string, workspace: string, lockFd: number): Scratch | null {
+export function captureNodeScratch(
+  root: string,
+  workspace: string,
+  lockFd: number,
+): Scratch | null {
   const project = path.dirname(workspace);
   const lock = path.join(root, LOCK);
   if (
