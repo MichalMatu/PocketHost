@@ -1,9 +1,9 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { renderWithToast as render } from "./helpers/render-with-toast"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter } from "react-router-dom"
+import { createMemoryRouter, RouterProvider } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children, title, onRefresh, refreshDisabled }: {
@@ -66,7 +66,9 @@ function makeStaticZip(name = "index.html"): File {
 
 
 function renderSites(route = "/sites/new") {
-  return render(<MemoryRouter initialEntries={[route]}><SitesPage /></MemoryRouter>)
+  const router = createMemoryRouter([{ path: "*", element: <SitesPage /> }], { initialEntries: [route] })
+  render(<RouterProvider router={router} />)
+  return router
 }
 
 function project(state: "stopped" | "running" | "unknown" = "stopped", active = false) {
@@ -115,8 +117,8 @@ function withSites(initial: ReturnType<typeof project>[] = [], route = "/sites/n
     return { ok: false, status: 404, json: async () => ({ error: "not-found" }) }
   })
   vi.stubGlobal("fetch", fetchMock)
-  renderSites(route)
-  return fetchMock
+  const router = renderSites(route)
+  return Object.assign(fetchMock, { router })
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -190,16 +192,19 @@ describe("Static Hosting catalog states", () => {
 
 describe("H2 browser site-manager lifecycle", () => {
   it("selects an owned site from a direct link and returns to the full inventory", async () => {
-    const user = userEvent.setup()
-    withSites([
+    const { router } = withSites([
       project("stopped", true),
       { ...project("stopped", true), id: "site-" + "c".repeat(32), name: "Other owned site" },
     ], "/sites?site=" + ID)
     await screen.findByText("My own site")
     expect(screen.queryByLabelText("Site name")).toBeNull()
     expect(screen.queryByText("Other owned site")).toBeNull()
-    await user.click(screen.getByRole("button", { name: "Show all sites" }))
+    expect(screen.queryByRole("button", { name: "Show all sites" })).toBeNull()
+    // The global Static websites navigation is outside the mocked layout.
+    await act(async () => { await router.navigate("/sites") })
     expect(await screen.findByText("Other owned site")).toBeTruthy()
+    expect(screen.getByRole("link", { name: "My own site" })).toBeTruthy()
+    expect(router.state.location.pathname).toBe("/sites")
   })
 
   it("creates one explicitly owned site with deliberate intent but cannot start before publishing", async () => {
@@ -365,7 +370,7 @@ describe("H2 browser site-manager lifecycle", () => {
       throw new Error("Unexpected site request " + url)
     })
     vi.stubGlobal("fetch", calls)
-    renderSites()
+    const router = renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
     await user.selectOptions(screen.getByRole("combobox", { name: "Source" }), "starter")
@@ -375,7 +380,9 @@ describe("H2 browser site-manager lifecycle", () => {
     await screen.findByText(/created and starter HTML published as its first immutable release/)
     expect(calls.mock.calls.filter(([, options]) => options?.method).map(([, options]) => options?.method))
       .toEqual(["POST"])
-    await user.click(await screen.findByRole("button", { name: "Show all sites" }))
+    expect(screen.queryByRole("button", { name: "Show all sites" })).toBeNull()
+    // The global Static websites navigation is outside the mocked layout.
+    await act(async () => { await router.navigate("/sites") })
     await user.click(await screen.findByRole("button", { name: "Add website" }))
     await user.selectOptions(await screen.findByRole("combobox", { name: "Source" }), "starter")
     expect((screen.getByRole("textbox", { name: "index.html" }) as HTMLTextAreaElement).value)
@@ -435,7 +442,7 @@ describe("H2 browser site-manager lifecycle", () => {
       throw new Error("Unexpected site request " + url)
     })
     vi.stubGlobal("fetch", calls)
-    renderSites()
+    const router = renderSites()
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
     await user.selectOptions(screen.getByRole("combobox", { name: "Source" }), "starter")
@@ -446,7 +453,9 @@ describe("H2 browser site-manager lifecycle", () => {
     expect(calls.mock.calls.some(([url, options]) =>
       String(url) === "/api/v1/sites/" + ID && !options?.method)).toBe(true)
     expect(await screen.findByRole("button", { name: /^Start$/ })).toBeTruthy()
-    await user.click(screen.getByRole("button", { name: "Show all sites" }))
+    expect(screen.queryByRole("button", { name: "Show all sites" })).toBeNull()
+    // The global Static websites navigation is outside the mocked layout.
+    await act(async () => { await router.navigate("/sites") })
     await user.click(await screen.findByRole("button", { name: "Add website" }))
     expect((await screen.findByRole("combobox", { name: "Source" }) as HTMLSelectElement).value)
       .toBe("empty")
