@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { editRuntimeConfig } from "@/app/projects/views/node-runtime-config-view"
+import { editRuntimeConfig } from "@/app/projects/views/node-runtime-config-draft"
 
 it("edits only the runtime manifest field and preserves package dependencies", () => {
   const manifest = JSON.stringify({ name: "fixture", scripts: { start: "node server.mjs" }, dependencies: { express: "^5.0.0" } })

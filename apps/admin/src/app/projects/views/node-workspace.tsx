@@ -1,3 +1,4 @@
+import { tabs } from "./node-workspace-route"
 import { useEffect, type ReactNode } from "react"
 import { Activity, History } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -24,18 +25,10 @@ import { NodeRuntimeOperations, NodeLocalResponseAction, NodeLocalResponseBody }
 import { NodeDeploymentProgress } from "./node-deployment-progress"
 import { NodeSourceView } from "./node-source-view"
 import { NodeProjectSummary } from "./node-project-summary"
-import { NodeFeedback, scopedNodeController } from "./node-feedback"
-import { sameNodeRevision, type NodeRefreshSample } from "./node-refresh"
+import { NodeFeedback } from "./node-feedback"
+import { scopedNodeController } from "./node-feedback-scope"
+import { sameNodeRevision, type NodeRefreshSample } from "./node-refresh-state"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
-
-const tabs = [
-  ["overview", "Overview"], ["source", "Source"], ["build", "Dependencies & build"],
-  ["deployments", "Deployments"], ["logs", "Logs"], ["traffic", "Traffic"],
-  ["data", "Data"], ["public-access", "Public access"], ["settings", "Settings"],
-] as const
-export function nodeWorkspaceTab(value: string | null) {
-  return value !== null && tabs.some(([key]) => key === value) ? value : "overview"
-}
 
 export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, refreshVersion = 0, refreshSample = null, githubSelection }: {
   controller: SelectedNodeController; tab: string; onTab: (tab: string) => void; onRemoved: () => void

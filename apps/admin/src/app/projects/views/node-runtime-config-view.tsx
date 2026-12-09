@@ -1,3 +1,4 @@
+import { editRuntimeConfig } from "./node-runtime-config-draft"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -5,14 +6,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { parseNodeRuntimeConfig } from "../../../../../../src/shared/node-runtime-config"
 import { changeRequirements } from "../actions/node-requirements-actions"
 import type { SelectedNodeController } from "../state/use-node-project-controller"
-
-export function editRuntimeConfig(manifest: string, environment: Record<string, string>, persistentData: boolean) {
-  const pkg = JSON.parse(manifest)
-  parseNodeRuntimeConfig(pkg)
-  const updated = { ...pkg, pockethostRuntime: { environment, persistentData } }
-  parseNodeRuntimeConfig(updated)
-  return JSON.stringify(updated, null, 2)
-}
 
 export function NodeRuntimeConfigView({ controller: c, dialog = false }: { controller: SelectedNodeController; dialog?: boolean }) {
   const [name, setName] = useState("")
