@@ -23,25 +23,27 @@ Keep runtime/lifecycle separate from HTTP-specific port allocation, readiness, L
 
 ## Real acceptance candidates
 
-| Contract | IleStoi | PhotoMap |
-| --- | --- | --- |
-| Source | [ilestoi](https://github.com/MichalMatu/ilestoi) | [photomap](https://github.com/MichalMatu/photomap) |
-| Entry | root `server.py` | root `server.py` (FastAPI/Uvicorn, startup Alembic migrations) |
-| Dependencies | root `requirements.txt`; Pillow, ReportLab, OpenCV, NumPy | `backend/requirements.txt`; SQLModel, Pillow, Uvicorn standard extras, etc. |
-| Build | no frontend production build established as required | `frontend/package.json` + lockfile; TypeScript/Vite build served by Python |
-| HTTP | `WRECKSCANNER_HOST`, `WRECKSCANNER_PORT`; `/api/health/live`, `/api/health/ready` | `PHOTOMAP_SERVER_HOST`, `PHOTOMAP_SERVER_PORT`; `/health` |
-| Data | SQLite, public/private photo trees and local app configuration | `PHOTOMAP_DATA_DIR`, `DATABASE_URL`, `PHOTOMAP_STORAGE_DIR`; public/private media |
-| Runtime evidence | native Termux Python 3.14 on another host, not A8-qualified | historical S22 Debian PRoot Python 3.11 POC, not A8-qualified |
+| Contract         | IleStoi                                                                           | PhotoMap                                                                          |
+| ---------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Source           | [ilestoi](https://github.com/MichalMatu/ilestoi)                                  | [photomap](https://github.com/MichalMatu/photomap)                                |
+| Entry            | root `server.py`                                                                  | root `server.py` (FastAPI/Uvicorn, startup Alembic migrations)                    |
+| Dependencies     | root `requirements.txt`; Pillow, ReportLab, OpenCV, NumPy                         | `backend/requirements.txt`; SQLModel, Pillow, Uvicorn standard extras, etc.       |
+| Build            | no frontend production build established as required                              | `frontend/package.json` + lockfile; TypeScript/Vite build served by Python        |
+| HTTP             | `WRECKSCANNER_HOST`, `WRECKSCANNER_PORT`; `/api/health/live`, `/api/health/ready` | `PHOTOMAP_SERVER_HOST`, `PHOTOMAP_SERVER_PORT`; `/health`                         |
+| Data             | SQLite, public/private photo trees and local app configuration                    | `PHOTOMAP_DATA_DIR`, `DATABASE_URL`, `PHOTOMAP_STORAGE_DIR`; public/private media |
+| Runtime evidence | native Termux Python 3.14 on another host, not A8-qualified                       | historical S22 Debian PRoot Python 3.11 POC, not A8-qualified                     |
 
 Use clean synthetic data and separate ports/owned directories. No customer data transfer or production service adoption. Never copy secrets or production databases into source/Git. Preserve application privacy controls. PhotoMap startup mutates its own database through migrations, so a release rollback alone cannot establish data rollback.
 
 ## Isolated preparation checkpoint
 
-Source-only preparation authorized on the feature branch while baseline QA continues. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` are written but not executed. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
+Source-only preparation on the feature branch is reconciled with the accepted baseline. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` are written but not executed. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
+
+A8 read-only preflight PASS ([receipt](https://github.com/MichalMatu/local-agent/commit/7d3c05ec0c35a00910cd903fbcff05926d40bd92)): Python 3.14.10, Android ARM64, venv and ensurepip modules present, pip module absent; Clang, make and pkg-config not installed. About 13.4 GiB free disk and 1.9 GiB available RAM at observation. The panel was reachable and the qualified LIVE checkout unchanged. This inventory does not establish native wheel compatibility or a working venv bootstrap.
 
 Next gate under the A8 reservation:
 
-- Reconcile with fresh main; review changes and retain existing QA/UX gates. Resolve exact candidate SHA and current live ownership/queue before issuing a task.
+- Preserve the reconciled main base and current QA/UX gates. Resolve exact candidate SHA and live ownership/queue before issuing each task.
 - Run the smallest mapped A8 source QA (the named Python source-plan test file and relevant type/lint/format checks) in the registered QA checkout. Do not deploy this source-only slice.
 - Independently inspect A8 interpreter version/ABI, existing runtime tools, disk/RAM and available native dependency support. No package install, environment changes or PRoot provisioning in read-only preflight.
 - Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
