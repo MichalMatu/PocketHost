@@ -24,6 +24,36 @@ const ENTRYPOINTS = [
 const REQUIREMENTS = ['requirements.txt', 'backend/requirements.txt'];
 const PYPROJECTS = ['pyproject.toml', 'backend/pyproject.toml'];
 
+function record(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+/** Narrow positive evidence only; unfamiliar npm manifests still need review. */
+function hasToolingOnlyRootPackage(value: unknown): boolean {
+  const pkg = record(value);
+  if (!pkg || pkg.private !== true) return false;
+  if (Object.keys(pkg).some((key) => !['private', 'scripts', 'devDependencies'].includes(key)))
+    return false;
+  const scripts = record(pkg.scripts);
+  const devDependencies = record(pkg.devDependencies);
+  if (!scripts || !devDependencies) return false;
+  const entries = Object.entries(scripts);
+  return (
+    entries.length > 0 &&
+    entries.every(
+      ([name, command]) =>
+        /^(lint|test)(:[a-zA-Z0-9_-]+)*$/.test(name) &&
+        typeof command === 'string' &&
+        command.trim().length > 0,
+    ) &&
+    Object.values(devDependencies).every(
+      (version) => typeof version === 'string' && version.trim().length > 0,
+    )
+  );
+}
+
 /**
  * Suggest source settings from regular-file paths relative to a selected,
  * pinned repository directory. Never executes source, proves HTTP support,
@@ -31,6 +61,7 @@ const PYPROJECTS = ['pyproject.toml', 'backend/pyproject.toml'];
  */
 export function suggestPythonSourcePlan(
   regularFiles: readonly string[],
+  rootPackageManifest?: unknown,
 ): PythonSourcePlan | null {
   const files = new Set(regularFiles);
   const entrypoints = ENTRYPOINTS.filter((name) => files.has(name));
@@ -58,7 +89,8 @@ export function suggestPythonSourcePlan(
   if (entrypoint === null) issues.push('entrypoint-review-required');
   if (requirementsFile === null) issues.push('requirements-review-required');
   if (frontend && !frontend.npmLock) issues.push('frontend-lock-review-required');
-  if (files.has('package.json')) issues.push('root-package-review-required');
+  if (files.has('package.json') && !hasToolingOnlyRootPackage(rootPackageManifest))
+    issues.push('root-package-review-required');
 
   return { entrypoints, entrypoint, requirementsFiles, requirementsFile, frontend, issues };
 }

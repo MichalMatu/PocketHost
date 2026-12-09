@@ -87,3 +87,40 @@ test('keeps a Python server suggestion when root npm metadata also exists', () =
   assert.equal(plan.frontend, null);
   assert.deepEqual(plan.issues, ['root-package-review-required']);
 });
+
+test('recognizes private root npm tooling without treating it as a runtime dependency', () => {
+  const plan = suggestPythonSourcePlan(
+    ['server.py', 'requirements.txt', 'package.json'],
+    {
+      private: true,
+      scripts: { 'lint:web': 'node scripts/lint.mjs', 'test:web': 'node --test' },
+      devDependencies: { eslint: '9.39.4' },
+    },
+  );
+  assert.equal(plan.entrypoint, 'server.py');
+  assert.equal(plan.frontend, null);
+  assert.deepEqual(plan.issues, []);
+});
+
+test('retains root npm review for build, start, dependencies or unfamiliar metadata', () => {
+  const files = ['server.py', 'requirements.txt', 'package.json'];
+  const base = {
+    private: true,
+    scripts: { test: 'node --test' },
+    devDependencies: { eslint: '9.39.4' },
+  };
+  for (const manifest of [
+    null,
+    { ...base, private: false },
+    { ...base, scripts: { build: 'vite build' } },
+    { ...base, scripts: { start: 'node server.mjs' } },
+    { ...base, dependencies: { express: '5.0.0' } },
+    { ...base, main: 'server.js' },
+    { ...base, scripts: { test: true } },
+    { ...base, devDependencies: null },
+  ]) {
+    assert.deepEqual(suggestPythonSourcePlan(files, manifest).issues, [
+      'root-package-review-required',
+    ]);
+  }
+});
