@@ -5,7 +5,12 @@ import {
   reviewPythonRuntimeSelection,
 } from '../../src/shared/python-runtime-selection.ts';
 
-const files = ['server.py', 'requirements.txt', 'frontend/package.json', 'frontend/package-lock.json'];
+const files = [
+  'server.py',
+  'requirements.txt',
+  'frontend/package.json',
+  'frontend/package-lock.json',
+];
 const base = {
   source: {
     entrypoint: 'server.py',

@@ -1,7 +1,4 @@
-import {
-  reviewPythonSourceSelection,
-  type PythonSourceSelection,
-} from './python-source-plan.ts';
+import { reviewPythonSourceSelection, type PythonSourceSelection } from './python-source-plan.ts';
 
 export type PythonRuntimeProfile = 'termux-native' | 'debian12-arm64';
 
