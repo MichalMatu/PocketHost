@@ -37,15 +37,15 @@ Use clean synthetic data and separate ports/owned directories. No customer data 
 
 ## Isolated preparation checkpoint
 
-Source-only preparation on the feature branch is reconciled with the accepted baseline. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` are written but not executed. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
+Source-only preparation on the feature branch is reconciled with the accepted baseline. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` passed in focused A8 source QA at `2f3f6be75cee4f97ce1ca4b6276723b2df7566b6` ([receipt](https://github.com/MichalMatu/local-agent/commit/87efe8ba40d9679155f92ec5905c152929126457)); format, docs, Markdown and root TypeScript passed. Unchanged structure, boundaries and lint carry forward from preceding scoped receipts. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
 
 A8 read-only preflight PASS ([receipt](https://github.com/MichalMatu/local-agent/commit/7d3c05ec0c35a00910cd903fbcff05926d40bd92)): Python 3.14.10, Android ARM64, venv and ensurepip modules present, pip module absent; Clang, make and pkg-config not installed. About 13.4 GiB free disk and 1.9 GiB available RAM at observation. The panel was reachable and the qualified LIVE checkout unchanged. This inventory does not establish native wheel compatibility or a working venv bootstrap.
 
 Next gate under the A8 reservation:
 
 - Preserve the reconciled main base and current QA/UX gates. Resolve exact candidate SHA and live ownership/queue before issuing each task.
-- Run the smallest mapped A8 source QA (the named Python source-plan test file and relevant type/lint/format checks) in the registered QA checkout. Do not deploy this source-only slice.
-- Independently inspect A8 interpreter version/ABI, existing runtime tools, disk/RAM and available native dependency support. No package install, environment changes or PRoot provisioning in read-only preflight.
+- Source-only focused QA complete; do not deploy this slice.
+- Read-only A8 runtime inventory complete. Next: test isolated native venv creation and offline bootstrap, plus a bounded loopback-only standard-library HTTP fixture. No global installation, public listeners, live service changes or production data.
 - Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
 
 ## Selective upstream reuse (source review, 9 December)
