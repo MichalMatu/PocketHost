@@ -30,12 +30,12 @@ ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. No new develo
 ## Final clean baseline and owner acceptance — 9 December
 
 - [x] CL-01 scoped previous work verified.
-- [ ] CL-02 QA/DEV clean; inactive local main synced at 2d00f26. Three merged remote refs remain (zero unique commits/open PRs); deletion blocked by absent A8 Git push/CLI authentication. Final docs-only ref sync pending.
+- [x] CL-02 QA/DEV clean; local main refs synced at 8edf5fc. All three merged remote branches retired via owner-approved Mac Local Agent; `feature/python-hosting` preserved. [Evidence](QUALITY_GATES.md#9-december-final-release-qualification).
 - [x] CL-03 docs/navigation reconciled and foundation requalified. Release evidence recorded.
 - [x] CL-04 full exact-source QA and build PASS: [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification).
 - [x] CL-05 guarded deploy and scoped before/after Mac Lab PASS (9/9 views and 4/4 GETs each); one unchanged mobile Dashboard console error. No broad visual or interactive certification.
 - [ ] CL-06 owner hands-on review of existing Dashboard, Hosting, Terminal/SSH, Agent, Termux, Services, backup/monitoring/settings.
-- [ ] CL-07 owner acceptance/defects, final local refs, remote branch retirement.
+- [ ] CL-07 engineering closeout documented; final docs-only ref sync and owner acceptance record remain. No new development on main before CL-06.
 
 Real closing-LAN response delivery, terminal/SSH browser session, reboot, device-loss/off-device recovery, WAN/endurance and Companion remain separately gated. Preserve UX-LOCK, live code, hosted data and protected services.
 
@@ -97,4 +97,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Finish CL-02–07 only; no new feature until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
+Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Complete CL-06 and final CL-07 acceptance record only; no new feature on main until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
