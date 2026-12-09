@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -55,7 +55,11 @@ describe("Service Autostart read-only boot observation", () => {
         ...observation, state: "no-scripts", scriptCount: 0, ownerExecutableCount: 0,
       }) })
     })
-    expect(screen.getByText("No local Termux:Boot scripts detected.")).toBeTruthy()
+    const card = within(screen.getByRole("region", { name: "Termux Boot observation" }))
+    const count = card.getByText("Local scripts: 0")
+    expect(card.getByText("Owner-executable scripts: 0 / 0")).toBeTruthy()
+    expect(card.getByRole("status").getAttribute("aria-busy")).toBe("false")
+    expect(card.getByRole("status").textContent).toContain("Last observed:")
 
     // Simulate a server/transport that still delivers the cancelled first request.
     await act(async () => {
@@ -63,8 +67,11 @@ describe("Service Autostart read-only boot observation", () => {
         ...observation, state: "scripts-present", scriptCount: 3, ownerExecutableCount: 2,
       }) })
     })
-    expect(screen.getByText("No local Termux:Boot scripts detected.")).toBeTruthy()
-    expect(screen.queryByText(/3 local boot script\(s\) detected/)).toBeNull()
+    expect(card.getByText("Local scripts: 0")).toBe(count)
+    expect(card.getByText("Owner-executable scripts: 0 / 0")).toBeTruthy()
+    expect(card.queryByText("Local scripts: 3")).toBeNull()
+    expect(card.queryByText("Owner-executable scripts: 2 / 3")).toBeNull()
+    expect(card.getByRole("status").getAttribute("aria-busy")).toBe("false")
     expect(fetcher.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 })
