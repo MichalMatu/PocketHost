@@ -35,6 +35,17 @@ Keep runtime/lifecycle separate from HTTP-specific port allocation, readiness, L
 
 Use clean synthetic data and separate ports/owned directories. No customer data transfer or production service adoption. Never copy secrets or production databases into source/Git. Preserve application privacy controls. PhotoMap startup mutates its own database through migrations, so a release rollback alone cannot establish data rollback.
 
+## Isolated preparation checkpoint
+
+Source-only preparation authorized on the feature branch while baseline QA continues. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` are written but not executed. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
+
+Next gate after baseline acceptance and A8 reservation:
+
+- Reconcile with fresh main; review changes and retain existing QA/UX gates. Resolve exact candidate SHA and current live ownership/queue before issuing a task.
+- Run the smallest mapped A8 source QA (the named Python source-plan test file and relevant type/lint/format checks) in the registered QA checkout. Do not deploy this source-only slice.
+- Independently inspect A8 interpreter version/ABI, existing runtime tools, disk/RAM and available native dependency support. No package install, environment changes or PRoot provisioning in read-only preflight.
+- Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
+
 ## Ordered slices after baseline acceptance
 
 1. **PY-01 runtime qualification:** inspect A8 ABI, Python version, existing packages, available disk/RAM; compare native venv feasibility against existing PhotoMap PRoot evidence; validate exact dependencies and startup for a minimal fixture, then IleStoi and PhotoMap separately. No global package changes or PRoot installation without scope review.
