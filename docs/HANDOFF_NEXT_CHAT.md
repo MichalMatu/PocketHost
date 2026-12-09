@@ -9,7 +9,7 @@ purpose: Current clean baseline, QA and owner acceptance
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEVELOPMENT HOLD / READY_FOR_OWNER_ACCEPTANCE.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. A8 LIVE and QA `2d00f261846419df412f31e91df3b2c6fa949a09`, guarded deploy PASS, owned panel reachable, protected services unchanged. [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification): 237/237 files, 1465 PASS, 3 SKIP. Git main may advance for docs only; no restart. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices and exact historical evidence; original AUD-01–12/R02–12 mapping incomplete.
+**DEVELOPMENT HOLD / FINAL HARDENING QA.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. A8 LIVE `2d00f261846419df412f31e91df3b2c6fa949a09`, guarded deploy PASS, owned panel reachable, protected services unchanged. [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification): 237/237 files, 1465 PASS, 3 SKIP. Final existing-code hardening candidate `b3f76ac` in QA; 15 lint warnings fixed, full zero-warning lint PASS, build blocked by documentation budget. No restart until exact-source qualification. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices and exact historical evidence; original AUD-01–12/R02–12 mapping incomplete.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -97,4 +97,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Complete CL-06 and final CL-07 acceptance record only; no new feature on main until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
+Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Finish existing-code hardening QA, then CL-06 and CL-07 acceptance; no new feature on main until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
