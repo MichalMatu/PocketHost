@@ -68,6 +68,14 @@ service observation now uses the device's runit inventory. This is _not_
 a claim that LAN boot acceptance, per-service health editing, SSH/GitHub
 configuration or external-service enrollment are complete.
 
+## Planned workload boundaries (not implemented)
+
+Keep Hosting for HTTP sites and APIs (Static, Node.js, Python); future Applications for persistent non-HTTP processes (Python/Node); future Laboratory for bounded one-shot jobs/experiments with exit status and output. Laboratory is not the existing developer [Test Lab](TEST_LAB.md). Do not add navigation or change existing routes now.
+
+Runtime language is independent of workload kind. Reuse existing intake/review, release staging, dependencies, owned execution, logs, data and backup contracts where compatible. HTTP hosting alone needs allocated ports, HTTP readiness, open/publish links and traffic; worker readiness must use explicit process/application evidence, and one-shot jobs use terminal exit results, not HTTP or automatic restart. Keep one runit supervisor for persistent owned services.
+
+Existing Node Hosting is HTTP-specific: fixed server.mjs launch, port pool, nonce-based /__pockethost/ready, HTTP preview and traffic. Preserve it unchanged during Python Hosting. Extract shared primitives only when actual reuse is demonstrated, without global redesign, duplicated service control or bypassing ownership/UX-LOCK. Python Hosting is the first incremental runtime extension; see [Python Hosting plan](PYTHON_HOSTING_PLAN.md).
+
 ## Services navigation and UI ownership
 
 The Services menu links directly to individual pages; no separate landing page or redirect is retained. Separate routes and components must own
