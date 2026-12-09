@@ -52,13 +52,13 @@ CF4 and CF5 remain separate scope gates.
 ### CF3 follow-ups — deployed scoped
 
 - [x] Add a Create API token link beside API Token, opening the official
-  Cloudflare token page in a new tab; show the three required read permissions.
+      Cloudflare token page in a new tab; show the three required read permissions.
 - [x] Allow saving account configuration without selecting a global domain.
-  Domain choice belongs to each publication in CF4; preserve existing saved
-  configuration and verify compatibility with the current optional zone field.
+      Domain choice belongs to each publication in CF4; preserve existing saved
+      configuration and verify compatibility with the current optional zone field.
 - [x] Distinguish successful connection test from persisted configuration:
-  verified but unsaved, saved locally, and failed/unverified. Do not imply
-  continuous remote connectivity from a previous test or local readback.
+      verified but unsaved, saved locally, and failed/unverified. Do not imply
+      continuous remote connectivity from a previous test or local readback.
 
 [Focused A8 QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-followups-qa-bf4194f-20261205-v1.json) PASS (format, admin types, backend and UI fixtures, code budgets, UX-LOCK 84 paths); [guarded deploy](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf3-followups-deploy-bf4194f-20261205-v1.json) PASS at `bf4194f0b8d8319cd23f79e7c925dce82fdef464`, local configuration still configured, protected services unchanged, no external account requests. [Before](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-cf3-followups-before-efc6d16-20261205-v1.json) / [after](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-cf3-followups-after-bf4194f-20261205-v1.json) read-only visual measurements PASS at 390/768/1440; zero new small controls, overflow, overlap, unlabeled controls, JS or request errors. Two pre-existing small controls per viewport remain. Screenshots remain local; no manual pixel inspection, delayed-refresh visual measurement, full regression, admin lint or real post-change remote retest claimed.
 
