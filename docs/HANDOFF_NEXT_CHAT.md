@@ -9,7 +9,7 @@ purpose: Current PocketHost source, live boundary and scoped closeout
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEPLOYED_SCOPED / original audit mapping incomplete.** Last verified A8 LIVE: `5e4201b9e3aa6b6137355906eceb1cf4cb7fc947`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 171 paths PASS. Seventeen original repair slices and the D45 bounded-close and owner-approved D48 listener-readiness follow-ups passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
+**DEPLOYED_SCOPED / original audit mapping incomplete.** Last verified A8 LIVE: `1f48b631eb19adbfef05437e6afbb1a8276c2a90`. Panel reachable, owned process attested, source marker and checkout agree, protected services unchanged, UX-LOCK 171 paths PASS. Seventeen original repair slices and the D45 bounded-close and owner-approved D48 listener-readiness follow-ups passed targeted A8 QA and guarded deployment. No full regression or owner hands-on acceptance claimed.
 
 | Repair slice | Qualified source | QA receipt | Deploy receipt |
 | --- | --- | --- | --- |
@@ -67,12 +67,22 @@ The original full AUD-01–AUD-12 text and R02–R12 mapping could not be retrie
 | Backup and recovery | P03, BM1–BM4B, 2A | Staging only; real-data/off-device recovery separate |
 | Release quality and browser contracts | Prior scoped QA, UX-LOCK | ST-03: selected deferred mapped regression at exact source; ST-04: final evidence reconciliation |
 
+### Reconstructed stabilization receipts
+
+| Slice | Source | QA | Deploy |
+| --- | --- | --- | --- |
+| ST-01 scratch creation ownership | `29aa072` | [PASS](https://github.com/MichalMatu/local-agent/commit/742c7943ccf0a13c0b118d87fd2cb13d36ce20c6) | [PASS](https://github.com/MichalMatu/local-agent/commit/a0582923ec8ea91cc8a90ffcea9c1d29ac80d64d) |
+| ST-02 bounded build completion | `1f48b63` | [PASS after format-only correction](https://github.com/MichalMatu/local-agent/commit/cd7de3485a98cd23f7c1c511ee1d76b2d1a6f9d6) | [PASS](https://github.com/MichalMatu/local-agent/commit/2d2813248aeff925da6d1c0bf762468c235baaf4) |
+
+Both deployed scoped; UX-LOCK 171 paths, live/marker/checkout and protected services attested. ST-02 carries forward structure, boundary and lint PASS from the prior candidate. Neither fixture QA nor deployment certifies extinction of arbitrary detached descendants.
+
 ### Ordered continuation (new ST identifiers)
 
 1. **ST-01 — scratch ownership.** Confirmed source defect: NodeDependencyPreparer.prepare and NodeBuildPreparer.prepare record the generated workspace path before exclusive mkdir succeeds. A collision can delete a pre-existing directory during finally cleanup. Assign ownership only after successful creation, as resolveLock already does. Test deterministic directory collision, original bytes retained, no execution or publication, lock released. Backend only.
 2. **ST-02 — bounded build completion.** Confirmed source defect: runBuild waits indefinitely for close after termination, can signal an exited group leader, and repeats signalling after timeout. Apply the existing D45 fail-closed pattern to the fixed build process, retaining lock/scratch if completion remains unknown; fixture tests only. No live process or recovery experiment.
-3. **ST-03 — release regression.** Review the deferred mapped suites from the deployed repair receipts and run the smallest coherent missing regression set on exact-source A8. Fix only reproduced functional defects, one coherent slice at a time. Do not repeat already qualified checks gratuitously or certify a whole-product suite from scoped evidence.
-4. **ST-04 — reconcile evidence.** Verify final live SHA/marker/HTTP, protected services and clean queue, update canonical handoff. Report remaining real browser/physical acceptance and original audit mapping gaps.
+3. **ST-02R — bounded automatic recovery (owner explicitly approved).** Same-panel MVP only: retain exact owned scratch/lock identities, record the freshly spawned group leader and bounded descendant observations, accept a late close only with confirmed leader exit, absent process group and no remaining observed descendant. Recheck all path identities before cleanup and unlock. Reuse existing process guards. On a subsequent npm/build admission re-evaluate a retained known operation; no replay, watchdog or additional group signals. Unattested, replaced or legacy markers and operations across panel restart remain manual. Trusted build scripts may deliberately escape their original group; this is not arbitrary process-tree or crash-recovery proof. Test with isolated fixtures, no real orphan/service operations.
+4. **ST-03 — release regression.** Review the deferred mapped suites from the deployed repair receipts and run the smallest coherent missing regression set on exact-source A8. Fix only reproduced functional defects, one coherent slice at a time. Do not repeat already qualified checks gratuitously or certify a whole-product suite from scoped evidence.
+5. **ST-04 — reconcile evidence.** Verify final live SHA/marker/HTTP, protected services and clean queue, update canonical handoff. Report remaining real browser/physical acceptance and original audit mapping gaps.
 
 Continue without per-stage approval on ordinary non-destructive code, QA and guarded DEV deployment under the owner's explicit 9 December instruction. Preserve AGENTS.md, UX-LOCK, no real user-data mutation, no new features/security sprint/public changes, no foreign-service operations or blind recovery. Hold only on genuine unsafe scope or unknown effect.
 
