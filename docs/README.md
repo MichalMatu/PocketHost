@@ -12,6 +12,9 @@ The current tree holds **maintained reference documents** only. Long-running spr
 
 ## Detailed references
 
+- [GitHub integration](GITHUB_INTEGRATION.md).
+- [Historical 6 December night handoff](HANDOFF_NIGHT_2026-12-06.md).
+
 - [Node Hosting](NODE_HOSTING_LAN_MVP.md), [runit services](S1_RUNIT_REUSE.md), [historical MVP integration and Restic evidence](MVP_INTEGRATION_CHECKLIST.md).
 - [Test Lab](TEST_LAB.md), [off-device recovery design](P1_OFF_DEVICE_RESTIC_PLAN.md), [shared tunnel proposal](CLOUDFLARE_SHARED_TUNNEL_MVP.md).
 - [Navigation and screen map](NAVIGATION_MAP.md), [visual composition standard](VISUAL_COMPOSITION_STANDARD.md).

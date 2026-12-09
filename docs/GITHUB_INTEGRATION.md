@@ -1,3 +1,10 @@
+---
+status: active
+owner: core
+last_reviewed: 2026-12-09
+purpose: Existing private-LAN GitHub account and pinned project onboarding
+---
+
 # GitHub integration — private LAN
 
 Settings → Platform → Git / GitHub is the canonical account and repository

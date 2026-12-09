@@ -7,7 +7,7 @@ purpose: Short entrypoint for the scoped PocketHost MVP
 
 # Start here
 
-**Current stage: CLOSED_SCOPED — ST-01 through ST-04, 9 December 2026; final owner acceptance pending.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Final implementation and last verified A8 LIVE: `1f48b631eb19adbfef05437e6afbb1a8276c2a90`; docs-only descendants do not need deployment. Resolve fresh remote and actual live ownership before later operations.
+**Current stage: CLOSED_SCOPED — ST-01 through ST-04, 9 December 2026; final owner acceptance pending.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Final implementation and last verified A8 LIVE: `1f48b631eb19adbfef05437e6afbb1a8276c2a90`; docs/test-only descendants do not need deployment. Resolve fresh remote and actual live ownership before later operations.
 
 ST-03: 65 distinct test files freshly passed (55 Node, 10 UI); six additional mapped files retain historical scoped PASS. ST-02R is deferred to Companion/Shizuku. Original audit mapping is incomplete. Final cleanup and owner acceptance precede further development; see [acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 
