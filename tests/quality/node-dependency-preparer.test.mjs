@@ -354,7 +354,7 @@ test('candidate turning active during npm preparation refuses publish and cleans
   assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
 });
 
-test('npm output limit refuses to signal an unattested or exited leader', async (t) => {
+test('npm output limit signals only its separate live group once and never an exited leader', async (t) => {
   const { root, projects } = fixture(t);
   const groups = [];
   const individual = [];
@@ -365,7 +365,7 @@ test('npm output limit refuses to signal an unattested or exited leader', async 
     assert.equal(options.detached, true);
     assert.equal(options.shell, false);
     const child = Object.assign(new EventEmitter(), {
-      pid: 2147483646,
+      pid: 12345,
       exitCode: null,
       signalCode: null,
       stdout: new EventEmitter(),
@@ -387,7 +387,7 @@ test('npm output limit refuses to signal an unattested or exited leader', async 
     children[0].stderr.emit('data', Buffer.alloc(1));
     children[0].emit('close', null);
     await assert.rejects(run, /Bounded npm dependency preparation failed/);
-    assert.deepEqual(groups, []);
+    assert.deepEqual(groups, [[-12345, 'SIGKILL']]);
     assert.deepEqual(individual, []);
 
     const exited = host.execute(root, ['ci', '--ignore-scripts']);
@@ -395,7 +395,7 @@ test('npm output limit refuses to signal an unattested or exited leader', async 
     children[1].stdout.emit('data', Buffer.alloc(129 * 1024));
     children[1].emit('close', 0);
     await assert.rejects(exited, /Bounded npm dependency preparation failed/);
-    assert.deepEqual(groups, []);
+    assert.deepEqual(groups, [[-12345, 'SIGKILL']]);
     assert.deepEqual(individual, []);
   } finally {
     spawn.mock.restore();

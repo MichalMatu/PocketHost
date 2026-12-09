@@ -414,16 +414,19 @@ test('ST-01 build workspace collision preserves pre-existing directory and relea
   }
 });
 
-for (const scenario of ['timeout', 'overflow', 'close']) {
+for (const scenario of ['timeout', 'overflow', 'close', 'signal-error']) {
   test(`ST-02 build ${scenario} bounds termination and preserves unverified scratch`, async (t) => {
     const { root, projects, project, release } = fixture(t);
     const child = Object.assign(new EventEmitter(), {
-      pid: 2147483646,
+      pid: 12345,
       exitCode: scenario === 'timeout' ? 0 : null,
       signalCode: null,
       stdout: Object.assign(new EventEmitter(), { destroy: t.mock.fn() }),
       stderr: Object.assign(new EventEmitter(), { destroy: t.mock.fn() }),
-      kill: t.mock.fn(() => true),
+      kill: t.mock.fn(() => {
+        if (scenario === 'signal-error') throw new Error('fixture signal failure');
+        return true;
+      }),
     });
     const spawn = t.mock.method(childProcess, 'spawn', (file, args, options) => {
       assert.equal(file, '/data/data/com.termux/files/usr/bin/npm');
@@ -432,13 +435,19 @@ for (const scenario of ['timeout', 'overflow', 'close']) {
       assert.equal(options.shell, false);
       return child;
     });
-    const kill = t.mock.method(process, 'kill', () => true);
+    const kill = t.mock.method(process, 'kill', () => {
+      if (scenario === 'signal-error') throw new Error('fixture group signal failure');
+      return true;
+    });
     syncBuiltinESMExports();
     t.mock.timers.enable({ apis: ['setTimeout'] });
     try {
       const host = new NodeBuildPreparer(projects, root, () => false);
       const run = host.prepare(project.id, release, true);
-      const rejected = assert.rejects(run, /termination unverified/);
+      const rejected = assert.rejects(
+        run,
+        scenario === 'close' ? /Bounded owned Node build failed/ : /termination unverified/,
+      );
       if (scenario === 'timeout') t.mock.timers.tick(90_000);
       else {
         child.stdout.emit('data', Buffer.alloc(97 * 1024));
@@ -447,16 +456,19 @@ for (const scenario of ['timeout', 'overflow', 'close']) {
       if (scenario === 'close') child.emit('close', 1);
       else t.mock.timers.tick(5_000);
       await rejected;
-      assert.equal(kill.mock.callCount(), 0);
-      assert.equal(child.kill.mock.callCount(), 0);
+      assert.deepEqual(
+        kill.mock.calls.map((call) => call.arguments),
+        scenario === 'timeout' ? [] : [[-12345, 'SIGKILL']],
+      );
+      assert.equal(child.kill.mock.callCount(), scenario === 'signal-error' ? 1 : 0);
       assert.equal(child.stdout.destroy.mock.callCount(), scenario === 'close' ? 0 : 1);
       assert.equal(child.stderr.destroy.mock.callCount(), scenario === 'close' ? 0 : 1);
       const lock = path.join(root, '.node-ports.lock');
       const scratch = readdirSync(path.join(root, project.id)).filter((name) =>
         name.startsWith('.node-build-'),
       );
-      assert.equal(scratch.length, 1);
-      assert.equal(existsSync(lock), true);
+      assert.equal(scratch.length, scenario === 'close' ? 0 : 1);
+      assert.equal(existsSync(lock), scenario !== 'close');
       assert.equal(
         existsSync(path.join(projects.release(project.id, release).folder, 'dist')),
         false,
