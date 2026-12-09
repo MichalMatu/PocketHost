@@ -9,7 +9,7 @@ purpose: Current clean baseline, QA and owner acceptance
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEVELOPMENT HOLD / CL-04 QA.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred to Companion/Shizuku. A8 LIVE `1f48b631eb19adbfef05437e6afbb1a8276c2a90`; QA `60616068f0fb75e7f7acfc2acf9915dcc20c046b` differs only in docs and one test fixture. No runtime deployment or restart needed. Panel reachable, owned/protected baseline attested, QA and DEV clean. [Immutable prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains all 17 repair slices, D45/D48 follow-ups, decisions and exact receipts; original AUD-01–12/R02–12 mapping incomplete.
+**DEVELOPMENT HOLD / READY_FOR_OWNER_ACCEPTANCE.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. A8 LIVE and QA `2d00f261846419df412f31e91df3b2c6fa949a09`, guarded deploy PASS, owned panel reachable, protected services unchanged. [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification): 237/237 files, 1465 PASS, 3 SKIP. Git main may advance for docs only; no restart. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices and exact historical evidence; original AUD-01–12/R02–12 mapping incomplete.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -30,12 +30,12 @@ ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. No new develo
 ## Final clean baseline and owner acceptance — 9 December
 
 - [x] CL-01 scoped previous work verified.
-- [ ] CL-02 local inventory/refs synchronized at 675c112; final sync pending. Three merged remote branch refs remain, no open PR; preserve unique work. See prior handoff.
-- [ ] CL-03 docs/navigation reconciled; context budgets and index/frontmatter fixes address failed foundation gate; requalification pending.
-- [ ] CL-04: changed Admin ESLint and corrected UI fixture [PASS](https://github.com/MichalMatu/local-agent/commit/b9461c7b55aba77ad08b4ae7baa4cb0ea747c46c); root types PASS; admin types and Vite [PASS](https://github.com/MichalMatu/local-agent/commit/a56d11731d76b1a3b663160b317169e2ac3a9e6b); UX-LOCK 171 paths PASS. 9 additional Node files (64 cases) passed; foundation 17/20 with docs debt [receipt](https://github.com/MichalMatu/local-agent/commit/67a6646251c056b8d30672f0c6cd98542614ac3b). 74/237 fresh distinct file passes, six historical scoped, no full suite/coverage claim. Complete release regression without duplication.
-- [ ] CL-05 read-only Mac browser review at exact LIVE, fixed desktop/tablet/mobile scope.
+- [ ] CL-02 QA/DEV clean; inactive local main synced at 2d00f26. Three merged remote refs remain (zero unique commits/open PRs); deletion blocked by absent A8 Git push/CLI authentication. Final docs-only ref sync pending.
+- [x] CL-03 docs/navigation reconciled and foundation requalified. Release evidence recorded.
+- [x] CL-04 full exact-source QA and build PASS: [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification).
+- [x] CL-05 guarded deploy and scoped before/after Mac Lab PASS (9/9 views and 4/4 GETs each); one unchanged mobile Dashboard console error. No broad visual or interactive certification.
 - [ ] CL-06 owner hands-on review of existing Dashboard, Hosting, Terminal/SSH, Agent, Termux, Services, backup/monitoring/settings.
-- [ ] CL-07 record acceptance/defects, final docs and Git/local reconciliation.
+- [ ] CL-07 owner acceptance/defects, final local refs, remote branch retirement.
 
 Real closing-LAN response delivery, terminal/SSH browser session, reboot, device-loss/off-device recovery, WAN/endurance and Companion remain separately gated. Preserve UX-LOCK, live code, hosted data and protected services.
 
