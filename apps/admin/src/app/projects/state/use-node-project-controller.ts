@@ -242,7 +242,7 @@ export function useNodeProjectController(routeProject?: string | null) {
           setError("Owning Node project unavailable. Refresh before any action.")
         setInitialInspectionPending(false)
       })
-  }, [requestedProject, routeProject, busy, catalogState, projects, loadReleases, loadRuntime, beginInspection, resetLogs, invalidateRead])
+  }, [requestedProject, routeProject, busy, catalogState, projects, loadReleases, loadRuntime, beginInspection, resetLogs, invalidateRead, setMessage])
 
   const runRuntimeAction = async (
     id: string,

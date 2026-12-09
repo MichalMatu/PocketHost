@@ -9,7 +9,7 @@ purpose: Current clean baseline, QA and owner acceptance
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEVELOPMENT HOLD / CL-04 QA.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred to Companion/Shizuku. A8 LIVE `1f48b631eb19adbfef05437e6afbb1a8276c2a90`; QA `60616068f0fb75e7f7acfc2acf9915dcc20c046b` differs only in docs and one test fixture. No runtime deployment or restart needed. Panel reachable, owned/protected baseline attested, QA and DEV clean. [Immutable prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains all 17 repair slices, D45/D48 follow-ups, decisions and exact receipts; original AUD-01–12/R02–12 mapping incomplete.
+**ACCEPTED / CLOSED_SCOPED — 9 December 2026.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. Exact A8 LIVE/QA `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`, guarded deploy PASS, panel reachable, protected services unchanged. [Final hardening qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december): 237/237 files, 1465 PASS, 3 SKIP, ESLint zero warnings, static/build/UX-LOCK PASS. After Lab 9/9 views and 4/4 GETs; one pre-existing mobile Dashboard console error unclassified. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices; original AUD-01–12/R02–12 mapping incomplete.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -21,7 +21,7 @@ ST-01 scratch ownership and ST-02 bounded build completion deployed scoped. No o
 
 ### Ordered continuation (new ST identifiers)
 
-ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. No new development before owner acceptance.
+ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. Owner acceptance recorded; a separately authorized next scope is required.
 
 ### ST-03 / ST-04 closeout — 9 December
 
@@ -30,12 +30,12 @@ ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. No new develo
 ## Final clean baseline and owner acceptance — 9 December
 
 - [x] CL-01 scoped previous work verified.
-- [ ] CL-02 local inventory/refs synchronized at 675c112; final sync pending. Three merged remote branch refs remain, no open PR; preserve unique work. See prior handoff.
-- [ ] CL-03 docs/navigation reconciled; context budgets and index/frontmatter fixes address failed foundation gate; requalification pending.
-- [ ] CL-04: changed Admin ESLint and corrected UI fixture [PASS](https://github.com/MichalMatu/local-agent/commit/b9461c7b55aba77ad08b4ae7baa4cb0ea747c46c); root types PASS; admin types and Vite [PASS](https://github.com/MichalMatu/local-agent/commit/a56d11731d76b1a3b663160b317169e2ac3a9e6b); UX-LOCK 171 paths PASS. 9 additional Node files (64 cases) passed; foundation 17/20 with docs debt [receipt](https://github.com/MichalMatu/local-agent/commit/67a6646251c056b8d30672f0c6cd98542614ac3b). 74/237 fresh distinct file passes, six historical scoped, no full suite/coverage claim. Complete release regression without duplication.
-- [ ] CL-05 read-only Mac browser review at exact LIVE, fixed desktop/tablet/mobile scope.
-- [ ] CL-06 owner hands-on review of existing Dashboard, Hosting, Terminal/SSH, Agent, Termux, Services, backup/monitoring/settings.
-- [ ] CL-07 record acceptance/defects, final docs and Git/local reconciliation.
+- [x] CL-02 QA/DEV clean at qualified LIVE; local main refs synchronized to `9b284294` in both checkouts; [A8 receipt](https://github.com/MichalMatu/local-agent/commit/e28e7370a916cd5227983f2788eb09717b09a84d). All three merged remote branches retired via owner-approved Mac Local Agent; `feature/python-hosting` preserved. [Evidence](QUALITY_GATES.md#9-december-final-release-qualification).
+- [x] CL-03 docs/navigation reconciled and foundation requalified. Release evidence recorded.
+- [x] CL-04 full exact-source QA and build PASS: [Final qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december).
+- [x] CL-05 guarded deploy and scoped before/after Mac Lab PASS (9/9 views and 4/4 GETs each); one unchanged mobile Dashboard console error. No broad visual or interactive certification.
+- [x] CL-06 owner hands-on panel acceptance, 9 December: “sprawdzilem panel zatwierdzam, mozesz kontynuowac domkniecie zrob to sprawnie”. Scope is owner panel review, not independent per-feature or physical certification.
+- [x] CL-07 engineering closeout documented; CL-01–07 complete. A8 QA/DEV clean, ref synchronization and read-only ownership/HTTP preflight PASS at `9b284294`; this acceptance record is a docs-only descendant, not a new deployment. No new development without a concrete owner-authorized scope.
 
 Real closing-LAN response delivery, terminal/SSH browser session, reboot, device-loss/off-device recovery, WAN/endurance and Companion remain separately gated. Preserve UX-LOCK, live code, hosted data and protected services.
 
@@ -97,4 +97,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Finish CL-02–07 only; no new feature until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
+Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). CL-01–07 accepted and closed scoped. Preserve the qualified runtime; start only a separately authorized next scope. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.

@@ -26,7 +26,7 @@ export function useSiteAssets(
   const verified = React.useRef<FleetSite | null>(null)
 
   const resetAssets = () => {
-    sequence.current++
+    sequence.current += 1
     opened.current = false
     verified.current = null
     setAssets(null)
@@ -34,9 +34,10 @@ export function useSiteAssets(
   }
 
   React.useEffect(() => {
-    const revision = ++sequence.current
+    sequence.current += 1
+    const revision = sequence.current
     if (opened.current && verified.current && sameAssetScope(verified.current, site)) {
-      return () => { sequence.current++ }
+      return () => { sequence.current += 1 }
     }
     opened.current = false
     verified.current = null
@@ -45,7 +46,7 @@ export function useSiteAssets(
       setAssets(null)
       setAssetsLoading(false)
     })
-    return () => { sequence.current++ }
+    return () => { sequence.current += 1 }
   }, [site])
 
   const toggleAssets = () => {
@@ -57,7 +58,8 @@ export function useSiteAssets(
     if (busy || site.state === "unknown" || !site.activeRelease) return
     opened.current = true
     setAssetRevision(site)
-    const request = ++sequence.current
+    sequence.current += 1
+    const request = sequence.current
     const current = () => request === sequence.current && opened.current
     setAssets(null)
     setAssetsLoading(true)

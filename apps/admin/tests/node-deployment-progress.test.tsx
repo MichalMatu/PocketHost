@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { render, screen, within } from "@testing-library/react"
-import { NodeDeploymentProgress, deploymentProgress } from "@/app/projects/views/node-deployment-progress"
+import { NodeDeploymentProgress } from "@/app/projects/views/node-deployment-progress"
+import { deploymentProgress } from "@/app/projects/views/node-deployment-state"
 import type { SelectedNodeController } from "@/app/projects/state/use-node-project-controller"
 
 const release = "r-" + "a".repeat(32)

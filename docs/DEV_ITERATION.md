@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-11-26
+last_reviewed: 2026-12-09
 purpose: Minimal guarded A8 code, QA and deployment discipline
 ---
 
@@ -18,7 +18,7 @@ The immutable accepted UX baseline and mandatory source gate are defined in [roo
 ## FAST FLOW — targeted QA by default (5 December)
 
 Owner direction: the A8 is resource-constrained; avoid repeated or broad QA.
-One coherent change, one exact-SHA targeted QA receipt, one guarded deployment.
+Owner refinement (9 December): group related fixes into a larger coherent, reviewable packet before a single exact-SHA targeted QA receipt and one guarded deployment. Audit dependencies while QA runs without modifying the tested snapshot. Plan named tests once for the packet; do not repeat already qualified checks on unchanged scope. Keep mandatory gates, fail closed on unknown or failed receipts, and reserve full regression for the release checkpoint. No background scheduler, test omission or automatic deployment on partial success.
 Use the mapped dependency graph as an impact inventory, not as an instruction
 to run every transitive UI test. For routine feature-local work, explicitly
 name the relevant changed/mapped test files with

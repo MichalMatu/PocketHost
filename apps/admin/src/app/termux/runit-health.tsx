@@ -9,7 +9,8 @@ import {
 } from "./runit-health-contract"
 import { createRunitHealthObservations } from "./runit-health-observations"
 import { createRunitHealthRecovery } from "./runit-health-recovery"
-import { appendWorkerInspection, RunitInspectionHistory, type WorkerInspectionHistory } from "./runit-inspection-history"
+import { RunitInspectionHistory } from "./runit-inspection-history"
+import { appendWorkerInspection, type WorkerInspectionHistory } from "./runit-inspection-samples"
 
 export function useRunitHealth(services: VerifiedService[] | null, lifecycleBusy = false) {
   const [healthBusy, setBusy] = React.useState<string | null>(null)

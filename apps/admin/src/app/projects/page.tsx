@@ -13,8 +13,9 @@ import { NodeFeedback } from "./views/node-feedback"
 import { NodeCatalogView } from "./views/node-catalog-view"
 import { NodeCreateView } from "./views/node-create-view"
 import { NodeHostDiagnosticsView } from "./views/node-host-diagnostics-view"
-import { refreshNodeWorkspace, type NodeRefreshSample } from "./views/node-refresh"
-import { NodeWorkspace, nodeWorkspaceTab } from "./views/node-workspace"
+import { refreshNodeWorkspace, type NodeRefreshSample } from "./views/node-refresh-state"
+import { NodeWorkspace } from "./views/node-workspace"
+import { nodeWorkspaceTab } from "./views/node-workspace-route"
 
 export default function ProjectsPage() {
   const location = useLocation()

@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { parseNodeHealth } from "./node-project-client"
-import { appendReadinessObservation, type ReadinessObservation } from "./node-readiness-observations"
+import { appendReadinessObservation, type ReadinessObservation } from "./node-readiness-history"
 import type { SelectedNodeController } from "./state/use-node-project-controller"
 
 /** One explicit owned HTTP check; no automatic health polling or mutation. */

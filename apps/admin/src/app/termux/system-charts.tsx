@@ -51,7 +51,7 @@ const tooltipFields = {
   },
 } satisfies Record<string, TooltipFields>
 
-export function clock(value: string | number) {
+function clock(value: string | number) {
   return new Date(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })
 }
 

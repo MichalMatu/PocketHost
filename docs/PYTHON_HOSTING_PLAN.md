@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 owner: core
 last_reviewed: 2026-12-09
 purpose: Isolated S12 Python Hosting implementation preparation
@@ -7,7 +7,7 @@ purpose: Isolated S12 Python Hosting implementation preparation
 
 # Python Hosting — S12 preparation
 
-**Preparation only.** Source base `2d00f261846419df412f31e91df3b2c6fa949a09`; re-resolve main and reconcile with CL-02–07 after baseline acceptance before implementation. This branch must not alter A8 live/QA checkout, enqueue competing tasks, deploy, publish domains, or merge into main during the existing acceptance work.
+**Owner-authorized Python Hosting development.** Previous baseline accepted on 9 December 2026 (CL-01–07 CLOSED_SCOPED). Reconciled with main `daab58b42ae76cbb6632ff4ec9c33261c0b4c771`; qualified A8 LIVE `4d7ace037339b3d0c6a3c310565498d2ad1e33a3` as recorded by the preceding owner-acceptance receipt. Re-attest live/queue before device work. Keep feature work isolated; no public publication or live deployment during source/runtime qualification.
 
 ## Scope
 
@@ -39,14 +39,14 @@ Use clean synthetic data and separate ports/owned directories. No customer data 
 
 Source-only preparation authorized on the feature branch while baseline QA continues. The independent `src/shared/python-source-plan.ts` contract suggests paths, recognizes the two candidate layouts (including IleStoi's root npm test tooling), and validates explicit source selections. Thirteen named tests in `tests/quality/python-source-plan.test.mjs` are written but not executed. No integration into the current GitHub importer, HTTP runtime, UI or deployed code is claimed.
 
-Next gate after baseline acceptance and A8 reservation:
+Next gate under the A8 reservation:
 
 - Reconcile with fresh main; review changes and retain existing QA/UX gates. Resolve exact candidate SHA and current live ownership/queue before issuing a task.
 - Run the smallest mapped A8 source QA (the named Python source-plan test file and relevant type/lint/format checks) in the registered QA checkout. Do not deploy this source-only slice.
 - Independently inspect A8 interpreter version/ABI, existing runtime tools, disk/RAM and available native dependency support. No package install, environment changes or PRoot provisioning in read-only preflight.
 - Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
 
-## Ordered slices after baseline acceptance
+## Ordered implementation slices
 
 1. **PY-01 runtime qualification:** inspect A8 ABI, Python version, existing packages, available disk/RAM; compare native venv feasibility against existing PhotoMap PRoot evidence; validate exact dependencies and startup for a minimal fixture, then IleStoi and PhotoMap separately. No global package changes or PRoot installation without scope review.
 2. **PY-02 source and release contracts:** generic bounded source tree review, selected commit/directory, runtime-specific executable and argument list (no arbitrary shell expansion), Python entrypoint and requirements path, interpreter profile, optional frontend build, explicit environment mapping, readiness path and persistent-data contract. Review existing Node source limits (including `server.mjs` assumptions) rather than pretending Python is Node. Verify native compiled dependency compatibility, failure/timeout and incomplete build behavior.

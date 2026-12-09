@@ -46,7 +46,8 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
     event.to === site.activeRelease && event.action !== "prune" && Number.isFinite(Date.parse(event.at)))
   const registerRead = usePageReadRegistration()
   React.useEffect(() => {
-    const revision = ++readEpoch.current
+    readEpoch.current += 1
+    const revision = readEpoch.current
     // Immediately invalidate stale response identities; reset displayed
     // runtime observations after commit rather than in the effect body.
     void Promise.resolve().then(() => {
@@ -55,7 +56,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
       setError(null)
       setHealth(null)
     })
-    return () => { readEpoch.current++ }
+    return () => { readEpoch.current += 1 }
   }, [site])
   const { versions, versionsLoading, toggleVersions } = useSiteVersions(site, readEpoch, setError, busy)
   const { assets, assetsLoading, toggleAssets, resetAssets } =
