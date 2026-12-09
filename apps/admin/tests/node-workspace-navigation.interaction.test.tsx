@@ -120,13 +120,23 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
   return requests
 }
 
-it("keeps initial loading until runtime settles", async () => {
+it("shows the initial Overview while keeping unverified runtime actions locked until inspection settles", async () => {
   let finish!: () => void
   const gate = new Promise<void>(resolve => { finish = resolve })
   const requests = setup("/projects/" + id, release, () => gate)
   await waitFor(() => expect(requests.mock.calls.some(([url]) => String(url).endsWith("/runtime"))).toBe(true))
-  expect(screen.getByText("Loading application…")).toBeTruthy()
-  expect(screen.queryByLabelText("Node runtime summary")).toBeNull()
+  const summary = screen.getByLabelText("Node runtime summary")
+  expect(summary.textContent).toContain("Unverified")
+  expect(summary.textContent).toContain("Port: Unknown")
+  expect(summary.closest("[data-node-summary-row]")?.getAttribute("aria-busy")).toBe("true")
+  const readingActions = screen.getByLabelText("Reading runtime actions")
+  expect(readingActions.getAttribute("aria-busy")).toBe("true")
+  const buttons = Array.from(readingActions.querySelectorAll("button"))
+  expect(buttons).toHaveLength(5)
+  expect(buttons.every(button => button.disabled || button.getAttribute("aria-disabled") === "true")).toBe(true)
+  expect(screen.getAllByRole("tab").every(tab => tab.getAttribute("aria-disabled") === "true" || tab.hasAttribute("disabled"))).toBe(true)
+  expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeNull()
+  expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
   expect(screen.queryByRole("button", { name: "Deploy selected release" })).toBeNull()
   expect(screen.queryByText("Execution unavailable; review runtime permissions.")).toBeNull()
   expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(true)
@@ -134,6 +144,8 @@ it("keeps initial loading until runtime settles", async () => {
   const start = await screen.findByRole("button", { name: "Start", exact: true })
   expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Port: 19300")
   expect(screen.queryByText("Loading application…")).toBeNull()
+  expect(screen.queryByLabelText("Reading runtime actions")).toBeNull()
+  expect(screen.getByLabelText("Node runtime summary").closest("[data-node-summary-row]")?.getAttribute("aria-busy")).toBe("false")
   expect((start as HTMLButtonElement).disabled).toBe(false)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
