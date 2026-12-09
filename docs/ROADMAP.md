@@ -1,7 +1,7 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-09
 purpose: Ordered post-v1 backlog and scope boundaries
 ---
 
@@ -11,7 +11,9 @@ purpose: Ordered post-v1 backlog and scope boundaries
 
 ## Current state
 
-**P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
+**ST-01–ST-04 CLOSED_SCOPED, 9 December 2026.** Final clean-baseline review and owner acceptance are pending; ST-02R is deferred to Companion/Shizuku. No new development until owner acceptance and a concrete next scope. [Current acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
+
+Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
 
 ## Completed
 

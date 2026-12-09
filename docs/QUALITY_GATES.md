@@ -1,13 +1,15 @@
 ---
 status: accepted
 owner: core
-last_reviewed: 2026-12-07
+last_reviewed: 2026-12-09
 purpose: Current scoped qualification and historical evidence boundaries
 ---
 
 # Quality gates
 
-**Current:** P01–P07 focused QA and seven guarded deployments PASS on A8. Final implementation `7e44b688d29ec004f777152e1588bae37bdc8ec2`; [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md). Earlier failed QA attempts remain recorded. No fresh full-suite aggregate, coverage, browser visual or clean-device certification at final source.
+**Current:** ST-01–ST-04 CLOSED_SCOPED. Last verified A8 LIVE `1f48b631eb19adbfef05437e6afbb1a8276c2a90`; regression source `eb23a6c3f8e937a8e43f43fe0fb558349b5d7852` has identical runtime and test files. ST-03A–D: 65 distinct files PASS (55 Node, 10 UI; 68 invocations); six other mapped files retain historical scoped PASS. [Exact receipts and limitations](HANDOFF_NEXT_CHAT.md#st-03--st-04-closeout--9-december). No new full-suite aggregate, coverage, browser visual or clean-device certification. Admin lint outside previous qualified scope was not repeated. Final owner acceptance is pending. ST-02R is deferred; original audit mapping remains incomplete.
+
+Historical P01–P07 focused QA and seven guarded deployments passed on A8 at the 7 December baseline `7e44b688d29ec004f777152e1588bae37bdc8ec2`; [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md).
 
 Historical G0–G2 at `d2bacd081ad0879d49a08e3c7fd97789185ad6e4` (23 November): structure/docs/boundaries/budgets, format, lint/types, Vite build PASS; Node 469 PASS / 1 SKIP; UI 486/486 under former filter; coverage 76.11% lines, 81.72% branches, 80.50% functions. G3 physical reboot, broad restore and resilience not certified. [Full historical gate register](https://github.com/MichalMatu/PocketHost/blob/7e44b688d29ec004f777152e1588bae37bdc8ec2/docs/QUALITY_GATES.md) preserves commands, SHA, failed attempts, skipped/deferred cases and receipts.
 

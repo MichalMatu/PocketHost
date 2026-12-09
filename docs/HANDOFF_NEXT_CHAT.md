@@ -103,6 +103,19 @@ Remaining boundaries: automatic recovery moved to optional Companion/Shizuku (no
 
 **STOP this stabilization scope.** No new task or feature without a concrete owner request. Continue without per-stage approval on ordinary non-destructive code, QA and guarded DEV deployment under the owner's explicit 9 December instruction. Preserve AGENTS.md, UX-LOCK, no real user-data mutation, no new features/security sprint/public changes, no foreign-service operations or blind recovery. Hold only on genuine unsafe scope or unknown effect.
 
+## Final clean baseline and owner acceptance — 9 December
+
+**OWNER_ACCEPTANCE_PENDING / DEVELOPMENT HOLD.** Owner requested repository hygiene, canonical documentation reconciliation and overall QA acceptance before further development. This is separate from completed ST-01–ST-04 stabilization.
+
+- [x] Verify remote main at the ST-04 closeout, exact A8 regression receipt, and docs-only diff from last verified LIVE.
+- [x] Reconcile START_HERE, QUALITY_GATES, ROADMAP and MVP_EXECUTION_PLAN with ST-04 evidence and pending owner acceptance.
+- [x] Review remote branches against main: ux/cards-first-hosting-next-three (0 ahead, 545 behind), ux/hosting-row-loading-stability (0 ahead, 540 behind), work/ux-test-lab-readiness-20261126 (0 ahead, 626 behind), at f4f0021. All commits are reachable from main; retirement is a candidate, not yet performed. Preserve Git history and verify open PR/local work before removing refs.
+- [ ] A8 read-only inventory: current DEV/QA clean state, local branches, ahead/behind, ignored/disposable outputs, live ownership/HTTP/protected services and idle queue. Do not remove untracked or unique work, rollback material or hosted data. Do not align LIVE to documentation-only SHA.
+- [ ] Reconcile remaining source/docs hygiene including NAVIGATION_MAP formatting; do not modify accepted UX.
+- [ ] QA coverage inventory: carry forward qualified evidence by exact source and changed paths; select only genuine remaining Basic release gates. Do not repeat qualified checks without reason. Preserve historical vs fresh counts and explicit SKIP/DEFERRED boundaries.
+- [ ] Read-only real browser review (approved Mac Test Lab scope, exact source, desktop/tablet/mobile) and owner hands-on review of existing Dashboard, Hosting Static/Node, project tabs, Termux/Services, Terminal/SSH, Local Agent, backup/monitoring/settings. Use existing data read-only; any write or physical acceptance requiring distinct authorization must be separately scoped. Record concrete observations, not implied PASS.
+- [ ] Record owner acceptance or defects; final docs and Git/local reconciliation; no new development until owner accepts. Original audit matrix gaps and deferred Companion/Shizuku, reboot, off-device recovery and WAN remain explicit; do not assert whole-product certification.
+
 ## Historical checkpoint — U1–U5 and Demo retirement (7 December)
 
 **CLOSED_SCOPED / STOP autonomous development.** U1–U5 and owner-approved Demo retirement completed. Implementation and last verified A8 LIVE: `fc572d63feb9499968fdcacf3cceb814ec0a0c29`. Final mapped QA 7/7, UX-LOCK 169 paths, guarded deploy and final read-only hosting regression PASS. MQTT five operations PASS, initial stopped/disabled restored. Demo route/API/runtime retired; static and Node catalogs, shared gateway and BizPage preserved. No new owner hands-on acceptance claimed. Documentation-only descendants are not new runtime revisions.

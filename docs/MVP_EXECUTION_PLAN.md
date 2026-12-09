@@ -1,7 +1,7 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-09
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
@@ -22,6 +22,10 @@ purpose: Concise accepted MVP features and evidence boundaries
 | G0–G2                                 | 486/486 UI, Node 469 PASS / 1 SKIP and 76.11% line coverage                                             | Current release/source SHA remain separate                      |
 
 **Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
+
+## Current release acceptance — 9 December
+
+Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED with 65 fresh distinct test-file passes. The owner requested a fresh final acceptance of the overall baseline before further development; this is pending, not implied by previous acceptance. See [final checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
 
 ## Functional audit follow-up
 
