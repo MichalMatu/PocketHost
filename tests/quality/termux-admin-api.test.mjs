@@ -221,3 +221,26 @@ test('MQTT lifecycle uses fixed action only, without service paths', async () =>
   assert.equal((await api(post, JSON.stringify(input))).status, 200);
   assert.deepEqual(calls, ['start']);
 });
+
+test('Terminal and SSH read routes preserve owned but unavailable terminal status', async () => {
+  const terminal = { running: true, url: null };
+  const api = fixture({
+    terminal: {
+      async observeStatus() {
+        return terminal;
+      },
+      session() {
+        return 'fixture-profile';
+      },
+    },
+    sshConnections: { list: () => [] },
+  });
+  assert.deepEqual(JSON.parse((await api({ url: '/?mode=terminal-status' })).data), {
+    terminal,
+  });
+  assert.deepEqual(JSON.parse((await api({ url: '/?mode=ssh-connections' })).data), {
+    connections: [],
+    terminal,
+    activeSession: 'fixture-profile',
+  });
+});

@@ -22,8 +22,8 @@ const responseSchema = z.object({
   activeSession: z.string().nullable(),
   terminal: z.object({
     running: z.boolean(),
-    url: z.string().nullable(),
-  }),
+    url: z.literal("/terminal/").nullable(),
+  }).refine(value => value.running || value.url === null),
 })
 type ResponseData = z.infer<typeof responseSchema>
 
@@ -137,7 +137,7 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
   return <Card>
     <CardHeader>
       <CardTitle><h2>Interactive SSH connections</h2></CardTitle>
-      <CardAction><Badge variant="outline">{data?.terminal.running ? "Terminal active" : data && !error ? "Disconnected" : "Unverified"}</Badge></CardAction>
+      <CardAction><Badge variant="outline">{data?.terminal.running ? data.terminal.url ? "Terminal active" : "Terminal unavailable" : data && !error ? "Disconnected" : "Unverified"}</Badge></CardAction>
       <CardDescription>Saved host, user and port; authenticate using existing Termux SSH keys or the interactive terminal.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4 text-sm">
@@ -185,9 +185,9 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
           {data.activeSession ? "SSH session: " + (activeName ?? data.activeSession) :
             "A local Termux terminal session is already active."}
         </p>
-        <iframe title="PocketHost SSH interactive terminal" src="/terminal/"
+        {data.terminal.url === "/terminal/" ? <iframe title="PocketHost SSH interactive terminal" src="/terminal/"
           className="h-[500px] w-full rounded-md border bg-black" loading="eager"
-          referrerPolicy="same-origin" />
+          referrerPolicy="same-origin" /> : <p>Terminal listener unavailable. Refresh or disconnect the session.</p>}
       </div>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {confirmation.dialog}

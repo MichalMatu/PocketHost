@@ -70,7 +70,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (input.name === "delete" && typeof input.path === "string" &&
         Object.keys(input).every(key => ["action","name","path"].includes(key))) {
       return { connections: sshConnections.delete(input.path),
-        terminal: terminal.status(), activeSession: terminal.session() }
+        terminal: await terminal.observeStatus(), activeSession: terminal.session() }
     }
     if (["add","update"].includes(input.name ?? "") && typeof input.content === "string" &&
         input.content.length <= 1500 &&
@@ -78,7 +78,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
       const info: unknown = JSON.parse(input.content)
       return { connections: sshConnections.save(info,
         input.name === "update" ? input.path ?? "" : undefined),
-        terminal: terminal.status(), activeSession: terminal.session() }
+        terminal: await terminal.observeStatus(), activeSession: terminal.session() }
     }
     throw new RangeError("Invalid SSH connection operation")
   }

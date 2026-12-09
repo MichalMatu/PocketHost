@@ -92,14 +92,31 @@ export class TermuxTerminal {
 
   status(): { running: boolean; url: string | null } {
     // During startup, a spawned child is not yet a usable terminal. After a
-    // failed cleanup retain the existing owned-child status so Stop is available.
+    // failed cleanup retain ownership so Stop remains available, without a URL.
     const running = this.childAlive() && (!this.started || this.ready);
-    return { running, url: running ? this.plan.url : null };
+    return { running, url: running && this.ready && !this.stopping ? this.plan.url : null };
+  }
+
+  private probePort(): Promise<boolean> {
+    return portOpen(this.plan.port);
+  }
+
+  /** Recheck loopback reachability on demand; never adopt or stop another listener. */
+  async observeStatus(): Promise<{ running: boolean; url: string | null }> {
+    const child = this.child;
+    const before = this.status();
+    if (!before.url) return before;
+    const open = await this.probePort().catch(() => false);
+    const current = this.status();
+    return {
+      running: current.running,
+      url: open && this.child === child ? current.url : null,
+    };
   }
   async start(): Promise<{ running: boolean; url: string | null }> {
     if (this.stopping) throw new Error('Terminal is stopping');
     if (this.started) return this.started;
-    if (this.status().running) return this.status();
+    if (this.status().running) return this.observeStatus();
     this.ready = false;
     this.started = this.startOnce();
     this.remoteProfileId = null;

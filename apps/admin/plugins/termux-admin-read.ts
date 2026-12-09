@@ -124,10 +124,10 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       mode === "local-agent-operations" && url.searchParams.size === 1 ?
         await localAgentOperations.inspect() :
       mode === "ssh-connections" && url.searchParams.size === 1 ?
-        { connections: sshConnections.list(), activeSession: terminal.session(),
-          terminal: terminal.status() } :
+        { connections: sshConnections.list(), terminal: await terminal.observeStatus(),
+          activeSession: terminal.session() } :
        mode === "file-roots" ? { roots: fileRoots.available() } :
-      mode === "terminal-status" ? { terminal: terminal.status() } :
+      mode === "terminal-status" ? { terminal: await terminal.observeStatus() } :
       mode === "agent-capabilities" ? OWNER_AGENT_CAPABILITIES :
       mode === "browse-root" ? fileRoots.list(
         (url.searchParams.get("root") ?? "") as FileRoot, url.searchParams.get("path") ?? "",

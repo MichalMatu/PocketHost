@@ -66,3 +66,28 @@ it("names the saved SSH profile and deletes only the selected ID after confirmat
     { action: "ssh-profile", name: "delete", path: profile.id },
   ]))
 })
+
+it("keeps SSH Disconnect available without embedding an unavailable listener", async () => {
+  const profile = { id: "11111111-1111-4111-8111-111111111111", name: "Example LAN", host: "example.test", username: "test", port: 22 }
+  let running = true
+  const requests = vi.fn(async (_url: string, init?: RequestInit) => {
+    if (init?.method === "POST") running = false
+    return { ok: true, json: async () => ({
+      connections: [profile], activeSession: running ? profile.id : null,
+      terminal: { running, url: null },
+    }) }
+  })
+  vi.stubGlobal("fetch", requests)
+  const user = userEvent.setup()
+  render(<SSHConnectionsPanel />)
+  await screen.findByText("Terminal unavailable")
+  expect(screen.queryByTitle("PocketHost SSH interactive terminal")).toBeNull()
+  await user.selectOptions(screen.getByRole("combobox", { name: "Saved profile" }), profile.id)
+  expect((screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(screen.getByRole("button", { name: "Disconnect terminal" }))
+  await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Disconnect" }))
+  await screen.findByText("Disconnected")
+  expect(requests.mock.calls.filter(call => call[1]?.method === "POST").map(call => JSON.parse(String(call[1]?.body)))).toEqual([
+    { action: "terminal", name: "stop" },
+  ])
+})

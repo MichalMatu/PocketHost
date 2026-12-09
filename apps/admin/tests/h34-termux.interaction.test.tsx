@@ -359,9 +359,26 @@ describe("Termux filesystem and administration", () => {
     expect(screen.getByRole("button", { name: "Start terminal" }).hasAttribute("disabled")).toBe(true)
   })
 
-  it("refuses a conflicting running status without mounting a phantom terminal", async () => {
+  it("preserves Stop without mounting an unavailable terminal", async () => {
+    const user = userEvent.setup()
+    const calls = vi.fn(async (_url: string, options?: RequestInit) => ({
+      ok: true, json: async () => ({ terminal: {
+        running: options?.method !== "POST", url: null,
+      } }),
+    }))
+    vi.stubGlobal("fetch", calls)
+    render(<TermuxTerminalPanel detected={false} />)
+    await screen.findByText("Terminal unavailable")
+    expect(screen.queryByTitle("PocketHost interactive Termux shell")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Start terminal" })).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Stop terminal" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stop terminal" }))
+    await screen.findByText("Stopped")
+    expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
+  })
+  it("refuses a URL for a stopped terminal", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({
-      ok: true, json: async () => ({ terminal: { running: true, url: null } }),
+      ok: true, json: async () => ({ terminal: { running: false, url: "/terminal/" } }),
     })))
     render(<TermuxTerminalPanel detected />)
     await screen.findByRole("alert")

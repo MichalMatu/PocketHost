@@ -17,7 +17,7 @@ function parseStatus(value: unknown): Status {
   const terminal = value.terminal
   if (!terminal || typeof terminal !== "object" || !("running" in terminal) ||
     !("url" in terminal) || typeof terminal.running !== "boolean" ||
-    (terminal.running ? terminal.url !== "/terminal/" : terminal.url !== null)) {
+    (terminal.url !== null && (!terminal.running || terminal.url !== "/terminal/"))) {
     throw new Error("Invalid terminal status")
   }
   return terminal as Status
@@ -94,13 +94,14 @@ export function TermuxTerminalPanel({
     }
   }
 
-  const running = status?.running === true && status.url === "/terminal/"
+  const running = status?.running === true
+  const ready = running && status?.url === "/terminal/"
   return <Card>
     <CardHeader>
       <CardTitle><h2>Interactive Termux terminal</h2></CardTitle>
       <CardAction><Badge variant="outline">{error ? "Status unverified" :
         detected === false && !running && !observedRunning ? "ttyd not installed" :
-        status ? running ? "Terminal running" : "Stopped" : "Checking status"}</Badge></CardAction>
+        status ? ready ? "Terminal running" : running ? "Terminal unavailable" : "Stopped" : "Checking status"}</Badge></CardAction>
     </CardHeader>
     <CardContent className="space-y-4">
     {!running && detected !== false && <p className="text-xs text-muted-foreground">
@@ -127,7 +128,7 @@ export function TermuxTerminalPanel({
         </Button>}
     </div>
     {!status && !error && !detectionError && <ContentLoading label="Checking terminal status" />}
-    {running ? <div className="space-y-2">
+    {ready ? <div className="space-y-2">
       <p className="text-xs text-muted-foreground">
         The terminal appears automatically while ttyd is running. Leaving this page can disconnect the single-client session.
       </p>
@@ -135,8 +136,8 @@ export function TermuxTerminalPanel({
         className="h-[520px] w-full rounded-md border bg-black"
         referrerPolicy="same-origin"
       />
-    </div> : status && detected !== false && <p className="rounded-md border p-4 text-sm text-muted-foreground">
-      Terminal stopped. Start a session to open the shell here.
+    </div> : status && (running || detected !== false) && <p className="rounded-md border p-4 text-sm text-muted-foreground">
+      {running ? "Terminal listener unavailable. Refresh or stop the session." : "Terminal stopped. Start a session to open the shell here."}
     </p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {confirmation.dialog}

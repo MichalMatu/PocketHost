@@ -134,3 +134,28 @@ test('terminal startup does not expose a URL or complete another Start before re
   assert.deepEqual(terminal.status(), { running: true, url: '/terminal/' });
   terminal.child = null;
 });
+
+test('D48 a live owned child remains stoppable when listener readiness is lost', async (t) => {
+  const terminal = await terminalFixture(t, 0);
+  assert.deepEqual(await terminal.start(), { running: true, url: '/terminal/' });
+  const probe = t.mock.method(terminal, 'probePort', async () => false);
+  assert.deepEqual(await terminal.observeStatus(), { running: true, url: null });
+  assert.deepEqual(await terminal.start(), { running: true, url: null });
+  probe.mock.mockImplementation(async () => {
+    throw new Error('Unverified loopback');
+  });
+  assert.deepEqual(await terminal.observeStatus(), { running: true, url: null });
+  probe.mock.restore();
+  assert.deepEqual(await terminal.observeStatus(), { running: true, url: '/terminal/' });
+  assert.deepEqual(await terminal.stop(), { running: false, url: null });
+  assert.deepEqual(await terminal.observeStatus(), { running: false, url: null });
+});
+
+test('D48 failed startup cleanup keeps Stop available without advertising a URL', async (t) => {
+  const terminal = new TermuxTerminal();
+  terminal.child = { exitCode: null, signalCode: null };
+  const probe = t.mock.method(terminal, 'probePort', async () => true);
+  assert.deepEqual(await terminal.observeStatus(), { running: true, url: null });
+  assert.equal(probe.mock.callCount(), 0);
+  terminal.child = null;
+});
