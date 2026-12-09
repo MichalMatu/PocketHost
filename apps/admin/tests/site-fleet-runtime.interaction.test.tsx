@@ -477,8 +477,9 @@ describe("H2 browser site-manager lifecycle", () => {
   it("renders real owned PID and asynchronous HTTP verification result", async () => {
     const user = userEvent.setup()
     withSites([project("running", true)])
-    await screen.findByText("PID 1234")
-    expect(screen.getByText("Start ticks: 55555")).toBeTruthy()
+    const pid = await screen.findByText("PID 1234")
+    expect(pid.getAttribute("title")).toBe("Start ticks: 55555")
+    expect(screen.getByTitle("Start ticks: 55555")).toBe(pid)
     expect(screen.getByRole("button", { name: /Restart/ })).toBeTruthy()
     expect(screen.getByRole("button", { name: /Stop/ })).toBeTruthy()
     const initial = screen.getByText("HTTP: not checked")
