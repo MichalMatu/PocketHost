@@ -7,7 +7,7 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** ST-01–ST-04 CLOSED_SCOPED. Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. CL-02 repository cleanup PASS; CL-04 release QA PASS; CL-05 guarded deploy and scoped read-only browser observations complete. Owner acceptance remains pending; DEVELOPMENT HOLD. Final existing-code hardening qualified and deployed; see below. ST-02R deferred, original audit mapping incomplete. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** ST-01–ST-04 CLOSED_SCOPED. Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. CL-02 repository cleanup PASS; CL-04 release QA PASS; CL-05 guarded deploy and scoped read-only browser observations complete. Owner panel acceptance recorded 9 December; CL-01–07 ACCEPTED / CLOSED_SCOPED. Final existing-code hardening qualified and deployed; see below. ST-02R deferred, original audit mapping incomplete. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 9 December final release qualification
 
@@ -20,7 +20,7 @@ Previous qualified and deployed A8 source: `2d00f261846419df412f31e91df3b2c6fa94
 - A8 remote cleanup initially blocked by authentication. [Owner-approved Mac retirement](https://github.com/MichalMatu/local-agent/commit/1598e2aa61760ce6d083a31726aa7ace09a5421a): all three merged refs deleted atomically, zero ahead and no open PRs; main and active `feature/python-hosting` preserved. Independent branch inventory confirms only those two refs remain. Local main refs synced; no panel restart or credential changes.
 - [Complete immutable release evidence](https://github.com/MichalMatu/PocketHost/blob/b3f76acb2756db66a054e89de22acd8a7d26c8c6/docs/QUALITY_GATES.md#9-december-final-release-qualification) preserves all original per-batch receipts, failed attempts, exact source and cleanup evidence.
 
-Owner hands-on CL-06 remains pending; no full product, physical reboot, WAN, endurance, real terminal/SSH browser session or off-device restore certification. Docs-only descendants do not invalidate this runtime evidence or require deployment.
+At this earlier qualification, owner hands-on CL-06 was pending; now accepted on 9 December; no full product, physical reboot, WAN, endurance, real terminal/SSH browser session or off-device restore certification. Docs-only descendants do not invalidate this runtime evidence or require deployment.
 
 ## Final existing-code hardening — 9 December
 
@@ -33,7 +33,7 @@ Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3
 - [After Lab](https://github.com/MichalMatu/local-agent/commit/2362e8f86d1810175a7c682eee543c5bbc29d29d): 9/9 views, 4/4 GETs, 3 command-search captures; no overflow, overlap, unlabeled or undersized controls, JS exceptions or failed requests. Five canceled requests; one pre-existing mobile Dashboard console error repeated. Capture retains counts, not raw console messages; root cause remains unclassified. No blind product fix or assertion of a zero-console-error baseline.
 - Immutable task evidence at [control checkpoint](https://github.com/MichalMatu/local-agent/tree/2362e8f86d1810175a7c682eee543c5bbc29d29d); task IDs start with `pockethost-a8-final-edge-` (static-build-v2, node-coverage, UI A–F, guarded-deploy), plus Mac final-edge-after. Prior exact-source qualification retained.
 
-READY_FOR_OWNER_ACCEPTANCE / DEVELOPMENT HOLD. CL-06 remains pending; final docs-only ref sync required. Full product/real terminal/SSH/reboot/off-device/WAN/endurance acceptance is not established.
+ACCEPTED / CLOSED_SCOPED. CL-06 owner panel acceptance recorded on 9 December; CL-07 documentation closed. [A8 ref sync and read-only preflight PASS](https://github.com/MichalMatu/local-agent/commit/e28e7370a916cd5227983f2788eb09717b09a84d) at `9b284294`: clean QA/DEV, exact LIVE unchanged, HTTP reachable, no restart/tests/deploy. This acceptance commit is docs-only. Full product/real terminal/SSH/reboot/off-device/WAN/endurance acceptance is not established.
 
 Historical P01–P07 focused QA and seven guarded deployments passed on A8 at the 7 December baseline `7e44b688d29ec004f777152e1588bae37bdc8ec2`; [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md).
 
