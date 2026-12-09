@@ -176,3 +176,39 @@ it.each(["dependency", "build"] as const)("settles %s independently while the ot
   expect(hook.result.current[other]).toBeNull()
   expect(hook.result.current[other + "Status" as "dependencyStatus" | "buildStatus"]).toContain("Could not verify")
 })
+
+it("invalidates same-key evidence during busy operations and drops it when access is lost", async () => {
+  const d = deferred()
+  const b = deferred()
+  let rechecking = false
+  const getJson = vi.fn(async (url: string) => {
+    const deps = url.endsWith("/dependency-review")
+    if (rechecking) return deps ? d.promise : b.promise
+    return deps ? { review: dependency(oldRelease), dependencyInstallEnabled: true }
+      : { review: build(oldRelease), buildEnabled: true }
+  })
+  const { c } = controller(oldRelease, getJson)
+  const hook = renderHook(({ c }) => useNodeBuildObservation(c, true, 0), { initialProps: { c } })
+  await waitFor(() => expect(hook.result.current.buildEnabled).toBe(true))
+  hook.rerender({ c: { ...c, busy: true } })
+  expect(hook.result.current.build).toBeNull()
+  expect(hook.result.current.displayBuild?.release).toBe(oldRelease)
+  expect(hook.result.current.buildEnabled).toBe(false)
+  expect(getJson).toHaveBeenCalledTimes(2)
+  rechecking = true
+  hook.rerender({ c })
+  expect(hook.result.current.buildPending).toBe(true)
+  expect(hook.result.current.build).toBeNull()
+  expect(hook.result.current.displayBuild?.release).toBe(oldRelease)
+  hook.rerender({ c: { ...c, ownerAuthorized: false } })
+  expect(hook.result.current.displayBuild).toBeNull()
+  hook.rerender({ c })
+  expect(hook.result.current.displayBuild).toBeNull()
+  expect(hook.result.current.buildEnabled).toBe(false)
+  await act(async () => {
+    d.resolve({ review: dependency(oldRelease), dependencyInstallEnabled: true })
+    b.resolve({ review: build(oldRelease), buildEnabled: true })
+  })
+  expect(hook.result.current.buildEnabled).toBe(true)
+  expect(getJson).toHaveBeenCalledTimes(6)
+})

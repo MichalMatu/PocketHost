@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { readBuildReview, readDependencyReview } from "../actions/node-build-actions"
 import type { BuildReview, DependencyReview } from "../node-project-client"
 import type { SelectedNodeController } from "./use-node-project-controller"
@@ -7,35 +7,44 @@ type Target = Pick<SelectedNodeController["selected"], "id" | "candidateRelease"
 type Reader<T> = (getJson: SelectedNodeController["getJson"], target: Target) => Promise<{ review: T; enabled: boolean }>
 type Observation<T> = { key: string; identity: string; review: T | null; enabled: boolean; settled: boolean }
 
+function nextObservation<T>(identity: string | null, key: string | null, busy: boolean,
+  supplied: T | null, suppliedEnabled: boolean, previous: Observation<T> | null): Observation<T> | null {
+  if (!key || !identity) return null
+  if (!busy && supplied) return { key, identity, review: supplied, enabled: suppliedEnabled, settled: true }
+  const cached = previous?.identity === identity ? previous : null
+  return { key, identity, review: cached ? cached.review : busy ? supplied : null,
+    enabled: cached ? cached.enabled : busy && suppliedEnabled, settled: false }
+}
+
 function useReview<T extends { release: string }>(
   identity: string | null, key: string | null, busy: boolean,
   getJson: SelectedNodeController["getJson"], id: string, release: string | null,
   read: Reader<T>, supplied: T | null, suppliedEnabled: boolean,
 ) {
-  const [observation, setObservation] = useState<Observation<T> | null>(null)
+  const inputs = useMemo(() => ({ identity, key, busy, getJson, id, release, read, supplied, suppliedEnabled }),
+    [identity, key, busy, getJson, id, release, read, supplied, suppliedEnabled])
+  const [state, setState] = useState<{ inputs: typeof inputs; observation: Observation<T> | null }>(() => ({
+    inputs, observation: nextObservation(identity, key, busy, supplied, suppliedEnabled, null),
+  }))
+  let observation = state.observation
+  // Invalidate evidence with the input transition, before rendering a stale
+  // settled sample. The effect performs only the independent asynchronous read.
+  if (state.inputs !== inputs) {
+    observation = nextObservation(identity, key, busy, supplied, suppliedEnabled, observation)
+    setState({ inputs, observation })
+  }
   useEffect(() => {
-    if (!key || !identity) { setObservation(null); return }
-    // A busy operation invalidates current evidence, but same-revision data can
-    // remain visible until the independent read settles.
-    if (busy) {
-      setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : supplied,
-        enabled: previous?.identity === identity ? previous.enabled : suppliedEnabled, settled: false }))
-      return
-    }
-    if (supplied) {
-      setObservation({ key, identity, review: supplied, enabled: suppliedEnabled, settled: true })
-      return
-    }
+    if (!key || !identity || busy || supplied) return
     let current = true
-    setObservation(previous => ({ key, identity, review: previous?.identity === identity ? previous.review : null,
-      enabled: previous?.identity === identity ? previous.enabled : false, settled: false }))
+    const settle = (review: T | null, enabled: boolean) => {
+      if (current) setState(previous => previous.inputs === inputs
+        ? { inputs, observation: { key, identity, review, enabled, settled: true } } : previous)
+    }
     void read(getJson, { id, candidateRelease: release }).then(({ review, enabled }) => {
-      if (current) setObservation({ key, identity, review, enabled, settled: true })
-    }, () => {
-      if (current) setObservation({ key, identity, review: null, enabled: false, settled: true })
-    })
+      settle(review, enabled)
+    }, () => settle(null, false))
     return () => { current = false }
-  }, [identity, key, busy, getJson, id, release, read, supplied, suppliedEnabled])
+  }, [inputs, identity, key, busy, getJson, id, release, read, supplied])
   const cached = identity && observation?.identity === identity ? observation : null
   const sample = key && cached?.key === key && cached.settled ? cached : null
   const review = key && !busy ? supplied ?? sample?.review ?? null : null
