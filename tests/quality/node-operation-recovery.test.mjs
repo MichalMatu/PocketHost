@@ -22,6 +22,7 @@ import {
   deferNodeScratchRecovery,
   NodeScratchCompletionUnknown,
   recoverPendingNodeScratch,
+  snapshotOwnedDescendants,
   watchNodeOperation,
 } from '../../src/modules/host/node-operation-recovery.ts';
 
@@ -45,7 +46,7 @@ function observation() {
   const child = { pid: 12345, exitCode: null, signalCode: null };
   const present = (startTicks, group = child.pid, session = child.pid) => ({
     state: 'present',
-    identity: { startTicks, group, session },
+    identity: { startTicks, parent: child.pid, group, session },
   });
   const processes = new Map([
     [child.pid, present('100')],
@@ -166,18 +167,34 @@ for (const target of ['workspace', 'lock']) {
   });
 }
 
-test('native detached disposable child can be attested and observed after natural exit', async () => {
-  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 1500)'], {
+test('native detached disposable child and descendant are attested before natural exit', async () => {
+  const script = [
+    "const { spawn } = require('node:child_process');",
+    "const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 2500)'], {stdio:'ignore'});",
+    "console.log(child.pid);",
+  ].join('\n');
+  const child = spawn(process.execPath, ['-e', script], {
     detached: true,
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'ignore'],
   });
   const closed = once(child, 'close');
-  await once(child, 'spawn');
+  let member;
+  let eligible;
+  let observed;
   const completion = watchNodeOperation(child);
-  completion.beforeTerminate();
-  const eligible = completion.eligible();
-  await closed;
+  try {
+    const [data] = await once(child.stdout, 'data');
+    member = Number(String(data).trim());
+    observed = snapshotOwnedDescendants(child.pid);
+    completion.beforeTerminate();
+    eligible = completion.eligible();
+    assert.equal(completion.canRecover(), false);
+  } finally {
+    await closed;
+  }
   completion.noteClose();
+  assert.ok(Number.isSafeInteger(member) && member > 1);
+  assert.ok(observed?.some((entry) => entry.pid === member));
   assert.equal(eligible, true);
   assert.equal(completion.canRecover(), true);
 });

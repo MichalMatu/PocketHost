@@ -15,13 +15,14 @@ import path from 'node:path';
 import { captureManagedDescendants, type ManagedDescendant } from './managed-proc-tree.ts';
 import { processGroupAbsent } from './managed-process-guards.ts';
 
-type ProcessIdentity = { startTicks: string; group: number; session: number };
+type ProcessIdentity = { startTicks: string; parent: number; group: number; session: number };
 type ProcessRead =
   { state: 'present'; identity: ProcessIdentity } | { state: 'absent' | 'unknown' };
 type GroupRead = 'absent' | 'present' | 'unknown';
 type Probes = {
   read: (pid: number) => ProcessRead;
   children: (pid: number) => string | null;
+  snapshot?: (pid: number) => ManagedDescendant[] | null;
   group: (pid: number) => GroupRead;
   pidAbsent: (pid: number) => boolean;
 };
@@ -46,10 +47,13 @@ function readOwnedProcess(pid: number): ProcessRead {
       .slice(end + 2)
       .trim()
       .split(/\s+/);
+    const parent = Number(fields[1]);
     const group = Number(fields[2]);
     const session = Number(fields[3]);
     const startTicks = fields[19];
     if (
+      !Number.isSafeInteger(parent) ||
+      parent < 0 ||
       !Number.isSafeInteger(group) ||
       group < 1 ||
       !Number.isSafeInteger(session) ||
@@ -58,7 +62,7 @@ function readOwnedProcess(pid: number): ProcessRead {
       !/^[1-9]\d{0,23}$/.test(startTicks)
     )
       return { state: 'unknown' };
-    return { state: 'present', identity: { group, session, startTicks } };
+    return { state: 'present', identity: { parent, group, session, startTicks } };
   } catch {
     return { state: 'unknown' };
   }
@@ -84,9 +88,63 @@ function readOwnedChildren(pid: number): string | null {
   }
 }
 
+/** Android kernels may omit task/children. Fall back to a bounded snapshot
+ * of same-UID proc stat records, using PPID and session membership. Never
+ * infer an empty tree from an unreadable listing. */
+export function snapshotOwnedDescendants(leader: number): ManagedDescendant[] | null {
+  try {
+    const uid = process.getuid?.();
+    if (uid === undefined) return null;
+    const entries = readdirSync('/proc');
+    if (entries.length > 4096) return null;
+    const records = new Map<number, ProcessIdentity>();
+    for (const entry of entries) {
+      if (!/^[1-9]\d*$/.test(entry)) continue;
+      const pid = Number(entry);
+      if (!Number.isSafeInteger(pid) || pid <= 1) continue;
+      let owner: number;
+      try {
+        owner = lstatSync('/proc/' + entry).uid;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+        return null;
+      }
+      if (owner !== uid) continue;
+      const observed = readOwnedProcess(pid);
+      if (observed.state === 'absent') continue;
+      if (observed.state !== 'present' || records.size >= 512) return null;
+      records.set(pid, observed.identity);
+    }
+    const root = records.get(leader);
+    if (!root || root.group !== leader || root.session !== leader) return null;
+    const descendants = captureManagedDescendants(
+      leader,
+      (pid) =>
+        [...records]
+          .filter(([, identity]) => identity.parent === pid)
+          .map(([member]) => member)
+          .join(' '),
+      (pid) => records.get(pid)?.startTicks ?? null,
+    );
+    if (!descendants) return null;
+    const members = new Map(descendants.map((member) => [member.pid, member]));
+    // Include reparented members of the same original session as well.
+    for (const [pid, identity] of records) {
+      if (pid === leader || identity.session !== leader) continue;
+      if (identity.group !== leader) return null;
+      members.set(pid, { pid, startTicks: identity.startTicks });
+    }
+    if (members.size > 64) return null;
+    return [...members.values()];
+  } catch {
+    return null;
+  }
+}
+
 const hostProbes: Probes = {
   read: readOwnedProcess,
   children: readOwnedChildren,
+  snapshot: snapshotOwnedDescendants,
   pidAbsent: (pid) => {
     try {
       process.kill(pid, 0);
@@ -131,14 +189,17 @@ export function watchNodeOperation(child: OwnedChild, probes: Probes = hostProbe
   return {
     beforeTerminate() {
       if (child.exitCode !== null || child.signalCode !== null || !sameLeader()) return;
-      const observed = captureManagedDescendants(
-        pid,
-        (member) => (ownGroup(probes.read(member)) ? probes.children(member) : null),
-        (member) => {
-          const value = probes.read(member);
-          return value.state === 'present' && ownGroup(value) ? value.identity.startTicks : null;
-        },
-      );
+      const observed =
+        captureManagedDescendants(
+          pid,
+          (member) => (ownGroup(probes.read(member)) ? probes.children(member) : null),
+          (member) => {
+            const value = probes.read(member);
+            return value.state === 'present' && ownGroup(value) ? value.identity.startTicks : null;
+          },
+        ) ??
+        probes.snapshot?.(pid) ??
+        null;
       if (
         observed &&
         sameLeader() &&
