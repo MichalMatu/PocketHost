@@ -74,3 +74,16 @@ test('does not classify ordinary static and Node projects as Python', () => {
   assert.equal(suggestPythonSourcePlan(['docs/server.py', '../requirements.txt']), null);
   assert.equal(suggestPythonSourcePlan([]), null);
 });
+
+test('keeps a Python server suggestion when root npm metadata also exists', () => {
+  const plan = suggestPythonSourcePlan([
+    'package.json',
+    'pyproject.toml',
+    'requirements.txt',
+    'server.py',
+  ]);
+  assert.equal(plan.entrypoint, 'server.py');
+  assert.equal(plan.requirementsFile, 'requirements.txt');
+  assert.equal(plan.frontend, null);
+  assert.deepEqual(plan.issues, ['root-package-review-required']);
+});
