@@ -25,7 +25,7 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 ## Current release acceptance — 9 December
 
-Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED. Final release QA at 2d00f26: 237/237 files, 1465 PASS, 3 SKIP; guarded deployment, scoped browser readback and merged branch retirement PASS. The owner requested a fresh final acceptance of the overall baseline before further development; this is pending, not implied by previous acceptance. See [final checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
+Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED. Final release QA at 4d7ace0: 237/237 files, 1465 PASS, 3 SKIP, zero ESLint warnings; guarded deployment, scoped browser readback and merged branch retirement PASS. The owner requested a fresh final acceptance of the overall baseline before further development; this is pending, not implied by previous acceptance. See [final checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
 
 ## Functional audit follow-up
 

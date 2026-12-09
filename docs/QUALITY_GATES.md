@@ -7,11 +7,11 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** ST-01–ST-04 CLOSED_SCOPED. Exact qualified and deployed A8 source `2d00f261846419df412f31e91df3b2c6fa949a09`. CL-02 repository cleanup PASS; CL-04 release QA PASS; CL-05 guarded deploy and scoped read-only browser observations complete. Owner acceptance remains pending; DEVELOPMENT HOLD. Final existing-code hardening is in QA; see below. ST-02R deferred, original audit mapping incomplete. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** ST-01–ST-04 CLOSED_SCOPED. Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. CL-02 repository cleanup PASS; CL-04 release QA PASS; CL-05 guarded deploy and scoped read-only browser observations complete. Owner acceptance remains pending; DEVELOPMENT HOLD. Final existing-code hardening qualified and deployed; see below. ST-02R deferred, original audit mapping incomplete. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 9 December final release qualification
 
-Exact A8 runtime and QA source: `2d00f261846419df412f31e91df3b2c6fa949a09`. Full inventory: 128 backend and 109 UI test files, 237 total; 1465 passed, 0 current failures, 3 skipped backend cases. Source gates: Markdownlint, Prettier, root ESLint (0 errors/warnings), Admin ESLint (0 errors, 15 warnings), TypeScript root/admin, structure, documentation, boundaries, budgets and Vite production build PASS. UX-LOCK immutable baseline `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`, 173 checked paths PASS. 22 earlier lint errors corrected without changing the lock/checker; 15 warnings retained (12 mixed component exports, 3 hook dependencies).
+Previous qualified and deployed A8 source: `2d00f261846419df412f31e91df3b2c6fa949a09`. Full inventory: 128 backend and 109 UI test files, 237 total; 1465 passed, 0 current failures, 3 skipped backend cases. Source gates: Markdownlint, Prettier, root ESLint (0 errors/warnings), Admin ESLint (0 errors, 15 warnings), TypeScript root/admin, structure, documentation, boundaries, budgets and Vite production build PASS. UX-LOCK immutable baseline `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`, 173 checked paths PASS. 22 earlier lint errors corrected without changing the lock/checker; 15 warnings retained (12 mixed component exports, 3 hook dependencies).
 
 - Full backend: 731 PASS, 3 SKIP of 734; lines 81.05%, branches 81.73%, functions 84.37%, above 75/78/78 gates. Skips: opt-in real runit HTTP E2E and two unsupported Android hardlink cases.
 - UI: 734 PASS across 109 files. C timed out after 12 passing files; six remaining files passed in bounded single-file runs without background leakage. Count only distinct qualified files.
@@ -24,7 +24,16 @@ Owner hands-on CL-06 remains pending; no full product, physical reboot, WAN, end
 
 ## Final existing-code hardening — 9 December
 
-Candidate `b3f76acb2756db66a054e89de22acd8a7d26c8c6`, not deployed. LIVE remains `2d00f261846419df412f31e91df3b2c6fa949a09`. Hook dependencies/revision invalidation and feature-local React export separation only; no new UX or feature scope. Focused QA passed in three stages (hook qualification, export group 1, export group 2). Full source audit: UX-LOCK 183 paths, Markdownlint, Prettier, root/admin ESLint **0 errors / 0 warnings** and structure PASS. Full static/build stopped on the inherited documentation budget; no build result for this candidate yet. Documentation compacted without weakening the gate. Repeat exact-source qualification, complete regression, and record guarded deployment/read-only Lab before owner acceptance. Three prior backend skips remain unqualified; no broad device or WAN certification.
+Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. Hook dependencies/revision invalidation and feature-local React export separation; no new UX or feature scope. Three focused qualification stages PASS. The first full static/build run stopped on the inherited documentation budget; corrected docs without weakening the gate. Final full static/type/build PASS: root/admin ESLint **0 errors / 0 warnings**, format, Markdownlint, structure, docs, boundaries, budgets, UX-LOCK 183 paths, Vite 3353 modules.
+
+- Full backend: 128 files, 731 PASS, 3 SKIP; coverage 81.03% lines, 81.63% branches, 84.37% functions (75/78/78 thresholds).
+- Full UI: 109 files, 734 PASS across A–F (60/116/145/135/121/157); no timeout or background leakage.
+- Aggregate: 237/237 test files, 1465 PASS, 3 SKIP, 0 failures. Opt-in real runit E2E and two unsupported Android hardlink cases remain skipped, not certified.
+- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/961352dd05bf170c6a239b5030514820b2790501): exact LIVE/QA SHA, protected services unchanged, owned HTTP reachable.
+- [After Lab](https://github.com/MichalMatu/local-agent/commit/2362e8f86d1810175a7c682eee543c5bbc29d29d): 9/9 views, 4/4 GETs, 3 command-search captures; no overflow, overlap, unlabeled or undersized controls, JS exceptions or failed requests. Five canceled requests; one pre-existing mobile Dashboard console error repeated. Capture retains counts, not raw console messages; root cause remains unclassified. No blind product fix or assertion of a zero-console-error baseline.
+- Immutable task evidence at [control checkpoint](https://github.com/MichalMatu/local-agent/tree/2362e8f86d1810175a7c682eee543c5bbc29d29d); task IDs start with `pockethost-a8-final-edge-` (static-build-v2, node-coverage, UI A–F, guarded-deploy), plus Mac final-edge-after. Prior exact-source qualification retained.
+
+READY_FOR_OWNER_ACCEPTANCE / DEVELOPMENT HOLD. CL-06 remains pending; final docs-only ref sync required. Full product/real terminal/SSH/reboot/off-device/WAN/endurance acceptance is not established.
 
 Historical P01–P07 focused QA and seven guarded deployments passed on A8 at the 7 December baseline `7e44b688d29ec004f777152e1588bae37bdc8ec2`; [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md).
 

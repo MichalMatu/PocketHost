@@ -9,7 +9,7 @@ purpose: Current clean baseline, QA and owner acceptance
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**DEVELOPMENT HOLD / FINAL HARDENING QA.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. A8 LIVE `2d00f261846419df412f31e91df3b2c6fa949a09`, guarded deploy PASS, owned panel reachable, protected services unchanged. [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification): 237/237 files, 1465 PASS, 3 SKIP. Final existing-code hardening candidate `b3f76ac` in QA; 15 lint warnings fixed, full zero-warning lint PASS, build blocked by documentation budget. No restart until exact-source qualification. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices and exact historical evidence; original AUD-01–12/R02–12 mapping incomplete.
+**DEVELOPMENT HOLD / READY_FOR_OWNER_ACCEPTANCE.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. Exact A8 LIVE/QA `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`, guarded deploy PASS, panel reachable, protected services unchanged. [Final hardening qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december): 237/237 files, 1465 PASS, 3 SKIP, ESLint zero warnings, static/build/UX-LOCK PASS. After Lab 9/9 views and 4/4 GETs; one pre-existing mobile Dashboard console error unclassified. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices; original AUD-01–12/R02–12 mapping incomplete.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -30,9 +30,9 @@ ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. No new develo
 ## Final clean baseline and owner acceptance — 9 December
 
 - [x] CL-01 scoped previous work verified.
-- [x] CL-02 QA/DEV clean; local main refs synced at 8edf5fc. All three merged remote branches retired via owner-approved Mac Local Agent; `feature/python-hosting` preserved. [Evidence](QUALITY_GATES.md#9-december-final-release-qualification).
+- [x] CL-02 QA/DEV clean at qualified LIVE; final docs-only local main ref sync pending. All three merged remote branches retired via owner-approved Mac Local Agent; `feature/python-hosting` preserved. [Evidence](QUALITY_GATES.md#9-december-final-release-qualification).
 - [x] CL-03 docs/navigation reconciled and foundation requalified. Release evidence recorded.
-- [x] CL-04 full exact-source QA and build PASS: [Release qualification](QUALITY_GATES.md#9-december-final-release-qualification).
+- [x] CL-04 full exact-source QA and build PASS: [Final qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december).
 - [x] CL-05 guarded deploy and scoped before/after Mac Lab PASS (9/9 views and 4/4 GETs each); one unchanged mobile Dashboard console error. No broad visual or interactive certification.
 - [ ] CL-06 owner hands-on review of existing Dashboard, Hosting, Terminal/SSH, Agent, Termux, Services, backup/monitoring/settings.
 - [ ] CL-07 engineering closeout documented; final docs-only ref sync and owner acceptance record remain. No new development on main before CL-06.
@@ -97,4 +97,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Finish existing-code hardening QA, then CL-06 and CL-07 acceptance; no new feature on main until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
+Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). Finish docs-only ref sync, then CL-06 and CL-07 acceptance; no new feature on main until owner acceptance. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
