@@ -48,9 +48,7 @@ export function buildPythonLaunchPlan(spec: {
   const persistent = ownedPath(spec.dataRoot);
   const roots = [source, venv, persistent];
   if (
-    roots.some((a, i) =>
-      roots.some((b, j) => i !== j && (a === b || a.startsWith(b + '/'))),
-    ) ||
+    roots.some((a, i) => roots.some((b, j) => i !== j && (a === b || a.startsWith(b + '/')))) ||
     !Number.isSafeInteger(spec.port) ||
     spec.port < 1024 ||
     spec.port > 65535
