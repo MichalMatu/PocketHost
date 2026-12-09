@@ -24,6 +24,8 @@ const project = {
 }
 afterEach(() => vi.unstubAllGlobals())
 
+const findStartButton = () => screen.findByRole("button", { name: "Start", exact: true })
+
 function setup(path = "/projects", candidateRelease = release, beforeRuntime?: () => Promise<void>, beforeHealth?: () => Promise<void>, previousGoodRelease: string | null = null, publicEnabled = false, beforeSource?: () => Promise<void>) {
   let running = false
   let activeRelease = release
@@ -141,7 +143,7 @@ it("shows the initial Overview while keeping unverified runtime actions locked u
   expect(screen.queryByText("Execution unavailable; review runtime permissions.")).toBeNull()
   expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(true)
   await act(async () => { finish() })
-  const start = await screen.findByRole("button", { name: "Start", exact: true })
+  const start = await findStartButton()
   expect(screen.getByLabelText("Node runtime summary").textContent).toContain("Port: 19300")
   expect(screen.queryByText("Loading application…")).toBeNull()
   expect(screen.queryByLabelText("Reading runtime actions")).toBeNull()
@@ -185,7 +187,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   await user.click(screen.getByRole("button", { name: "Applications" }))
   await user.click(await screen.findByRole("button", { name: "Workspace demo" }))
   await screen.findByRole("heading", { name: "Workspace demo" })
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
   const summary = screen.getByLabelText("Node runtime summary")
   const actions = screen.getByRole("region", { name: "Node runtime actions" })
@@ -234,7 +236,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
 it("rolls back directly on trusted LAN without a redundant approval step", async () => {
   const prior = "r-" + "c".repeat(32)
   const requests = setup("/projects/" + id, release, undefined, undefined, prior)
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   const rollback = screen.getByRole("button", { name: "Rollback", exact: true }) as HTMLButtonElement
   expect(rollback.disabled).toBe(false)
   expect(screen.queryByRole("checkbox", { name: "Approve local Node execution" })).toBeNull()
@@ -249,7 +251,7 @@ it("keeps Verify HTTP in the common summary", async () => {
   const gate = new Promise<void>(resolve => { finish = resolve })
   const requests = setup("/projects/" + id, release, undefined, () => gate)
   const user = userEvent.setup()
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   const initial = screen.getByText("HTTP: not checked")
   await user.click(screen.getByRole("button", { name: "Verify HTTP" }))
   expect(screen.getByText("HTTP: checking")).toBe(initial)
@@ -285,7 +287,7 @@ it("keeps legacy deep links and starts directly on trusted LAN", async () => {
   const requests = setup("/projects?project=" + id)
   const user = userEvent.setup()
   await screen.findByRole("heading", { name: "Workspace demo" })
-  await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
+  await user.click(await findStartButton())
   await waitFor(() => expect(screen.getByRole("button", { name: "Stop", exact: true })).toBeTruthy())
   expect(screen.queryByRole("dialog", { name: "Start Node application" })).toBeNull()
   const open = screen.getByRole("link", { name: "Open application" })
@@ -322,7 +324,7 @@ it("does not offer redundant install or build for a verified no-op candidate", a
 it("loads only active Node observation tabs and uses one master refresh", async () => {
   const requests = setup("/projects/" + id)
   const user = userEvent.setup()
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   const logReads = () => requests.mock.calls.filter(([url]) => String(url).endsWith("/logs")).length
   const trafficReads = () => requests.mock.calls.filter(([url]) => String(url).includes("/traffic?")).length
   expect(logReads()).toBe(0)
@@ -346,7 +348,7 @@ it("retains summary and locks actions during refresh", async () => {
   let finish!: () => void
   const requests = setup("/projects/" + id + "?tab=traffic", release, async () => { await delay.gate })
   const user = userEvent.setup()
-  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
+  const start = await findStartButton() as HTMLButtonElement
   const summary = screen.getByLabelText("Node runtime summary")
   const original = summary.textContent
   const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
@@ -394,7 +396,7 @@ it("retains preparation while locking actions during refresh", async () => {
   const delay: { gate?: Promise<void> } = {}
   let finish!: () => void
   const requests = setup("/projects/" + id, "r-" + "c".repeat(32), async () => { await delay.gate })
-  const start = await screen.findByRole("button", { name: "Start", exact: true }) as HTMLButtonElement
+  const start = await findStartButton() as HTMLButtonElement
   const progress = screen.getByLabelText("Deployment progress")
   const priorProgress = progress.textContent
   const before = requests.mock.calls.filter(([url]) => String(url).endsWith("/runtime")).length
@@ -417,7 +419,7 @@ it("retains preparation while locking actions during refresh", async () => {
 it("discards stale preparation after failed refresh", async () => {
   let fail = false
   const requests = setup("/projects/" + id, "r-" + "c".repeat(32), async () => { if (fail) throw new Error("offline") })
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   expect(screen.getByLabelText("Deployment progress").textContent).toBe("Candidate ready to deploy.")
   fail = true
   await userEvent.setup().click(screen.getByRole("button", { name: "Refresh", exact: true }))
@@ -429,7 +431,7 @@ it("discards stale preparation after failed refresh", async () => {
 
 it("uses the single route Refresh instead of a separate trusted-LAN review plan action", async () => {
   const requests = setup("/projects/" + id)
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   expect(screen.queryByRole("button", { name: "Review plan" })).toBeNull()
   expect(screen.getAllByRole("button", { name: "Refresh", exact: true })).toHaveLength(1)
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
@@ -447,7 +449,7 @@ it("opens the Node public access deep link without starting a publication", asyn
 it("offers the existing publication flow when enabled without automatically publishing on entry", async () => {
   const requests = setup("/projects/" + id, release, undefined, undefined, null, true)
   const user = userEvent.setup()
-  await user.click(await screen.findByRole("button", { name: "Start", exact: true }))
+  await user.click(await findStartButton())
   await screen.findByRole("button", { name: "Stop", exact: true })
   await user.click(screen.getByRole("tab", { name: "Public access" }))
   const publish = await screen.findByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
@@ -504,7 +506,7 @@ it("reports failed source read without staging", async () => {
 it("reads build reviews without executing code", async () => {
   const requests = setup("/projects/" + id)
   const user = userEvent.setup()
-  await screen.findByRole("button", { name: "Start", exact: true })
+  await findStartButton()
   const reads = (suffix: string) => requests.mock.calls.filter(([url]) => String(url).endsWith(suffix)).length
   expect(reads("/dependency-review")).toBe(0)
   expect(reads("/build-review")).toBe(0)
