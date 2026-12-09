@@ -402,3 +402,57 @@ test('npm output limit signals only its separate live group once and never an ex
     syncBuiltinESMExports();
   }
 });
+
+for (const operation of ['prepare', 'resolveLock']) {
+  test(`npm ${operation} bounds missing close and preserves unresolved scratch and lock`, async (t) => {
+    const { root, projects, project, release } = fixture(t);
+    const child = Object.assign(new EventEmitter(), {
+      pid: 12345,
+      exitCode: 0,
+      signalCode: null,
+      stdout: Object.assign(new EventEmitter(), { destroy: t.mock.fn() }),
+      stderr: Object.assign(new EventEmitter(), { destroy: t.mock.fn() }),
+      kill: t.mock.fn(),
+    });
+    const spawn = t.mock.method(childProcess, 'spawn', () => child);
+    const kill = t.mock.method(process, 'kill', () => true);
+    syncBuiltinESMExports();
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      const host = new NodeDependencyPreparer(projects, root, () => false);
+      const run =
+        operation === 'prepare'
+          ? host.prepare(project.id, release, true)
+          : host.resolveLock(project.id, {
+              expectedCandidate: release,
+              expectedRevision: projects.inspect(project.id).deploymentCount,
+              packageJson: cleanSource.packageJson,
+            });
+      const rejected = assert.rejects(run, /termination unverified; manual reconciliation required/);
+      if (operation === 'prepare') child.stdout.emit('data', Buffer.alloc(129 * 1024));
+      else t.mock.timers.tick(120_000);
+      t.mock.timers.tick(5_000);
+      await rejected;
+      assert.equal(kill.mock.callCount(), 0);
+      assert.equal(child.kill.mock.callCount(), 0);
+      assert.equal(child.stdout.destroy.mock.callCount(), 1);
+      assert.equal(child.stderr.destroy.mock.callCount(), 1);
+      const lock = path.join(root, '.node-ports.lock');
+      const prefix = operation === 'prepare' ? '.node-packages-' : '.node-lock-';
+      const scratch = readdirSync(path.join(root, project.id)).filter((name) =>
+        name.startsWith(prefix),
+      );
+      assert.equal(scratch.length, 1);
+      assert.equal(existsSync(lock), true);
+      assert.equal(existsSync(path.join(root, project.id, 'releases', release, 'node_modules')), false);
+      child.emit('close', 0);
+      assert.equal(existsSync(lock), true);
+      assert.equal(existsSync(path.join(root, project.id, scratch[0])), true);
+    } finally {
+      t.mock.timers.reset();
+      spawn.mock.restore();
+      kill.mock.restore();
+      syncBuiltinESMExports();
+    }
+  });
+}

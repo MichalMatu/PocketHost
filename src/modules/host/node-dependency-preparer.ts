@@ -101,6 +101,10 @@ function resolutionManifest(input: unknown): Record<string, unknown> {
 
 type RunNpm = (directory: string, args: readonly string[]) => Promise<void>;
 
+// A child or inherited pipe did not close within the termination grace period.
+// Keep the existing mutation lock and private scratch for manual reconciliation.
+class NpmCompletionUnknown extends Error {}
+
 /** Fixed binary, bounded time and output, no inherited admin environment or shell. */
 async function runNpm(directory: string, args: readonly string[]): Promise<void> {
   await new Promise<void>((resolve, reject) => {
@@ -122,9 +126,19 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
     });
     let output = 0;
     let failed = false;
+    let closeDeadline: ReturnType<typeof setTimeout> | undefined;
     const terminate = () => {
       if (failed) return;
       failed = true;
+      closeDeadline = setTimeout(() => {
+        reject(
+          new NpmCompletionUnknown('npm termination unverified; manual reconciliation required'),
+        );
+        // Release only our pipe handles, never signal an exited leader or an
+        // unidentified descendant. A late close cannot authorize cleanup.
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+      }, 5_000);
       // Only signal the freshly spawned, separate group while its leader
       // is still tracked as alive. Never discover or adopt an orphan group.
       if (child.exitCode !== null || child.signalCode !== null) return;
@@ -136,7 +150,11 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
           // Fall back to the owned child if group signalling is unavailable.
         }
       }
-      child.kill('SIGKILL');
+      try {
+        child.kill('SIGKILL');
+      } catch {
+        // The close deadline still bounds the operation if signalling fails.
+      }
     };
     const timeout = setTimeout(terminate, 120_000);
     const observe = (chunk: Buffer) => {
@@ -146,11 +164,13 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
     child.stdout?.on('data', observe);
     child.stderr?.on('data', observe);
     child.once('error', (error) => {
+      if (failed) return; // Wait for close or the existing termination deadline.
       clearTimeout(timeout);
       reject(new Error('Bounded npm dependency preparation unavailable', { cause: error }));
     });
     child.once('close', (status) => {
       clearTimeout(timeout);
+      clearTimeout(closeDeadline);
       if (failed || status !== 0) reject(new Error('Bounded npm dependency preparation failed'));
       else resolve();
     });
@@ -312,6 +332,7 @@ export class NodeDependencyPreparer {
     const lock = openSync(globalLock, 'wx', 0o600);
     closeSync(lock);
     let workspace: string | null = null;
+    let completionUnknown = false;
     try {
       assertCandidate();
       const directory = path.join(projectFolder, '.node-lock-' + randomUUID());
@@ -340,9 +361,14 @@ export class NodeDependencyPreparer {
         candidateRelease: current.candidateRelease,
         revision: current.deploymentCount,
       };
+    } catch (error) {
+      completionUnknown = error instanceof NpmCompletionUnknown;
+      throw error;
     } finally {
-      if (workspace) rmSync(workspace, { recursive: true, force: true });
-      rmSync(globalLock);
+      if (!completionUnknown) {
+        if (workspace) rmSync(workspace, { recursive: true, force: true });
+        rmSync(globalLock);
+      }
     }
   }
 
@@ -439,6 +465,7 @@ export class NodeDependencyPreparer {
     const lock = openSync(globalLock, 'wx', 0o600);
     closeSync(lock);
     let workspace: string | null = null;
+    let completionUnknown = false;
     try {
       // Reverify under the same lock as deployment/stage/backup.
       if (
@@ -506,9 +533,14 @@ export class NodeDependencyPreparer {
         throw error;
       }
       return { release: releaseId, dependencyCount: plan.dependencyCount, prepared: true };
+    } catch (error) {
+      completionUnknown = error instanceof NpmCompletionUnknown;
+      throw error;
     } finally {
-      if (workspace) rmSync(workspace, { recursive: true, force: true });
-      rmSync(globalLock);
+      if (!completionUnknown) {
+        if (workspace) rmSync(workspace, { recursive: true, force: true });
+        rmSync(globalLock);
+      }
     }
   }
 }
