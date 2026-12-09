@@ -233,7 +233,8 @@ describe("Termux filesystem and administration", () => {
     const calls = vi.fn(async (url: string) => url.includes("mode=file-roots")
       ? { ok: true, json: async () => ({ roots: [{ id: "home", available: true }] }) }
       : { ok: true, json: async () => ({
-        path: "", entries: url.includes("path=docs")
+        path: new URL(url, "http://localhost").searchParams.get("path") ?? "",
+        entries: url.includes("path=docs")
           ? [{ name: "readme.md", kind: "file", bytes: 5 }]
           : [{ name: "docs", kind: "directory", bytes: 0 }],
         truncated: false,
