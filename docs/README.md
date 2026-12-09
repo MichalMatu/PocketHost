@@ -12,7 +12,7 @@ The current tree holds **maintained reference documents** only. Long-running spr
 
 ## Detailed references
 
-- [GitHub integration](GITHUB_INTEGRATION.md).
+- [GitHub integration](GITHUB_INTEGRATION.md), [Python Hosting plan](PYTHON_HOSTING_PLAN.md).
 - [Historical 6 December night handoff](HANDOFF_NIGHT_2026-12-06.md).
 
 - [Node Hosting](NODE_HOSTING_LAN_MVP.md), [runit services](S1_RUNIT_REUSE.md), [historical MVP integration and Restic evidence](MVP_INTEGRATION_CHECKLIST.md).
