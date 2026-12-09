@@ -48,6 +48,34 @@ Remaining scope:
 
 A8 queue verified 1897/1897 matching task/result files after the D48 follow-up; no outstanding task. D45 format, typecheck and selected test file PASS at the final SHA; unchanged structure/boundary/lint evidence carried forward from the prior format-failing candidate. D48 seven of eight checks passed on the original candidate; SSH UI tests passed, with one unrelated directory mock returning an incorrect path. Only that test fixture changed afterward; format and the Termux UI suite passed at the final SHA. Carry forward unchanged earlier evidence, not a full regression. Preserve earlier successful checks across narrow corrections; deferred mapped suites are not a full regression. Continue only on verified original findings within authorized scope, preserve standing owner consent, FAST FLOW, UX-LOCK and protected-service boundaries. Documentation-only descendants are not new runtime revisions.
 
+## Reconstructed stabilization map (owner approved, 9 December)
+
+The original full AUD-01–AUD-12 text and R02–R12 mapping could not be retrieved from the conversation-file library or current repository history. The following is a new evidence-based map, not a reconstruction of missing original identifiers. AUD-04/05 D41–D54 and R01A/B are the recovered original scope; the receipts above remain authoritative.
+
+| Functional area (new map, not original AUD numbering) | Established scope | Remaining boundary |
+| --- | --- | --- |
+| Atomic metadata and scratch ownership | R01A/B, P07 | ST-01: npm/build workspace mkdir collision |
+| Source onboarding and release integrity | P01, N1–N5, G1–G5 | Selected deferred regression; no new feature |
+| Node dependencies and build | D45 bounded npm close | ST-02: analogous build timeout/close path |
+| Runtime lifecycle and ownership | D43, D44, D50 | No automatic orphan adoption or unlock |
+| LAN and publication | D41/D42, CF1 scoped | Closing-gateway real receipt and endurance not certified |
+| Administrative admission | D46, D47 | Existing 32-operation bounds; no queue redesign |
+| Local Agent and SSH | P06, D49, D51/D52 | Preserve independent protected services |
+| Interactive terminal | D48 | TCP readiness is not browser/WS acceptance |
+| Telemetry and traffic | P05, D53, D54 | No fresh live performance benchmark or forced worker restart |
+| Static hosting and file operations | P02, P04, selected S9 | No real-data mutation; preserve accepted UI |
+| Backup and recovery | P03, BM1–BM4B, 2A | Staging only; real-data/off-device recovery separate |
+| Release quality and browser contracts | Prior scoped QA, UX-LOCK | ST-03: selected deferred mapped regression at exact source; ST-04: final evidence reconciliation |
+
+### Ordered continuation (new ST identifiers)
+
+1. **ST-01 — scratch ownership.** Confirmed source defect: NodeDependencyPreparer.prepare and NodeBuildPreparer.prepare record the generated workspace path before exclusive mkdir succeeds. A collision can delete a pre-existing directory during finally cleanup. Assign ownership only after successful creation, as resolveLock already does. Test deterministic directory collision, original bytes retained, no execution or publication, lock released. Backend only.
+2. **ST-02 — bounded build completion.** Confirmed source defect: runBuild waits indefinitely for close after termination, can signal an exited group leader, and repeats signalling after timeout. Apply the existing D45 fail-closed pattern to the fixed build process, retaining lock/scratch if completion remains unknown; fixture tests only. No live process or recovery experiment.
+3. **ST-03 — release regression.** Review the deferred mapped suites from the deployed repair receipts and run the smallest coherent missing regression set on exact-source A8. Fix only reproduced functional defects, one coherent slice at a time. Do not repeat already qualified checks gratuitously or certify a whole-product suite from scoped evidence.
+4. **ST-04 — reconcile evidence.** Verify final live SHA/marker/HTTP, protected services and clean queue, update canonical handoff. Report remaining real browser/physical acceptance and original audit mapping gaps.
+
+Continue without per-stage approval on ordinary non-destructive code, QA and guarded DEV deployment under the owner's explicit 9 December instruction. Preserve AGENTS.md, UX-LOCK, no real user-data mutation, no new features/security sprint/public changes, no foreign-service operations or blind recovery. Hold only on genuine unsafe scope or unknown effect.
+
 ## Historical checkpoint — U1–U5 and Demo retirement (7 December)
 
 **CLOSED_SCOPED / STOP autonomous development.** U1–U5 and owner-approved Demo retirement completed. Implementation and last verified A8 LIVE: `fc572d63feb9499968fdcacf3cceb814ec0a0c29`. Final mapped QA 7/7, UX-LOCK 169 paths, guarded deploy and final read-only hosting regression PASS. MQTT five operations PASS, initial stopped/disabled restored. Demo route/API/runtime retired; static and Node catalogs, shared gateway and BizPage preserved. No new owner hands-on acceptance claimed. Documentation-only descendants are not new runtime revisions.
@@ -164,4 +192,4 @@ C2 summary polling narrowed; prior C5 closure is historical.
 
 ## Next-session prompt
 
-Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. Seventeen original repair slices and both follow-ups are deployed scoped. No further identified implementation slice is authorized by the available audit fragment; hold new audit work until original mapping is recovered or a reconstructed plan is approved. Continue on verified original audit findings only, subject to the remaining scope above. Restore the complete audit mapping or obtain approval of a reconstructed plan before assigning further R-series labels. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
+Resume only on a concrete new owner request. Repository `MichalMatu/PocketHost`, branch `main`; resolve fresh HEAD, A8 live ownership/PID/ticks/HTTP and outstanding receipts. Read [AGENTS](../AGENTS.md), [start](START_HERE.md), [MVP plan](MVP_EXECUTION_PLAN.md), [UX plan](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md) and [transport](LOCAL_AGENT_TERMUX.md). Do not repeat passed QA or deploy a docs-only descendant. Seventeen original repair slices and both follow-ups are deployed scoped. The owner approved a reconstructed stabilization plan and continuous execution of safe stages on 9 December; follow the ordered ST packages above, not invented original R labels. Preserve genuine safety boundaries and unresolved original mapping. Skill library resolved at `c5fb3655e79d8637f16f72564850c612a5f52f9b`; re-resolve for future slash commands. The library is not a grant of authority.
