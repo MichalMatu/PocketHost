@@ -92,14 +92,11 @@ test('keeps a Python server suggestion when root npm metadata also exists', () =
 });
 
 test('recognizes private root npm tooling without treating it as a runtime dependency', () => {
-  const plan = suggestPythonSourcePlan(
-    ['server.py', 'requirements.txt', 'package.json'],
-    {
-      private: true,
-      scripts: { 'lint:web': 'node scripts/lint.mjs', 'test:web': 'node --test' },
-      devDependencies: { eslint: '9.39.4' },
-    },
-  );
+  const plan = suggestPythonSourcePlan(['server.py', 'requirements.txt', 'package.json'], {
+    private: true,
+    scripts: { 'lint:web': 'node scripts/lint.mjs', 'test:web': 'node --test' },
+    devDependencies: { eslint: '9.39.4' },
+  });
   assert.equal(plan.entrypoint, 'server.py');
   assert.equal(plan.frontend, null);
   assert.deepEqual(plan.issues, []);
