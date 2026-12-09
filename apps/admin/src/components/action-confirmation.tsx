@@ -28,7 +28,10 @@ export function useActionConfirmation(scope: string, enabled = true) {
       live.current = null
       const previous = current.current
       current.current = null
-      previous?.resolve(false)
+      if (previous) {
+        setPending(value => value === previous ? null : value)
+        previous.resolve(false)
+      }
     }
   }, [scope, enabled])
 
@@ -43,7 +46,7 @@ export function useActionConfirmation(scope: string, enabled = true) {
     })
   }, [scope])
 
-  const request = enabled && pending?.scope === scope && pending === current.current ? pending : null
+  const request = enabled && pending?.scope === scope ? pending : null
   const settle = (accepted: boolean) => {
     if (!request || current.current !== request) return
     if (accepted && (request.options.expectedText !== undefined && typed !== request.options.expectedText)) return
