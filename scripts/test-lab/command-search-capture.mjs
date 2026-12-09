@@ -14,6 +14,7 @@ export async function captureCommandSearch(page, path) {
     await dialog.screenshot({ path, animations: 'disabled', timeout: 12000 });
     return await dialog.evaluate((element) => {
       const rect = element.getBoundingClientRect();
+      const viewport = element.ownerDocument.defaultView;
       const input = element.querySelector('[data-slot="command-input"]');
       const group = element.querySelector('[data-slot="input-group"]');
       return {
@@ -23,10 +24,11 @@ export async function captureCommandSearch(page, path) {
         groupHeight: Math.round(group?.getBoundingClientRect().height ?? 0),
         itemCount: element.querySelectorAll('[data-slot="command-item"]').length,
         inViewport:
+          viewport !== null &&
           rect.left >= -1 &&
           rect.top >= -1 &&
-          rect.right <= window.innerWidth + 1 &&
-          rect.bottom <= window.innerHeight + 1,
+          rect.right <= viewport.innerWidth + 1 &&
+          rect.bottom <= viewport.innerHeight + 1,
       };
     });
   } finally {

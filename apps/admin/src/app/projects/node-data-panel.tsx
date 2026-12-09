@@ -204,6 +204,7 @@ export function NodeDataPanel(props: Props) {
 
 function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, standalone, onMessage, migrationReleases }: Props) {
   const [report, setReport] = React.useState<Readout | null>(null)
+  const [reportVersion, setReportVersion] = React.useState(0)
   const [snapshots, setSnapshots] = React.useState<SnapshotIndexEntry[] | null>(null)
   const [scopeUnavailable, setScopeUnavailable] = React.useState(false)
   const [indexUnavailable, setIndexUnavailable] = React.useState(false)
@@ -240,8 +241,10 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
       getJson(api + "/" + requestedId + "/data-snapshots").then(parseSnapshotIndex),
     ])
     if (version !== requestVersion.current) return
-    if (scopeResult.status === "fulfilled") setReport(scopeResult.value)
-    else setScopeUnavailable(true)
+    if (scopeResult.status === "fulfilled") {
+      setReportVersion(version)
+      setReport(scopeResult.value)
+    } else setScopeUnavailable(true)
     if (indexResult.status === "fulfilled") {
       setSnapshots(indexResult.value.snapshots)
       setRestoreEnabled(indexResult.value.restoreEnabled)
@@ -351,7 +354,7 @@ function NodeDataContent({ projectId, ownerAuthorized, busy, getJson, action, st
           })}
         </div>
         <p>Runtime observation: {report.recovery.runtimeState}.</p>
-        <NodeDataProvision key={requestVersion.current} projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} report={report} getJson={getJson} action={action} onVerified={inspect} onMessage={onMessage} />
+        <NodeDataProvision key={reportVersion} projectId={projectId} ownerAuthorized={ownerAuthorized} busy={busy} report={report} getJson={getJson} action={action} onVerified={inspect} onMessage={onMessage} />
         <div className={standalone ? "space-y-1 text-xs" : "space-y-1 rounded-md border p-3 text-xs"} aria-label="Recovery prerequisites">
           <p className="font-medium">Recovery checklist (read-only)</p>
           <p>Private data directory: {report.recovery.requirements.dataOwned ? "verified" : "missing"}</p>

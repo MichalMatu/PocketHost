@@ -5,7 +5,14 @@ import { captureCommandSearch } from '../../scripts/test-lab/command-search-capt
 function fakePage(initial = false, fail = false) {
   let open = initial;
   const events = [];
-  const geometry = { width: 320, height: 400, inputHeight: 30, inViewport: true };
+  const geometry = {
+    width: 320,
+    height: 400,
+    inputHeight: 30,
+    groupHeight: 36,
+    itemCount: 2,
+    inViewport: true,
+  };
   const dialog = {
     filter: ({ has }) => {
       assert.equal(has, 'input');
@@ -16,9 +23,26 @@ function fakePage(initial = false, fail = false) {
       events.push(state);
       assert.equal(open, state === 'visible');
     },
-    evaluate: async () => {
+    evaluate: async (measure) => {
       assert.equal(open, true);
-      return geometry;
+      const result = measure({
+        ownerDocument: { defaultView: { innerWidth: 320, innerHeight: 400 } },
+        getBoundingClientRect: () => ({
+          left: 0,
+          top: 0,
+          right: 320,
+          bottom: 400,
+          width: 320,
+          height: 400,
+        }),
+        querySelector: (selector) => ({
+          getBoundingClientRect: () => ({ height: selector.includes('command-input') ? 30 : 36 }),
+        }),
+        querySelectorAll: () => [1, 2],
+      });
+      assert.equal(result.groupHeight, 36);
+      assert.equal(result.itemCount, 2);
+      return result;
     },
     screenshot: async ({ path, animations }) => {
       assert.equal(open, true);
