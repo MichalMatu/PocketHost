@@ -15,7 +15,9 @@ const status = {
 
 it("cancels Agent stop and blocks a stale confirmation when a new claim appears", async () => {
   let data: object = status
-  const requests = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, json: async () => data }))
+  const requests = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; json: () => Promise<object> }>>(
+    async () => ({ ok: true, json: async () => data }),
+  )
   vi.stubGlobal("fetch", requests)
   const user = userEvent.setup()
   const view = render(<LocalAgentOperationsPanel refreshToken={0} />)
@@ -31,7 +33,9 @@ it("cancels Agent stop and blocks a stale confirmation when a new claim appears"
 })
 
 it("sends one exact dedicated SSH restart only after confirmation", async () => {
-  const requests = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, json: async () => status }))
+  const requests = vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean; json: () => Promise<object> }>>(
+    async () => ({ ok: true, json: async () => status }),
+  )
   vi.stubGlobal("fetch", requests)
   const user = userEvent.setup()
   render(<LocalAgentOperationsPanel refreshToken={0} scope="ssh" />)
