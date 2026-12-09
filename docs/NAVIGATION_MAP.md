@@ -1,157 +1,108 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-03
+last_reviewed: 2026-12-09
 purpose: Current navigation, screen responsibility and contextual link audit
 ---
 
 # Navigation and screen map
 
-Source audit of [navigation.ts](../apps/admin/src/config/navigation.ts), [routes.tsx](../apps/admin/src/config/routes.tsx) and their page/component implementations at source/live `7e5ac43b1b42610251ababe69f9e071b390b0fc2`. Updated for the 3 December Hosting consolidation; this is a code-derived map of 17 sidebar destinations in seven groups, not a fresh browser or visual acceptance result. Conditional controls require the relevant verified data, state and permissions.
+Code-derived map at A8 LIVE `1f48b631eb19adbfef05437e6afbb1a8276c2a90` (same runtime tree as 9 December main). Verified against [navigation](../apps/admin/src/config/navigation.ts), [routes](../apps/admin/src/config/routes.tsx), [management workspaces](../apps/admin/src/config/management-workspaces.ts) and [service workspaces](../apps/admin/src/config/service-workspaces.ts). Ten sidebar destinations in three groups. This is not a new browser or functional acceptance result. Conditional actions require the relevant verified state and permissions. Preserve accepted UX-LOCK; no proposed navigation redesign.
 
 ## Overview
 
-| Menu entry | Route            | Display and actions                                                                                                                                     |
-| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dashboard  | `/dashboard`     | CPU, RAM, storage, services, battery, uptime, DNS, alerts, 1h/24h/7d charts, connectivity, transfer rates, bridge and events; refresh; link to Shizuku. |
-| Monitoring | `/observability` | Process inventory, filter, sort CPU/RAM/PID, process details, telemetry sources, diagnostic events; refresh; project logs link.                         |
+| Menu entry | Route            | Responsibility                                                             |
+| ---------- | ---------------- | -------------------------------------------------------------------------- |
+| Dashboard  | `/dashboard`     | Host status, trends and summary.                                           |
+| Monitoring | `/observability` | Termux-visible processes and telemetry; diagnostics and project log links. |
 
 ## Hosting
 
-Owner-approved Hosting navigation; retain its existing scope.
+| Menu entry           | Route          | Responsibility                                    |
+| -------------------- | -------------- | ------------------------------------------------- |
+| Add project          | `/hosting/new` | Choose Static website or Node.js application.     |
+| Static websites      | `/sites`       | Owned catalog, creation and selected website.     |
+| Node.js applications | `/projects`    | Owned catalog, creation and selected application. |
 
-| Menu entry           | Route          | Responsibility                                                                                   |
-| -------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| Add project          | `/hosting/new` | Choose Static website or Node.js application; link to the existing creation form.                |
-| Static websites      | `/sites`       | Owned static site catalog and direct creation action.                                            |
-| Node.js applications | `/projects`    | Owned Node application catalog and direct creation; host diagnostics at `/projects/diagnostics`. |
-
-The original creation URLs remain valid and highlight Add project. Detail
-URLs highlight their catalog. The cross-project log viewer `/runtime-logs`
-remains reachable through Monitoring and old links; it is no longer a menu
-entry. The retired `/hosting`, `/services/hosting` and `/deployments` URLs redirect to `/sites`; project logs and deployment history remain in the selected project's tabs.
-Static tabs now accept validated URL queries, including `?tab=logs` and
-`?tab=deployments` (the existing Versions tab). Node uses its existing tab
-queries. No lifecycle, credential or API changes in this slice.
-
-Pre-change Test Lab receipt (live `8a098c7`): 15/15 routes/viewports
-observed; no JavaScript errors, failed requests, overflow, overlapping tabs,
-or unlabeled controls. The baseline gate is REVIEW, not PASS: Add website
-has two small controls and the legacy Project logs viewer has one at each
-viewport. Retain these as explicit existing issues until the detail/form
-composition and log-view cleanup; do not accept any regression.
+Creation routes: `/sites/new`, `/projects/new`. Hosting detail routes highlight their catalog. Node host diagnostics: `/projects/diagnostics`. Cross-project logs: `/runtime-logs` (contextual, not a sidebar item). Legacy `/hosting`, `/services/hosting` and `/deployments` redirect to Static websites.
 
 ### Selected website
 
-`/sites/:id` (legacy `/sites?site=:id` remains supported). Header: name, process state, port, file/byte and release counts. Global controls: start/stop/restart, rollback, HTTP verification, hosted-site link when running, error/busy/unknown-outcome feedback.
+Canonical `/sites/:id`; legacy `/sites?site=:id`. Shared project summary includes verified runtime/release information and guarded lifecycle actions. Tabs accept validated URL queries.
 
-| Tab           | Display and actions                                                                   |
-| ------------- | ------------------------------------------------------------------------------------- |
-| Overview      | Active release, verified PID/start ticks, memory, uptime.                             |
-| Files         | Edit/publish HTML, ZIP/folder upload, download active ZIP, inspect assets.            |
-| Versions      | Saved immutable releases, preview, restore/prune with protection; deployment history. |
-| Traffic       | On-demand 24h/7d traffic, RPS, payload, statuses, paths and charts.                   |
-| Public access | Quick Tunnel state, publish/unpublish, assigned URL and copy controls.                |
-| Logs          | On-demand owned runtime logs.                                                         |
-| Settings      | Site ID and guarded deletion of a stopped site.                                       |
+| Tab           | Responsibility                                                     |
+| ------------- | ------------------------------------------------------------------ |
+| Overview      | Active release, runtime and HTTP facts.                            |
+| Files         | Edit/publish HTML, import, download active ZIP, inspect assets.    |
+| Versions      | Immutable releases, preview, restore/prune and deployment history. |
+| Traffic       | On-demand traffic metrics and paths.                               |
+| Public access | Quick Tunnel state and guarded publication actions.                |
+| Logs          | Owned runtime logs.                                                |
+| Settings      | Site identity and guarded stopped-site removal.                    |
 
-Creation navigates to the verified new site; deletion returns to the catalog. Existing detail links from Hosting, Project logs, recovery coverage and public publication resolve to the site workspace. Tabs have validated URL queries, while their existing controls and state guards remain intact.
+Versions uses `?tab=deployments` (also accepts `versions`). Site removal returns to the catalog.
 
 ### Selected Node application
 
-`/projects?project=:id` selects the application on the same page as the picker, owner access and creation. Anchor links target Runtime, Source and Releases. Source includes requirements, public GitHub/local file/folder import and editors; staged release, dependency/build review, run approval and publishing remain separate verified steps. Data/SQLite and Restic backup/staging restore are additional disclosures. UX-02 should use distinct list/create/detail routes, preserve old links and reuse this workflow rather than add new hosting features.
+Canonical `/projects/:id`; legacy `/projects?project=:id`. Validated `?tab=` query, default Overview. Shared summary retains verified runtime and guarded lifecycle actions.
 
-## Services
+| Tab                  | Query           | Responsibility                                     |
+| -------------------- | --------------- | -------------------------------------------------- |
+| Overview             | `overview`      | Runtime/readiness, preparation only when needed.   |
+| Source               | `source`        | Import, edit, stage and candidate state.           |
+| Dependencies & build | `build`         | Declared/locked inventory and preparation.         |
+| Deployments          | `deployments`   | Release and deployment history; rollback review.   |
+| Logs                 | `logs`          | Owned project logs.                                |
+| Traffic              | `traffic`       | On-demand traffic.                                 |
+| Data                 | `data`          | Persistent data, SQLite and scoped backup/restore. |
+| Public access        | `public-access` | Publication state and guarded actions.             |
+| Settings             | `settings`      | Runtime/access settings and guarded removal.       |
 
-| Menu entry     | Route             | Display and actions                                                                                                                                           |
-| -------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Runit services | `/services/runit` | Lifecycle, autostart, logs, source, archived workers and manual worker health/recovery in one inventory; protected and delegated services are read-only here. |
+## Management
 
-Autostart is integrated into the Runit service rows; `/services/autostart` is a compatibility redirect to `/settings/platform`. Android boot has one canonical detailed read-only observation there. The current-session chain was removed as duplicated. Services has one sidebar entry, Runit. The Services menu contains Runit, Cloudflare, SSH and MQTT only; Android boot stays in Platform. SSH profiles live at `/terminal?view=ssh`; the SSH service view retains dedicated listener controls and protected system sshd without duplicate navigation. Cloudflare's global publication card is read-only, with an owning-site link only for an active publication. Publication status and MQTT protocol observations load on entry and share the toolbar Refresh. Keep each diagnostic capability independently reachable during consolidation; do not remove a route before mapping its consumers and unique actions. The removed `/services` Overview stays retired. `/services/hosting` redirects to the canonical `/sites`; duplicate workload inventory and Hosting subsection of Health are removed. Explicit Node readiness remains in the project Overview, static Verify HTTP in the selected website, rollback review in project Deployments. `/services/health` redirects to Runit, with a shared attested inventory, contextual health/recovery/heartbeat/HTTP checks and a manual all-worker snapshot displayed against the same rows.
+| Menu entry  | Route                | Responsibility                                                |
+| ----------- | -------------------- | ------------------------------------------------------------- |
+| Services    | `/services/runit`    | Owned and protected service inventory and contextual details. |
+| Local Agent | `/local-agent`       | Dedicated supervisor and task/console/diagnostic workspace.   |
+| Android     | `/shizuku`           | Shizuku and Android inventory, phone settings.                |
+| Termux      | `/packages`          | Packages, Files, Terminal and Backups.                        |
+| Settings    | `/settings/platform` | Platform, Network access and Appearance.                      |
 
-## Local Agent
+### Services
 
-| Menu entry  | Route          | Display and actions                                                                                                                                                                                                                    |
-| ----------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local Agent | `/local-agent` | Overview (service/intake/results/transport), Tasks & activity (counts, latency, completions), Live console (raw logs), Control (owned agent operations), Diagnostics (advanced control plane); links to SSH and private Git transport. |
+Runit owns lifecycle, autostart, logs, source and archived workers plus manual health/recovery. Protected and delegated services retain separate ownership boundaries. Contextual service details include `/services/cloudflare`, `/services/ssh`, `/services/mqtt` and `/services/:serviceId`. SSH profiles and terminal session controls are in `/terminal?view=ssh`; dedicated listener controls remain distinct. Cloudflare publication is owned by individual Hosting projects. Legacy `/services/autostart` redirects to Platform; `/services/health` redirects to Services. No duplicate Services Overview.
 
-## System & Tools
+### Local Agent
 
-| Menu entry          | Route             | Display and actions                                                                                                                                 |
-| ------------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android & Shizuku   | `/shizuku`        | Android apps/packages, permissions, processes, services, privileged shell and diagnostics; search, sort, inspect and authorized controls.           |
-| Phone Settings      | `/phone-settings` | Display brightness/mode and screen timeout through authorized companion.                                                                            |
-| Packages & Software | `/packages`       | Software inventory and package manager: ecosystems, installed/available, search, metadata refresh, preview/apply operations.                        |
-| File Manager        | `/files`          | Termux home/shared filesystem, quick locations, browse, import, file actions and text editor.                                                       |
-| Terminal            | `/terminal`       | Owned interactive Termux terminal and saved SSH connections in mutually exclusive views.                                                            |
-| Backups & Recovery  | `/backups`        | Recovery coverage linked to owned sites/projects; workspace snapshots, encrypted workspace archive, full Termux Restic archive and staging restore. |
+`/local-agent`: Overview, Tasks & activity, Live console, Control and Diagnostics. Preserve real source logs and separate authoritative Git task/result transport. `/agents` remains a registered contextual route.
 
-The last four views share the TermuxCenterPage section shell; these are separate routes, not four duplicate implementations.
+### System & Tools
 
-## Automation and Settings
+Android: `/shizuku`, with contextual inventory and diagnostic sections; legacy `/phone-settings` redirects to `/shizuku?tab=phone-settings`.
 
-| Menu entry     | Route                  | Display and actions                                                                                   |
-| -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------- |
-| Agents & API   | `/agents`              | Local Agent / AI control API information and copyable example.                                        |
-| Platform       | `/settings/platform`   | Git checkout/origin and detailed Termux:Boot observation; contextual links to Network, SSH and Runit. |
-| Network access | `/settings/network`    | Gateway observation, interfaces/bind selection, enable/disable Home LAN and observed admin and shared site gateway URLs. |
-| Appearance     | `/settings/appearance` | Color theme selection. Header also exposes theme customization.                                       |
+| Termux section | Route       | Responsibility                                                   |
+| -------------- | ----------- | ---------------------------------------------------------------- |
+| Packages       | `/packages` | Package inventory and guarded package operations.                |
+| Files          | `/files`    | File browser, import and editor.                                 |
+| Terminal       | `/terminal` | Interactive Termux terminal and SSH profiles.                    |
+| Backups        | `/backups`  | Recovery coverage, workspace and Termux archive/staging restore. |
 
-Global shell: sidebar/logo to Dashboard, command search derived from navigation, sidebar toggle and appearance controls. Hosting detail routes highlight their catalog; both creation forms highlight Add project.
+Legacy `/host` redirects to Packages; `/projects/backups` redirects to Backups.
 
-Other registered paths: `/`, `/termux`, `/system` redirect to Dashboard; `/owned-site` is retired and resolves to catch-all not-found.
+### Automation and Settings
+
+| Settings section | Route                  | Responsibility                                            |
+| ---------------- | ---------------------- | --------------------------------------------------------- |
+| Platform         | `/settings/platform`   | Git checkout, GitHub account and Termux:Boot observation. |
+| Network access   | `/settings/network`    | Private gateway/interfaces and guarded LAN settings.      |
+| Appearance       | `/settings/appearance` | Existing theme selection.                                 |
+
+Global shell: sidebar/logo, command search and existing appearance controls. `/`, `/termux`, `/system` redirect to Dashboard; other unregistered paths use not-found.
 
 ## Remaining consolidation recommendations
 
-- The three-entry Hosting menu supersedes the old Overview, separate creation and global Deployments entries.
-- Hosting Overview is retired. Keep direct catalog links to the relevant project workspace and section.
-- Global Deployments is retired; preserve legacy Project logs through Monitoring and exact project links in Hosting. Further unify log presentation and project detail composition.
-- Dashboard = host trends and brief counts; Monitoring = Termux-visible process diagnostics and telemetry. `/host` redirects to Packages. Android-wide diagnostics stay in Shizuku.
-- Consolidate Agents & API information into Local Agent documentation/section if confirmed redundant. Platform remains an overview linking to canonical settings. Android process diagnostics are device-wide, Monitoring is Termux-visible; label scope rather than conflate them.
-- Use common page header, breadcrumb, status badges, lists, empty/error states and contextual actions in UX-03. Avoid creating a separate menu item for every tab. Preserve direct URLs/legacy links, owner checks, warning semantics and accessibility.
-
-See [UX execution plan](UX_EXECUTION_PLAN.md) for implementation order. Visual review remains open; this map does not claim screenshots of the revised UI.
+None active. Preserve the accepted navigation and shared UI. The older 3 December audit and consolidation recommendations are [historical Git evidence](https://github.com/MichalMatu/PocketHost/blob/2c3b63025dcc6e8c2b295e258dbf166ad913efcc/docs/NAVIGATION_MAP.md), not instructions to reopen UX.
 
 ## Services responsibility consolidation — current owner feedback
 
-**Consolidated DEV preview deployed; final QA and visual acceptance pending.** The owner reports excessive descriptions,
-repeated views and overlap with Monitoring. One canonical owner for each operation;
-no new backend behavior or extra global summary.
-
-| Current view      | Actual overlap                                                                                                             | Unique capability to retain / target                                                                                                                                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Runit             | Same inventory and state badges as Autostart; worker list repeated in Health                                               | One compact service list, per-worker details/actions; create, logs, source review, archive/restore/retire.                                                                                                                           |
-| Autostart         | Same RunitServiceActions inventory; runtime chain repeats Dashboard, Local Agent, SSH and MQTT; boot read repeats Platform | Autostart policy in worker details; Termux:Boot observation once in Platform (or a linked boot detail), not a second runtime list.                                                                                                   |
-| Hosting workloads | Same Node/Static catalog endpoints as Hosting; Health uses same component again                                            | Hosting owns project runtime and release/readiness views; link delegated runit rows to exact owning project. Verify individual HTTP checks, rollback facts and failure semantics are available before retiring either workload view. |
-| Health checks     | Core checks reread Local Agent/SSH, MQTT and Cloudflare diagnostic endpoints; repeats worker and Hosting lists             | Move manual worker health, bounded recovery review, heartbeat and owned HTTP readiness to selected worker. Keep explicit bounded probes and observed timestamps; never infer readiness from runit.                                   |
-| Cloudflare        | Publication state also shown in per-site Public access                                                                     | Hosting owns publish/unpublish; connector/config/sanitized logs remain a specific service detail; global publication view at most a link to owning site.                                                                             |
-| SSH               | Dedicated service operations and saved SSH connections coexist with Terminal and Platform links                            | Keep dedicated SSH service management separate from the protected other sshd. Place connection profiles and interactive SSH in Terminal context without combining ownership or auto-opening sessions.                                |
-| MQTT              | Protocol check duplicated in core health; process data overlaps Runit and Monitoring                                       | Service detail owns broker protocol check, config and sanitized logs; no lifecycle actions on protected service.                                                                                                                     |
-| Monitoring        | Process observations, telemetry health and events; not a service registry                                                  | Preserve process/PID/RAM/CPU observation and scope/unknown states. No service mutations, duplicate inventories or inferred process-to-service mapping.                                                                               |
-| Platform          | LAN, SSH and Boot summary repeat canonical settings and service pages                                                      | Git checkout and boot observation; link to Network and SSH. No second runtime status board.                                                                                                                                          |
-
-Target navigation: a single **Runit services** entry for owned workers and
-discovered/protected services, with contextual diagnostic details for Cloudflare,
-SSH and MQTT. No resurrected Services Overview. Exact final route structure
-must follow existing ownership and links; do not claim every discovered service
-is controllable. Keep protected and delegated service identity visible,
-distinguish desired policy, observed liveness, heartbeat and manual readiness.
-
-Migration sequence, FAST DEV per coherent section:
-
-1. Implemented in source: consolidate Runit lifecycle and autostart in one inventory. Compact status
-   and contextual details; preserve all action guards, ownership warnings and
-   the source/archived workflows.
-2. Implemented in source: embed worker-specific health/recovery in the selected worker context. Share
-   inventory rather than creating duplicate live reads; explicit manual checks
-   and recovery confirmation unchanged. Boot observation has moved to Platform in source.
-3. Implemented in source: verified existing per-project readiness, exact runtime identity checks and rollback review; retired duplicate Hosting workloads and Hosting portion of Health. Removed the redundant core-service check card; canonical Local Agent, SSH, Cloudflare and MQTT pages preserve their own observations. MQTT reads its protocol status on entry and toolbar Refresh, retaining validated reason and timestamp. No changes to the accepted Hosting layout.
-4. Implemented in source: contextualize protected diagnostic pages, Terminal profiles and publication
-   links. Remove redundant sidebar entries only once destination coverage and
-   all inbound links/tests/lab aliases are accounted for.
-5. Implemented in source: clean redundant generic explanatory prose; retain actionable errors,
-   permissions, unknown/stale states and explicit operation consequences.
-   Confirm no unplanned probes, writes, expanded privilege or lost
-   capability. Final full QA/build and owner acceptance remain open.
-
-Audit scope: source inspection and guarded DEV refresh receipts, not browser screenshots or functional QA. All consolidation previews PASS at `6ee2acb`; final source QA/build and visual acceptance remain open. No backend service operations changed.
+Historical consolidation evidence is preserved at the link above. Current scoped ST-03 regression is recorded in [handoff](HANDOFF_NEXT_CHAT.md); final browser and owner acceptance remain pending. No new service operation, UI change or deployment was performed by updating this map.
