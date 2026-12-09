@@ -462,8 +462,9 @@ export class NodeBuildPreparer {
           projectId,
           releaseId,
         );
-      workspace = path.join(current.projectFolder, '.node-build-' + randomUUID());
-      mkdirSync(workspace, { mode: 0o700 });
+      const directory = path.join(current.projectFolder, '.node-build-' + randomUUID());
+      mkdirSync(directory, { mode: 0o700 });
+      workspace = directory;
       for (const [name, contents] of [
         ['package.json', current.source.manifest],
         ['package-lock.json', current.source.lock],

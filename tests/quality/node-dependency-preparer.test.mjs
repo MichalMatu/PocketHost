@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import crypto from 'node:crypto';
 import childProcess from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { syncBuiltinESMExports } from 'node:module';
@@ -457,3 +458,34 @@ for (const operation of ['prepare', 'resolveLock']) {
     }
   });
 }
+
+test('ST-01 dependency workspace collision preserves pre-existing directory and releases lock', async (t) => {
+  const { root, projects, project, release } = fixture(t);
+  const id = '11111111-1111-4111-8111-111111111111';
+  const directory = path.join(root, project.id, '.node-packages-' + id);
+  const marker = path.join(directory, 'existing.txt');
+  mkdirSync(directory, { mode: 0o700 });
+  writeFileSync(marker, 'preserve');
+  const uuid = t.mock.method(crypto, 'randomUUID', () => id);
+  syncBuiltinESMExports();
+  try {
+    let calls = 0;
+    const host = new NodeDependencyPreparer(
+      projects,
+      root,
+      () => false,
+      async () => {
+        calls++;
+      },
+    );
+    await assert.rejects(host.prepare(project.id, release, true), { code: 'EEXIST' });
+    assert.equal(calls, 0);
+    assert.equal(readFileSync(marker, 'utf8'), 'preserve');
+    assert.equal(existsSync(path.join(root, '.node-ports.lock')), false);
+    const candidate = projects.release(project.id, release).folder;
+    assert.equal(existsSync(path.join(candidate, 'node_modules')), false);
+  } finally {
+    uuid.mock.restore();
+    syncBuiltinESMExports();
+  }
+});

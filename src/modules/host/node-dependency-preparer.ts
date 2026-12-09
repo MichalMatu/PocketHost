@@ -477,8 +477,9 @@ export class NodeDependencyPreparer {
       const current = this.projects.release(projectId, releaseId);
       if (existsSync(path.join(current.folder, 'node_modules')))
         throw new Error('Existing or ambiguous Node dependency installation refused');
-      workspace = path.join(current.projectFolder, '.node-packages-' + randomUUID());
-      mkdirSync(workspace, { mode: 0o700 });
+      const directory = path.join(current.projectFolder, '.node-packages-' + randomUUID());
+      mkdirSync(directory, { mode: 0o700 });
+      workspace = directory;
       writeFileSync(path.join(workspace, 'package.json'), current.source.manifest, {
         flag: 'wx',
         mode: 0o600,
