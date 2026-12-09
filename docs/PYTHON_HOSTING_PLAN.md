@@ -45,7 +45,7 @@ Next gate under the A8 reservation:
 
 - Preserve the reconciled main base and current QA/UX gates. Resolve exact candidate SHA and live ownership/queue before issuing each task.
 - Source-only focused QA complete; do not deploy this slice.
-- Read-only A8 runtime inventory complete. Next: test isolated native venv creation and offline bootstrap, plus a bounded loopback-only standard-library HTTP fixture. No global installation, public listeners, live service changes or production data.
+- Isolated native venv creation and loopback HTTP fixture PASS ([receipt](https://github.com/MichalMatu/local-agent/commit/91b0a04491327d37cf6a2aa266107463863dade3)). Offline ensurepip failed because the bundled pip wheel is absent. Next: qualify an official pinned PyPI pip wheel only inside disposable QA venv, and inspect published wheel tags for candidate dependencies without compiling or installing them. No global installation, public listeners, live service changes or production data.
 - Choose the native venv versus PRoot direction from actual device evidence before implementing installation or process launching. Do not accumulate unqualified runtime adapters. GitHub listing integration must obtain regular-file evidence for selected nested directories at the pinned commit; filenames alone do not prove HTTP capability.
 
 ## Selective upstream reuse (source review, 9 December)
