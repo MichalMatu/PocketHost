@@ -89,6 +89,8 @@ S11A–B fixture receipts and limitations are recorded in [the current handoff](
 
 The separately approved persistent Node data backup work (also called S12 in its handoff) is deployed scoped and does not complete this runtime sprint.
 
+Owner-selected next runtime is Python Hosting only; [Python Hosting plan](PYTHON_HOSTING_PLAN.md) is the detailed execution plan. Preparation can remain isolated while baseline acceptance completes. PHP, non-HTTP Applications and Laboratory remain separate future scopes. No runtime or navigation redesign.
+
 Depends on closed or explicitly deferred S11 and accepted shared staging, ownership, dependency and readiness contracts. Separate owner authorization for additional runtimes/host package changes.
 
 - [ ] S12A: compare upstream Python/PHP launchers/templates with the existing Static/Node host and runit contract. Design runtime-specific adapters with resource limits, private assigned ports, immutable releases and rollback; no untrusted code isolation claim.
