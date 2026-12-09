@@ -38,6 +38,8 @@ describe("stored selected ZIP", () => {
     globals()
     for (const name of ["../a", "C:a", "a\\b", ".", "a\nb"])
       expect(() => packSelectedZip([{ name, data: new Uint8Array() }])).toThrow()
+    for (const code of [...Array.from({ length: 32 }, (_, i) => i), ...Array.from({ length: 33 }, (_, i) => i + 127)])
+      expect(() => packSelectedZip([{ name: "a" + String.fromCharCode(code), data: new Uint8Array() }])).toThrow(/Unsupported ZIP filename/)
     expect(() => packSelectedZip(["a", "A"].map(name => ({ name, data: new Uint8Array() })))).toThrow()
     expect(() => packSelectedZip(["a", "b"].map(name => ({ name, data: new Uint8Array(1024 * 1024) })))).toThrow()
     const read = vi.fn()

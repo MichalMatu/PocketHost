@@ -27,7 +27,7 @@ export function parseNodeRuntimeConfig(manifest: unknown): {
       /(?:PASSWORD|PASSWD|SECRET|TOKEN|CREDENTIAL|API_KEY|PRIVATE_KEY)/.test(name) ||
       typeof value !== 'string' ||
       value.length > 256 ||
-      /[\u0000-\u001f\u007f]/.test(value)
+      [...value].some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127)
     )
       throw new RangeError('Only bounded non-secret APP_ environment settings are supported');
     environment[name] = value;

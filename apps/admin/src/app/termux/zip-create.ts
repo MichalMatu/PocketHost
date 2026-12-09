@@ -7,7 +7,8 @@ type Source = { name: string; data: Uint8Array }
 
 function checkedName(name: string) {
   if (!name || name === "." || name === ".." || name.length > 255 ||
-    /[/\\:\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(name))
+    /[/\\:\x7f-\x9f\u202a-\u202e\u2066-\u2069]/u.test(name) ||
+    [...name].some(char => char.charCodeAt(0) < 32))
     throw new Error("Unsupported ZIP filename.")
   return new TextEncoder().encode(name)
 }
