@@ -130,6 +130,7 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
     const terminate = () => {
       if (failed) return;
       failed = true;
+      clearTimeout(timeout);
       closeDeadline = setTimeout(() => {
         reject(
           new NpmCompletionUnknown('npm termination unverified; manual reconciliation required'),
