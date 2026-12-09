@@ -469,7 +469,10 @@ for (const scenario of ['timeout', 'overflow', 'close', 'signal-error']) {
       );
       assert.equal(scratch.length, scenario === 'close' ? 0 : 1);
       assert.equal(existsSync(lock), scenario !== 'close');
-      assert.equal(existsSync(path.join(projects.release(project.id, release).folder, 'dist')), false);
+      assert.equal(
+        existsSync(path.join(projects.release(project.id, release).folder, 'dist')),
+        false,
+      );
       if (scenario !== 'close') {
         child.emit('close', 0);
         assert.equal(existsSync(lock), true);
