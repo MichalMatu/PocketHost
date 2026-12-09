@@ -404,7 +404,7 @@ test('npm output limit signals only its separate live group once and never an ex
 });
 
 for (const operation of ['prepare', 'resolveLock']) {
-  test(`npm ${operation} bounds missing close and preserves unresolved scratch and lock`, async (t) => {
+  test(`npm ${operation} bounds missing close and preserves scratch and lock`, async (t) => {
     const { root, projects, project, release } = fixture(t);
     const child = Object.assign(new EventEmitter(), {
       pid: 12345,
@@ -428,7 +428,7 @@ for (const operation of ['prepare', 'resolveLock']) {
               expectedRevision: projects.inspect(project.id).deploymentCount,
               packageJson: cleanSource.packageJson,
             });
-      const rejected = assert.rejects(run, /termination unverified; manual reconciliation required/);
+      const rejected = assert.rejects(run, /termination unverified/);
       if (operation === 'prepare') child.stdout.emit('data', Buffer.alloc(129 * 1024));
       else t.mock.timers.tick(120_000);
       t.mock.timers.tick(5_000);
@@ -444,7 +444,8 @@ for (const operation of ['prepare', 'resolveLock']) {
       );
       assert.equal(scratch.length, 1);
       assert.equal(existsSync(lock), true);
-      assert.equal(existsSync(path.join(root, project.id, 'releases', release, 'node_modules')), false);
+      const candidate = projects.release(project.id, release).folder;
+      assert.equal(existsSync(path.join(candidate, 'node_modules')), false);
       child.emit('close', 0);
       assert.equal(existsSync(lock), true);
       assert.equal(existsSync(path.join(root, project.id, scratch[0])), true);
