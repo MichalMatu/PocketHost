@@ -1,17 +1,19 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-09
-purpose: Isolated S12 Python Hosting implementation preparation
+last_reviewed: 2026-12-10
+purpose: Python Hosting S12 setup, implementation and scoped release evidence
 ---
 
-# Python Hosting — S12 preparation
+# Python Hosting — S12 setup and release
+
+**Current status (10 December): DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** The dedicated Debian ARM64 profile `pockethost-python` is active on A8 LIVE `674f532937e5d07f47e069599e6c0808631e6be9`. Both pinned real applications passed on a fresh guest with synthetic data. Shared and dedicated live LAN observations passed. [Final evidence and limits](checkpoints/2026-12-10-python-hosting-release.md). The chronological implementation notes below describe their historical checkpoints, not current blockers. Full fresh physical-device setup and populated live browser workflows remain unverified.
 
 **Owner-authorized Python Hosting development.** Previous baseline accepted on 9 December 2026 (CL-01–07 CLOSED_SCOPED). Reconciled with main `daab58b42ae76cbb6632ff4ec9c33261c0b4c771`; qualified A8 LIVE `4d7ace037339b3d0c6a3c310565498d2ad1e33a3` as recorded by the preceding owner-acceptance receipt. Re-attest live/queue before device work. Keep feature work isolated; no public publication or live deployment during source/runtime qualification.
 
 ## Scope
 
-One generic trusted Python application type, not app-specific hosting or a PHP sprint. Reuse existing GitHub intake/review, ownership, release, logs, readiness, lifecycle, backups and UI patterns where semantics actually match. The existing `python` capability in `src/shared/hosting-platform.ts` is declarative only.
+One generic trusted Python application type, not app-specific hosting or a PHP sprint. Reuse existing GitHub intake/review, ownership, release, logs, readiness, lifecycle, backups and UI patterns where semantics actually match. The initial `python` capability in `src/shared/hosting-platform.ts` was declarative; the managed Debian HTTP adapter is now deployed.
 
 ## Onboarding and runtime direction
 
@@ -27,7 +29,7 @@ Owner requirement (9 December): every necessary runtime dependency must be insta
 
 ### Clean-host setup recipe (Debian ARM64 profile)
 
-This is the reproducible prerequisite recipe derived from the A8 installation receipts below, not a second production installer. The recorded versions describe the qualified environment. Exact package availability on a fresh host and the complete end-to-end clean-host run are still unverified. Do not silently substitute versions or install a compiler stack. PRoot is not an untrusted-code sandbox.
+This is the reproducible prerequisite recipe derived from the A8 installation receipts below, not a second production installer. The recorded versions describe the qualified environment. Fresh dedicated guest qualification on the existing A8 passed; exact package availability and the complete clean physical-host run remain unverified. Do not silently substitute versions or install a compiler stack. PRoot is not an untrusted-code sandbox.
 
 1. Preflight on the paired Termux host: verify the existing PocketHost runtime and protected services, Android ARM64, package inventory and free disk. Require at least 4 GiB free before rootfs installation (the tested admission floor, not a guaranteed total for arbitrary projects). Check `df -Pk "$HOME"`, `uname -m`, `dpkg-query -W`, `node --version` and `npm --version`. The current PocketHost root package requires Node >=22; retain the existing working Termux Node/npm toolchain for frontend builds. Exact Node/npm versions must be recorded in fresh qualification; do not install a second Node toolchain merely for Python.
 2. In Termux, review `apt-get -s --no-upgrade --no-remove --no-install-recommends install proot=5.1.107.104 proot-distro=5.11.0 libandroid-shmem=0.7 libtalloc=2.5.0`. These are the recorded Debian-profile host prerequisites. If the owner elects native Python as well, separately review `python-pip=26.3-1` with the installed Python 3.14.10; native preparation is not yet supported by the managed release adapter. The historical five-package receipt includes this optional native pip package. Refresh package indexes if archives are stale, repeat simulation and install only the reviewed missing packages with the same options (replace `-s` by `-y`). Stop for unavailable versions, removals, unrelated upgrades or an unreviewed dependency plan.
@@ -57,7 +59,7 @@ This is the reproducible prerequisite recipe derived from the A8 installation re
 
 6. Before accepting a new host, record actual disk/RAM use, host and guest installed versions, rootfs manifest, resolved dependency inventory, build/readiness results, runit lifecycle and protected-service pre/post evidence. Use fresh owned projects and synthetic data; qualify both HTTP paths, SQLite persistence, release rollback, and actual LAN access. Failed/partial preparation remains unverified; inspect the retained receipt/session before deciding recovery, never automatically delete or repeat an uncertain operation. The panel remains disabled until its explicit qualified profile and owned-hosting configuration are selected through the normal guarded deployment process.
 
-The clean-host qualification remains a release gate. The setup commands are not an authorization to change production, and no new host installation is performed by this documentation change.
+Clean physical-host qualification remains separate from the completed existing-A8 release gate. The setup commands are not an authorization to change production, and no new host installation is performed by this documentation change.
 
 ## Real acceptance candidates
 
@@ -124,7 +126,7 @@ No upstream code copied or executed. If source is reused later, record exact ups
 
 ## Explicit non-goals
 
-Public domain/DNS/Cloudflare cutover, migrating production data, public panel access, untrusted isolation, PHP, non-HTTP Applications implementation, Laboratory implementation, unrelated refactors, changing existing Static/Node behavior, altering the accepted UX baseline. No runtime or UX acceptance is claimed by this document.
+Public domain/DNS/Cloudflare cutover, migrating production data, public panel access, untrusted isolation, PHP, non-HTTP Applications implementation, Laboratory implementation, unrelated refactors, changing existing Static/Node behavior, altering the accepted UX baseline. See the current scoped release evidence above; these non-goals remain unchanged.
 
 ## Project catalog real-source restart correction
 

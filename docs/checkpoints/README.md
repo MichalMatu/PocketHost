@@ -1,13 +1,15 @@
 ---
 status: index
 owner: core
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 purpose: Essential evidence index with permanent Git history archive
 ---
 
 # Evidence and history
 
 High-value reference checkpoints:
+
+- [10 December Python Hosting release](2026-12-10-python-hosting-release.md) — scoped A8 deployment and LAN observations.
 
 - [7 December U1–U5 and Demo closeout](2026-12-07-u1-u5-demo-closeout.md).
 - [3 December FAST DEV UX handoff](2026-12-03-fast-dev-ux-handoff.md).

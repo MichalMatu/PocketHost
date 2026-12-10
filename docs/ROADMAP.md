@@ -1,7 +1,7 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 purpose: Ordered post-v1 backlog and scope boundaries
 ---
 
@@ -70,7 +70,7 @@ No baseline changes or exceptions. Keep current appearance and existing shared c
 - S10: local monitoring deployed scoped; external notification delivery gated.
 - S11: A–B fixture PASS; actual webhook ingress and automatic apply gated.
 - Node persistent-data backups and BM1–BM4B: offline capture, verification, staging-only restore and migration fixture qualified; owner visual, real-data recovery, live activation, key custody/off-device recovery separate.
-- S12 Python Hosting: owner-authorized development after accepted baseline, isolated feature branch. See [Python Hosting plan](PYTHON_HOSTING_PLAN.md). PHP remains deferred.
+- S12 Python Hosting: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE on A8. See [Python Hosting plan](PYTHON_HOSTING_PLAN.md) and [release evidence](checkpoints/2026-12-10-python-hosting-release.md). PHP remains deferred.
 - Future Applications: persistent non-HTTP Python/Node programs and workers, after Python Hosting qualification; separate scope.
 - Future Laboratory: bounded one-shot code execution and experiments, after Applications; separate scope, distinct from developer Test Lab.
 - CF1: static Quick Tunnel scoped acceptance; two-site continuity qualified, eight simultaneous live tunnels/endurance not certified. CF3: local setup and owner read/save accepted; P07 local file correction qualified. CF2, CF4, CF5: deferred.

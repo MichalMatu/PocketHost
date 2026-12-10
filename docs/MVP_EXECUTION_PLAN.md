@@ -1,7 +1,7 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
@@ -23,7 +23,11 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 **Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
 
-## Current release acceptance — 9 December
+## Python Hosting scoped release — 10 December
+
+Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest. Generic runtime, PhotoMap and IleStoi with synthetic data, mapped QA, protected-service readback and 15/15 post-deploy views passed. See [release evidence](checkpoints/2026-12-10-python-hosting-release.md). Owner hands-on acceptance and populated live project workflows are separate. No real data imported or public routing enabled.
+
+## Previous release acceptance — 9 December
 
 Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED. Final release QA at 4d7ace0: 237/237 files, 1465 PASS, 3 SKIP, zero ESLint warnings; guarded deployment, scoped browser readback and merged branch retirement PASS. The owner confirmed hands-on panel acceptance on 9 December; CL-01–07 are CLOSED_SCOPED. A8 QA/DEV ref synchronization and read-only panel preflight passed at `9b284294`. New development requires a separate authorized scope. See [final checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
 
@@ -37,4 +41,4 @@ A1–A3 evaluations are closed within their recorded scopes. A3 terminal stop co
 2. **Selective upstream evaluation:** compare `himalayladha/termux-hosting-panel` ideas, licenses and tests before implementing feature-bounded replacements. See [reuse strategy](UPSTREAM_REUSE_STRATEGY.md).
 3. **Optional later work:** off-device Restic recovery, Android reboot G3, public ingress policy, broader runtimes and stronger isolation. Treat these as new product decisions, not retroactive reasons to fail the accepted private-LAN MVP.
 
-Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. Owner confirmed manual public HTTPS reachability and subsequent real two-site panel restart continuity passed. Independent real stop, worker-crash recovery and endurance qualification remain separate evidence gaps. The final UX package is ACCEPTED / CLOSED_SCOPED as of 4 December 2026. CF3 account setup is deployed with focused QA and local readback; owner real-account read and save/reload acceptance passed; three CF3 follow-ups deployed and scoped QA/visual measurements passed. CF2, CF4–CF5 and S8–S12 remain deferred; see [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) and [roadmap](ROADMAP.md). A new owner-authorized scope is required before starting further work; all deferred scopes retain their approval gates.
+Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. Owner confirmed manual public HTTPS reachability and subsequent real two-site panel restart continuity passed. Independent real stop, worker-crash recovery and endurance qualification remain separate evidence gaps. The final UX package is ACCEPTED / CLOSED_SCOPED as of 4 December 2026. CF3 account setup is deployed with focused QA and local readback; owner real-account read and save/reload acceptance passed; three CF3 follow-ups deployed and scoped QA/visual measurements passed. CF2, CF4–CF5 and remaining unimplemented S8–S12 scopes are separately gated; see [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) and [roadmap](ROADMAP.md). A new owner-authorized scope is required before starting further work; all deferred scopes retain their approval gates.
