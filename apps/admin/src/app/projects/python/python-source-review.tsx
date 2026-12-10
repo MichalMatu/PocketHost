@@ -24,7 +24,9 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
   useEffect(() => {
     if (!selection || !enabled || result?.key === key) return
     let current = true
-    void previewPythonSource(selection, token).then(value => {
+    void Promise.resolve().then(async () => {
+      if (!current) return
+      const value = await previewPythonSource(selection, token)
       if (current) setResult({ key, preview: value })
     }).catch(() => {
       if (current) setResult({ key, preview: null })

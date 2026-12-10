@@ -285,3 +285,33 @@ it("archives only the confirmed empty project and returns to the catalog", async
   expect(archived).toBe(true)
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
+
+it("automatically loads the configured GitHub inventory only when opening a Python draft", async () => {
+  const id = "python-" + "8".repeat(32)
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/v1/termux-admin?mode=github-account")
+      return { ok: true, json: async () => ({ configured: true, login: "fixture" }) }
+    if (url === "/api/v1/termux-admin") {
+      expect(JSON.parse(String(options?.body))).toEqual({ action: "github-account", name: "inspect" })
+      return { ok: true, json: async () => ({ configured: true, login: "fixture",
+        repositories: [{ name: "fixture/python", private: true }], complete: true }) }
+    }
+    expect(url).toBe("/api/v1/python-projects/")
+    expect(options?.method).not.toBe("POST")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
+      schema: 1, id, name: "Draft fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+      candidateRelease: null, state: "not-provisioned", port: null,
+      activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
+    }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python"]}><ProjectsPage /></MemoryRouter>)
+  const row = await screen.findByRole("button", { name: "Draft fixture" })
+  expect(screen.getByText("Draft")).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  fireEvent.click(row)
+  await screen.findByText("1 accessible repositories")
+  expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true")
+  expect(fetcher.mock.calls.filter(([url]) => url === "/api/v1/termux-admin")).toHaveLength(1)
+  expect(fetcher.mock.calls.filter(([url, options]) => url.startsWith("/api/v1/python-projects") && options?.method === "POST")).toHaveLength(0)
+})
