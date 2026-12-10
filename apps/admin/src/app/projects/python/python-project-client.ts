@@ -111,3 +111,39 @@ export async function previewPythonSource(selection: PythonSourceSelection, toke
       result.directory !== selection.directory) throw new Error("Python source selection changed.")
   return result
 }
+
+export type PythonStageConfig = {
+  runtime: {
+    source: { entrypoint: string; requirementsFile: string | null; frontendDirectory: string | null }
+    profile: "debian12-arm64"
+    guestPackages: string[]
+    entrypointArgs: string[]
+    initializationArgs: string[] | null
+  }
+  http: { hostEnvironment: string; portEnvironment: string; readinessPath: string }
+  data: { layout: "environment"; bindings: { environment: string; path: string; format: "path" | "sqlite-url" }[] }
+    | { layout: "persistent-working-root"; paths: string[] }
+  frontend: { reviewedBuildScript: string; reviewedCommands: Record<string, string> } | null
+  environment: Record<string, string>
+}
+
+export async function stagePythonSource(current: PythonProject, preview: PythonSourcePreview, config: PythonStageConfig, token: string) {
+  const route = "/" + projectId.parse(current.id)
+  const { repository, commit, directory } = preview
+  const created = z.object({ project: identity }).parse(await request(route + "/stage", token, {
+    repository, commit, directory, expectedCandidate: current.candidateRelease, ...config,
+  })).project
+  if (created.id !== current.id || !created.candidateRelease || created.candidateRelease === current.candidateRelease)
+    throw new Error("Python release staging not confirmed.")
+  const details = z.object({ release: sourceSelection.extend({
+    id: releaseId, preparation: z.literal("not-prepared"),
+  }) }).parse(await request(route + "/releases/" + created.candidateRelease, token)).release
+  if (details.id !== created.candidateRelease || details.repository !== repository ||
+      details.commit !== commit || details.directory !== directory)
+    throw new Error("Python release identity changed.")
+  const catalog = await readPythonCatalog(token)
+  const observed = catalog.projects.find(row => row.id === current.id)
+  if (observed?.candidateRelease !== created.candidateRelease)
+    throw new Error("Python staged release not confirmed by catalog.")
+  return catalog
+}

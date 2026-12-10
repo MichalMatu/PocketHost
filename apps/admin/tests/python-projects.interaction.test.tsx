@@ -76,5 +76,50 @@ it("reviews pinned Python source without staging or running it", async () => {
   fireEvent.click(button)
   await screen.findByText("server.py")
   expect(screen.getByText("requirements.txt")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Stage reviewed source" })).toBeTruthy()
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
+})
+
+it("stages reviewed Python settings and confirms pinned candidate without starting", async () => {
+  const id = "python-" + "d".repeat(32)
+  const release = "r-" + "b".repeat(32)
+  const selection = { repository: "fixture/python", commit: "a".repeat(40), directory: "" }
+  let staged = false
+  const identity = () => ({ schema: 1, id, name: "Python fixture", kind: "python",
+    createdAt: "2026-12-10T00:00:00Z", candidateRelease: staged ? release : null })
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/github/preview")) return { ok: true, json: async () => ({ preview: {
+      ...selection, paths: ["server.py"], bytes: 42, frontendBuild: null,
+      plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: [],
+        requirementsFile: null, frontend: null, issues: [] },
+    } }) }
+    if (url.endsWith("/stage")) {
+      expect(JSON.parse(String(options?.body))).toEqual({
+        ...selection, expectedCandidate: null,
+        runtime: { source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
+          profile: "debian12-arm64", guestPackages: [], entrypointArgs: [], initializationArgs: null },
+        http: { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
+        data: { layout: "environment", bindings: [] }, frontend: null, environment: {},
+      })
+      staged = true
+      return { ok: true, json: async () => ({ project: identity() }) }
+    }
+    if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
+      ...selection, id: release, preparation: "not-prepared",
+    } }) }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
+      ...identity(), state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
+    }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={[{ pathname: "/projects", search: "?runtime=python&project=" + id,
+    state: selection }]}><ProjectsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole("button", { name: "Review Python source" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Stage reviewed source" }))
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Stage reviewed source" })).toBeNull())
+  expect(staged).toBe(true)
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
+    "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
+  ])
 })

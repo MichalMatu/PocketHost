@@ -1,0 +1,114 @@
+import { useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { reviewPythonRuntimeSelection, reviewPythonHttpSelection } from "../../../../../../src/shared/python-runtime-selection"
+import { reviewPythonDataSelection } from "../../../../../../src/shared/python-data-selection"
+import { stagePythonSource, type PythonStageConfig, type PythonSourcePreview, type PythonProject, type PythonCatalog } from "./python-project-client"
+
+const lines = (text: string) => text.split("\n").map(line => line.trim()).filter(Boolean)
+function pairs(text: string): Record<string, string> {
+  const result: Record<string, string> = Object.create(null)
+  for (const line of lines(text)) {
+    const index = line.indexOf("=")
+    if (index < 1 || Object.hasOwn(result, line.slice(0, index).trim()))
+      throw new Error("Use distinct name=value entries.")
+    result[line.slice(0, index).trim()] = line.slice(index + 1)
+  }
+  return result
+}
+function bindings(text: string) {
+  return lines(text).map(line => {
+    const [environment, path, format, ...rest] = line.split(/\s+/)
+    if (!environment || !path || (format !== "path" && format !== "sqlite-url") || rest.length)
+      throw new Error("Use NAME relative/path path or NAME relative/path sqlite-url.")
+    return { environment, path, format } as { environment: string; path: string; format: "path" | "sqlite-url" }
+  })
+}
+
+export function PythonStageForm({ project, preview, token, enabled, onStaged, onBusy }: {
+  project: PythonProject; preview: PythonSourcePreview; token: string; enabled: boolean
+  onStaged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void
+}) {
+  const [entrypoint, setEntrypoint] = useState(preview.plan?.entrypoint ?? "")
+  const [requirements, setRequirements] = useState(preview.plan?.requirementsFile ?? "")
+  const [frontend, setFrontend] = useState(preview.plan?.frontend?.directory ?? "")
+  const [build, setBuild] = useState(preview.frontendBuild ?? "")
+  const [commands, setCommands] = useState("")
+  const [packages, setPackages] = useState("")
+  const [args, setArgs] = useState("")
+  const [initialization, setInitialization] = useState("")
+  const [host, setHost] = useState("HOST")
+  const [port, setPort] = useState("PORT")
+  const [health, setHealth] = useState("/health")
+  const [fixed, setFixed] = useState(false)
+  const [data, setData] = useState("")
+  const [environment, setEnvironment] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [uncertain, setUncertain] = useState(false)
+  const [error, setError] = useState("")
+  const flight = useRef(false)
+  const disabled = !enabled || busy || uncertain
+  const stage = async () => {
+    if (disabled || flight.current) return
+    setError("")
+    let config: PythonStageConfig
+    try {
+      const runtime = reviewPythonRuntimeSelection(preview.paths, {
+        source: { entrypoint: entrypoint.trim(), requirementsFile: requirements.trim() || null,
+          frontendDirectory: frontend.trim() || null },
+        profile: "debian12-arm64", guestPackages: lines(packages), entrypointArgs: lines(args),
+        initializationArgs: lines(initialization).length ? lines(initialization) : null,
+      })
+      const http = reviewPythonHttpSelection({ hostEnvironment: host.trim(), portEnvironment: port.trim(), readinessPath: health.trim() })
+      const reviewedData = reviewPythonDataSelection(preview.paths, runtime.profile, http,
+        fixed ? { layout: "persistent-working-root", paths: lines(data) } : { layout: "environment", bindings: bindings(data) })
+      if (frontend.trim() && !build.trim()) throw new Error("Review the frontend build script.")
+      config = { runtime: { ...runtime, profile: "debian12-arm64" }, http, data: reviewedData,
+        frontend: frontend.trim() ? { reviewedBuildScript: build, reviewedCommands: pairs(commands) } : null,
+        environment: pairs(environment) }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Invalid Python settings.")
+      return
+    }
+    flight.current = true
+    setBusy(true)
+    onBusy(true)
+    try {
+      onStaged(await stagePythonSource(project, preview, config, token))
+    } catch {
+      setUncertain(true)
+      setError("Staging could not be confirmed. Refresh and inspect the candidate before reviewing source again.")
+    } finally {
+      flight.current = false
+      setBusy(false)
+      onBusy(false)
+    }
+  }
+  return <section aria-label="Python application configuration" className="space-y-3 border-t pt-3">
+    <h3 className="font-semibold">Application configuration</h3>
+    <p className="text-sm text-muted-foreground">Debian 12 ARM64 · review source paths and application HTTP settings. Staging does not install or start the application.</p>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="grid gap-1 text-sm">Python entrypoint<Input value={entrypoint} disabled={disabled} onChange={event => setEntrypoint(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Requirements file (optional)<Input value={requirements} disabled={disabled} onChange={event => setRequirements(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Host variable<Input value={host} disabled={disabled} onChange={event => setHost(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Port variable<Input value={port} disabled={disabled} onChange={event => setPort(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Readiness path<Input value={health} disabled={disabled} onChange={event => setHealth(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Frontend directory (optional)<Input value={frontend} disabled={disabled} onChange={event => setFrontend(event.target.value)} /></label>
+      {frontend.trim() && <>
+        <label className="grid gap-1 text-sm">Frontend build script<Input value={build} disabled={disabled} onChange={event => setBuild(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm">Frontend build commands (command=package, one per line)<Textarea value={commands} disabled={disabled} onChange={event => setCommands(event.target.value)} /></label>
+      </>}
+      <label className="grid gap-1 text-sm">Guest packages (one per line)<Textarea value={packages} disabled={disabled} onChange={event => setPackages(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Entrypoint arguments (one per line)<Textarea value={args} disabled={disabled} onChange={event => setArgs(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Initialization arguments (optional, one per line)<Textarea value={initialization} disabled={disabled} onChange={event => setInitialization(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Application environment (NAME=value, one per line)<Textarea value={environment} disabled={disabled} onChange={event => setEnvironment(event.target.value)} /></label>
+    </div>
+    <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={fixed} disabled={disabled} onChange={event => { setFixed(event.target.checked); setData("") }} />Use persistent working directory</label>
+    <label className="grid gap-1 text-sm">{fixed ? "Persistent relative paths (one per line)" : "Data bindings (NAME relative/path path or sqlite-url)"}
+      <Textarea value={data} disabled={disabled} onChange={event => setData(event.target.value)} />
+    </label>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage()}>{busy ? "Staging source…" : "Stage reviewed source"}</Button>
+  </section>
+}

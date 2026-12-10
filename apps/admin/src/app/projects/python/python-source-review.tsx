@@ -3,15 +3,18 @@ import { useNavigate } from "react-router-dom"
 import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { previewPythonSource, type PythonSourcePreview, type PythonSourceSelection } from "./python-project-client"
+import { previewPythonSource, type PythonSourcePreview, type PythonSourceSelection, type PythonProject, type PythonCatalog } from "./python-project-client"
+import { PythonStageForm } from "./python-stage-form"
 
-export function PythonSourceReview({ initial, token, enabled }: {
+export function PythonSourceReview({ initial, token, enabled, project, onStaged }: {
   initial: PythonSourceSelection | null; token: string; enabled: boolean
+  project?: PythonProject; onStaged?: (catalog: PythonCatalog) => void
 }) {
   const navigate = useNavigate()
   const [selection, setSelection] = useState(initial)
   const [preview, setPreview] = useState<PythonSourcePreview | null>(null)
   const [busy, setBusy] = useState(false)
+  const [staging, setStaging] = useState(false)
   const [error, setError] = useState("")
   const flight = useRef(false)
   const review = async () => {
@@ -38,8 +41,8 @@ export function PythonSourceReview({ initial, token, enabled }: {
       {selection && <>
         <p className="text-sm break-all">{selection.repository} · {selection.directory || "/"} · {selection.commit}</p>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={!enabled || busy} onClick={() => void review()}>Review Python source</Button>
-          <Button variant="outline" disabled={busy} onClick={() => {
+          <Button disabled={!enabled || busy || staging} onClick={() => void review()}>Review Python source</Button>
+          <Button variant="outline" disabled={busy || staging} onClick={() => {
             setSelection(null); setPreview(null); setError("")
           }}>Change source</Button>
         </div>
@@ -57,6 +60,8 @@ export function PythonSourceReview({ initial, token, enabled }: {
         </dl> : <p className="text-sm">No supported Python source markers detected.</p>}
         {preview.plan?.issues.map(issue => <p key={issue} className="text-sm text-muted-foreground">{issue}</p>)}
         <p className="text-sm text-muted-foreground">Review only. No source staged, dependencies installed or application started.</p>
+        {project && onStaged && <PythonStageForm project={project} preview={preview} token={token}
+          enabled={enabled && !busy} onStaged={onStaged} onBusy={setStaging} />}
       </section>}
     </CardContent>
   </Card>

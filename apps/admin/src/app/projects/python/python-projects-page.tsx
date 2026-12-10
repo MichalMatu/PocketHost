@@ -65,6 +65,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     }
   }
   const access = catalog?.accessMode === "trusted-lan" || authorized
+  const current = catalog?.projects.find(project => project.id === selected)
   const create = () => void run(async () => {
     if (!catalog || loading || !access || uncertain) return
     try {
@@ -95,8 +96,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
     {adding && selection && <PythonSourceReview key={selection.commit + ":" + selection.directory}
       initial={selection} token={token} enabled={Boolean(catalog && !loading && access && !busy)} />}
-    {!adding && selected && catalog?.projects.some(project => project.id === selected) &&
-      <PythonSourceReview key={selected} initial={selection} token={token}
+    {!adding && current &&
+      <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
+        project={current} onStaged={setCatalog}
         enabled={Boolean(!loading && access && !busy)} />}
     {adding ? <Card>
       <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
