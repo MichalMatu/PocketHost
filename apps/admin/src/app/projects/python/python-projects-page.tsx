@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
@@ -95,15 +95,15 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         <div className="flex flex-wrap gap-2">
           <Button className={pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
             onClick={create}>Create project</Button>
-          <Link className={buttonVariants({ variant: "outline", className: pageActionClass })}
-            to="/projects?runtime=python">Applications</Link>
+          <Button variant="outline" className={pageActionClass}
+            onClick={() => navigate("/projects?runtime=python")}>Applications</Button>
         </div>
         {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
       </CardContent>
     </Card> : <Card>
       <CardHeader><CardTitle><h2>Python applications</h2></CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        <Link className={buttonVariants({ className: pageActionClass })} to="/projects/new?runtime=python">Add Python application</Link>
+        <Button className={pageActionClass} onClick={() => navigate("/projects/new?runtime=python")}>Add Python application</Button>
         {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
         {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
           <p className="font-medium">{project.name}</p>

@@ -50,7 +50,7 @@ export default function AddProjectPage() {
             <CardDescription>Python HTTP applications. Review trusted source and runtime requirements before deployment.</CardDescription>
           </CardHeader>
           <CardContent>
-            <Link to="/projects/new?runtime=python" className={buttonVariants({ className: pageActionClass })}>Add Python application</Link>
+            <Button className={pageActionClass} onClick={() => navigate("/projects/new?runtime=python")}>Add Python application</Button>
           </CardContent>
         </Card>
       </div>
