@@ -100,7 +100,10 @@ test('reviewed command selection avoids unrelated duplicate npm binaries without
   assert.throws(() => stageNodeBuildBinaries(workspace('default')), /EEXIST/);
   const selected = workspace('selected');
   assert.equal(stageNodeBuildBinaries(selected, { tsc: 'typescript', vite: 'vite' }), 2);
-  assert.deepEqual(readdirSync(path.join(selected, 'node_modules', '.bin')).sort(), ['tsc', 'vite']);
+  assert.deepEqual(readdirSync(path.join(selected, 'node_modules', '.bin')).sort(), [
+    'tsc',
+    'vite',
+  ]);
   assert.throws(
     () => stageNodeBuildBinaries(workspace('missing'), { tsc: 'vite' }),
     /Reviewed npm build command unavailable/,

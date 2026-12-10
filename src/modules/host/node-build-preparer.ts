@@ -215,7 +215,8 @@ export function stageNodeBuildBinaries(
   reviewedCommands?: Readonly<Record<string, string>>,
 ): number {
   privateDir(workspace);
-  const selected = reviewedCommands === undefined ? null : new Map(Object.entries(reviewedCommands));
+  const selected =
+    reviewedCommands === undefined ? null : new Map(Object.entries(reviewedCommands));
   if (
     selected &&
     (selected.size > MAX_BIN_TOOLS ||
@@ -328,7 +329,8 @@ export function stageNodeBuildBinaries(
       writeFileSync(path.join(bins, command), commandScript, { flag: 'wx', mode: 0o700 });
     }
   }
-  if (selected && count !== selected.size) throw new Error('Reviewed npm build command unavailable');
+  if (selected && count !== selected.size)
+    throw new Error('Reviewed npm build command unavailable');
   return count;
 }
 
