@@ -152,12 +152,7 @@ export class GitHubAccountHost {
     return config;
   }
 
-  private async json(
-    route: string,
-    token: string,
-    signal: AbortSignal,
-    limit = 2 * 1024 * 1024,
-  ) {
+  private async json(route: string, token: string, signal: AbortSignal, limit = 2 * 1024 * 1024) {
     const url = new URL(API + route);
     if (url.origin !== API) throw Error('invalid-github-route');
     const response = await this.request(url, {

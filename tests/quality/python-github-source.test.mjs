@@ -26,7 +26,10 @@ function fixture(t, options = {}) {
     type: 'blob',
     mode: '100644',
     size: bytes.length,
-    sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'),
+    sha: createHash('sha1')
+      .update('blob ' + bytes.length + '\0')
+      .update(bytes)
+      .digest('hex'),
   }));
   const calls = [];
   const host = new GitHubAccountHost(path.join(folder, 'private'), async (url, init) => {
@@ -60,7 +63,9 @@ function fixture(t, options = {}) {
       sha: entry.sha,
       size: entry.size,
       encoding: 'base64',
-      content: options.corrupt ? Buffer.from('wrong').toString('base64') : files[entry.path].toString('base64'),
+      content: options.corrupt
+        ? Buffer.from('wrong').toString('base64')
+        : files[entry.path].toString('base64'),
     });
   });
   return { host, calls, files };
