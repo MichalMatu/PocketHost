@@ -10,6 +10,7 @@ import { absent, atomic, privateText } from './node-runit-storage.ts';
 import { digest, portFree } from './node-runit-probes.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
+import { capturePythonDataSnapshot } from './python-data-snapshot.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const RUNTIME = '.pockethost-python-runtime.json';
@@ -34,6 +35,7 @@ interface RuntimeRecord {
 
 interface RuntimeOptions {
   projectRoot?: string;
+  snapshotRoot?: string;
   serviceRoot?: string;
   logRoot?: string;
   registerFile?: string;
@@ -54,6 +56,7 @@ function specDigest(spec: PythonReleaseLaunchSpec): string {
  */
 export class PythonProjectRuntime {
   private readonly root: string;
+  private readonly snapshotRoot: string;
   private readonly services: string;
   private readonly registerFile: string;
   private readonly container: string;
@@ -65,6 +68,9 @@ export class PythonProjectRuntime {
 
   constructor(options: RuntimeOptions) {
     this.root = options.projectRoot ?? path.join(os.homedir(), 'PocketHost-PythonProjects');
+    this.snapshotRoot =
+      options.snapshotRoot ??
+      path.join(os.homedir(), '.local/state/pockethost/python-project-data-snapshots');
     this.services = options.serviceRoot ?? path.join(PREFIX, 'var/service');
     const logs = options.logRoot ?? path.join(PREFIX, 'var/log/sv');
     this.registerFile =
@@ -342,6 +348,32 @@ export class PythonProjectRuntime {
       this.selected(id);
       await this.lifecycle.stop(id, approved);
       return this.status(id);
+    });
+  }
+
+  async snapshotData(id: string, expectedRelease: string, approved: boolean) {
+    return this.locked(id, async () => {
+      const state = this.selected(id);
+      if (approved !== true || state.selected !== expectedRelease)
+        throw new Error('Python data snapshot not approved or release changed');
+      const spec = this.spec(id, state.selected, state.port);
+      const assertOffline = async () => {
+        if (
+          this.selected(id).digest !== state.digest ||
+          specDigest(spec) !== state.digest ||
+          (await this.lifecycle.status(id)) !== 'stopped'
+        )
+          throw new Error('Python data snapshot requires verified stopped runtime');
+        this.verify(id, state.selected, spec);
+      };
+      return capturePythonDataSnapshot(
+        spec,
+        state.dataDirectories,
+        id,
+        state.selected,
+        this.snapshotRoot,
+        assertOffline,
+      );
     });
   }
 

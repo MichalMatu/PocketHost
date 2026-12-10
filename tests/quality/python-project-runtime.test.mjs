@@ -38,6 +38,7 @@ function fixture(t) {
   };
   const host = new PythonProjectRuntime({
     projectRoot,
+    snapshotRoot: path.join(root, 'snapshots'),
     serviceRoot,
     logRoot: path.join(root, 'logs'),
     registerFile,
@@ -92,7 +93,7 @@ function fixture(t) {
     );
     return release;
   };
-  return { host, projects, stage, commands, projectRoot, serviceRoot };
+  return { host, projects, stage, commands, projectRoot, serviceRoot, root };
 }
 
 test('project lifecycle reserves stopped ports, prepares data and tracks verified releases', async (t) => {
@@ -191,5 +192,37 @@ test('offline data inventory includes SQLite sidecars and excludes fixed source 
   writeFileSync(path.join(data, 'server.py'), '');
   await host.start(project.id, true);
   await assert.rejects(host.dataInventory(project.id), /stopped/);
+  await host.stop(project.id, true);
+});
+
+test('offline detached Python snapshot copies data and sidecars but not source mounts', async (t) => {
+  const { host, projects, stage, projectRoot, root, commands } = fixture(t);
+  const project = projects.create('Python snapshot');
+  const release = stage(project, null, 'a', {
+    layout: 'persistent-working-root',
+    paths: ['state/app.db', 'uploads'],
+  });
+  await host.provision(project.id, release, ['uploads'], true);
+  const data = path.join(projectRoot, project.id, 'data');
+  writeFileSync(path.join(data, 'state/app.db'), 'fixture database', { mode: 0o600 });
+  writeFileSync(path.join(data, 'state/app.db-wal'), 'fixture wal', { mode: 0o600 });
+  await assert.rejects(host.snapshotData(project.id, release, false), /not approved/);
+  await assert.rejects(host.snapshotData(project.id, 'r-' + 'b'.repeat(32), true), /changed/);
+  const result = await host.snapshotData(project.id, release, true);
+  assert.equal(result.integrity, 'byte-verified');
+  assert.equal(result.databaseConsistency, 'not-checked');
+  assert.equal(result.files, 2);
+  const folder = path.join(root, 'snapshots', result.snapshot);
+  const manifest = JSON.parse(readFileSync(path.join(folder, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.release, release);
+  assert.deepEqual(manifest.directories, ['state', 'uploads']);
+  assert.deepEqual(
+    manifest.files.map((file) => file.path),
+    ['state/app.db', 'state/app.db-wal'],
+  );
+  assert.equal(readFileSync(path.join(folder, 'data/state/app.db-wal'), 'utf8'), 'fixture wal');
+  assert.deepEqual(commands, []);
+  await host.start(project.id, true);
+  await assert.rejects(host.snapshotData(project.id, release, true), /stopped/);
   await host.stop(project.id, true);
 });
