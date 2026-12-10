@@ -158,8 +158,14 @@ export class PythonProjectRuntime {
     }
   }
 
-  /** Empty, never-provisioned projects only. Atomic archive, never recursive deletion. */
-  archiveEmpty(id: string, expectedName: string, expectedCreatedAt: string, approved: boolean) {
+  /** Never-prepared, never-provisioned projects only. Keep the entire private tree. */
+  archiveUnprovisioned(
+    id: string,
+    expectedName: string,
+    expectedCreatedAt: string,
+    approved: boolean,
+    expectedCandidate: string | null,
+  ) {
     const folder = this.folder(id);
     const unlock = acquireStandaloneLifecycleLock(path.join(this.root, RUNTIME));
     try {
@@ -168,14 +174,27 @@ export class PythonProjectRuntime {
         approved !== true ||
         current.name !== expectedName ||
         current.createdAt !== expectedCreatedAt ||
-        current.candidateRelease !== null ||
+        current.candidateRelease !== expectedCandidate ||
         this.record(id) !== null ||
         readRunitRegistry(this.registerFile).some((entry) => entry.name === id) ||
         readdirSync(folder).sort().join(',') !== '.pockethost-python.json,data,releases' ||
-        readdirSync(path.join(folder, 'data')).length !== 0 ||
-        readdirSync(path.join(folder, 'releases')).length !== 0
+        readdirSync(path.join(folder, 'data')).length !== 0
       )
-        throw new Error('Only an exact empty unprovisioned Python project can be archived');
+        throw new Error('Only an exact unprovisioned Python project can be archived');
+      // The root lock is also the source/prepare lock (directory-scoped).
+      // Do not move prepared or partial releases with possible live processes.
+      const releases = this.projects.releaseIds(id);
+      if (expectedCandidate === null ? releases.length !== 0 : !releases.includes(expectedCandidate))
+        throw new Error('Python archive source inventory changed');
+      for (const release of releases) {
+        const root = path.join(folder, 'releases', release);
+        if (
+          readdirSync(root).sort().join(',') !==
+            '.pockethost-python-source.json,environment.json,source' ||
+          this.projects.inspectRelease(id, release, this.container).preparation !== 'not-prepared'
+        )
+          throw new Error('Python archive requires untouched source releases');
+      }
       const archive = path.join(this.root, '.retired');
       if (absent(archive)) mkdirSync(archive, { mode: 0o700 });
       checkedDirectory(archive);

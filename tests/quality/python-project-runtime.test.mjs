@@ -83,6 +83,7 @@ function fixture(t) {
       layout: 'environment',
       bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }],
     },
+    prepared = true,
   ) => {
     const result = projects.stage(project.id, previous, {
       repository: 'owner/repo',
@@ -102,6 +103,7 @@ function fixture(t) {
       environment: {},
     });
     const release = result.candidateRelease;
+    if (!prepared) return release;
     const folder = path.join(projectRoot, project.id, 'releases', release);
     mkdirSync(path.join(folder, 'venv'), { mode: 0o700 });
     mkdirSync(path.join(folder, 'venv/bin'), { mode: 0o700 });
@@ -355,12 +357,13 @@ test('empty archive retains identity and refuses source, data, service collision
   const b = projects.create('Retain fixture');
   const c = projects.create('Source fixture');
   const release = stage(c, null, 'a');
-  const archive = (project) => host.archiveEmpty(project.id, project.name, project.createdAt, true);
-  assert.throws(() => archive(c), /empty unprovisioned/);
+  const archive = (project) =>
+    host.archiveUnprovisioned(project.id, project.name, project.createdAt, true, null);
+  assert.throws(() => archive(c), /unprovisioned/);
   await host.provision(c.id, release, [], true);
-  assert.throws(() => archive(c), /empty unprovisioned/);
+  assert.throws(() => archive(c), /unprovisioned/);
   writeFileSync(path.join(projectRoot, b.id, 'data/local.txt'), 'retained');
-  assert.throws(() => archive(b), /empty unprovisioned/);
+  assert.throws(() => archive(b), /unprovisioned/);
   mkdirSync(path.join(serviceRoot, a.id));
   assert.throws(() => archive(a), /collision/);
   rmSync(path.join(serviceRoot, a.id), { recursive: true });
@@ -390,4 +393,38 @@ test('Python process metrics never invent clock rate or accept a stale PID start
     assert.ok(value.memoryBytes === null || value.memoryBytes > 0);
     assert.ok(value.uptimeSeconds === null || value.uptimeSeconds >= 0);
   }
+});
+
+test('archives only exact untouched source releases and preserves their files', (t) => {
+  const { host, projects, stage, commands, projectRoot } = fixture(t);
+  const a = projects.create('Source archive');
+  const first = stage(a, null, 'a', undefined, false);
+  const second = stage(a, first, 'b', undefined, false);
+  const archive = (expected) =>
+    host.archiveUnprovisioned(a.id, a.name, a.createdAt, true, expected);
+  assert.throws(() => archive(first), /unprovisioned/);
+  const root = path.join(projectRoot, a.id);
+  const lock = path.join(projectRoot, '.h3-standalone-lifecycle.lock');
+  writeFileSync(lock, '', { mode: 0o600 });
+  assert.throws(() => archive(second), /operation is in progress/);
+  unlinkSync(lock);
+  const marker = path.join(root, 'releases', first, '.python-prepare-session.jsonl');
+  writeFileSync(marker, '', { mode: 0o600 });
+  assert.throws(() => archive(second), /untouched source/);
+  unlinkSync(marker);
+  assert.deepEqual(archive(second), { archived: a.id });
+  assert.deepEqual(projects.list(), []);
+  for (const [release, letter] of [
+    [first, 'a'],
+    [second, 'b'],
+  ]) {
+    assert.equal(
+      readFileSync(
+        path.join(projectRoot, '.retired', a.id, 'releases', release, 'source/server.py'),
+        'utf8',
+      ),
+      'print("' + letter + '")',
+    );
+  }
+  assert.deepEqual(commands, []);
 });

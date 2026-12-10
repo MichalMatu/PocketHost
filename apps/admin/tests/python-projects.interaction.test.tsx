@@ -273,15 +273,15 @@ it("captures, verifies and stages only detached Python data snapshots", async ()
   ])
 })
 
-it("archives only the confirmed empty project and returns to the catalog", async () => {
+it.each([null, "r-" + "a".repeat(32)])("archives the confirmed draft or source project (%s)", async candidateRelease => {
   const id = "python-" + "7".repeat(32)
   const identity = { schema: 1, id, name: "Archive fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
-    candidateRelease: null, state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }
+    candidateRelease, state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }
   let archived = false
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (options?.method === "POST") {
       expect(url).toBe("/api/v1/python-projects/" + id + "/archive")
-      expect(JSON.parse(String(options.body))).toEqual({ expectedName: identity.name, expectedCreatedAt: identity.createdAt, approved: true })
+      expect(JSON.parse(String(options.body))).toEqual({ expectedName: identity.name, expectedCreatedAt: identity.createdAt, expectedCandidate: candidateRelease, approved: true })
       archived = true
       return { ok: true, json: async () => ({ archived: id }) }
     }

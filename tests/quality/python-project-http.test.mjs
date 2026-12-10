@@ -175,6 +175,18 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   );
   assert.equal((await call('/' + id + '/prepare', { release, approved: false })).status, 400);
   assert.deepEqual(calls, ['preview', 'read']);
+  const archive = {
+    expectedName: create.body.project.name,
+    expectedCreatedAt: create.body.project.createdAt,
+    expectedCandidate: release,
+    approved: true,
+  };
+  assert.equal((await call('/' + id + '/archive', { ...archive, expectedCandidate: null })).status, 409);
+  assert.deepEqual(await call('/' + id + '/archive', archive), {
+    status: 200,
+    body: { archived: id },
+  });
+  assert.deepEqual((await call('/')).body.projects, []);
 });
 
 test('trusted LAN reuses existing host-selected access without a new token', async (t) => {
@@ -288,7 +300,12 @@ test('archive removes only the exact empty project from the active catalog', asy
   const a = (await call('/', { name: 'Archive fixture' })).body.project;
   const b = (await call('/', { name: 'Keep fixture' })).body.project;
   const route = '/' + a.id + '/archive';
-  const body = { expectedName: a.name, expectedCreatedAt: a.createdAt, approved: true };
+  const body = {
+    expectedName: a.name,
+    expectedCreatedAt: a.createdAt,
+    expectedCandidate: null,
+    approved: true,
+  };
   assert.equal((await call(route, { ...body, expectedName: b.name })).status, 409);
   assert.equal((await call(route, { ...body, approved: false })).status, 400);
   const denied = await call(route, body, { 'x-pockethost-node-owner': 'wrong' });

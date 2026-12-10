@@ -115,9 +115,21 @@ export class PythonProjectWorkflow {
     return this.serial(async () => this.projects.create(name));
   }
 
-  archive(id: string, expectedName: string, expectedCreatedAt: string, approved: boolean) {
+  archive(
+    id: string,
+    expectedName: string,
+    expectedCreatedAt: string,
+    approved: boolean,
+    expectedCandidate: string | null,
+  ) {
     return this.serial(async () =>
-      this.runtime.archiveEmpty(id, expectedName, expectedCreatedAt, approved),
+      this.runtime.archiveUnprovisioned(
+        id,
+        expectedName,
+        expectedCreatedAt,
+        approved,
+        expectedCandidate,
+      ),
     );
   }
 

@@ -191,7 +191,7 @@ export function createPythonProjectHttpApi(
       }
       if (!id) throw new RangeError('Missing Python project');
       if (action === 'archive') {
-        const body = object(value, ['expectedName', 'expectedCreatedAt', 'approved']);
+        const body = object(value, ['expectedName', 'expectedCreatedAt', 'expectedCandidate', 'approved']);
         return send(
           200,
           await workflow.archive(
@@ -199,6 +199,7 @@ export function createPythonProjectHttpApi(
             text(body.expectedName, /^.{2,60}$/u),
             text(body.expectedCreatedAt, /^\d{4}-\d\d-\d\dT[0-9:.]+Z$/),
             approved(body.approved),
+            body.expectedCandidate === null ? null : text(body.expectedCandidate, release),
           ),
         );
       }
