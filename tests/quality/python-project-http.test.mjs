@@ -215,9 +215,13 @@ test('snapshot HTTP routes are owner-scoped, typed and staging-only', async (t) 
   assert.equal((await call(route + '/' + sid + '/restore', { approved: true })).status, 404);
   assert.equal(
     (
-      await call(route, { expectedRelease: release, approved: true }, {
-        'x-pockethost-node-owner': 'wrong',
-      })
+      await call(
+        route,
+        { expectedRelease: release, approved: true },
+        {
+          'x-pockethost-node-owner': 'wrong',
+        },
+      )
     ).status,
     403,
   );
