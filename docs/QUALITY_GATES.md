@@ -19,16 +19,7 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 ## 9 December final release qualification
 
-Previous qualified and deployed A8 source: `2d00f261846419df412f31e91df3b2c6fa949a09`. Full inventory: 128 backend and 109 UI test files, 237 total; 1465 passed, 0 current failures, 3 skipped backend cases. Source gates: Markdownlint, Prettier, root ESLint (0 errors/warnings), Admin ESLint (0 errors, 15 warnings), TypeScript root/admin, structure, documentation, boundaries, budgets and Vite production build PASS. UX-LOCK immutable baseline `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`, 173 checked paths PASS. 22 earlier lint errors corrected without changing the lock/checker; 15 warnings retained (12 mixed component exports, 3 hook dependencies).
-
-- Full backend: 731 PASS, 3 SKIP of 734; lines 81.05%, branches 81.73%, functions 84.37%, above 75/78/78 gates. Skips: opt-in real runit HTTP E2E and two unsupported Android hardlink cases.
-- UI: 734 PASS across 109 files. C timed out after 12 passing files; six remaining files passed in bounded single-file runs without background leakage. Count only distinct qualified files.
-- Source/type/build and guarded deployment exit 0. Exact live SHA, protected services unchanged, clean QA/DEV, HTTP reachable; no tests inside deployment.
-- Before/after Mac Lab: Dashboard, Static and Node catalogs at 390/768/1440, 9/9 views, 3 command-search captures and 4/4 GET probes each. No overflow, tab overlap, unlabeled controls, JS exceptions or failed requests. One mobile Dashboard console error unchanged, five canceled requests each. Screenshots remain private; automated metadata does not establish visual owner acceptance.
-- A8 remote cleanup initially blocked by authentication. [Owner-approved Mac retirement](https://github.com/MichalMatu/local-agent/commit/1598e2aa61760ce6d083a31726aa7ace09a5421a): all three merged refs deleted atomically, zero ahead and no open PRs; main and active `feature/python-hosting` preserved. Independent branch inventory confirms only those two refs remain. Local main refs synced; no panel restart or credential changes.
-- [Complete immutable release evidence](https://github.com/MichalMatu/PocketHost/blob/b3f76acb2756db66a054e89de22acd8a7d26c8c6/docs/QUALITY_GATES.md#9-december-final-release-qualification) preserves all original per-batch receipts, failed attempts, exact source and cleanup evidence.
-
-At this earlier qualification, owner hands-on CL-06 was pending; now accepted on 9 December; no full product, physical reboot, WAN, endurance, real terminal/SSH browser session or off-device restore certification. Docs-only descendants do not invalidate this runtime evidence or require deployment.
+Prior A8 LIVE `2d00f261846419df412f31e91df3b2c6fa949a09`: 237 files, 1465 PASS / 3 SKIP, coverage 81.05/81.73/84.37%, static/type/build PASS, 15 admin lint warnings then retained. Guarded deploy PASS. Mac 9/9 views and 4/4 GETs before/after; one existing mobile Dashboard console error. Owner-approved retirement of three merged branches verified. [Immutable full evidence](https://github.com/MichalMatu/PocketHost/blob/b3f76acb2756db66a054e89de22acd8a7d26c8c6/docs/QUALITY_GATES.md#9-december-final-release-qualification) preserves all receipts, failures, limits and cleanup. Later hardening below supersedes this baseline.
 
 ## Final existing-code hardening — 9 December
 

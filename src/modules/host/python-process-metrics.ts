@@ -38,8 +38,7 @@ export function pythonElapsedSeconds(
   rate: number | null,
   bootSeconds: number,
 ): number | null {
-  if (!/^\d+$/.test(startTicks) || !rate || !Number.isSafeInteger(rate) || rate < 1)
-    return null;
+  if (!/^\d+$/.test(startTicks) || !rate || !Number.isSafeInteger(rate) || rate < 1) return null;
   const ticks = Number(startTicks);
   const elapsed = bootSeconds - ticks / rate;
   return Number.isSafeInteger(ticks) && Number.isFinite(elapsed) && elapsed >= 0
