@@ -45,6 +45,7 @@ test('guest configuration is bound privately and not included in launch argument
   const plan = resolvePythonReleaseLaunch(spec);
   assert.ok(plan.args.includes(spec.environmentFile + ':/mnt/pockethost-launch-env.json'));
   assert.ok(plan.args.includes('PORT=19300'));
+  assert.ok(plan.args.includes('PYTHONDONTWRITEBYTECODE=1'));
   assert.ok(plan.args.includes('/mnt/pockethost-venv/bin/python'));
   assert.equal(plan.args.at(-1), 'server.py');
   assert.equal(JSON.stringify(plan).includes('fixture-only-value'), false);
@@ -56,14 +57,17 @@ test('native configuration uses an explicit clean child environment', (t) => {
   const plan = resolvePythonReleaseLaunch(fixture(t, 'termux-native'));
   assert.equal(plan.environment.APP_SETTING, 'fixture-only-value');
   assert.equal(plan.environment.PORT, '19300');
+  assert.equal(plan.environment.PYTHONDONTWRITEBYTECODE, '1');
   assert.equal(plan.args.at(-1), 'server.py');
   assert.equal(plan.environment.PATH, '/data/data/com.termux/files/usr/bin');
 });
 
 test('managed environment collisions are refused before launching a process', (t) => {
   const spec = fixture(t);
-  writeFileSync(spec.environmentFile, '{"PORT":"1234"}');
-  assert.throws(() => resolvePythonReleaseLaunch(spec), /conflicts/);
+  for (const settings of [{ PORT: '1234' }, { PYTHONDONTWRITEBYTECODE: '' }]) {
+    writeFileSync(spec.environmentFile, JSON.stringify(settings));
+    assert.throws(() => resolvePythonReleaseLaunch(spec), /conflicts/);
+  }
 });
 
 test('initialization and start use the same release foreground execution', async (t) => {

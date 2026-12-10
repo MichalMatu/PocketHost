@@ -62,7 +62,16 @@ export function buildPythonLaunchPlan(spec: {
     throw new RangeError('No reviewed Python initialization command');
   const guest = runtime.profile === 'debian12-arm64';
   const dataPath = guest ? GUEST_DATA : persistent;
+  // -B applies only to the initial interpreter; migrations can spawn Python again.
+  const mappings = [
+    http.hostEnvironment,
+    http.portEnvironment,
+    ...(data.layout === 'environment' ? data.bindings.map((binding) => binding.environment) : []),
+  ];
+  if (mappings.includes('PYTHONDONTWRITEBYTECODE'))
+    throw new RangeError('HTTP/data mapping conflicts with managed Python bytecode policy');
   const env: Record<string, string> = {
+    PYTHONDONTWRITEBYTECODE: '1',
     [http.hostEnvironment]: '127.0.0.1',
     [http.portEnvironment]: String(spec.port),
   };

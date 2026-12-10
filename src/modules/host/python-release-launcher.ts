@@ -59,6 +59,7 @@ export function resolvePythonReleaseLaunch(spec: PythonReleaseLaunchSpec): Pytho
     'LD_PRELOAD',
     'PYTHONHOME',
     'PYTHONPATH',
+    'PYTHONDONTWRITEBYTECODE',
     spec.http.hostEnvironment,
     spec.http.portEnvironment,
     ...(spec.data.layout === 'environment'

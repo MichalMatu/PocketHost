@@ -39,6 +39,8 @@ test('plans isolated guest launch with release venv and owned database URL', () 
     '--work-dir',
     '/mnt/pockethost-app',
     '--env',
+    'PYTHONDONTWRITEBYTECODE=1',
+    '--env',
     'HOST=127.0.0.1',
     '--env',
     'PORT=8765',
@@ -64,6 +66,7 @@ test('native uses the release interpreter and host data without PRoot', () => {
     args: ['-B', 'server.py', '--local'],
     cwd: '/owned/releases/r1/source',
     environment: {
+      PYTHONDONTWRITEBYTECODE: '1',
       HOST: '127.0.0.1',
       PORT: '8765',
       DATABASE_URL: 'sqlite:////owned/data/db/app.db',
@@ -120,4 +123,22 @@ test('rejects overlapping roots, unsafe binds, occupied layout names and invalid
   for (const sourceEntries of [['uploads'], ['../app'], ['app', 'app'], []]) {
     assert.throws(() => buildPythonLaunchPlan({ ...fixed, sourceEntries }));
   }
+});
+
+test('managed bytecode policy cannot be reused as a port or data mapping', () => {
+  assert.throws(() =>
+    buildPythonLaunchPlan({
+      ...spec,
+      http: { ...spec.http, portEnvironment: 'PYTHONDONTWRITEBYTECODE' },
+    }),
+  );
+  assert.throws(() =>
+    buildPythonLaunchPlan({
+      ...spec,
+      data: {
+        layout: 'environment',
+        bindings: [{ environment: 'PYTHONDONTWRITEBYTECODE', path: 'db', format: 'path' }],
+      },
+    }),
+  );
 });

@@ -91,3 +91,7 @@ No upstream code copied or executed. If source is reused later, record exact ups
 ## Explicit non-goals
 
 Public domain/DNS/Cloudflare cutover, migrating production data, public panel access, untrusted isolation, PHP, non-HTTP Applications implementation, Laboratory implementation, unrelated refactors, changing existing Static/Node behavior, altering the accepted UX baseline. No runtime or UX acceptance is claimed by this document.
+
+## Project catalog real-source restart correction
+
+Focused catalog QA passed at `39954fcdd679c6a5e12673e7347cbd0d05a0882d` ([receipt](https://github.com/MichalMatu/local-agent/commit/78f1d5290fd356cd82c184f7493c44815715250c)). Actual PhotoMap catalog staging (850 files), venv, frontend, initial runit launch and readiness passed, but restart correctly refused unexpected source entries ([receipt](https://github.com/MichalMatu/local-agent/commit/b238b70e458471e4bf641d1a92569d3375cbb90d)). Read-only diagnostics identified five `__pycache__` directories, no changed or missing original files, absent process group/session marker and released fixture port ([receipt](https://github.com/MichalMatu/local-agent/commit/3c58b70cc20ab6990bfd8ce9cfeafaf623becb1a)). Preserve strict source verification; propagate managed `PYTHONDONTWRITEBYTECODE=1` to Python descendants as well as initial `-B`, and reject conflicting application settings or HTTP/data mappings. A fresh isolated real-source run is required; the earlier fixture is retained and not adopted. Production unchanged.
