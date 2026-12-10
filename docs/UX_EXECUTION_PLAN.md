@@ -632,7 +632,7 @@ chart semantics and read-only API contracts are preserved.
   Selected fixture tests passed; full-product regression not rerun.
   No performance improvement claim from single navigation timings.
 
-Owner review: http://192.168.0.16:18878/dashboard and the two other Overview
+Owner review: <http://192.168.0.16:18878/dashboard> and the two other Overview
 routes. Await acceptance or specific feedback before migrating another
 module. Documentation-only closeout; no A8 restart.
 
@@ -691,7 +691,7 @@ Verified A8 live source: `a5ec56440c5e68fafafce38b61149f681bae6a3f`.
   lifecycle, ownership, readiness and backup messages. This is not a
   blanket removal of notices or a completed migration of other modules.
 
-Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Owner review: <http://192.168.0.16:18878/hosting> on trusted LAN.
 The owner has since accepted this reference for the next Overview slice.
 Historical documentation-only closeout; no panel restart.
 
@@ -745,7 +745,7 @@ Verified A8 live source: `5adcbedf442e1918eada2d39debb424bf5488042`.
   scoped reads until their semantics are verified. Do not remove
   lifecycle/write guards. No other module migration has been qualified.
 
-Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Owner review: <http://192.168.0.16:18878/hosting> on trusted LAN.
 Await renewed owner visual acceptance before propagating this reference
 to another module. This is a documentation-only closeout; no panel restart.
 
@@ -796,7 +796,7 @@ redundant diagnostic messages. Current deployed source:
   visual acceptance is claimed. Diagnostic read actions verified by
   fixtures, not by invoking live diagnostic buttons in the capture.
 
-Owner review: http://192.168.0.16:18878/hosting on trusted LAN.
+Owner review: <http://192.168.0.16:18878/hosting> on trusted LAN.
 Do not begin another module or propagate this candidate reference before
 owner acceptance. This documentation-only closeout does not deploy or
 restart anything.
@@ -850,7 +850,7 @@ remaining whole-product UX gates.
   live read actions were not explicitly exercised in this capture.
   No whole-product aggregate regression or UX-07 completion is claimed.
 
-Owner review: http://192.168.0.16:18878/hosting on the trusted LAN.
+Owner review: <http://192.168.0.16:18878/hosting> on the trusted LAN.
 Retain the current module as a candidate reference; do not propagate
 its composition to other modules or start another sprint until owner
 acceptance. Documentation-only closeout does not change live runtime,

@@ -52,11 +52,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       if (sequence === reads.current) setLoading(false)
     }
   }, [])
+  const invalidateReads = useCallback(() => { reads.current++ }, [])
   useEffect(() => {
     let current = true
     void Promise.resolve().then(() => { if (current) return refresh() })
-    return () => { current = false; reads.current++ }
-  }, [refresh])
+    return () => { current = false; invalidateReads() }
+  }, [refresh, invalidateReads])
   const run = async (action: () => Promise<void>) => {
     if (operation.current) return
     operation.current = true
