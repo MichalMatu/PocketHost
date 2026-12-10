@@ -44,6 +44,7 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   const [fixed, setFixed] = useState(false)
   const [data, setData] = useState("")
   const [environment, setEnvironment] = useState("")
+  const [advanced, setAdvanced] = useState(Boolean(preview.plan?.frontend))
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState("")
@@ -87,13 +88,16 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   }
   return <section aria-label="Python application configuration" className="space-y-3 border-t pt-3">
     <h3 className="font-semibold">Application configuration</h3>
-    <p className="text-sm text-muted-foreground">Debian 12 ARM64 · review source paths and application HTTP settings. Staging does not install or start the application.</p>
+    <p className="text-sm text-muted-foreground">Review the detected entrypoint and HTTP settings. Staging saves the configuration without running the application.</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm">Python entrypoint<Input value={entrypoint} disabled={disabled} onChange={event => setEntrypoint(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Requirements file (optional)<Input value={requirements} disabled={disabled} onChange={event => setRequirements(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Host variable<Input value={host} disabled={disabled} onChange={event => setHost(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Port variable<Input value={port} disabled={disabled} onChange={event => setPort(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Readiness path<Input value={health} disabled={disabled} onChange={event => setHealth(event.target.value)} /></label>
+    </div>
+    <Button variant="outline" disabled={disabled} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? "Hide advanced settings" : "Advanced settings"}</Button>
+    {advanced && <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm">Frontend directory (optional)<Input value={frontend} disabled={disabled} onChange={event => setFrontend(event.target.value)} /></label>
       {frontend.trim() && <>
         <label className="grid gap-1 text-sm">Frontend build script<Input value={build} disabled={disabled} onChange={event => setBuild(event.target.value)} /></label>
@@ -103,12 +107,12 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
       <label className="grid gap-1 text-sm">Entrypoint arguments (one per line)<Textarea value={args} disabled={disabled} onChange={event => setArgs(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Initialization arguments (optional, one per line)<Textarea value={initialization} disabled={disabled} onChange={event => setInitialization(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Application environment (NAME=value, one per line)<Textarea value={environment} disabled={disabled} onChange={event => setEnvironment(event.target.value)} /></label>
-    </div>
+    </div>}
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={fixed} disabled={disabled} onChange={event => { setFixed(event.target.checked); setData("") }} />Use persistent working directory</label>
     <label className="grid gap-1 text-sm">{fixed ? "Persistent relative paths (one per line)" : "Data bindings (NAME relative/path path or sqlite-url)"}
       <Textarea value={data} disabled={disabled} onChange={event => setData(event.target.value)} />
     </label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage()}>{busy ? "Staging source…" : "Stage reviewed source"}</Button>
+    <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage()}>{busy ? "Saving configuration…" : "Save configuration & continue"}</Button>
   </section>
 }

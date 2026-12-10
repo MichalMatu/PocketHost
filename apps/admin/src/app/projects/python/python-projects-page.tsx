@@ -10,7 +10,6 @@ import { InventoryList } from "@/components/inventory-card"
 import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
 import { NodeOwnerPanel } from "../node-owner-panel"
-import { PythonSourceReview } from "./python-source-review"
 import { PythonWorkspace, pythonWorkspaceTab, pythonProjectPath, pythonStatus } from "./python-workspace"
 import { readPythonSourceSelection } from "./python-project-client"
 import {
@@ -86,7 +85,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       const result = await createPythonProject(name.trim(), tokenRef.current)
       setCatalog(result.catalog)
       setName("")
-      void navigate(pythonProjectPath(result.project.id, selection ? "source" : "overview"),
+      void navigate(pythonProjectPath(result.project.id, "source"),
         { replace: true, state: selection })
     } catch (reason) {
       if (!(reason instanceof PythonRequestError && reason.status === 400)) setUncertain(true)
@@ -108,10 +107,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         setAuthorized(session.mode === "protected" && session.authorized)
       })}
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
-    {adding && selection && <PythonSourceReview key={selection.commit + ":" + selection.directory}
-      initial={selection} token={token} enabled={Boolean(catalog && !loading && access && !busy)} />}
     {adding ? <WorkspaceCard title="Create Python project"
       action={<ProjectBack label="Applications" disabled={busy} onBack={() => navigate("/projects?runtime=python")} />}>
+      {selection && <p className="text-sm break-all">Selected source: {selection.repository} · {selection.directory || "/"} · {selection.commit.slice(0, 12)}</p>}
       <div className="flex flex-col gap-4">
         <label className="grid min-w-0 flex-1 gap-1 text-sm">Project name
           <Input value={name} maxLength={60} onChange={event => setName(event.target.value)} />
@@ -123,7 +121,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
     </WorkspaceCard> : selected ? current
       ? <PythonWorkspace key={current.id} project={current} token={token}
-          selection={selection} tab={pythonWorkspaceTab(params.get("tab"), Boolean(selection))}
+          selection={current.candidateRelease ? null : selection} tab={pythonWorkspaceTab(params.get("tab"), current)}
           enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion}
           onTab={tab => navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })}
           onArchived={next => { setCatalog(next); void navigate("/projects?runtime=python", { replace: true }) }}
@@ -149,7 +147,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
             <HostingProjectRow name={project.name} status={pythonStatus(project)}
               statusVariant={project.state === "unknown" ? "destructive" : project.state === "running" ? "secondary" : "outline"}
               selected={false} disabled={busy || loading}
-              onSelect={() => navigate(pythonProjectPath(project.id, "overview"))} />
+              onSelect={() => navigate(pythonProjectPath(project.id, pythonWorkspaceTab(null, project)))} />
           </li>)}
         </InventoryList>}
       </CardContent>

@@ -17,12 +17,13 @@ export function pythonProjectPath(id: string, tab: string) {
   return "/projects?runtime=python&project=" + encodeURIComponent(id) + "&tab=" + encodeURIComponent(tab)
 }
 
-export function pythonWorkspaceTab(value: string | null, hasSelection: boolean) {
-  return tabs.some(([key]) => key === value) ? value! : hasSelection ? "source" : "overview"
+export function pythonWorkspaceTab(value: string | null, project: PythonProject) {
+  if (tabs.some(([key]) => key === value)) return value!
+  return project.state === "not-provisioned" ? project.candidateRelease ? "deployment" : "source" : "overview"
 }
 
 export function pythonStatus(project: PythonProject) {
-  return project.state === "not-provisioned" ? project.candidateRelease ? "Source ready" : "No source"
+  return project.state === "not-provisioned" ? project.candidateRelease ? "Source ready" : "Draft"
     : project.state === "running" ? "Running" : project.state === "stopped" ? "Stopped" : "Unknown"
 }
 
@@ -41,7 +42,12 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
       </div>
     </WorkspaceCard>}>
     <ProjectWorkspacePanel value="overview">
-      {tab === "overview" && <>
+      {tab === "overview" && project.state === "not-provisioned" ? <WorkspaceCard title="Complete application setup">
+        <p className="text-sm text-muted-foreground">{project.candidateRelease ? "The source is staged. Prepare and deploy the application." : "This draft is saved. Select source and review its configuration to continue."}</p>
+        <Button disabled={busy || !enabled} onClick={() => onTab(project.candidateRelease ? "deployment" : "source")}>
+          {project.candidateRelease ? "Continue deployment" : "Add source"}
+        </Button>
+      </WorkspaceCard> : tab === "overview" && <>
         <SiteProcessSummary site={{ state: project.state === "running" ? "running" : project.state === "stopped" ? "stopped" : "unknown",
           activeRelease: project.activeRelease, pid: null, startTicks: null, memoryBytes: null, uptimeSeconds: null }}
           details={[
@@ -58,7 +64,8 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="source">{tab === "source" &&
       <PythonSourceReview key={project.id + ":" + project.candidateRelease} initial={selection} token={token}
-        project={project} onStaged={onChanged} onBusy={onBusy} enabled={enabled && !busy} />}
+        project={project} onStaged={next => { onChanged(next); onTab("deployment") }}
+        onBusy={onBusy} enabled={enabled && !busy} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="deployment">{tab === "deployment" &&
       <PythonDeploymentPanel key={project.id} project={project} token={token} enabled={enabled}

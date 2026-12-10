@@ -25,7 +25,7 @@ const directorySchema = z.object({
 async function request(input?: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(input ? "/api/v1/termux-admin" : "/api/v1/termux-admin?mode=github-account", {
     method: input ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
-    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(input?.name === "analyze" ? 50000 : 30000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(input ? 30000 : 10000)]) : AbortSignal.timeout(input?.name === "analyze" ? 50000 : 30000),
     ...(input ? { headers: { "Content-Type": "application/json", "X-Pockethost-Intent": "termux-admin" },
       body: JSON.stringify({ action: "github-account", ...input }) } : {}),
   })
@@ -33,8 +33,8 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection, onSelectNode, onSelectPython }: {
-  refreshToken: number; onboarding?: boolean; onManageConnection?: () => void
+export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, onManageConnection, onSelectNode, onSelectPython }: {
+  refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; onManageConnection?: () => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
   onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
 }) {
@@ -59,15 +59,21 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
     if (inFlight.current) return
     const controller = new AbortController()
     void Promise.resolve().then(() => { if (!controller.signal.aborted) setReading(true) })
-    void request(undefined, controller.signal).then(raw => statusSchema.parse(raw)).then(value => {
+    void request(undefined, controller.signal).then(raw => statusSchema.parse(raw)).then(async value => {
       if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setFailed(false)
       setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
       if (!value.configured) { setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
+      if (autoLoadRepositories && onboarding && value.configured) {
+        const result = inventorySchema.parse(await request({ name: "inspect" }, controller.signal))
+        if (controller.signal.aborted || inFlight.current) return
+        if (!result.configured || result.login !== value.login) throw Error("github-account-changed")
+        setInventory(result)
+      }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
     return () => controller.abort()
-  }, [refreshToken])
+  }, [refreshToken, autoLoadRepositories, onboarding])
 
   async function act(input: Record<string, string>) {
     if (inFlight.current || reading) return
@@ -183,7 +189,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
           <Button disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
           {analysis && <GitHubProjectReview analysis={analysis} />}
           {onSelectPython && <Button variant="outline" disabled={disabled}
-            onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>Review as Python application</Button>}
+            onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{autoLoadRepositories ? "Continue to configuration" : "Review as Python application"}</Button>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
             onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
           {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&

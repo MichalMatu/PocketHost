@@ -22,6 +22,7 @@ it("creates Python projects through their own API and confirms the catalog befor
   const identity = { schema: 1, id, name: "Python fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z", candidateRelease: null }
   let created = false
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/v1/termux-admin?mode=github-account") return { ok: true, json: async () => ({ configured: false, login: null }) }
     expect(url).toBe("/api/v1/python-projects/")
     if (options?.method === "POST") {
       expect(options.headers).toMatchObject({ "X-PocketHost-Intent": "owned-python-project" })
@@ -42,8 +43,8 @@ it("creates Python projects through their own API and confirms the catalog befor
   fireEvent.click(screen.getByRole("button", { name: "Create project" }))
   await screen.findByRole("heading", { name: identity.name })
   expect(screen.getByRole("heading", { level: 1, name: "Application details" })).toBeTruthy()
-  expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true")
-  expect(screen.getByRole("button", { name: "Add source" })).toBeTruthy()
+  expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true")
+  await screen.findByText("GitHub not connected")
   expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "Open catalog" }))
   const row = screen.getByRole("button", { name: identity.name })
@@ -52,6 +53,7 @@ it("creates Python projects through their own API and confirms the catalog befor
   expect(screen.queryByRole("tab", { name: "Overview" })).toBeNull()
   fireEvent.click(row)
   expect(screen.getByRole("heading", { name: identity.name })).toBeTruthy()
+  expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true")
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
   expect(screen.queryByText("Node.js applications")).toBeNull()
 })
@@ -88,11 +90,9 @@ it("reviews pinned Python source without staging or running it", async () => {
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={[{ pathname: "/projects", search: "?runtime=python&project=" + id,
     state: selection }]}><ProjectsPage /></MemoryRouter>)
-  const button = await screen.findByRole("button", { name: "Review Python source" })
-  fireEvent.click(button)
   await screen.findByText("server.py")
   expect(screen.getByText("requirements.txt")).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Stage reviewed source" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Save configuration & continue" })).toBeTruthy()
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 
@@ -122,7 +122,12 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
     }
     if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
       ...selection, id: release, preparation: "not-prepared", files: ["server.py"], profile: "debian12-arm64",
+      initializationReviewed: false, guestPackages: [],
+      source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
     } }) }
+    if (url.endsWith("/releases")) return { ok: true, json: async () => ({ project: {
+      ...identity(), state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
+    }, releases: [release] }) }
     expect(url).toBe("/api/v1/python-projects/")
     return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
       ...identity(), state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
@@ -131,9 +136,8 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={[{ pathname: "/projects", search: "?runtime=python&project=" + id,
     state: selection }]}><ProjectsPage /></MemoryRouter>)
-  fireEvent.click(await screen.findByRole("button", { name: "Review Python source" }))
-  fireEvent.click(await screen.findByRole("button", { name: "Stage reviewed source" }))
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Stage reviewed source" })).toBeNull())
+  fireEvent.click(await screen.findByRole("button", { name: "Save configuration & continue" }))
+  await waitFor(() => expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true"))
   expect(staged).toBe(true)
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
     "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
