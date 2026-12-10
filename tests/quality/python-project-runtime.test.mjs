@@ -4,7 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
-import { PythonProjectRuntime, PYTHON_FIRST_PORT } from '../../src/modules/host/python-project-runtime.ts';
+import {
+  PythonProjectRuntime,
+  PYTHON_FIRST_PORT,
+} from '../../src/modules/host/python-project-runtime.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { preparePythonProjectData } from '../../src/modules/host/python-project-data.ts';
 
@@ -34,33 +37,59 @@ function fixture(t) {
     return { changed: true, result: { exit: 0 } };
   };
   const host = new PythonProjectRuntime({
-    projectRoot, serviceRoot, logRoot: path.join(root, 'logs'), registerFile,
-    admin, container: 'pockethost-python-qa',
+    projectRoot,
+    serviceRoot,
+    logRoot: path.join(root, 'logs'),
+    registerFile,
+    admin,
+    container: 'pockethost-python-qa',
     free: async () => true,
     lifecycleEffects: {
-      status: async (folder) => running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
-      observe: (_status, marker) => running.has(path.basename(path.dirname(marker))) ? proof : null,
+      status: async (folder) =>
+        running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
+      observe: (_status, marker) =>
+        running.has(path.basename(path.dirname(marker))) ? proof : null,
       portFree: async () => true,
       groupAbsent: () => true,
       readiness: async () => true,
     },
   });
-  const stage = (project, previous, revision, data = { layout: 'environment', bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }] }) => {
+  const stage = (
+    project,
+    previous,
+    revision,
+    data = {
+      layout: 'environment',
+      bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }],
+    },
+  ) => {
     const result = projects.stage(project.id, previous, {
-      repository: 'owner/repo', commit: revision.repeat(40), directory: '',
+      repository: 'owner/repo',
+      commit: revision.repeat(40),
+      directory: '',
       files: { 'server.py': Buffer.from('print("' + revision + '")') },
-      runtime: { source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
-        profile: 'debian12-arm64', guestPackages: [], entrypointArgs: [], initializationArgs: null },
+      runtime: {
+        source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
+        profile: 'debian12-arm64',
+        guestPackages: [],
+        entrypointArgs: [],
+        initializationArgs: null,
+      },
       http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
-      data, frontend: null, environment: {},
+      data,
+      frontend: null,
+      environment: {},
     });
     const release = result.candidateRelease;
     const folder = path.join(projectRoot, project.id, 'releases', release);
     mkdirSync(path.join(folder, 'venv'), { mode: 0o700 });
     mkdirSync(path.join(folder, 'venv/bin'), { mode: 0o700 });
     writeFileSync(path.join(folder, 'venv/bin/python'), '', { mode: 0o700 });
-    writeFileSync(path.join(folder, '.python-venv-prepared.json'),
-      JSON.stringify({ profile: 'debian12-arm64', requirementsSha256: null }), { mode: 0o600 });
+    writeFileSync(
+      path.join(folder, '.python-venv-prepared.json'),
+      JSON.stringify({ profile: 'debian12-arm64', requirementsSha256: null }),
+      { mode: 0o600 },
+    );
     return release;
   };
   return { host, projects, stage, commands, projectRoot, serviceRoot };
@@ -114,9 +143,15 @@ test('fixed working-root source placeholders never overwrite existing persistent
   for (const dir of [sourceRoot, dataRoot, path.join(sourceRoot, 'app')])
     mkdirSync(dir, { mode: 0o700 });
   writeFileSync(path.join(sourceRoot, 'server.py'), 'fixture', { mode: 0o600 });
-  const spec = { sourceRoot, dataRoot, sourceEntries: ['server.py', 'app'], data: {
-    layout: 'persistent-working-root', paths: ['state/app.db', 'uploads'],
-  } };
+  const spec = {
+    sourceRoot,
+    dataRoot,
+    sourceEntries: ['server.py', 'app'],
+    data: {
+      layout: 'persistent-working-root',
+      paths: ['state/app.db', 'uploads'],
+    },
+  };
   preparePythonProjectData(spec, ['uploads']);
   preparePythonProjectData(spec, ['uploads']);
   writeFileSync(path.join(dataRoot, 'app/local.txt'), 'retained', { mode: 0o600 });

@@ -27,7 +27,9 @@ export function preparePythonProjectData(
       (name) =>
         typeof name !== 'string' ||
         name.length > 512 ||
-        name.split('/').some((part) => !/^[A-Za-z0-9._-]+$/.test(part) || part === '.' || part === '..'),
+        name
+          .split('/')
+          .some((part) => !/^[A-Za-z0-9._-]+$/.test(part) || part === '.' || part === '..'),
     )
   )
     throw new Error('Invalid reviewed Python data directories');

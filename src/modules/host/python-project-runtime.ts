@@ -67,14 +67,21 @@ export class PythonProjectRuntime {
     this.root = options.projectRoot ?? path.join(os.homedir(), 'PocketHost-PythonProjects');
     this.services = options.serviceRoot ?? path.join(PREFIX, 'var/service');
     const logs = options.logRoot ?? path.join(PREFIX, 'var/log/sv');
-    this.registerFile = options.registerFile ?? path.join(os.homedir(), '.local/state/pockethost/h3-runit-registry.json');
+    this.registerFile =
+      options.registerFile ??
+      path.join(os.homedir(), '.local/state/pockethost/h3-runit-registry.json');
     this.container = options.container;
     if (!/^[a-z][a-z0-9-]{0,62}$/.test(this.container))
       throw new Error('Expected qualified Python profile');
     this.projects = new PythonProjectHost(this.root);
     const admin = options.admin ?? new TermuxServiceAdmin(this.services, this.registerFile);
     this.units = new PythonRunitUnit(this.services, logs, admin);
-    this.lifecycle = new PythonRunitLifecycle(this.services, this.units, admin, options.lifecycleEffects);
+    this.lifecycle = new PythonRunitLifecycle(
+      this.services,
+      this.units,
+      admin,
+      options.lifecycleEffects,
+    );
     this.free = options.free ?? portFree;
     this.initializeRelease = options.initialize ?? launchPythonRelease;
   }
@@ -87,7 +94,8 @@ export class PythonProjectRuntime {
   private record(id: string): RuntimeRecord | null {
     const file = path.join(this.folder(id), RUNTIME);
     if (absent(file)) {
-      if (!absent(path.join(this.services, id))) throw new Error('Unowned Python service collision');
+      if (!absent(path.join(this.services, id)))
+        throw new Error('Unowned Python service collision');
       return null;
     }
     const state = JSON.parse(privateText(file)) as RuntimeRecord;
@@ -174,10 +182,18 @@ export class PythonProjectRuntime {
       const result = await Promise.race([
         this.initializeRelease({ ...spec, phase: 'initialize' }, marker, controller.signal),
         new Promise<never>((_, reject) => {
-          deadline = setTimeout(() => reject(new Error('Python initialization termination unverified')), 75000);
+          deadline = setTimeout(
+            () => reject(new Error('Python initialization termination unverified')),
+            75000,
+          );
         }),
       ]);
-      if (controller.signal.aborted || result.code !== 0 || !absent(marker) || !(await this.free(spec.port)))
+      if (
+        controller.signal.aborted ||
+        result.code !== 0 ||
+        !absent(marker) ||
+        !(await this.free(spec.port))
+      )
         throw new Error('Python initialization failed or remains unverified');
       this.verify(id, release, spec);
       writeFileSync(receipt, JSON.stringify({ digest: specDigest(spec) }) + '\n', {
@@ -193,13 +209,24 @@ export class PythonProjectRuntime {
 
   async provision(id: string, release: string, directories: readonly string[], approved: boolean) {
     return this.locked(id, async () => {
-      if (approved !== true || this.projects.inspect(id).candidateRelease !== release || this.record(id))
+      if (
+        approved !== true ||
+        this.projects.inspect(id).candidateRelease !== release ||
+        this.record(id)
+      )
         throw new Error('Python project provisioning not approved or already attempted');
       const port = await this.reservePort();
       const spec = this.spec(id, release, port);
       const state: RuntimeRecord = {
-        schema: 1, id, port, selected: release, digest: specDigest(spec),
-        lastGood: null, previousGood: null, phase: 'pending', dataDirectories: [...directories],
+        schema: 1,
+        id,
+        port,
+        selected: release,
+        digest: specDigest(spec),
+        lastGood: null,
+        previousGood: null,
+        phase: 'pending',
+        dataDirectories: [...directories],
       };
       this.write(state);
       preparePythonProjectData(spec, directories);
@@ -225,7 +252,9 @@ export class PythonProjectRuntime {
     initialize: boolean,
   ): Promise<void> {
     if (compatibleData !== true || (await this.lifecycle.status(state.id)) !== 'stopped')
-      throw new Error('Python release change requires stopped service and reviewed data compatibility');
+      throw new Error(
+        'Python release change requires stopped service and reviewed data compatibility',
+      );
     const previous = this.spec(state.id, state.selected, state.port);
     const next = this.spec(state.id, release, state.port);
     if (
@@ -241,12 +270,17 @@ export class PythonProjectRuntime {
     const unlock = acquireStandaloneLifecycleLock(this.registerFile);
     try {
       state.digest = await this.lifecycle.switchStoppedRelease(
-        state.id, true, state.digest, next, () => this.verify(state.id, release, next),
+        state.id,
+        true,
+        state.digest,
+        next,
+        () => this.verify(state.id, release, next),
       );
     } finally {
       unlock();
     }
-    if (state.digest !== specDigest(next)) throw new Error('Python selected release digest mismatch');
+    if (state.digest !== specDigest(next))
+      throw new Error('Python selected release digest mismatch');
     state.selected = release;
     state.phase = 'selected';
     this.write(state);
@@ -316,13 +350,35 @@ export class PythonProjectRuntime {
     try {
       const state = this.record(id);
       if (!state)
-        return { ...project, state: 'not-provisioned' as const, port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null };
-      const observed = state.phase === 'selected' && this.units.verify(id).configDigest === state.digest
-        ? await this.lifecycle.status(id)
-        : 'unknown';
-      return { ...project, state: observed, port: state.port, activeRelease: state.selected, lastGoodRelease: state.lastGood, previousGoodRelease: state.previousGood };
+        return {
+          ...project,
+          state: 'not-provisioned' as const,
+          port: null,
+          activeRelease: null,
+          lastGoodRelease: null,
+          previousGoodRelease: null,
+        };
+      const observed =
+        state.phase === 'selected' && this.units.verify(id).configDigest === state.digest
+          ? await this.lifecycle.status(id)
+          : 'unknown';
+      return {
+        ...project,
+        state: observed,
+        port: state.port,
+        activeRelease: state.selected,
+        lastGoodRelease: state.lastGood,
+        previousGoodRelease: state.previousGood,
+      };
     } catch {
-      return { ...project, state: 'unknown' as const, port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null };
+      return {
+        ...project,
+        state: 'unknown' as const,
+        port: null,
+        activeRelease: null,
+        lastGoodRelease: null,
+        previousGoodRelease: null,
+      };
     }
   }
 }
