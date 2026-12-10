@@ -33,9 +33,10 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection, onSelectNode }: {
+export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageConnection, onSelectNode, onSelectPython }: {
   refreshToken: number; onboarding?: boolean; onManageConnection?: () => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
+  onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
 }) {
   const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
   const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
@@ -181,6 +182,8 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, onManageC
         {onboarding && <>
           <Button disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
           {analysis && <GitHubProjectReview analysis={analysis} />}
+          {onSelectPython && <Button variant="outline" disabled={disabled}
+            onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>Review as Python application</Button>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
             onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
           {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&

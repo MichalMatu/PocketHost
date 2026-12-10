@@ -77,3 +77,37 @@ export async function createPythonProject(name: string, token = "") {
     throw new Error("Python project creation not confirmed by catalog.")
   return { project: observed, catalog }
 }
+
+const sourceSelection = z.object({
+  repository: z.string().regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/),
+  commit: z.string().regex(/^[a-f0-9]{40}$/),
+  directory: z.string().max(512).regex(/^[A-Za-z0-9._/-]*$/),
+}).strict()
+export type PythonSourceSelection = z.infer<typeof sourceSelection>
+export function readPythonSourceSelection(value: unknown): PythonSourceSelection | null {
+  const parsed = sourceSelection.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+const sourcePath = z.string().min(1).max(512)
+const previewSchema = sourceSelection.extend({
+  paths: z.array(sourcePath).max(2048),
+  bytes: z.number().int().min(0).max(64 * 1024 * 1024),
+  plan: z.object({
+    entrypoints: z.array(sourcePath).max(6),
+    entrypoint: sourcePath.nullable(),
+    requirementsFiles: z.array(sourcePath).max(2),
+    requirementsFile: sourcePath.nullable(),
+    frontend: z.object({ directory: sourcePath, npmLock: z.boolean() }).nullable(),
+    issues: z.array(z.string()).max(4),
+  }).nullable(),
+  frontendBuild: z.string().max(4096).nullable(),
+})
+export type PythonSourcePreview = z.infer<typeof previewSchema>
+export async function previewPythonSource(selection: PythonSourceSelection, token: string) {
+  const result = z.object({ preview: previewSchema }).parse(
+    await request("/github/preview", token, sourceSelection.parse(selection)),
+  ).preview
+  if (result.repository !== selection.repository || result.commit !== selection.commit ||
+      result.directory !== selection.directory) throw new Error("Python source selection changed.")
+  return result
+}

@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
 import { NodeOwnerPanel } from "../node-owner-panel"
+import { PythonSourceReview } from "./python-source-review"
+import { readPythonSourceSelection } from "./python-project-client"
 import {
   createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
 } from "./python-project-client"
 
 export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [params] = useSearchParams()
+  const selected = params.get("project")
+  const selection = readPythonSourceSelection(location.state)
   const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -65,7 +71,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       const result = await createPythonProject(name.trim(), tokenRef.current)
       setCatalog(result.catalog)
       setName("")
-      void navigate("/projects?runtime=python", { replace: true })
+      void navigate(selection ? "/projects?runtime=python&project=" + result.project.id : "/projects?runtime=python",
+        { replace: true, state: selection })
     } catch (reason) {
       if (!(reason instanceof PythonRequestError && reason.status === 400)) setUncertain(true)
       throw reason
@@ -86,6 +93,11 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         setAuthorized(session.mode === "protected" && session.authorized)
       })}
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
+    {adding && selection && <PythonSourceReview key={selection.commit + ":" + selection.directory}
+      initial={selection} token={token} enabled={Boolean(catalog && !loading && access && !busy)} />}
+    {!adding && selected && catalog?.projects.some(project => project.id === selected) &&
+      <PythonSourceReview key={selected} initial={selection} token={token}
+        enabled={Boolean(!loading && access && !busy)} />}
     {adding ? <Card>
       <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
       <CardContent className="space-y-4">
@@ -108,6 +120,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
           <p className="font-medium">{project.name}</p>
           <p className="text-sm text-muted-foreground">{project.state}</p>
+          <Button variant="outline" disabled={busy || loading}
+            onClick={() => navigate("/projects?runtime=python&project=" + project.id)}>Source</Button>
         </div>)}
       </CardContent>
     </Card>}
