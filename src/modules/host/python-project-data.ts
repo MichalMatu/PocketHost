@@ -121,9 +121,7 @@ export function inspectPythonProjectData(
   const sidecars = new Set(
     declared.flatMap((name) => ['-wal', '-shm', '-journal'].map((suffix) => name + suffix)),
   );
-  const mounts = new Set(
-    spec.data.layout === 'persistent-working-root' ? spec.sourceEntries : [],
-  );
+  const mounts = new Set(spec.data.layout === 'persistent-working-root' ? spec.sourceEntries : []);
   if (declared.some((name) => mounts.has(name.split('/')[0]!)))
     throw new Error('Python data scope overlaps source mount');
   const files: { path: string; bytes: number }[] = [];
@@ -151,9 +149,7 @@ export function inspectPythonProjectData(
         }
         throw new Error('Python source mount placeholder is not empty');
       }
-      const selected = [...scope].some(
-        (root) => entry === root || entry.startsWith(root + '/'),
-      );
+      const selected = [...scope].some((root) => entry === root || entry.startsWith(root + '/'));
       const ancestor = [...scope].some((root) => root.startsWith(entry + '/'));
       if (!selected && !sidecars.has(entry) && !(ancestor && stat.isDirectory()))
         throw new Error('Unreviewed Python data entry');
