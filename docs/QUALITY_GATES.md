@@ -7,15 +7,19 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** S12 Python Hosting and F01–F09 UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `60296d93780df3232553051f142aa2011bf393cc`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** S12 Python Hosting and F01–F10 UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `983d45cddce6b54d4ea9f4e4f2a9953b47f5e849`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 10 December Python onboarding release
 
 - A8 exact-source qualification: 254/254 test files (110 UI, 144 backend); backend 827 PASS, 3 SKIP, 0 failures. Coverage lines 82.72%, branches 81.59%, functions 85.82%, above 75/78/78 thresholds. Same three historical skips (opt-in real runit E2E and two unsupported Android hardlink cases).
-- [Initial QA](https://github.com/MichalMatu/local-agent/blob/52e1c8ec9b5dd84be27f042f8f4631ae78e003c9/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-release-regression-20261210-v1.json): changed format/docs/lint/types, root types, structure/boundaries/budgets, UX-LOCK 200 paths PASS. 49 UI files passed before batch timeout; no functional failure established.
-- [Exact-SHA remainder](https://github.com/MichalMatu/local-agent/blob/52e1c8ec9b5dd84be27f042f8f4631ae78e003c9/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-release-regression-resume-20261210-v2.json): no leftover QA processes, remaining 61 UI files PASS, complete backend coverage and Vite production build PASS. No duplicate count; all gates above passed.
-- [Guarded deployment](https://github.com/MichalMatu/local-agent/blob/2f64ffd4f9fed3a76dd1c900c9a901747d94ad31/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-deploy-20261210-v1.json): exact LIVE, clean checkout, protected services unchanged, owned panel and HTTP verified.
-- F08 Mac baseline: 9/9 views and 1/1 API GET, zero measured UI errors. [F09 after-observation](https://github.com/MichalMatu/local-agent/blob/76b9a11758ddc1bfcad72cc8e57a40610d986195/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-ux-f09-after-20261210-v1.json): 9/9 views and 1/1 API GET, zero measured UI errors. Real populated app owner acceptance remains separate; no customer data mutated. Changed-file lint and format only, not a new whole-tree lint/format claim.
+- F09 full regression and guarded deploy at `60296d9`: UX-LOCK 200 paths, changed source checks and build PASS. Recovered batch timeout using exact-SHA remaining tests. Mac 9/9 views and 1/1 API GET, zero measured UI errors. [Immutable F09 receipts](https://github.com/MichalMatu/PocketHost/blob/983d45cddce6b54d4ea9f4e4f2a9953b47f5e849/docs/QUALITY_GATES.md#10-december-python-onboarding-release) preserve full evidence.
+
+## F10 runtime header and metrics
+
+- [QA receipt](https://github.com/MichalMatu/local-agent/commit/a71000f4dac72d0c3e3a16b9e91ea672c44e5a3c): exact source, 11/11 checks PASS, six selected test files. Formatting/context-budget fixes and independent readiness/navigation assertion resolved earlier failures. Sixteen mapped test files deferred; not a new whole-repo regression.
+- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/694a9f694c68ceddf7eb70b15a5fa5eae680b170): UX-LOCK 201 paths PASS, exact LIVE, clean checkout, protected services unchanged, HTTP reachable. Mac after pending.
+- Metrics are measured for the attested foreground leader only. Populated live application acceptance and real-data retirement remain separate; no owner project altered.
+
 
 ## 9 December final release qualification
 
