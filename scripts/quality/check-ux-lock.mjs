@@ -68,15 +68,17 @@ const approvedPythonNavigationEdits = new Map([
   [
     'apps/admin/src/config/navigation.ts',
     [
-      "      { title: \"Node.js applications\", url: \"/projects\", icon: FolderOpen },\n",
-      "      { title: \"Node.js applications\", url: \"/projects\", icon: FolderOpen },\n      { title: \"Python applications\", url: \"/projects?runtime=python\", icon: FolderOpen },\n",
+      '      { title: "Node.js applications", url: "/projects", icon: FolderOpen },\n',
+      '      { title: "Node.js applications", url: "/projects", icon: FolderOpen },\n' +
+        '      { title: "Python applications", url: "/projects?runtime=python", icon: FolderOpen },\n',
     ],
   ],
   [
     'apps/admin/src/components/nav-main.tsx',
     [
-      "  const activePage = (url: string) => location.pathname === url ||\n",
-      "  const pythonCatalog = location.pathname === \"/projects\" && new URLSearchParams(location.search).get(\"runtime\") === \"python\"\n  const activePage = (url: string) => url === \"/projects?runtime=python\" ? pythonCatalog : url === \"/projects\" && pythonCatalog ? false : location.pathname === url ||\n",
+      '  const activePage = (url: string) => location.pathname === url ||\n',
+      '  const pythonCatalog = location.pathname === "/projects" && new URLSearchParams(location.search).get("runtime") === "python"\n' +
+        '  const activePage = (url: string) => url === "/projects?runtime=python" ? pythonCatalog : url === "/projects" && pythonCatalog ? false : location.pathname === url ||\n',
     ],
   ],
 ]);
