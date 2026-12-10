@@ -44,10 +44,7 @@ export async function preparePythonReleaseVenv(
   },
   execute: Execute = runPythonForeground,
 ): Promise<{ requirementsSha256: string | null; profile: 'debian12-arm64' }> {
-  if (
-    spec.runtime.profile !== 'debian12-arm64' ||
-    !/^[a-z][a-z0-9-]{0,62}$/.test(spec.container)
-  )
+  if (spec.runtime.profile !== 'debian12-arm64' || !/^[a-z][a-z0-9-]{0,62}$/.test(spec.container))
     throw new Error('Debian release preparation requires a qualified guest profile');
   const root = spec.releaseRoot;
   const source = path.join(root, 'source');

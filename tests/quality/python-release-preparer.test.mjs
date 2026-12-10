@@ -38,7 +38,10 @@ test('prepares release venv, reviewed wheel requirements and pip check before re
   const { root, spec, calls, execute } = fixture();
   try {
     const proof = await preparePythonReleaseVenv(spec, execute);
-    assert.equal(proof.requirementsSha256, createHash('sha256').update('requests==2.34.2\n').digest('hex'));
+    assert.equal(
+      proof.requirementsSha256,
+      createHash('sha256').update('requests==2.34.2\n').digest('hex'),
+    );
     assert.equal(calls.length, 3);
     assert.deepEqual(calls[0].args.slice(-5), [
       '/usr/bin/python3',
@@ -50,7 +53,10 @@ test('prepares release venv, reviewed wheel requirements and pip check before re
     assert.ok(calls[1].args.includes('--only-binary=:all:'));
     assert.ok(calls[1].args.includes('/mnt/pockethost-app/requirements.txt'));
     assert.equal(calls[2].args.at(-1), 'check');
-    assert.deepEqual(JSON.parse(readFileSync(path.join(root, '.python-venv-prepared.json'))), proof);
+    assert.deepEqual(
+      JSON.parse(readFileSync(path.join(root, '.python-venv-prepared.json'))),
+      proof,
+    );
     await assert.rejects(preparePythonReleaseVenv(spec, execute), /reconciled/);
     assert.equal(calls.length, 3);
   } finally {
@@ -98,7 +104,12 @@ test('rejects unsupported profile, traversal and changed candidate before execut
     );
     await assert.rejects(
       preparePythonReleaseVenv(
-        { ...spec, verifyCandidate() { throw Error('candidate changed'); } },
+        {
+          ...spec,
+          verifyCandidate() {
+            throw Error('candidate changed');
+          },
+        },
         execute,
       ),
       /candidate changed/,
