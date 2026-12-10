@@ -37,6 +37,31 @@ const approvedDemoConfigEdits = new Map([
   ],
 ]);
 
+// Owner-approved 10 December Python HTTP registration, after exact Demo removal.
+// No other Vite changes are admitted; the immutable accepted baseline stays fixed.
+function approvedPythonRegistration(source) {
+  const importAnchor = 'import { defineConfig } from "vite"\n';
+  const pluginAnchor = 'androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi()],';
+  if (source.split(importAnchor).length !== 2 || source.split(pluginAnchor).length !== 2)
+    return null;
+  return source
+    .replace(
+      importAnchor,
+      importAnchor +
+        'import { createPythonProjectHttpApi } from "../../src/modules/host/python-project-http.ts"\n',
+    )
+    .replace(
+      pluginAnchor,
+      'androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi(), {\n' +
+        '      name: "pockethost-owned-python-projects",\n' +
+        '      apply: "serve",\n' +
+        '      configureServer(server) {\n' +
+        '        server.middlewares.use("/api/v1/python-projects", createPythonProjectHttpApi())\n' +
+        '      },\n' +
+        '    }],',
+    );
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -159,8 +184,11 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         }
         expected = expected.replace(fragment, '');
       }
-      if (readAfter(file) !== expected)
-        errors.push(file + ': unrelated change outside the approved Demo removal');
+      const actual = readAfter(file);
+      const pythonRegistration =
+        file === 'apps/admin/vite.config.ts' ? approvedPythonRegistration(expected) : null;
+      if (actual !== expected && actual !== pythonRegistration)
+        errors.push(file + ': unrelated change outside the approved config edits');
       continue;
     }
     if (plugin.test(file)) {

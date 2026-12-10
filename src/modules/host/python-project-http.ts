@@ -161,9 +161,7 @@ export function createPythonProjectHttpApi(
           Array.isArray(environment) ||
           Object.values(environment).some((item) => typeof item !== 'string') ||
           (body.frontend !== null &&
-            (!body.frontend ||
-              typeof body.frontend !== 'object' ||
-              Array.isArray(body.frontend)))
+            (!body.frontend || typeof body.frontend !== 'object' || Array.isArray(body.frontend)))
         )
           throw new RangeError('Invalid Python application settings');
         const project = await workflow.stage(id, {
@@ -213,7 +211,12 @@ export function createPythonProjectHttpApi(
           ),
         });
       }
-      if (action === 'start' || action === 'stop' || action === 'restart' || action === 'rollback') {
+      if (
+        action === 'start' ||
+        action === 'stop' ||
+        action === 'restart' ||
+        action === 'rollback'
+      ) {
         const body = object(value, ['expectedRelease', 'approved']);
         return send(200, {
           project: await workflow.lifecycle(

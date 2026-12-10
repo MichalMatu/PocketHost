@@ -99,7 +99,10 @@ async function fixture(t, enabled = true, mode = 'protected') {
 
 test('registered Python route preserves existing Node and Static registration', () => {
   const config = readFileSync('apps/admin/vite.config.ts', 'utf8');
-  assert.match(config, /middlewares\.use\("\/api\/v1\/python-projects", createPythonProjectHttpApi\(\)\)/);
+  assert.match(
+    config,
+    /middlewares\.use\("\/api\/v1\/python-projects", createPythonProjectHttpApi\(\)\)/,
+  );
   assert.match(config, /ownedSiteFleetApi\(\)/);
   assert.match(config, /nodeProjectApi\(\)/);
 });
@@ -108,9 +111,18 @@ test('disabled and unauthorized requests cannot reach project effects', async (t
   const disabled = await fixture(t, false);
   assert.equal((await disabled.call('/')).status, 404);
   const { call, projects, calls } = await fixture(t);
-  assert.equal((await call('/', { name: 'Python fixture' }, { origin: 'https://other.invalid' })).status, 403);
-  assert.equal((await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': 'wrong' })).status, 403);
-  assert.equal((await call('/github/preview', selection, { 'x-pockethost-intent': 'wrong' })).status, 403);
+  assert.equal(
+    (await call('/', { name: 'Python fixture' }, { origin: 'https://other.invalid' })).status,
+    403,
+  );
+  assert.equal(
+    (await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': 'wrong' })).status,
+    403,
+  );
+  assert.equal(
+    (await call('/github/preview', selection, { 'x-pockethost-intent': 'wrong' })).status,
+    403,
+  );
   assert.equal((await call('/github/preview', { ...selection, extra: true })).status, 400);
   assert.equal((await call('/node-' + 'a'.repeat(32))).status, 404);
   assert.deepEqual(projects.list(), []);
@@ -146,12 +158,18 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   assert.equal(listing.body.projects[0].state, 'not-provisioned');
   assert.equal(JSON.stringify(listing).includes('fixture-private-value'), false);
   assert.equal((await call('/' + id + '/stage', input)).status, 409);
-  assert.equal((await call('/' + id + '/start', { expectedRelease: release, approved: true })).status, 409);
+  assert.equal(
+    (await call('/' + id + '/start', { expectedRelease: release, approved: true })).status,
+    409,
+  );
   assert.equal((await call('/' + id + '/prepare', { release, approved: false })).status, 400);
   assert.deepEqual(calls, ['preview', 'read']);
 });
 
 test('trusted LAN reuses existing host-selected access without a new token', async (t) => {
   const { call } = await fixture(t, true, 'trusted-lan');
-  assert.equal((await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': '' })).status, 201);
+  assert.equal(
+    (await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': '' })).status,
+    201,
+  );
 });

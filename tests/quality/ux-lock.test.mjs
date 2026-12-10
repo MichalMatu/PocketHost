@@ -158,6 +158,47 @@ test('owner-approved Demo removal permits only the exact deletions and registrat
   assert.ok(uxPathPolicy('apps/admin/src/config/navigation.ts', 'M'));
 });
 
+test('Python API registration exception preserves the exact post-Demo Vite configuration', () => {
+  const root = new URL('../../', import.meta.url);
+  const target = 'apps/admin/vite.config.ts';
+  const before = execFileSync(
+    'git',
+    ['show', '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7:' + target],
+    { cwd: root, encoding: 'utf8' },
+  );
+  const postDemo = before
+    .replace('import { ownedDemoApi } from "./plugins/owned-demo-api.ts"\n', '')
+    .replace('ownedDemoApi(), ', '');
+  const after = readFileSync(new URL(target, root), 'utf8');
+  const change = [{ file: target, status: 'M' }];
+  const check = (candidate) =>
+    inspectUxChanges(
+      change,
+      () => before,
+      () => candidate,
+    );
+  assert.notEqual(after, postDemo);
+  assert.match(after, /\/api\/v1\/python-projects/);
+  assert.deepEqual(check(postDemo), []);
+  assert.deepEqual(check(after), []);
+  for (const candidate of [
+    after.replace('host: "127.0.0.1"', 'host: "0.0.0.0"'),
+    after.replace('port: 8787', 'port: 8788'),
+    after.replace('nodeProjectApi(), ', ''),
+    after.replace('ownedSiteFleetApi(), ', ''),
+    after.replace('/api/v1/python-projects', '/api/v1/other'),
+    after.replace('apply: "serve"', 'apply: "build"'),
+    after.replace('configureServer(server)', 'transformIndexHtml(server)'),
+    after.replace('createPythonProjectHttpApi())', 'createPythonProjectHttpApi(), extra)'),
+    after + '\n// unrelated change\n',
+    before,
+  ]) {
+    assert.notEqual(candidate, after);
+    assert.ok(check(candidate).length, candidate);
+  }
+  for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
+});
+
 test('native feature markup and ordinary utility classes are permitted', () => {
   assert.deepEqual(inspect('', '<Card><Button className="gap-2">Start</Button></Card>', 'A'), []);
   assert.deepEqual(inspect('', 'const message = "Success!";', 'A'), []);
