@@ -184,7 +184,9 @@ export class PythonProjectRuntime {
       // The root lock is also the source/prepare lock (directory-scoped).
       // Do not move prepared or partial releases with possible live processes.
       const releases = this.projects.releaseIds(id);
-      if (expectedCandidate === null ? releases.length !== 0 : !releases.includes(expectedCandidate))
+      if (
+        expectedCandidate === null ? releases.length !== 0 : !releases.includes(expectedCandidate)
+      )
         throw new Error('Python archive source inventory changed');
       for (const release of releases) {
         const root = path.join(folder, 'releases', release);

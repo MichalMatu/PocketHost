@@ -191,7 +191,12 @@ export function createPythonProjectHttpApi(
       }
       if (!id) throw new RangeError('Missing Python project');
       if (action === 'archive') {
-        const body = object(value, ['expectedName', 'expectedCreatedAt', 'expectedCandidate', 'approved']);
+        const body = object(value, [
+          'expectedName',
+          'expectedCreatedAt',
+          'expectedCandidate',
+          'approved',
+        ]);
         return send(
           200,
           await workflow.archive(

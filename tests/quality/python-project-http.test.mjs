@@ -181,7 +181,10 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
     expectedCandidate: release,
     approved: true,
   };
-  assert.equal((await call('/' + id + '/archive', { ...archive, expectedCandidate: null })).status, 409);
+  assert.equal(
+    (await call('/' + id + '/archive', { ...archive, expectedCandidate: null })).status,
+    409,
+  );
   assert.deepEqual(await call('/' + id + '/archive', archive), {
     status: 200,
     body: { archived: id },
