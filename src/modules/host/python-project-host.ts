@@ -226,6 +226,7 @@ export class PythonProjectHost {
   private lockProject(folder: string): () => void {
     const rootUnlock = acquireStandaloneLifecycleLock(path.join(this.root, PROJECT_FILE));
     try {
+      privateDirectory(folder);
       const projectUnlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
       return () => {
         try {

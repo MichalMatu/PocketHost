@@ -42,7 +42,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     </WorkspaceCard>}>
     <ProjectWorkspacePanel value="overview">
       {tab === "overview" && <>
-        <SiteProcessSummary site={{ state: project.state === "running" ? "running" : project.state === "stopped" || project.state === "not-provisioned" ? "stopped" : "unknown",
+        <SiteProcessSummary site={{ state: project.state === "running" ? "running" : project.state === "stopped" ? "stopped" : "unknown",
           activeRelease: project.activeRelease, pid: null, startTicks: null, memoryBytes: null, uptimeSeconds: null }}
           details={[
             { label: "Runtime environment", value: "Python" },

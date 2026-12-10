@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import os from 'node:os';
 import path from 'node:path';
@@ -318,4 +318,31 @@ test('application target uses exact ready ownership, never a requested or stoppe
     ['once', project.id],
     ['stop', project.id],
   ]);
+});
+
+test('empty archive retains identity and refuses source, data, service collisions and active units', async (t) => {
+  const { host, projects, stage, commands, projectRoot, serviceRoot } = fixture(t);
+  const a = projects.create('Empty fixture');
+  const b = projects.create('Retain fixture');
+  const c = projects.create('Source fixture');
+  const release = stage(c, null, 'a');
+  const archive = (project) => host.archiveEmpty(project.id, project.name, project.createdAt, true);
+  assert.throws(() => archive(c), /empty unprovisioned/);
+  await host.provision(c.id, release, [], true);
+  assert.throws(() => archive(c), /empty unprovisioned/);
+  writeFileSync(path.join(projectRoot, b.id, 'data/local.txt'), 'retained');
+  assert.throws(() => archive(b), /empty unprovisioned/);
+  mkdirSync(path.join(serviceRoot, a.id));
+  assert.throws(() => archive(a), /collision/);
+  rmSync(path.join(serviceRoot, a.id), { recursive: true });
+  assert.deepEqual(archive(a), { archived: a.id });
+  assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+  const archived = JSON.parse(
+    readFileSync(path.join(projectRoot, '.retired', a.id, '.pockethost-python.json'), 'utf8'),
+  );
+  assert.equal(archived.id, a.id);
+  assert.equal(archived.name, a.name);
+  assert.equal(readFileSync(path.join(projectRoot, b.id, 'data/local.txt'), 'utf8'), 'retained');
+  assert.equal((await host.status(c.id)).state, 'stopped');
+  assert.deepEqual(commands, []);
 });

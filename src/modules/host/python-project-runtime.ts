@@ -146,6 +146,7 @@ export class PythonProjectRuntime {
     const folder = this.folder(id);
     const releaseRoot = acquireStandaloneLifecycleLock(path.join(this.root, RUNTIME));
     try {
+      this.folder(id);
       const releaseProject = acquireStandaloneLifecycleLock(path.join(folder, RUNTIME));
       try {
         return await operation();
