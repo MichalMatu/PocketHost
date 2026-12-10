@@ -62,8 +62,7 @@ export class PythonProjectWorkflow {
 
   async health(id: string) {
     const before = await this.runtime.status(id);
-    const target =
-      before.state === 'running' ? await this.runtime.applicationTarget(id) : null;
+    const target = before.state === 'running' ? await this.runtime.applicationTarget(id) : null;
     const after = await this.runtime.status(id);
     const ready =
       target?.projectId === id &&
