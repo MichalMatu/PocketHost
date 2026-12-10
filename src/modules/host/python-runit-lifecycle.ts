@@ -30,7 +30,10 @@ function proc(pid: number) {
     const dir = '/proc/' + pid;
     if (lstatSync(dir).uid !== process.getuid?.()) return null;
     const raw = readFileSync(dir + '/stat', 'utf8');
-    const fields = raw.slice(raw.lastIndexOf(')') + 2).trim().split(/\s+/);
+    const fields = raw
+      .slice(raw.lastIndexOf(')') + 2)
+      .trim()
+      .split(/\s+/);
     if (!/^\d+$/.test(fields[19] ?? '')) return null;
     return {
       parent: Number(fields[1]),
@@ -101,7 +104,10 @@ export function observePythonSession(
       argv[3] !== digest
     )
       return null;
-    const records = privateText(marker, 2048).trim().split('\n').map((line) => JSON.parse(line));
+    const records = privateText(marker, 2048)
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
     const child = records[1];
     if (
       records.length !== 2 ||
@@ -136,7 +142,9 @@ async function readiness(id: string, proof: PythonSessionProof, port: number, ur
   // Probe only same-UID members of the attested foreground session.
   // The existing worker probe attests the exact socket before and after HTTP.
   try {
-    const members = readdirSync('/proc').filter((name) => /^\d+$/.test(name)).map(Number);
+    const members = readdirSync('/proc')
+      .filter((name) => /^\d+$/.test(name))
+      .map(Number);
     const owned = members.filter((pid) => {
       const current = proc(pid);
       return current?.group === proof.pid && current.session === proof.pid;
@@ -274,7 +282,10 @@ export class PythonRunitLifecycle {
           this.write(ctx, state);
         }
         const ready = await this.effects.readiness(
-          id, observed, ctx.spec.port, ctx.spec.http.readinessPath,
+          id,
+          observed,
+          ctx.spec.port,
+          ctx.spec.http.readinessPath,
         );
         return ready && same(observed, await this.observe(ctx, deadline)) ? observed : null;
       },
@@ -315,7 +326,9 @@ export class PythonRunitLifecycle {
           leaderExited: status?.startsWith('down:') === true && absent(ctx.marker),
           descendantsExited: this.effects.groupAbsent(proof.pid),
           portReleased: await this.effects.portFree(ctx.spec.port),
-        }) ? true : null;
+        })
+          ? true
+          : null;
       },
       100,
       25000,
@@ -341,7 +354,9 @@ export class PythonRunitLifecycle {
       if (state.phase === 'stopped') {
         return absent(ctx.marker) &&
           (await this.effects.status(ctx.folder, deadline))?.startsWith('down:') &&
-          (await this.effects.portFree(ctx.spec.port)) ? 'stopped' : 'unknown';
+          (await this.effects.portFree(ctx.spec.port))
+          ? 'stopped'
+          : 'unknown';
       }
       if (
         state.phase === 'running' &&

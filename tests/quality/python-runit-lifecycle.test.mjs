@@ -3,7 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, unlinkSync
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PythonRunitLifecycle, observePythonSession } from '../../src/modules/host/python-runit-lifecycle.ts';
+import {
+  PythonRunitLifecycle,
+  observePythonSession,
+} from '../../src/modules/host/python-runit-lifecycle.ts';
 import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 
@@ -55,14 +58,24 @@ function fixture(t) {
     return { changed: true, result: { exit: 0 } };
   };
   const effects = {
-    status: async () => running ? 'run: fixture' : 'down: fixture',
-    observe: () => running ? proof : null,
+    status: async () => (running ? 'run: fixture' : 'down: fixture'),
+    observe: () => (running ? proof : null),
     portFree: async () => !running,
     groupAbsent: () => !running,
     readiness: async () => running,
   };
   const host = new PythonRunitLifecycle(serviceRoot, unit, admin, effects);
-  return { host, id, commands, state, effects, marker, changeProof: () => { proof = { ...proof, startTicks: '200' }; } };
+  return {
+    host,
+    id,
+    commands,
+    state,
+    effects,
+    marker,
+    changeProof: () => {
+      proof = { ...proof, startTicks: '200' };
+    },
+  };
 }
 
 test('start, restart and stop persist intent before each owned runit command', async (t) => {
@@ -80,11 +93,20 @@ test('start, restart and stop persist intent before each owned runit command', a
 
 test('unapproved start, occupied port and unresolved marker do not start a unit', async (t) => {
   const { host, id, effects, marker, commands } = fixture(t);
-  await assert.rejects(host.start(id, false, () => {}), /not approved/);
+  await assert.rejects(
+    host.start(id, false, () => {}),
+    /not approved/,
+  );
   effects.portFree = async () => false;
-  await assert.rejects(host.start(id, true, () => {}), /occupied/);
+  await assert.rejects(
+    host.start(id, true, () => {}),
+    /occupied/,
+  );
   writeFileSync(marker, 'unknown', { mode: 0o600 });
-  await assert.rejects(host.start(id, true, () => {}), /Unresolved/);
+  await assert.rejects(
+    host.start(id, true, () => {}),
+    /Unresolved/,
+  );
   assert.deepEqual(commands, []);
 });
 
@@ -94,7 +116,10 @@ test('changed session is unknown and cannot be stopped or restarted', async (t) 
   changeProof();
   assert.equal(await host.status(id), 'unknown');
   await assert.rejects(host.stop(id, true), /identity unverified/);
-  await assert.rejects(host.restart(id, true, () => {}), /identity unverified/);
+  await assert.rejects(
+    host.restart(id, true, () => {}),
+    /identity unverified/,
+  );
   assert.deepEqual(commands, ['once']);
 });
 
