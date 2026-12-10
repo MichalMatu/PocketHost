@@ -177,11 +177,24 @@ export async function applyPythonDeployment(current: PythonProject, action: Pyth
     action === "select" ? { release: expected, compatibleData: true, initialize } :
     { expectedRelease: expected, approved: true }
   const receipt = z.object({ project }).parse(await request("/" + projectId.parse(current.id) + "/" + action, token, body)).project
-  const catalog = await readPythonCatalog(token)
-  const observed = catalog.projects.find(row => row.id === current.id)
-  if (!observed || receipt.id !== current.id || observed.state === "unknown" ||
-      observed.state !== receipt.state || observed.activeRelease !== receipt.activeRelease ||
-      observed.candidateRelease !== receipt.candidateRelease || observed.port !== receipt.port)
+  if (receipt.id !== current.id) throw new Error("Python operation identity changed.")
+  const pendingSupervisor = action === "provision" && receipt.state === "unknown" &&
+    receipt.activeRelease === expected && receipt.candidateRelease === expected && receipt.port !== null
+  let catalog = await readPythonCatalog(token)
+  let observed = catalog.projects.find(row => row.id === current.id)
+  const sameSelection = (row: PythonProject | undefined) => row !== undefined &&
+    row.activeRelease === receipt.activeRelease && row.candidateRelease === receipt.candidateRelease &&
+    row.port === receipt.port
+  // Runit may not have attached to a newly registered unit yet. Only repeat
+  // readback of that exact selection, never the provisioning POST.
+  for (let attempt = 0; pendingSupervisor && observed?.state === "unknown" &&
+    sameSelection(observed) && attempt < 8; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 250))
+    catalog = await readPythonCatalog(token)
+    observed = catalog.projects.find(row => row.id === current.id)
+  }
+  if (!observed || !sameSelection(observed) ||
+      observed.state !== (pendingSupervisor ? "stopped" : receipt.state) || observed.state === "unknown")
     throw new Error("Python operation not confirmed by catalog.")
   if (action === "prepare") {
     if (observed.candidateRelease !== expected ||

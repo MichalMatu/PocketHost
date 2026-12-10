@@ -129,6 +129,7 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   const release = "r-" + "b".repeat(32)
   let preparation = "not-prepared"
   let state = "not-provisioned"
+  let pendingReads = 0
   const current = () => ({ schema: 1, id, name: "Deploy fixture", kind: "python",
     createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state,
     port: state === "not-provisioned" ? null : 19400,
@@ -145,13 +146,14 @@ it("prepares, provisions, starts and stops only the selected Python release", as
       const body = JSON.parse(String(options.body))
       expect(body.approved).toBe(true)
       if (action === "prepare") { expect(body.release).toBe(release); preparation = "prepared" }
-      else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); state = "stopped" }
+      else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); state = "unknown" }
       else if (action === "start") { expect(body.expectedRelease).toBe(release); state = "running" }
       else if (action === "stop") { expect(body.expectedRelease).toBe(release); state = "stopped" }
       else throw Error("Unexpected action")
       return { ok: true, json: async () => ({ project: current() }) }
     }
     expect(url).toBe("/api/v1/python-projects/")
+    if (state === "unknown" && ++pendingReads === 2) state = "stopped"
     return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [current()] }) }
   })
   vi.stubGlobal("fetch", fetcher)
@@ -161,6 +163,7 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })
   fireEvent.click(provision)
   fireEvent.click(await screen.findByRole("button", { name: "Start", exact: true }))
+  expect(pendingReads).toBe(2)
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([
