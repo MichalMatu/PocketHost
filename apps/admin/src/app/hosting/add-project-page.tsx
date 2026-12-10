@@ -44,6 +44,15 @@ export default function AddProjectPage() {
             <Link to="/projects/new" className={buttonVariants({ className: pageActionClass })}>Add application</Link>
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle><h2 className="flex items-center gap-2"><FolderOpen aria-hidden="true" />Python application</h2></CardTitle>
+            <CardDescription>Python HTTP applications. Review trusted source and runtime requirements before deployment.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link to="/projects/new?runtime=python" className={buttonVariants({ className: pageActionClass })}>Add Python application</Link>
+          </CardContent>
+        </Card>
       </div>
     </StandardPageLayout>
   )

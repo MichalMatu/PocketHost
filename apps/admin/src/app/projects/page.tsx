@@ -17,7 +17,18 @@ import { refreshNodeWorkspace, type NodeRefreshSample } from "./views/node-refre
 import { NodeWorkspace } from "./views/node-workspace"
 import { nodeWorkspaceTab } from "./views/node-workspace-route"
 
+import { PythonProjectsPage } from "./python/python-projects-page"
+
 export default function ProjectsPage() {
+  const location = useLocation()
+  const [params] = useSearchParams()
+  if (params.get("runtime") === "python" &&
+      (location.pathname === "/projects" || location.pathname === "/projects/new"))
+    return <PythonProjectsPage adding={location.pathname === "/projects/new"} />
+  return <NodeProjectsPage />
+}
+
+function NodeProjectsPage() {
   const location = useLocation()
   const githubSelection = readGitHubNodeSelection(location.state)
   const navigate = useNavigate()

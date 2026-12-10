@@ -10,13 +10,14 @@ vi.mock("@/components/layouts/base-layout", () => ({
 
 import AddProjectPage from "@/app/hosting/add-project-page"
 
-it("offers both creation types with direct links and no automatic requests", () => {
+it("offers all creation types with direct links and no automatic requests", () => {
   const fetcher = vi.spyOn(globalThis, "fetch")
   try {
     render(<MemoryRouter><AddProjectPage /></MemoryRouter>)
     expect(screen.getByRole("heading", { level: 1, name: "Add project" })).toBeTruthy()
     expect(screen.getByRole("link", { name: "Add website" }).getAttribute("href")).toBe("/sites/new")
     expect(screen.getByRole("link", { name: "Add application" }).getAttribute("href")).toBe("/projects/new")
+    expect(screen.getByRole("link", { name: "Add Python application" }).getAttribute("href")).toBe("/projects/new?runtime=python")
     expect(screen.getByRole("button", { name: "Choose repository" })).toBeTruthy()
     expect(fetcher).not.toHaveBeenCalled()
   } finally {

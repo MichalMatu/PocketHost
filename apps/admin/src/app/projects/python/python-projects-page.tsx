@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { HostingLoading } from "@/components/hosting-loading"
+import { NodeOwnerPanel } from "../node-owner-panel"
+import {
+  createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
+} from "./python-project-client"
+
+export function PythonProjectsPage({ adding }: { adding: boolean }) {
+  const navigate = useNavigate()
+  const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [token, setToken] = useState("")
+  const [authorized, setAuthorized] = useState(false)
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  const [name, setName] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [uncertain, setUncertain] = useState(false)
+  const operation = useRef(false)
+  const reads = useRef(0)
+  const tokenRef = useRef("")
+  const refresh = async () => {
+    const sequence = ++reads.current
+    setLoading(true)
+    setError("")
+    try {
+      const current = await readPythonCatalog(tokenRef.current)
+      if (sequence !== reads.current) return
+      setCatalog(current)
+    } catch (reason) {
+      if (sequence !== reads.current) return
+      setCatalog(null)
+      setError(reason instanceof PythonRequestError ? reason.message : "Could not load Python applications.")
+    } finally {
+      if (sequence === reads.current) setLoading(false)
+    }
+  }
+  useEffect(() => {
+    void refresh()
+    return () => { reads.current++ }
+  }, [])
+  const run = async (action: () => Promise<void>) => {
+    if (operation.current) return
+    operation.current = true
+    setBusy(true)
+    setError("")
+    try {
+      await action()
+    } catch (reason) {
+      setError(reason instanceof PythonRequestError ? reason.message : "Operation could not be confirmed. Refresh the catalog.")
+    } finally {
+      operation.current = false
+      setBusy(false)
+    }
+  }
+  const access = catalog?.accessMode === "trusted-lan" || authorized
+  const create = () => void run(async () => {
+    if (!catalog || loading || !access || uncertain) return
+    try {
+      const result = await createPythonProject(name.trim(), tokenRef.current)
+      setCatalog(result.catalog)
+      setName("")
+      void navigate("/projects?runtime=python", { replace: true })
+    } catch (reason) {
+      if (!(reason instanceof PythonRequestError && reason.status === 400)) setUncertain(true)
+      throw reason
+    }
+  })
+  return <StandardPageLayout title={adding ? "Add Python application" : "Python applications"}
+    onRefresh={() => { if (!operation.current) void refresh() }} refreshDisabled={busy} refreshPending={loading}>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {loading && <HostingLoading label="Loading Python applications…" />}
+    {catalog?.accessMode === "protected" && <NodeOwnerPanel trusted={false} authorized={authorized}
+      configured={configured} token={token} busy={busy} lanView={false}
+      onToken={value => { tokenRef.current = value; setToken(value); setAuthorized(false) }}
+      onUnlock={() => void run(async () => {
+        const attempted = tokenRef.current
+        const session = await readPythonOwner(attempted)
+        if (attempted !== tokenRef.current) return
+        setConfigured(session.configured)
+        setAuthorized(session.mode === "protected" && session.authorized)
+      })}
+      onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
+    {adding ? <Card>
+      <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <label className="grid gap-1 text-sm">Project name
+          <Input value={name} maxLength={60} onChange={event => setName(event.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Button className={pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
+            onClick={create}>Create project</Button>
+          <Link className={buttonVariants({ variant: "outline", className: pageActionClass })}
+            to="/projects?runtime=python">Applications</Link>
+        </div>
+        {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
+      </CardContent>
+    </Card> : <Card>
+      <CardHeader><CardTitle><h2>Python applications</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <Link className={buttonVariants({ className: pageActionClass })} to="/projects/new?runtime=python">Add Python application</Link>
+        {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
+        {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
+          <p className="font-medium">{project.name}</p>
+          <p className="text-sm text-muted-foreground">{project.state}</p>
+        </div>)}
+      </CardContent>
+    </Card>}
+  </StandardPageLayout>
+}
