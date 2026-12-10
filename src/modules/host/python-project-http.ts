@@ -1,0 +1,235 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { nodeOwnerAccess } from './node-owner-access.ts';
+import { PythonProjectHost } from './python-project-host.ts';
+import { PythonProjectRuntime } from './python-project-runtime.ts';
+import { PythonProjectWorkflow } from './python-project-workflow.ts';
+
+const hosts = new Set(['127.0.0.1:8787', 'localhost:8787']);
+const origins = new Set(['http://127.0.0.1:8787', 'http://localhost:8787']);
+const release = /^r-[a-f0-9]{32}$/;
+const sourceKeys = ['repository', 'commit', 'directory'];
+
+function object(value: unknown, keys: string[]): Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).sort().join(',') !== [...keys].sort().join(',')
+  )
+    throw new RangeError('Invalid Python request fields');
+  return value as Record<string, unknown>;
+}
+
+function text(value: unknown, pattern: RegExp): string {
+  if (typeof value !== 'string' || !pattern.test(value))
+    throw new RangeError('Invalid Python request selection');
+  return value;
+}
+
+function source(body: Record<string, unknown>) {
+  return {
+    repository: text(body.repository, /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/),
+    commit: text(body.commit, /^[a-f0-9]{40}$/),
+    directory: text(body.directory, /^[A-Za-z0-9._/-]{0,512}$/),
+  };
+}
+
+function approved(value: unknown): true {
+  if (value !== true) throw new RangeError('Expected reviewed operation');
+  return true;
+}
+
+async function readJson(request: IncomingMessage): Promise<unknown> {
+  const max = 128 * 1024;
+  const length = request.headers['content-length'];
+  if (
+    request.headers['content-encoding'] ||
+    request.headers['content-type']?.split(';')[0]?.trim() !== 'application/json' ||
+    (length && (!/^\d+$/.test(length) || Number(length) > max))
+  )
+    throw new RangeError('Invalid Python JSON body');
+  request.setTimeout(20000, () => request.destroy());
+  try {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += bytes.length;
+      if (size > max) throw new RangeError('Python request too large');
+      chunks.push(bytes);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+  } finally {
+    request.setTimeout(0);
+  }
+}
+
+function configuredWorkflow(): PythonProjectWorkflow | null {
+  const container = process.env.POCKETHOST_PYTHON_CONTAINER;
+  if (process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV !== '1' || !container) return null;
+  return new PythonProjectWorkflow(
+    new PythonProjectHost(),
+    new PythonProjectRuntime({ container }),
+    container,
+  );
+}
+
+/** HTTP boundary for the existing Python workflow. No direct process commands,
+ * source bytes, credentials or application environment in responses.
+ */
+export function createPythonProjectHttpApi(
+  workflow: PythonProjectWorkflow | null = configuredWorkflow(),
+  access = nodeOwnerAccess(
+    process.env.POCKETHOST_NODE_ACCESS_MODE,
+    process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '',
+  ),
+) {
+  return async (request: IncomingMessage, response: ServerResponse) => {
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('Content-Type', 'application/json; charset=utf-8');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Content-Security-Policy', "default-src 'none'");
+    const send = (status: number, body: unknown) => {
+      response.statusCode = status;
+      response.end(JSON.stringify(body));
+    };
+    const origin = request.headers.origin;
+    const remote = request.socket.remoteAddress;
+    if (
+      !hosts.has(request.headers.host ?? '') ||
+      (origin && !origins.has(origin)) ||
+      request.headers['sec-fetch-site'] === 'cross-site' ||
+      (remote !== '127.0.0.1' && remote !== '::ffff:127.0.0.1')
+    )
+      return send(403, { error: 'forbidden' });
+    if (!workflow) return send(404, { error: 'python-projects-disabled' });
+    const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
+    const route = request.url ?? '';
+    const match =
+      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback))?$/.exec(
+        route,
+      );
+    const id = match?.[1];
+    const action = match?.[2];
+    try {
+      if (request.method === 'GET') {
+        if (route === '/owner-session')
+          return send(200, {
+            configured: access.configured,
+            authorized,
+            mode: access.mode,
+          });
+        if (route === '/')
+          return send(200, { projects: await workflow.list(), accessMode: access.mode });
+        if (id && !action) return send(200, { project: await workflow.status(id) });
+        return send(404, { error: 'not-found' });
+      }
+      if (
+        request.method !== 'POST' ||
+        (route !== '/' && route !== '/github/preview' && (!id || !action))
+      )
+        return send(404, { error: 'not-found' });
+      if (
+        !origin ||
+        !origins.has(origin) ||
+        request.headers['x-pockethost-intent'] !== 'owned-python-project' ||
+        !authorized
+      )
+        return send(403, { error: 'mutation-not-authorized' });
+      const value = await readJson(request);
+      if (route === '/') {
+        const body = object(value, ['name']);
+        return send(201, { project: await workflow.create(body.name) });
+      }
+      if (route === '/github/preview')
+        return send(200, { preview: await workflow.preview(source(object(value, sourceKeys))) });
+      if (!id) throw new RangeError('Missing Python project');
+      if (action === 'stage') {
+        const body = object(value, [
+          ...sourceKeys,
+          'expectedCandidate',
+          'runtime',
+          'http',
+          'data',
+          'frontend',
+          'environment',
+        ]);
+        const environment = body.environment;
+        if (
+          !environment ||
+          typeof environment !== 'object' ||
+          Array.isArray(environment) ||
+          Object.values(environment).some((item) => typeof item !== 'string') ||
+          (body.frontend !== null &&
+            (!body.frontend ||
+              typeof body.frontend !== 'object' ||
+              Array.isArray(body.frontend)))
+        )
+          throw new RangeError('Invalid Python application settings');
+        const project = await workflow.stage(id, {
+          ...source(body),
+          expectedCandidate:
+            body.expectedCandidate === null ? null : text(body.expectedCandidate, release),
+          runtime: body.runtime,
+          http: body.http,
+          data: body.data,
+          frontend: body.frontend as Parameters<PythonProjectWorkflow['stage']>[1]['frontend'],
+          environment: environment as Record<string, string>,
+        });
+        return send(200, { project });
+      }
+      if (action === 'prepare') {
+        const body = object(value, ['release', 'approved']);
+        return send(200, {
+          project: await workflow.prepare(id, text(body.release, release), approved(body.approved)),
+        });
+      }
+      if (action === 'provision') {
+        const body = object(value, ['release', 'directories', 'approved']);
+        if (
+          !Array.isArray(body.directories) ||
+          body.directories.length > 32 ||
+          body.directories.some((entry) => typeof entry !== 'string')
+        )
+          throw new RangeError('Invalid Python data directories');
+        return send(200, {
+          project: await workflow.provision(
+            id,
+            text(body.release, release),
+            body.directories as string[],
+            approved(body.approved),
+          ),
+        });
+      }
+      if (action === 'select') {
+        const body = object(value, ['release', 'compatibleData', 'initialize']);
+        if (typeof body.initialize !== 'boolean') throw new RangeError('Invalid initialization');
+        return send(200, {
+          project: await workflow.select(
+            id,
+            text(body.release, release),
+            approved(body.compatibleData),
+            body.initialize,
+          ),
+        });
+      }
+      if (action === 'start' || action === 'stop' || action === 'restart' || action === 'rollback') {
+        const body = object(value, ['expectedRelease', 'approved']);
+        return send(200, {
+          project: await workflow.lifecycle(
+            id,
+            action,
+            text(body.expectedRelease, release),
+            approved(body.approved),
+          ),
+        });
+      }
+      return send(404, { error: 'not-found' });
+    } catch (error) {
+      const invalid = error instanceof RangeError || error instanceof SyntaxError;
+      return send(invalid ? 400 : 409, {
+        error: invalid ? 'invalid-python-project-input' : 'python-project-operation-refused',
+      });
+    }
+  };
+}

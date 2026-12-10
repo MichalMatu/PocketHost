@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import { createServer, request } from 'node:http';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { createPythonProjectHttpApi } from '../../src/modules/host/python-project-http.ts';
+import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
+import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
+import { PythonProjectRuntime } from '../../src/modules/host/python-project-runtime.ts';
+import { PythonProjectWorkflow } from '../../src/modules/host/python-project-workflow.ts';
+
+const token = 'a'.repeat(48);
+const selection = { repository: 'owner/repo', commit: 'a'.repeat(40), directory: '' };
+const headers = {
+  origin: 'http://127.0.0.1:8787',
+  'x-pockethost-intent': 'owned-python-project',
+  'x-pockethost-node-owner': token,
+};
+
+async function fixture(t, enabled = true, mode = 'protected') {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'python-http-'));
+  const projectRoot = path.join(root, 'projects');
+  const projects = new PythonProjectHost(projectRoot);
+  const runtime = new PythonProjectRuntime({
+    projectRoot,
+    serviceRoot: path.join(root, 'services'),
+    logRoot: path.join(root, 'logs'),
+    registerFile: path.join(root, 'registry.json'),
+    container: 'pockethost-python-qa',
+  });
+  const calls = [];
+  const account = {
+    async previewPythonSource(repository, commit, directory) {
+      calls.push('preview');
+      return { repository, commit, directory, plan: null };
+    },
+    async readPythonSource(repository, commit, directory) {
+      calls.push('read');
+      return { repository, commit, directory, files: { 'server.py': Buffer.from('print(1)') } };
+    },
+  };
+  const workflow = new PythonProjectWorkflow(projects, runtime, 'pockethost-python-qa', account);
+  const handler = createPythonProjectHttpApi(
+    enabled ? workflow : null,
+    nodeOwnerAccess(mode, token),
+  );
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+    rmSync(root, { recursive: true, force: true });
+  });
+  const call = (route, body, extra = {}) =>
+    new Promise((resolve, reject) => {
+      const payload = body === undefined ? undefined : JSON.stringify(body);
+      const req = request(
+        {
+          hostname: '127.0.0.1',
+          port: server.address().port,
+          path: route,
+          method: payload === undefined ? 'GET' : 'POST',
+          headers: {
+            host: '127.0.0.1:8787',
+            connection: 'close',
+            ...(payload === undefined
+              ? {}
+              : {
+                  ...headers,
+                  'content-type': 'application/json',
+                  'content-length': Buffer.byteLength(payload),
+                }),
+            ...extra,
+          },
+        },
+        (res) => {
+          const chunks = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('error', reject);
+          res.on('end', () => {
+            try {
+              resolve({
+                status: res.statusCode,
+                body: JSON.parse(Buffer.concat(chunks).toString('utf8')),
+              });
+            } catch (error) {
+              reject(error);
+            }
+          });
+        },
+      );
+      req.on('error', reject);
+      req.setTimeout(5000, () => req.destroy(new Error('Python HTTP fixture timeout')));
+      req.end(payload);
+    });
+  return { call, calls, projects, runtime };
+}
+
+test('registered Python route preserves existing Node and Static registration', () => {
+  const config = readFileSync('apps/admin/vite.config.ts', 'utf8');
+  assert.match(config, /middlewares\.use\("\/api\/v1\/python-projects", createPythonProjectHttpApi\(\)\)/);
+  assert.match(config, /ownedSiteFleetApi\(\)/);
+  assert.match(config, /nodeProjectApi\(\)/);
+});
+
+test('disabled and unauthorized requests cannot reach project effects', async (t) => {
+  const disabled = await fixture(t, false);
+  assert.equal((await disabled.call('/')).status, 404);
+  const { call, projects, calls } = await fixture(t);
+  assert.equal((await call('/', { name: 'Python fixture' }, { origin: 'https://other.invalid' })).status, 403);
+  assert.equal((await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': 'wrong' })).status, 403);
+  assert.equal((await call('/github/preview', selection, { 'x-pockethost-intent': 'wrong' })).status, 403);
+  assert.equal((await call('/github/preview', { ...selection, extra: true })).status, 400);
+  assert.equal((await call('/node-' + 'a'.repeat(32))).status, 404);
+  assert.deepEqual(projects.list(), []);
+  assert.deepEqual(calls, []);
+});
+
+test('HTTP preview, pinned import and catalog expose only the owned project projection', async (t) => {
+  const { call, calls } = await fixture(t);
+  const create = await call('/', { name: 'Python fixture' });
+  assert.equal(create.status, 201);
+  const id = create.body.project.id;
+  assert.equal((await call('/github/preview', selection)).status, 200);
+  const input = {
+    ...selection,
+    expectedCandidate: null,
+    runtime: {
+      source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
+      profile: 'debian12-arm64',
+      guestPackages: [],
+      entrypointArgs: [],
+      initializationArgs: null,
+    },
+    http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
+    data: { layout: 'environment', bindings: [] },
+    frontend: null,
+    environment: { APP_SETTING: 'fixture-private-value' },
+  };
+  const staged = await call('/' + id + '/stage', input);
+  assert.equal(staged.status, 200);
+  const release = staged.body.project.candidateRelease;
+  const listing = await call('/');
+  assert.equal(listing.body.projects[0].candidateRelease, release);
+  assert.equal(listing.body.projects[0].state, 'not-provisioned');
+  assert.equal(JSON.stringify(listing).includes('fixture-private-value'), false);
+  assert.equal((await call('/' + id + '/stage', input)).status, 409);
+  assert.equal((await call('/' + id + '/start', { expectedRelease: release, approved: true })).status, 409);
+  assert.equal((await call('/' + id + '/prepare', { release, approved: false })).status, 400);
+  assert.deepEqual(calls, ['preview', 'read']);
+});
+
+test('trusted LAN reuses existing host-selected access without a new token', async (t) => {
+  const { call } = await fixture(t, true, 'trusted-lan');
+  assert.equal((await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': '' })).status, 201);
+});

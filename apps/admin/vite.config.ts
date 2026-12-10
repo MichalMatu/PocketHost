@@ -2,6 +2,7 @@ import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { createPythonProjectHttpApi } from "../../src/modules/host/python-project-http.ts"
 import { nodeProjectApi } from "./plugins/node-project-api.ts"
 import { termuxReadOnlyApi } from "./plugins/host-snapshot-api.ts"
 import { observabilityApi } from "./plugins/observability-api.ts"
@@ -17,7 +18,13 @@ import { termuxAdminApi } from "./plugins/termux-admin-api.ts"
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), termuxReadOnlyApi(), internetConnectivityApi(), dashboardTelemetryApi(), ownedSiteFleetApi(), nodeProjectApi(), observabilityApi(), shizukuCompanionApi(), remoteShellApi(),
-    androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi()],
+    androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi(), {
+      name: "pockethost-owned-python-projects",
+      apply: "serve",
+      configureServer(server) {
+        server.middlewares.use("/api/v1/python-projects", createPythonProjectHttpApi())
+      },
+    }],
   server: {
     host: "127.0.0.1",
     port: 8787,
