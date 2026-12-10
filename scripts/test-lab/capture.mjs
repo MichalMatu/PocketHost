@@ -164,10 +164,10 @@ async function probe(request, origin, name) {
               data.version === 1 &&
               typeof data.enabled === 'boolean' &&
               Array.isArray(data.interfaces);
-          else if (name === 'python')
-            shapeOK =
-              Array.isArray(data.projects) && ['trusted-lan', 'protected'].includes(data.accessMode);
-          else shapeOK = true;
+          else if (name === 'python') {
+            const validMode = ['trusted-lan', 'protected'].includes(data.accessMode);
+            shapeOK = Array.isArray(data.projects) && validMode;
+          } else shapeOK = true;
         }
       }
     } catch {
