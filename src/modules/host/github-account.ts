@@ -14,6 +14,7 @@ import path from 'node:path';
 import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { analyzeProjectManifest } from './github-project-analysis.ts';
 import { previewPinnedGitHubNodeSource } from './node-github-source.ts';
+import { reviewPinnedPythonSource, readPinnedPythonSource } from './python-github-source.ts';
 
 const API = 'https://api.github.com';
 const TOKEN = /^github_pat_[A-Za-z0-9_]{20,240}$/;
@@ -151,7 +152,12 @@ export class GitHubAccountHost {
     return config;
   }
 
-  private async json(route: string, token: string, signal: AbortSignal) {
+  private async json(
+    route: string,
+    token: string,
+    signal: AbortSignal,
+    limit = 2 * 1024 * 1024,
+  ) {
     const url = new URL(API + route);
     if (url.origin !== API) throw Error('invalid-github-route');
     const response = await this.request(url, {
@@ -177,7 +183,7 @@ export class GitHubAccountHost {
         const chunk = await reader.read();
         if (chunk.done) break;
         bytes += chunk.value.byteLength;
-        if (bytes > 2 * 1024 * 1024) throw Error('github-response-limit');
+        if (bytes > limit) throw Error('github-response-limit');
         chunks.push(chunk.value);
       }
     } finally {
@@ -288,6 +294,27 @@ export class GitHubAccountHost {
       authenticatedGet,
       draftWithoutLock,
     );
+  }
+
+  private pythonSourceReader(repository: unknown, commit: unknown, directory: unknown) {
+    const { token } = this.credential();
+    const route = repositoryPath(repository);
+    const sha = commitValue(commit);
+    const root = directoryValue(directory);
+    const signal = AbortSignal.timeout(240000);
+    const read = async (suffix: string, limit: number) =>
+      (await this.json(route + suffix, token, signal, limit)).value;
+    return { repository: repository as string, commit: sha, directory: root, read };
+  }
+
+  /** Source review reads only pinned metadata and the relevant npm manifests. */
+  async previewPythonSource(repository: unknown, commit: unknown, directory: unknown) {
+    return reviewPinnedPythonSource(this.pythonSourceReader(repository, commit, directory));
+  }
+
+  /** Host-only import; never send raw project files or account credentials to the browser. */
+  async readPythonSource(repository: unknown, commit: unknown, directory: unknown) {
+    return readPinnedPythonSource(this.pythonSourceReader(repository, commit, directory));
   }
 
   async analyze(repository: unknown, commit: unknown, directory: unknown) {

@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { GitHubAccountHost } from '../../src/modules/host/github-account.ts';
+
+const commit = 'a'.repeat(40);
+const root = 'b'.repeat(40);
+const tree = 'c'.repeat(40);
+const token = 'github_pat_fixture_not_a_real_credential_123456';
+
+function fixture(t, options = {}) {
+  const folder = mkdtempSync(path.join(os.tmpdir(), 'python-github-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const files = {
+    'server.py': Buffer.from('print("fixture")'),
+    'backend/requirements.txt': Buffer.from('fastapi==0.139.0'),
+    'frontend/package.json': Buffer.from('{"scripts":{"build":"vite build"}}'),
+    'frontend/package-lock.json': Buffer.from('{}'),
+    'frontend/public/icon.png': Buffer.from([0, 1, 2, 255]),
+  };
+  const entries = Object.entries(files).map(([path, bytes]) => ({
+    path,
+    type: 'blob',
+    mode: '100644',
+    size: bytes.length,
+    sha: createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex'),
+  }));
+  const calls = [];
+  const host = new GitHubAccountHost(path.join(folder, 'private'), async (url, init) => {
+    assert.equal(url.origin, 'https://api.github.com');
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.method, 'GET');
+    assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer ' + token);
+    calls.push(url.pathname + url.search);
+    if (url.pathname === '/user') return Response.json({ login: 'fixture' });
+    if (url.pathname === '/user/repos')
+      return Response.json([{ full_name: 'fixture/private', private: true }]);
+    if (url.pathname.endsWith('/commits/' + commit))
+      return Response.json({ sha: commit, commit: { tree: { sha: root } } });
+    if (url.pathname.endsWith('/git/trees/' + root))
+      return Response.json({
+        truncated: false,
+        tree: [{ path: 'apps', type: 'tree', mode: '040000', sha: tree }],
+      });
+    if (url.pathname.endsWith('/git/trees/' + tree)) {
+      assert.equal(url.searchParams.get('recursive'), '1');
+      return Response.json({
+        truncated: options.truncated ?? false,
+        tree: options.special
+          ? [...entries, { path: 'link', type: 'blob', mode: '120000', size: 2, sha: root }]
+          : entries,
+      });
+    }
+    const entry = entries.find((item) => url.pathname.endsWith('/git/blobs/' + item.sha));
+    assert.ok(entry);
+    return Response.json({
+      sha: entry.sha,
+      size: entry.size,
+      encoding: 'base64',
+      content: options.corrupt ? Buffer.from('wrong').toString('base64') : files[entry.path].toString('base64'),
+    });
+  });
+  return { host, calls, files };
+}
+
+test('authenticated Python preview reviews pinned nested source without reading all blobs', async (t) => {
+  const { host, calls } = fixture(t);
+  await host.connect(token);
+  const preview = await host.previewPythonSource('fixture/private', commit, 'apps');
+  assert.equal(preview.plan.entrypoint, 'server.py');
+  assert.equal(preview.plan.requirementsFile, 'backend/requirements.txt');
+  assert.deepEqual(preview.plan.frontend, { directory: 'frontend', npmLock: true });
+  assert.equal(preview.frontendBuild, 'vite build');
+  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 1);
+  assert.equal(JSON.stringify(preview).includes(token), false);
+});
+
+test('host-only Python import verifies exact blob bytes including binary assets', async (t) => {
+  const { host, files } = fixture(t);
+  await host.connect(token);
+  const imported = await host.readPythonSource('fixture/private', commit, 'apps');
+  assert.equal(imported.commit, commit);
+  assert.deepEqual({ ...imported.files }, files);
+});
+
+test('incomplete trees, symlinks and corrupt blob content are refused', async (t) => {
+  for (const options of [{ truncated: true }, { special: true }, { corrupt: true }]) {
+    const { host } = fixture(t, options);
+    await host.connect(token);
+    await assert.rejects(host.readPythonSource('fixture/private', commit, 'apps'));
+  }
+});

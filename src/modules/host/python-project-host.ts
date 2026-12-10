@@ -75,7 +75,7 @@ function privateDirectory(folder: string): void {
   if ((lstatSync(folder).mode & 0o077) !== 0) throw new Error('Expected private Python directory');
 }
 
-function sourcePath(name: string): boolean {
+export function validPythonSourcePath(name: string): boolean {
   return (
     name.length <= 512 &&
     name
@@ -233,7 +233,7 @@ export class PythonProjectHost {
       if (
         !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(input.repository) ||
         !SHA.test(input.commit) ||
-        (input.directory !== '' && !sourcePath(input.directory))
+        (input.directory !== '' && !validPythonSourcePath(input.directory))
       )
         throw new Error('Expected pinned repository source identity');
       const names = Object.keys(input.files).sort();
@@ -244,7 +244,7 @@ export class PythonProjectHost {
       const dirs = new Set<string>();
       for (const name of names) {
         const content = input.files[name];
-        if (!sourcePath(name) || !Buffer.isBuffer(content) || content.length > MAX_FILE)
+        if (!validPythonSourcePath(name) || !Buffer.isBuffer(content) || content.length > MAX_FILE)
           throw new Error('Unsupported Python source file');
         bytes += content.length;
         if (bytes > MAX_BYTES) throw new Error('Python source size budget exceeded');
@@ -312,7 +312,7 @@ export class PythonProjectHost {
       !SHA.test(proof.commit) ||
       names.length === 0 ||
       names.length > MAX_FILES ||
-      names.some((name) => !sourcePath(name) || !HASH.test(proof.files[name]!))
+      names.some((name) => !validPythonSourcePath(name) || !HASH.test(proof.files[name]!))
     )
       throw new Error('Unverified Python source receipt');
     reviewPythonRuntimeSelection(names, proof.runtime);
