@@ -8,7 +8,7 @@ import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { absent, atomic, privateText } from './node-runit-storage.ts';
 import { digest, portFree } from './node-runit-probes.ts';
-import { preparePythonProjectData } from './python-project-data.ts';
+import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -342,6 +342,20 @@ export class PythonProjectRuntime {
       this.selected(id);
       await this.lifecycle.stop(id, approved);
       return this.status(id);
+    });
+  }
+
+  async dataInventory(id: string) {
+    return this.locked(id, async () => {
+      const state = this.selected(id);
+      if ((await this.lifecycle.status(id)) !== 'stopped')
+        throw new Error('Python data inventory requires verified stopped runtime');
+      const spec = this.spec(id, state.selected, state.port);
+      if (specDigest(spec) !== state.digest) throw new Error('Selected Python release changed');
+      const inventory = inspectPythonProjectData(spec, state.dataDirectories);
+      if ((await this.lifecycle.status(id)) !== 'stopped')
+        throw new Error('Python runtime changed during data inventory');
+      return { release: state.selected, ...inventory };
     });
   }
 

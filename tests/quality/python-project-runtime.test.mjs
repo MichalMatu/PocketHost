@@ -159,3 +159,37 @@ test('fixed working-root source placeholders never overwrite existing persistent
   assert.throws(() => preparePythonProjectData(spec, ['../other']), /Invalid/);
   assert.equal(readFileSync(path.join(dataRoot, 'app/local.txt'), 'utf8'), 'retained');
 });
+
+test('offline data inventory includes SQLite sidecars and excludes fixed source mounts', async (t) => {
+  const { host, projects, stage, projectRoot, commands } = fixture(t);
+  const project = projects.create('Python inventory');
+  const release = stage(project, null, 'a', {
+    layout: 'persistent-working-root',
+    paths: ['state/app.db', 'uploads'],
+  });
+  await host.provision(project.id, release, ['uploads'], true);
+  const data = path.join(projectRoot, project.id, 'data');
+  writeFileSync(path.join(data, 'state/app.db'), 'db', { mode: 0o600 });
+  writeFileSync(path.join(data, 'state/app.db-wal'), 'wal', { mode: 0o600 });
+  writeFileSync(path.join(data, 'uploads/photo.jpg'), 'image', { mode: 0o600 });
+  const result = await host.dataInventory(project.id);
+  assert.equal(result.release, release);
+  assert.deepEqual(result.files, [
+    { path: 'state/app.db', bytes: 2 },
+    { path: 'state/app.db-wal', bytes: 3 },
+    { path: 'uploads/photo.jpg', bytes: 5 },
+  ]);
+  assert.deepEqual(result.directories, ['state', 'uploads']);
+  assert.equal(result.totalBytes, 10);
+  assert.deepEqual(commands, []);
+  writeFileSync(path.join(data, 'unreviewed.txt'), 'retained', { mode: 0o600 });
+  await assert.rejects(host.dataInventory(project.id), /Unreviewed/);
+  unlinkSync(path.join(data, 'unreviewed.txt'));
+  writeFileSync(path.join(data, 'server.py'), 'retained', { mode: 0o600 });
+  await assert.rejects(host.dataInventory(project.id), /placeholder/);
+  assert.equal(readFileSync(path.join(data, 'server.py'), 'utf8'), 'retained');
+  writeFileSync(path.join(data, 'server.py'), '');
+  await host.start(project.id, true);
+  await assert.rejects(host.dataInventory(project.id), /stopped/);
+  await host.stop(project.id, true);
+});

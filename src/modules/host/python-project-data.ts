@@ -89,3 +89,87 @@ export function preparePythonProjectData(
     }
   }
 }
+
+/** Read-only offline data inventory. Source mount placeholders are not data.
+ * Unknown entries are refused rather than silently omitted from a future backup.
+ */
+export function inspectPythonProjectData(
+  spec: PythonReleaseLaunchSpec,
+  directories: readonly string[],
+) {
+  privateDirectory(spec.dataRoot);
+  checkedDirectory(spec.sourceRoot);
+  const declared = [
+    ...directories,
+    ...(spec.data.layout === 'environment'
+      ? spec.data.bindings.map((binding) => binding.path)
+      : spec.data.paths),
+  ];
+  if (
+    declared.length > 64 ||
+    declared.some(
+      (name) =>
+        typeof name !== 'string' ||
+        name.length > 512 ||
+        name
+          .split('/')
+          .some((part) => !/^[A-Za-z0-9._-]+$/.test(part) || part === '.' || part === '..'),
+    )
+  )
+    throw new Error('Invalid reviewed Python data scope');
+  const scope = new Set(declared);
+  const sidecars = new Set(
+    declared.flatMap((name) => ['-wal', '-shm', '-journal'].map((suffix) => name + suffix)),
+  );
+  const mounts = new Set(
+    spec.data.layout === 'persistent-working-root' ? spec.sourceEntries : [],
+  );
+  if (declared.some((name) => mounts.has(name.split('/')[0]!)))
+    throw new Error('Python data scope overlaps source mount');
+  const files: { path: string; bytes: number }[] = [];
+  const folders: string[] = [];
+  let totalBytes = 0;
+  const visit = (relative: string, depth: number): void => {
+    if (depth > 8) throw new RangeError('Python data inventory depth exceeded');
+    const folder = path.join(spec.dataRoot, relative);
+    checkedDirectory(folder);
+    for (const name of readdirSync(folder).sort()) {
+      if (!/^[\p{L}\p{N}._-]{1,160}$/u.test(name) || name === '.' || name === '..')
+        throw new Error('Unsupported Python data entry');
+      const entry = relative ? relative + '/' + name : name;
+      const absolute = path.join(folder, name);
+      const stat = lstatSync(absolute);
+      if (stat.uid !== process.getuid?.() || (!stat.isDirectory() && !stat.isFile()))
+        throw new Error('Unverified Python data entry');
+      if (!relative && mounts.has(name)) {
+        const original = lstatSync(path.join(spec.sourceRoot, name));
+        if (original.isDirectory() && stat.isDirectory()) {
+          checkedDirectory(absolute);
+          if (readdirSync(absolute).length === 0) continue;
+        } else if (original.isFile() && stat.isFile() && stat.nlink === 1 && stat.size === 0) {
+          continue;
+        }
+        throw new Error('Python source mount placeholder is not empty');
+      }
+      const selected = [...scope].some(
+        (root) => entry === root || entry.startsWith(root + '/'),
+      );
+      const ancestor = [...scope].some((root) => root.startsWith(entry + '/'));
+      if (!selected && !sidecars.has(entry) && !(ancestor && stat.isDirectory()))
+        throw new Error('Unreviewed Python data entry');
+      if (folders.length + files.length >= 400)
+        throw new RangeError('Python data inventory entry limit exceeded');
+      if (stat.isDirectory()) {
+        folders.push(entry);
+        visit(entry, depth + 1);
+      } else {
+        if (stat.nlink !== 1) throw new Error('Unverified Python data file');
+        totalBytes += stat.size;
+        if (!Number.isSafeInteger(totalBytes)) throw new RangeError('Python data size exceeded');
+        files.push({ path: entry, bytes: stat.size });
+      }
+    }
+  };
+  visit('', 0);
+  return { files, directories: folders, totalBytes };
+}
