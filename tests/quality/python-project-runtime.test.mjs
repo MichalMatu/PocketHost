@@ -19,6 +19,8 @@ import {
 } from '../../src/modules/host/python-project-runtime.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { preparePythonProjectData } from '../../src/modules/host/python-project-data.ts';
+import { pythonElapsedSeconds, readPythonProcessMetrics } from '../../src/modules/host/python-process-metrics.ts';
+import { observedTicks } from '../../src/modules/host/node-runit-probes.ts';
 
 function fixture(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'python-project-runtime-'));
@@ -62,6 +64,12 @@ function fixture(t) {
       portFree: async () => true,
       groupAbsent: () => true,
       readiness: async () => true,
+      metrics: (current) => ({
+        pid: current.pid,
+        startTicks: current.startTicks,
+        memoryBytes: 32768,
+        uptimeSeconds: 12,
+      }),
     },
   });
   const stage = (
@@ -112,13 +120,23 @@ test('project lifecycle reserves stopped ports, prepares data and tracks verifie
   const v1 = stage(a, null, 'a');
   const other = stage(b, null, 'b');
   assert.equal((await host.status(a.id)).state, 'not-provisioned');
+  assert.equal((await host.status(a.id)).metrics, null);
   const created = await host.provision(a.id, v1, [], true);
   assert.equal(created.port, PYTHON_FIRST_PORT);
   assert.equal(created.state, 'stopped');
+  assert.equal(created.metrics, null);
   assert.equal((await host.provision(b.id, other, [], true)).port, PYTHON_FIRST_PORT + 1);
   const database = path.join(projectRoot, a.id, 'data/db/app.db');
   writeFileSync(database, 'fixture data', { mode: 0o600 });
-  assert.equal((await host.start(a.id, true)).lastGoodRelease, v1);
+  const started = await host.start(a.id, true);
+  assert.equal(started.lastGoodRelease, v1);
+  assert.deepEqual(started.metrics, {
+    pid: 124,
+    startTicks: '101',
+    memoryBytes: 32768,
+    uptimeSeconds: 12,
+  });
+  assert.equal((await host.status(b.id)).metrics, null);
   const v2 = stage(a, v1, 'c');
   await assert.rejects(host.select(a.id, v2, true), /stopped/);
   await host.stop(a.id, true);
@@ -353,4 +371,20 @@ test('empty archive retains identity and refuses source, data, service collision
   assert.equal(readFileSync(path.join(projectRoot, b.id, 'data/local.txt'), 'utf8'), 'retained');
   assert.equal((await host.status(c.id)).state, 'stopped');
   assert.deepEqual(commands, []);
+});
+
+test('Python process metrics never invent clock rate or accept a stale PID start', () => {
+  assert.equal(pythonElapsedSeconds('12500', 100, 140.9), 15);
+  assert.equal(pythonElapsedSeconds('12500', null, 140.9), null);
+  assert.equal(pythonElapsedSeconds('15000', 100, 140.9), null);
+  assert.equal(pythonElapsedSeconds('invalid', 100, 140.9), null);
+  const ticks = observedTicks(process.pid);
+  if (ticks !== null) {
+    assert.equal(readPythonProcessMetrics({ pid: process.pid, startTicks: ticks + '0' }), null);
+    const value = readPythonProcessMetrics({ pid: process.pid, startTicks: ticks });
+    assert.equal(value?.pid, process.pid);
+    assert.equal(value?.startTicks, ticks);
+    assert.ok(value.memoryBytes === null || value.memoryBytes > 0);
+    assert.ok(value.uptimeSeconds === null || value.uptimeSeconds >= 0);
+  }
 });

@@ -16,7 +16,13 @@ const project = identity.extend({
   activeRelease: releaseId,
   lastGoodRelease: releaseId,
   previousGoodRelease: releaseId,
-}).refine(value => value.state === "running" || value.state === "stopped"
+  metrics: z.object({
+    pid: z.number().int().min(2), startTicks: z.string().regex(/^\d+$/),
+    memoryBytes: z.number().int().nonnegative().nullable(),
+    uptimeSeconds: z.number().int().nonnegative().nullable(),
+  }).nullable().default(null),
+}).refine(value => value.metrics === null || value.state === "running")
+.refine(value => value.state === "running" || value.state === "stopped"
   ? value.port !== null && value.activeRelease !== null
   : value.state === "unknown"
     ? (value.port === null) === (value.activeRelease === null)

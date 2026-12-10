@@ -9,10 +9,10 @@ import { PythonUnitLogs } from "./python-unit-logs"
 import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 
-export function PythonDeploymentPanel({ project, token, enabled, refreshVersion, onBusy, onChanged, onSource, onStarted }: {
+export function PythonDeploymentPanel({ project, token, enabled, refreshVersion, onBusy, onChanged, onSource, onStarted, onUncertain }: {
   project: PythonProject; token: string; enabled: boolean; refreshVersion: number
   onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void
-  onSource: () => void; onStarted: () => void
+  onSource: () => void; onStarted: () => void; onUncertain: () => void
 }) {
   const [detail, setDetail] = useState<PythonDeploymentRelease | null>(null)
   const [settledKey, setSettledKey] = useState("")
@@ -51,7 +51,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const disabled = !enabled || busy || loading || uncertain || project.state === "unknown"
   const prepared = detail?.id === candidate && detail.preparation === "prepared"
   const prior = project.lastGoodRelease !== project.activeRelease ? project.lastGoodRelease : project.previousGoodRelease
-  const apply = async (action: PythonDeploymentAction | "initial-deploy") => {
+  const apply = async (action: Extract<PythonDeploymentAction, "prepare" | "provision" | "select" | "rollback"> | "initial-deploy") => {
     if (disabled || flight.current) return
     const paths = directories.split("\n").map(line => line.trim()).filter(Boolean)
     if ((action === "provision" || action === "initial-deploy") && (paths.length > 32 || new Set(paths).size !== paths.length ||
@@ -71,14 +71,13 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
       } else {
         setPhase(action === "prepare" ? "Preparing dependencies and build" : "Host operation in progress")
         onChanged(await applyPythonDeployment(project, action, token, paths, initialize))
-        if (action === "start") onStarted()
       }
       setCompatible(false)
       setInitialize(false)
       if (action === "prepare") setRevision(value => value + 1)
     } catch {
       setUncertain(true)
-      setError("Operation could not be confirmed. Refresh and inspect the host before retrying.")
+      onUncertain()
     } finally {
       flight.current = false
       setPhase("")
@@ -131,13 +130,6 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
             {prior && prior !== project.activeRelease && <Button variant="outline" disabled={disabled || !compatible} onClick={() => void apply("rollback")}>Rollback release</Button>}
           </div>
         </div>}
-      {project.activeRelease && <div className="flex flex-wrap gap-2">
-        {project.state === "stopped" && <Button disabled={disabled} onClick={() => void apply("start")}>Start</Button>}
-        {project.state === "running" && <>
-          <Button disabled={disabled} onClick={() => void apply("restart")}>Restart</Button>
-          <Button variant="outline" disabled={disabled} onClick={() => void apply("stop")}>Stop</Button>
-        </>}
-      </div>}
       {project.activeRelease && <PythonUnitLogs
         key={JSON.stringify([project.id, project.activeRelease, refreshVersion, token, busy, enabled])}
         project={project} token={token} enabled={!disabled} />}

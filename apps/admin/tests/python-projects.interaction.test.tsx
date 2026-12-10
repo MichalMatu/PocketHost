@@ -155,7 +155,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state,
     port: state === "not-provisioned" ? null : 19400,
     activeRelease: state === "not-provisioned" ? null : release,
-    lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null })
+    lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null,
+    metrics: state === "running" ? { pid: 124, startTicks: "101", memoryBytes: 32 * 1024 * 1024, uptimeSeconds: 42 } : null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (url.endsWith("/logs")) return { ok: true, json: async () => ({ logs: {
       projectId: id, activeRelease: release, lines: ["Fixture log output"],
@@ -200,6 +201,10 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   expect(pendingReads).toBe(2)
   expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true")
   expect((screen.getByRole("button", { name: "Open application" }) as HTMLButtonElement).disabled).toBe(false)
+  expect(screen.getByText("PID 124")).toBeTruthy()
+  expect(screen.getByText("Foreground session leader (not total guest or application memory)")).toBeTruthy()
+  expect(screen.getAllByRole("button", { name: "Stop", exact: true })).toHaveLength(1)
+  expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy()
   fireEvent.click(screen.getByRole("tab", { name: "Deployments" }))
   fireEvent.click(await screen.findByRole("button", { name: "Read logs" }))
   expect(await screen.findByText("Fixture log output")).toBeTruthy()
@@ -345,6 +350,9 @@ it("stops first deployment at a failed provision and does not issue a start or r
   await screen.findByText("Operation could not be confirmed. Refresh and inspect the host before retrying.")
   expect((button as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true")
+  fireEvent.click(screen.getByRole("tab", { name: "Overview" }))
+  fireEvent.click(screen.getByRole("tab", { name: "Deployments" }))
+  expect((await screen.findByRole("button", { name: "Deploy & start" }) as HTMLButtonElement).disabled).toBe(true)
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual(["prepare", "provision"])
   expect(screen.queryByRole("button", { name: "Open application" })).toBeNull()
 })

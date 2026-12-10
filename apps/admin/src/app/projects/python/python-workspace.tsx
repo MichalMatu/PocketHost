@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
@@ -5,7 +6,7 @@ import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { PythonBackupPanel } from "./python-backup-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
-import { PythonApplicationAccess } from "./python-application-access"
+import { PythonRuntimeActions } from "./python-runtime-actions"
 import { SiteProcessSummary } from "@/app/sites/site-card-details"
 import { shortRelease } from "../node-project-display"
 import type { PythonCatalog, PythonProject, PythonSourceSelection } from "./python-project-client"
@@ -33,6 +34,10 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
   enabled: boolean; busy: boolean; refreshVersion: number; onTab: (tab: string) => void; onArchived: (catalog: PythonCatalog) => void
   onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void
 }) {
+  const [uncertainAt, setUncertainAt] = useState<number | null>(null)
+  const uncertain = uncertainAt === refreshVersion
+  const available = enabled && !busy && !uncertain
+  const onUncertain = () => setUncertainAt(refreshVersion)
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={project.name}>
@@ -41,9 +46,10 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         <span>Port: {project.port ?? "Not assigned"}</span>
         {project.activeRelease && project.candidateRelease && project.candidateRelease !== project.activeRelease && <span>Update pending</span>}
       </div>
-      {tab === "overview" && project.state === "running" && <PythonApplicationAccess
-        key={JSON.stringify([project.id, project.activeRelease, project.port, refreshVersion, token])}
-        project={project} token={token} enabled={enabled && !busy} />}
+      {project.activeRelease && <PythonRuntimeActions project={project} token={token}
+        enabled={available} refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged}
+        onUncertain={onUncertain} />}
+      {uncertain && <p role="alert" className="text-sm text-destructive">Operation could not be confirmed. Refresh and inspect the host before retrying.</p>}
     </WorkspaceCard>}>
     <ProjectWorkspacePanel value="overview">
       {tab === "overview" && project.state === "not-provisioned" ? <WorkspaceCard title="Complete application setup">
@@ -53,9 +59,12 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         </Button>
       </WorkspaceCard> : tab === "overview" && <>
         <SiteProcessSummary site={{ state: project.state === "running" ? "running" : project.state === "stopped" ? "stopped" : "unknown",
-          activeRelease: project.activeRelease, pid: null, startTicks: null, memoryBytes: null, uptimeSeconds: null }}
+          activeRelease: project.activeRelease, pid: project.metrics?.pid ?? null,
+          startTicks: project.metrics?.startTicks ?? null, memoryBytes: project.metrics?.memoryBytes ?? null,
+          uptimeSeconds: project.metrics?.uptimeSeconds ?? null }}
           details={[
             { label: "Runtime environment", value: "Python" },
+            ...(project.metrics ? [{ label: "Measurement scope", value: "Foreground session leader (not total guest or application memory)" }] : []),
             { label: "Candidate release", value: shortRelease(project.candidateRelease), title: project.candidateRelease ?? undefined },
             { label: "Rollback target", value: shortRelease(project.previousGoodRelease), title: project.previousGoodRelease ?? undefined },
           ]} />
@@ -69,19 +78,19 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     <ProjectWorkspacePanel value="source">{tab === "source" &&
       <PythonSourceReview key={project.id + ":" + project.candidateRelease} initial={selection} token={token}
         project={project} onStaged={next => { onChanged(next); onTab("deployment") }}
-        onBusy={onBusy} enabled={enabled && !busy} />}
+        onBusy={onBusy} enabled={available} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="deployment">{tab === "deployment" &&
-      <PythonDeploymentPanel key={project.id} project={project} token={token} enabled={enabled}
-        refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged}
+      <PythonDeploymentPanel key={project.id} project={project} token={token} enabled={available}
+        refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged} onUncertain={onUncertain}
         onSource={() => onTab("source")} onStarted={() => onTab("overview")} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="backups">{tab === "backups" &&
-      <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled}
+      <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain}
         refreshVersion={refreshVersion} onBusy={onBusy} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="settings">{tab === "settings" &&
-      <PythonArchivePanel project={project} token={token} enabled={enabled && !busy}
+      <PythonArchivePanel project={project} token={token} enabled={available}
         onBusy={onBusy} onArchived={onArchived} refreshVersion={refreshVersion} />}
     </ProjectWorkspacePanel>
   </ProjectWorkspace>

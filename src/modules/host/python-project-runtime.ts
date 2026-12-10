@@ -507,14 +507,15 @@ export class PythonProjectRuntime {
           activeRelease: null,
           lastGoodRelease: null,
           previousGoodRelease: null,
+          metrics: null,
         };
       const observed =
         state.phase === 'selected' && this.units.verify(id).configDigest === state.digest
-          ? await this.lifecycle.status(id)
-          : 'unknown';
+          ? await this.lifecycle.observeStatus(id, state.digest)
+          : { state: 'unknown' as const, metrics: null };
       return {
         ...project,
-        state: observed,
+        ...observed,
         port: state.port,
         activeRelease: state.selected,
         lastGoodRelease: state.lastGood,
@@ -528,6 +529,7 @@ export class PythonProjectRuntime {
         activeRelease: null,
         lastGoodRelease: null,
         previousGoodRelease: null,
+        metrics: null,
       };
     }
   }

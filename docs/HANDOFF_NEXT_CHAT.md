@@ -37,7 +37,7 @@ F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac
 
 F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed LIVE `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
 
-F09 LIVE `60296d93780df3232553051f142aa2011bf393cc`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after pending. Next: runtime metrics/lifecycle parity.
+F09 LIVE `60296d93780df3232553051f142aa2011bf393cc`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 candidate: header lifecycle, attested session-leader metrics and stale-result lock; QA pending.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 

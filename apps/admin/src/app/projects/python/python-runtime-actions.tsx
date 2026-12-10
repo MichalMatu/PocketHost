@@ -1,0 +1,45 @@
+import { useRef, useState } from "react"
+import { Play, RotateCw, Square } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { PythonApplicationAccess } from "./python-application-access"
+import { applyPythonDeployment, type PythonCatalog, type PythonProject } from "./python-project-client"
+
+type Action = "start" | "restart" | "stop"
+
+export function PythonRuntimeActions({ project, token, enabled, refreshVersion, onChanged, onBusy, onUncertain }: {
+  project: PythonProject; token: string; enabled: boolean; refreshVersion: number
+  onChanged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void; onUncertain: () => void
+}) {
+  const flight = useRef(false)
+  const [pending, setPending] = useState<Action | null>(null)
+  const disabled = !enabled || pending !== null
+  const run = async (action: Action) => {
+    if (disabled || flight.current || !project.activeRelease ||
+        (action === "start" ? project.state !== "stopped" : project.state !== "running")) return
+    flight.current = true
+    setPending(action)
+    onBusy(true)
+    try { onChanged(await applyPythonDeployment(project, action, token)) }
+    catch { onUncertain() }
+    finally { flight.current = false; setPending(null); onBusy(false) }
+  }
+  const actions = <>
+    {project.state === "stopped" && <Button disabled={disabled} onClick={() => void run("start")}>
+      <Play aria-hidden="true" />Start
+    </Button>}
+    {project.state === "running" && <>
+      <Button variant="outline" disabled={disabled} onClick={() => void run("restart")}>
+        <RotateCw aria-hidden="true" />Restart
+      </Button>
+      <Button variant="outline" disabled={disabled} onClick={() => void run("stop")}>
+        <Square aria-hidden="true" />Stop
+      </Button>
+    </>}
+  </>
+  return <section aria-label="Python runtime actions" className="space-y-2" aria-busy={pending !== null}>
+    {project.state === "running" ? <PythonApplicationAccess key={refreshVersion} project={project}
+      token={token} enabled={!disabled} actions={actions} /> :
+      <div className="flex flex-wrap gap-2">{actions}</div>}
+    {pending && <p role="status" className="text-sm text-muted-foreground">Host operation in progress…</p>}
+  </section>
+}

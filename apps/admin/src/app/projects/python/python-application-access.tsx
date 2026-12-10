@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { readPythonHealth, type PythonHealth, type PythonProject } from "./python-project-client"
 
@@ -15,21 +15,22 @@ function applicationUrl(health: PythonHealth | null): string | null {
   return privateIp && health.lanPort !== null ? "http://" + host + ":" + health.lanPort + "/" : null
 }
 
-export function PythonApplicationAccess({ project, token, enabled }: {
-  project: PythonProject; token: string; enabled: boolean
+export function PythonApplicationAccess({ project, token, enabled, actions }: {
+  project: PythonProject; token: string; enabled: boolean; actions?: ReactNode
 }) {
-  const [result, setResult] = useState<{ key: string; health: PythonHealth | null } | null>(null)
+  const [result, setResult] = useState<{ key: string; project: PythonProject; health: PythonHealth | null } | null>(null)
   const key = JSON.stringify([project.id, project.activeRelease, project.port, token])
-  const pending = enabled && result?.key !== key
-  const health = enabled && result?.key === key ? result.health : null
+  const sameObservation = result?.key === key && result.project === project
+  const pending = enabled && !sameObservation
+  const health = enabled && sameObservation ? result.health : null
   useEffect(() => {
     if (!enabled) return
     let current = true
     void Promise.resolve().then(async () => {
       if (!current) return
       const value = await readPythonHealth(project, token)
-      if (current) setResult({ key, health: value })
-    }).catch(() => { if (current) setResult({ key, health: null }) })
+      if (current) setResult({ key, project, health: value })
+    }).catch(() => { if (current) setResult({ key, project, health: null }) })
     return () => { current = false }
   }, [enabled, key, project, token])
   const url = enabled && !pending ? applicationUrl(health) : null
@@ -38,7 +39,8 @@ export function PythonApplicationAccess({ project, token, enabled }: {
     {enabled && !pending && !health?.ready && <p className="text-sm text-muted-foreground">HTTP readiness unconfirmed. Refresh to check again.</p>}
     {health?.ready && !url && <p className="text-sm text-muted-foreground">Application is ready locally; LAN access is not confirmed.</p>}
     <div className="flex flex-wrap gap-2">
-      <Button disabled={!url} onClick={() => { if (url) window.open(url, "_blank", "noopener,noreferrer") }}>Open application</Button>
+      <Button variant="outline" disabled={!url} onClick={() => { if (url) window.open(url, "_blank", "noopener,noreferrer") }}>Open application</Button>
+      {actions}
     </div>
   </section>
 }

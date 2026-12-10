@@ -15,6 +15,7 @@ import { digest, pollOwnedNode, portFree, readUnitStatusAsync } from './node-run
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { probeOwnedWorkerHttp } from './worker-loopback-readiness.ts';
 import { admitOwnedStart } from './managed-process-supervisor.ts';
+import { readPythonProcessMetrics } from './python-process-metrics.ts';
 import { safeStopEvidence, processGroupAbsent } from './managed-process-guards.ts';
 
 const STATE = 'python-lifecycle.json';
@@ -184,6 +185,7 @@ export interface PythonLifecycleEffects {
   portFree: typeof portFree;
   groupAbsent: (pid: number) => boolean;
   readiness: typeof readiness;
+  metrics?: typeof readPythonProcessMetrics;
 }
 
 const defaults: PythonLifecycleEffects = {
@@ -192,6 +194,7 @@ const defaults: PythonLifecycleEffects = {
   portFree,
   groupAbsent,
   readiness,
+  metrics: readPythonProcessMetrics,
 };
 
 /** Lifecycle for an already provisioned, project-owned unit. The owning
@@ -448,26 +451,50 @@ export class PythonRunitLifecycle {
   }
 
   async status(id: string): Promise<'stopped' | 'running' | 'unknown'> {
+    return (await this.observeStatus(id)).state;
+  }
+
+  async observeStatus(
+    id: string,
+    expectedDigest?: string,
+  ): Promise<{
+    state: 'stopped' | 'running' | 'unknown';
+    metrics: ReturnType<typeof readPythonProcessMetrics>;
+  }> {
+    const unknown = { state: 'unknown' as const, metrics: null };
     try {
       const ctx = this.context(id);
+      if (expectedDigest !== undefined && expectedDigest !== ctx.digest) return unknown;
       const state = this.read(ctx);
       const deadline = performance.now() + 2000;
       if (state.phase === 'stopped') {
         return absent(ctx.marker) &&
           (await this.effects.status(ctx.folder, deadline))?.startsWith('down:') &&
           (await this.effects.portFree(ctx.spec.port))
-          ? 'stopped'
-          : 'unknown';
+          ? { state: 'stopped', metrics: null }
+          : unknown;
       }
+      const proof = state.proof;
+      if (state.phase !== 'running' || !proof || !same(proof, await this.observe(ctx, deadline)))
+        return unknown;
+      if (expectedDigest === undefined) return { state: 'running', metrics: null };
+      const metrics = this.effects.metrics?.(proof) ?? null;
+      const after = this.read(ctx);
       if (
-        state.phase === 'running' &&
-        state.proof &&
-        same(state.proof, await this.observe(ctx, deadline))
+        this.context(id).digest !== ctx.digest ||
+        after.phase !== 'running' ||
+        !same(proof, after.proof)
       )
-        return 'running';
-      return 'unknown';
+        return unknown;
+      return {
+        state: 'running',
+        metrics:
+          metrics && metrics.pid === proof.pid && metrics.startTicks === proof.startTicks
+            ? metrics
+            : null,
+      };
     } catch {
-      return 'unknown';
+      return unknown;
     }
   }
 }
