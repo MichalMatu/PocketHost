@@ -15,6 +15,8 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
     'addwebsite',
     'projects',
     'addapplication',
+    'pythonprojects',
+    'addpython',
     'nodebackups',
     'nodediagnostics',
     'logs',
@@ -94,6 +96,8 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'addwebsite',
     'projects',
     'addapplication',
+    'pythonprojects',
+    'addpython',
     'nodebackups',
     'nodediagnostics',
     'logs',
@@ -117,8 +121,38 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
   assert.equal(routePaths.phone, '/phone-settings');
   assert.equal(routePaths.appearance, '/settings/appearance');
   assert.equal(new Set(Object.values(routePaths)).size, Object.keys(routePaths).length);
-  for (const path of Object.values(routePaths)) {
-    assert.match(path, new RegExp('^/[a-z][a-z/-]*$'));
+  assert.equal(routePaths.pythonprojects, '/projects?runtime=python');
+  assert.equal(routePaths.addpython, '/projects/new?runtime=python');
+  for (const [alias, path] of Object.entries(routePaths)) {
+    if (alias === 'pythonprojects' || alias === 'addpython') continue;
+    assert.match(path, new RegExp('^/[a-z][a-z/-]*
+});
+
+test('mobile menu screenshot is allowed for known routes at mobile size only', () => {
+  for (const route of Object.keys(routePaths)) {
+    const name = screenshotName(route, 'mobile', 'menu');
+    assert.equal(name, route + '-mobile-menu.png');
+    assert.equal(isAllowedScreenshotName(name), true);
+    for (const size of ['tablet', 'desktop']) {
+      assert.throws(() => screenshotName(route, size, 'menu'));
+      assert.equal(isAllowedScreenshotName(route + '-' + size + '-menu.png'), false);
+    }
+  }
+  assert.equal(isAllowedScreenshotName('other-mobile-menu.png'), false);
+  assert.equal(isAllowedScreenshotName('projects-mobile-menu-menu.png'), false);
+});
+
+test('command search screenshot is restricted to dashboard viewports', () => {
+  for (const viewport of ['mobile', 'tablet', 'desktop']) {
+    const name = screenshotName('dashboard', viewport, 'command-search');
+    assert.equal(name, 'dashboard-' + viewport + '-command-search.png');
+    assert.equal(isAllowedScreenshotName(name), true);
+    assert.throws(() => screenshotName('projects', viewport, 'command-search'));
+    assert.equal(isAllowedScreenshotName('projects-' + viewport + '-command-search.png'), false);
+  }
+  assert.equal(isAllowedScreenshotName('dashboard-mobile-command-search-menu.png'), false);
+});
+));
   }
 });
 

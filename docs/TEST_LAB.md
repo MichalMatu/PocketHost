@@ -29,7 +29,7 @@ node scripts/test-lab/capture.mjs \
   --api=host,network
 ```
 
-Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,sites,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects`; no API probes by default. The fixed detail aliases below explicitly require an owned-inventory GET. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
+Use **only** with an explicit exact-live-SHA scope under standing owner consent. `--base` is passed at execution time (not hardcoded). Default routes: `dashboard,sites,projects`. Allowed routes are the fixed aliases in `scripts/test-lab/artifact-names.mjs`; arbitrary route URLs and queries remain prohibited. Allowed GET API selections: `host,network,sites,projects,python`; no API probes by default. The fixed detail aliases below explicitly require an owned-inventory GET. Fixed viewports: mobile 390×844, tablet 768×1024, desktop 1440×900. Override Chrome binary with `POCKETHOST_LAB_CHROME` only on the selected Mac.
 
 Output: private PNG files, `report.json`, `index.html` contact gallery, and one bounded stdout JSON receipt. Reports record navigation HTTP, React rendered-state, page/console/same-origin-failed, canceled, and deliberately blocked request counts, viewport overflow, and requested GET status, latency, MIME, JSON validity and response-shape checks; they deliberately omit response bodies, secrets and raw error text.
 
@@ -176,3 +176,12 @@ reload or unqualified baseline requires separate interpretation; this fixture
 replay proves refresh stability, not real native Companion availability.
 Source regressions (Vitest and Node detector tests) run on A8; the live
 read-only browser geometry observation runs on the approved Mac Test Lab.
+
+## Python Hosting observation
+
+Use `--routes=pythonprojects,addpython --api=python` for the two fixed Python
+catalog/create views and read-only catalog shape. Exact `runtime=python` query
+and headings are verified; arbitrary caller queries remain refused. This
+lab-only addition requires separate A8 tooling qualification; record tool SHA
+and attested LIVE SHA independently, with no panel restart. Empty inventory
+observations do not establish populated project-detail or interactive acceptance.

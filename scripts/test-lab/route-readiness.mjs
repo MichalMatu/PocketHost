@@ -9,6 +9,8 @@ export const routeTitles = Object.freeze({
   addproject: 'Add project',
   addwebsite: 'Add website',
   addapplication: 'Add Node.js application',
+  pythonprojects: 'Python applications',
+  addpython: 'Add Python application',
 });
 
 /** Fixed route identity, including the canonical Android workspace tab. */
@@ -27,6 +29,12 @@ export function fixedRouteExpectation(alias, path) {
       title: 'Local Agent',
       agentSection: 'api',
     };
+  if (alias === 'pythonprojects' || alias === 'addpython')
+    return {
+      path: alias === 'pythonprojects' ? '/projects' : '/projects/new',
+      search: '?runtime=python',
+      title: routeTitles[alias],
+    };
   return { path, title: routeTitles[alias] ?? null };
 }
 
@@ -44,6 +52,8 @@ export function isRouteReady(expected, context = {}) {
     (pathname !== expected.path && !pathname.endsWith(expected.path))
   )
     return false;
+
+  if (expected.search !== undefined && win.location.search !== expected.search) return false;
 
   // React Router keeps the previous page visible during lazy loading.
   if (doc.querySelector('[role="progressbar"][aria-label="Loading page"]')) return false;

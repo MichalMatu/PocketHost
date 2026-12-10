@@ -22,6 +22,7 @@ const apis = {
   network: '/api/v1/network-access',
   sites: '/api/v1/sites',
   projects: '/api/v1/node-projects',
+  python: '/api/v1/python-projects/',
 };
 const screens = [
   { name: 'mobile', width: 390, height: 844 },
@@ -163,6 +164,9 @@ async function probe(request, origin, name) {
               data.version === 1 &&
               typeof data.enabled === 'boolean' &&
               Array.isArray(data.interfaces);
+          else if (name === 'python')
+            shapeOK =
+              Array.isArray(data.projects) && ['trusted-lan', 'protected'].includes(data.accessMode);
           else shapeOK = true;
         }
       }

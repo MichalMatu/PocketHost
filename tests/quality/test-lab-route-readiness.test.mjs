@@ -151,3 +151,21 @@ test('legacy Agents alias requires the canonical Local Agent API panel', () => {
   panel.hidden = true;
   assert.equal(isRouteReady(expected, context), false);
 });
+
+test('Python aliases require exact fixed runtime query and the correct heading', () => {
+  for (const [alias, pathname, title] of [
+    ['pythonprojects', '/projects', 'Python applications'],
+    ['addpython', '/projects/new', 'Add Python application'],
+  ]) {
+    const expected = fixedRouteExpectation(alias, pathname + '?runtime=python');
+    assert.deepEqual(expected, { path: pathname, search: '?runtime=python', title });
+    const context = pageState(pathname, { title });
+    assert.equal(isRouteReady(expected, context), false);
+    context.win.location.search = '?runtime=python';
+    assert.equal(isRouteReady(expected, context), true);
+    context.win.location.search = '?runtime=python&project=unknown';
+    assert.equal(isRouteReady(expected, context), false);
+    context.win.location.search = '?runtime=node';
+    assert.equal(isRouteReady(expected, context), false);
+  }
+});
