@@ -17,7 +17,7 @@ purpose: Current scoped qualification and historical evidence boundaries
 ## F10 runtime header and metrics
 
 - [QA receipt](https://github.com/MichalMatu/local-agent/commit/a71000f4dac72d0c3e3a16b9e91ea672c44e5a3c): exact source, 11/11 checks PASS, six selected test files. Formatting/context-budget fixes and independent readiness/navigation assertion resolved earlier failures. Sixteen mapped test files deferred; not a new whole-repo regression.
-- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/694a9f694c68ceddf7eb70b15a5fa5eae680b170): UX-LOCK 201 paths PASS, exact LIVE, clean checkout, protected services unchanged, HTTP reachable. Mac after pending.
+- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/694a9f694c68ceddf7eb70b15a5fa5eae680b170): UX-LOCK 201 paths PASS, exact LIVE, clean checkout, protected services unchanged, HTTP reachable. [Mac after observation](https://github.com/MichalMatu/local-agent/commit/636d3ccf3a65e047547091618412d04e0fb7111a): 9/9 views and 1/1 API GET, zero measured UI errors. Populated project detail and real runtime metrics not observed.
 - Metrics are measured for the attested foreground leader only. Populated live application acceptance and real-data retirement remain separate; no owner project altered.
 
 
