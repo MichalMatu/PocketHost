@@ -1,8 +1,15 @@
 import { lstatSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
-import { PythonRunitUnit, readPythonUnitLaunch, PYTHON_SWITCH_INTENT } from './python-runit-unit.ts';
-import { resolvePythonReleaseLaunch, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
+import {
+  PythonRunitUnit,
+  readPythonUnitLaunch,
+  PYTHON_SWITCH_INTENT,
+} from './python-runit-unit.ts';
+import {
+  resolvePythonReleaseLaunch,
+  type PythonReleaseLaunchSpec,
+} from './python-release-launcher.ts';
 import { absent, atomic, privateText } from './node-runit-storage.ts';
 import { digest, pollOwnedNode, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
@@ -371,7 +378,9 @@ export class PythonRunitLifecycle {
         next.dataRoot !== ctx.spec.dataRoot ||
         JSON.stringify(next.data) !== JSON.stringify(ctx.spec.data)
       )
-        throw new Error('Python release switch requires verified stopped ownership and unchanged data/port');
+        throw new Error(
+          'Python release switch requires verified stopped ownership and unchanged data/port',
+        );
       const raw = JSON.stringify(next) + '\n';
       const nextDigest = digest(raw);
       if (nextDigest === ctx.digest) throw new Error('Python release already selected');

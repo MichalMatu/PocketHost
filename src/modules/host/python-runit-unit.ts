@@ -124,8 +124,9 @@ export class PythonRunitUnit {
     const prior = this.verify(id);
     const folder = path.join(this.serviceRoot, prior.name);
     const intent = JSON.parse(privateText(path.join(folder, PYTHON_SWITCH_INTENT), 4096));
-    const previous = JSON.parse(privateText(path.join(folder, CONFIG), 256 * 1024)) as
-      PythonReleaseLaunchSpec;
+    const previous = JSON.parse(
+      privateText(path.join(folder, CONFIG), 256 * 1024),
+    ) as PythonReleaseLaunchSpec;
     if (
       prior.configDigest !== expectedDigest ||
       intent.previous !== expectedDigest ||
@@ -149,10 +150,15 @@ export class PythonRunitUnit {
     const record = { ...prior, configDigest, runDigest: digest(run) };
     const replace = (name: string, value: string, mode = 0o600): void => {
       privateText(path.join(folder, name), 256 * 1024);
-      writeAtomicReplacement(path.join(folder, '.python-switch-' + randomUUID()), path.join(folder, name), value, {
-        mode,
-        flush: true,
-      });
+      writeAtomicReplacement(
+        path.join(folder, '.python-switch-' + randomUUID()),
+        path.join(folder, name),
+        value,
+        {
+          mode,
+          flush: true,
+        },
+      );
     };
     replace(CONFIG, raw);
     replace('run', run, 0o700);

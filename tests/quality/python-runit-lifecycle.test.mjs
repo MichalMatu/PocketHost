@@ -148,7 +148,10 @@ test('stopped release selection retains data and port and refreshes the register
   assert.equal(unit.verify(id).configDigest, selected);
   assert.equal(state().digest, selected);
   assert.equal(await host.status(id), 'stopped');
-  assert.deepEqual(readPythonUnitLaunch(path.join(folder, 'python-launch.json'), selected).spec, next);
+  assert.deepEqual(
+    readPythonUnitLaunch(path.join(folder, 'python-launch.json'), selected).spec,
+    next,
+  );
   assert.deepEqual(commands, ['once', 'stop']);
   const restored = await host.switchStoppedRelease(id, true, selected, spec, () => {});
   assert.equal(restored, old.configDigest);
@@ -164,6 +167,9 @@ test('release selection refuses port drift and pending switch intent blocks laun
   );
   writeFileSync(path.join(folder, 'python-switch-intent.json'), '{}', { mode: 0o600 });
   assert.equal(await host.status(id), 'unknown');
-  await assert.rejects(host.start(id, true, () => {}), /Invalid Python runit launch identity/);
+  await assert.rejects(
+    host.start(id, true, () => {}),
+    /Invalid Python runit launch identity/,
+  );
   assert.deepEqual(commands, []);
 });
