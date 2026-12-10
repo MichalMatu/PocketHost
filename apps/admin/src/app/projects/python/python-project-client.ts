@@ -44,7 +44,7 @@ export class PythonRequestError extends Error {
 }
 
 const root = "/api/v1/python-projects"
-async function request(route: string, token: string, body?: unknown) {
+export async function request(route: string, token: string, body?: unknown) {
   const response = await fetch(root + route, {
     credentials: "same-origin", cache: "no-store",
     headers: {

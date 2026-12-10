@@ -167,3 +167,51 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     "prepare", "provision", "start", "stop",
   ])
 })
+
+it("captures, verifies and stages only detached Python data snapshots", async () => {
+  const id = "python-" + "f".repeat(32)
+  const release = "r-" + "b".repeat(32)
+  const snapshot = "snapshot-" + "c".repeat(32)
+  const metadata = { snapshot, projectId: id, release, createdAt: "2026-12-10T00:00:00Z",
+    files: 2, bytes: 42, databaseConsistency: "not-checked" }
+  let captured = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/v1/python-projects/") return { ok: true, json: async () => ({
+      accessMode: "trusted-lan", projects: [{ schema: 1, id, name: "Backup fixture", kind: "python",
+        createdAt: metadata.createdAt, candidateRelease: release, state: "stopped", port: 19400,
+        activeRelease: release, lastGoodRelease: release, previousGoodRelease: null }],
+    }) }
+    const root = "/api/v1/python-projects/" + id + "/snapshots"
+    if (url === root && options?.method !== "POST") return { ok: true, json: async () => ({
+      snapshots: captured ? [{ ...metadata, integrity: "not-checked" }] : [],
+    }) }
+    const body = JSON.parse(String(options?.body))
+    if (url === root) {
+      expect(body).toEqual({ expectedRelease: release, approved: true })
+      captured = true
+    } else if (url === root + "/" + snapshot + "/verify") expect(body).toEqual({})
+    else if (url === root + "/" + snapshot + "/stage") {
+      expect(body).toEqual({ approved: true })
+      return { ok: true, json: async () => ({ snapshot: {
+        ...metadata, integrity: "byte-verified", staging: "restore-" + "d".repeat(32), restoredLive: false,
+      } }) }
+    } else throw Error("Unexpected backup request")
+    return { ok: true, json: async () => ({ snapshot: { ...metadata, integrity: "byte-verified" } }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=backups"]}><ProjectsPage /></MemoryRouter>)
+  const create = await screen.findByRole("button", { name: "Create data snapshot" })
+  await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(create)
+  const verify = await screen.findByRole("button", { name: "Verify bytes" })
+  fireEvent.click(verify)
+  await waitFor(() => expect((screen.getByRole("button", { name: "Stage restore copy" }) as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(screen.getByRole("button", { name: "Stage restore copy" }))
+  await screen.findByText(/Detached restore copy verified:/)
+  expect(screen.getByText(/Database consistency: not checked/)).toBeTruthy()
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
+    "/api/v1/python-projects/" + id + "/snapshots",
+    "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/verify",
+    "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/stage",
+  ])
+})

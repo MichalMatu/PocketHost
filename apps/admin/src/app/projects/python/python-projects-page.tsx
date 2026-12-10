@@ -8,6 +8,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { NodeOwnerPanel } from "../node-owner-panel"
 import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
+import { PythonBackupPanel } from "./python-backup-panel"
 import { readPythonSourceSelection } from "./python-project-client"
 import {
   createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
@@ -19,6 +20,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const [params] = useSearchParams()
   const selected = params.get("project")
   const deployment = params.get("tab") === "deployment"
+  const backups = params.get("tab") === "backups"
   const [refreshVersion, setRefreshVersion] = useState(0)
   const selection = readPythonSourceSelection(location.state)
   const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
@@ -103,6 +105,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     {!adding && current && (deployment
       ? <PythonDeploymentPanel key={current.id} project={current} token={token}
           enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} onChanged={setCatalog} />
+      : backups ? <PythonBackupPanel key={current.id} project={current} token={token}
+          enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} />
       : <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
           project={current} onStaged={setCatalog} onBusy={setBusy}
           enabled={Boolean(!loading && access && !busy)} />)}
@@ -133,6 +137,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
               onClick={() => navigate("/projects?runtime=python&project=" + project.id)}>Source</Button>
             <Button variant="outline" disabled={busy || loading}
               onClick={() => navigate("/projects?runtime=python&project=" + project.id + "&tab=deployment")}>Deployment</Button>
+            <Button variant="outline" disabled={busy || loading}
+              onClick={() => navigate("/projects?runtime=python&project=" + project.id + "&tab=backups")}>Backups</Button>
           </div>
         </div>)}
       </CardContent>
