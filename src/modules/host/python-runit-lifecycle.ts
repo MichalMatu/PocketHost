@@ -1,9 +1,10 @@
-import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import { lstatSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
-import { PythonRunitUnit, readPythonUnitLaunch } from './python-runit-unit.ts';
+import { PythonRunitUnit, readPythonUnitLaunch, PYTHON_SWITCH_INTENT } from './python-runit-unit.ts';
+import { resolvePythonReleaseLaunch, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
 import { absent, atomic, privateText } from './node-runit-storage.ts';
-import { pollOwnedNode, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
+import { digest, pollOwnedNode, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { probeOwnedWorkerHttp } from './worker-loopback-readiness.ts';
 import { admitOwnedStart } from './managed-process-supervisor.ts';
@@ -343,6 +344,67 @@ export class PythonRunitLifecycle {
       verifyCandidate();
       await this.stopLocked(id, approved);
       await this.startLocked(id, approved, verifyCandidate);
+    });
+  }
+
+  /** Select a prepared release without starting it. The project adapter owns
+   * prior-good selection, database compatibility and cross-project reservations.
+   * A crash leaves a durable intent blocking both launch and lifecycle actions.
+   */
+  async switchStoppedRelease(
+    id: string,
+    approved: boolean,
+    expectedDigest: string,
+    next: PythonReleaseLaunchSpec,
+    verifyCandidate: () => void,
+  ): Promise<string> {
+    return this.locked(id, async () => {
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      if (
+        approved !== true ||
+        ctx.digest !== expectedDigest ||
+        state.phase !== 'stopped' ||
+        !absent(ctx.marker) ||
+        next.phase !== 'start' ||
+        next.port !== ctx.spec.port ||
+        next.dataRoot !== ctx.spec.dataRoot ||
+        JSON.stringify(next.data) !== JSON.stringify(ctx.spec.data)
+      )
+        throw new Error('Python release switch requires verified stopped ownership and unchanged data/port');
+      const raw = JSON.stringify(next) + '\n';
+      const nextDigest = digest(raw);
+      if (nextDigest === ctx.digest) throw new Error('Python release already selected');
+      if (Buffer.byteLength(raw) > 256 * 1024) throw new Error('Python launch spec too large');
+      verifyCandidate();
+      resolvePythonReleaseLaunch(next);
+      if (
+        !(await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') ||
+        !(await this.effects.portFree(ctx.spec.port))
+      )
+        throw new Error('Python release switch requires stopped runit and free port');
+      if (this.units.verify(id).configDigest !== ctx.digest || !absent(ctx.marker))
+        throw new Error('Python release identity changed');
+      const intent = path.join(ctx.folder, PYTHON_SWITCH_INTENT);
+      writeFileSync(intent, JSON.stringify({ previous: ctx.digest, next: nextDigest }) + '\n', {
+        flag: 'wx',
+        mode: 0o600,
+        flush: true,
+      });
+      const selected = this.units.replaceStopped(id, ctx.digest, next);
+      if (selected.configDigest !== nextDigest)
+        throw new Error('Python release replacement readback failed');
+      this.write(ctx, { digest: nextDigest, phase: 'stopped', proof: null });
+      if (
+        !(await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') ||
+        !(await this.effects.portFree(ctx.spec.port)) ||
+        !absent(ctx.marker)
+      )
+        throw new Error('Python release switch incomplete; intent retained');
+      if (this.units.verify(id).configDigest !== nextDigest)
+        throw new Error('Python release replacement changed');
+      unlinkSync(intent);
+      return nextDigest;
     });
   }
 

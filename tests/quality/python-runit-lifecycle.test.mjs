@@ -7,7 +7,7 @@ import {
   PythonRunitLifecycle,
   observePythonSession,
 } from '../../src/modules/host/python-runit-lifecycle.ts';
-import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
+import { PythonRunitUnit, readPythonUnitLaunch } from '../../src/modules/host/python-runit-unit.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 
 function fixture(t) {
@@ -68,6 +68,9 @@ function fixture(t) {
   return {
     host,
     id,
+    unit,
+    folder,
+    spec,
     commands,
     state,
     effects,
@@ -125,4 +128,42 @@ test('changed session is unknown and cannot be stopped or restarted', async (t) 
 
 test('missing runit process is never adopted from a marker', () => {
   assert.equal(observePythonSession('down: fixture', '/unused', '/unused', '0'.repeat(64)), null);
+});
+
+test('stopped release selection retains data and port and refreshes the registered script', async (t) => {
+  const { host, id, unit, folder, spec, state, commands } = fixture(t);
+  const old = unit.verify(id);
+  const next = {
+    ...spec,
+    runtime: { ...spec.runtime, entrypointArgs: ['--fixture-revision-two'] },
+  };
+  await host.start(id, true, () => {});
+  await assert.rejects(
+    host.switchStoppedRelease(id, true, old.configDigest, next, () => {}),
+    /verified stopped/,
+  );
+  await host.stop(id, true);
+  const selected = await host.switchStoppedRelease(id, true, old.configDigest, next, () => {});
+  assert.notEqual(selected, old.configDigest);
+  assert.equal(unit.verify(id).configDigest, selected);
+  assert.equal(state().digest, selected);
+  assert.equal(await host.status(id), 'stopped');
+  assert.deepEqual(readPythonUnitLaunch(path.join(folder, 'python-launch.json'), selected).spec, next);
+  assert.deepEqual(commands, ['once', 'stop']);
+  const restored = await host.switchStoppedRelease(id, true, selected, spec, () => {});
+  assert.equal(restored, old.configDigest);
+  assert.equal(await host.status(id), 'stopped');
+});
+
+test('release selection refuses port drift and pending switch intent blocks launch', async (t) => {
+  const { host, id, unit, folder, spec, commands } = fixture(t);
+  const old = unit.verify(id);
+  await assert.rejects(
+    host.switchStoppedRelease(id, true, old.configDigest, { ...spec, port: 19301 }, () => {}),
+    /unchanged data\/port/,
+  );
+  writeFileSync(path.join(folder, 'python-switch-intent.json'), '{}', { mode: 0o600 });
+  assert.equal(await host.status(id), 'unknown');
+  await assert.rejects(host.start(id, true, () => {}), /Invalid Python runit launch identity/);
+  assert.deepEqual(commands, []);
 });

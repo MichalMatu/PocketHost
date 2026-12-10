@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
+import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { digest, nodeLogRun } from './node-runit-probes.ts';
 import {
   resolvePythonReleaseLaunch,
@@ -14,6 +15,7 @@ const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
 const CONFIG = 'python-launch.json';
 const IDENTITY = '.pockethost-python-unit.json';
 const SESSION = 'python-session.jsonl';
+export const PYTHON_SWITCH_INTENT = 'python-switch-intent.json';
 
 export interface PythonUnitRecord {
   schema: 1;
@@ -110,6 +112,59 @@ export class PythonRunitUnit {
     return this.verify(id);
   }
 
+  /** Internal stopped-release replacement under the project lifecycle lock.
+   * The caller persists switch intent and attests the stopped unit and candidate
+   * before invoking this method. A partial write is never silently adopted.
+   */
+  replaceStopped(
+    id: string,
+    expectedDigest: string,
+    spec: PythonReleaseLaunchSpec,
+  ): PythonUnitRecord {
+    const prior = this.verify(id);
+    const folder = path.join(this.serviceRoot, prior.name);
+    const intent = JSON.parse(privateText(path.join(folder, PYTHON_SWITCH_INTENT), 4096));
+    const previous = JSON.parse(privateText(path.join(folder, CONFIG), 256 * 1024)) as
+      PythonReleaseLaunchSpec;
+    if (
+      prior.configDigest !== expectedDigest ||
+      intent.previous !== expectedDigest ||
+      !absent(path.join(folder, SESSION)) ||
+      spec.phase !== 'start' ||
+      spec.port !== previous.port ||
+      spec.dataRoot !== previous.dataRoot ||
+      JSON.stringify(spec.data) !== JSON.stringify(previous.data)
+    )
+      throw new Error('Stopped Python release replacement identity unverified');
+    resolvePythonReleaseLaunch(spec);
+    const raw = JSON.stringify(spec) + '\n';
+    const configDigest = digest(raw);
+    if (
+      Buffer.byteLength(raw) > 256 * 1024 ||
+      configDigest === expectedDigest ||
+      intent.next !== configDigest
+    )
+      throw new Error('Invalid replacement launch specification');
+    const run = script(folder, configDigest);
+    const record = { ...prior, configDigest, runDigest: digest(run) };
+    const replace = (name: string, value: string, mode = 0o600): void => {
+      privateText(path.join(folder, name), 256 * 1024);
+      writeAtomicReplacement(path.join(folder, '.python-switch-' + randomUUID()), path.join(folder, name), value, {
+        mode,
+        flush: true,
+      });
+    };
+    replace(CONFIG, raw);
+    replace('run', run, 0o700);
+    replace(IDENTITY, JSON.stringify(record) + '\n');
+    this.admin.refreshProvisioned(id, {
+      target: folder,
+      previousRunSha256: prior.runDigest,
+      runSha256: record.runDigest,
+    });
+    return this.verify(id);
+  }
+
   verify(id: string): PythonUnitRecord {
     const name = nameFor(id);
     const folder = path.join(this.serviceRoot, name);
@@ -143,6 +198,7 @@ export function readPythonUnitLaunch(file: string, expectedDigest: string) {
   const folder = path.dirname(file);
   checkedDirectory(folder);
   if (
+    !absent(path.join(folder, PYTHON_SWITCH_INTENT)) ||
     path.basename(file) !== CONFIG ||
     !/^[a-f0-9]{64}$/.test(expectedDigest) ||
     !/^python-[a-f0-9]{32}$/.test(path.basename(folder))
