@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { PythonReleaseHistory } from "./python-release-history"
 import { PythonApplicationAccess } from "./python-application-access"
+import { PythonUnitLogs } from "./python-unit-logs"
 import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 
@@ -120,6 +121,9 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
       </div>}
       {project.state === "running" && <PythonApplicationAccess
         key={JSON.stringify([project.id, project.activeRelease, project.port, refreshVersion, token, busy, enabled])}
+        project={project} token={token} enabled={!disabled} />}
+      {project.activeRelease && <PythonUnitLogs
+        key={JSON.stringify([project.id, project.activeRelease, refreshVersion, token, busy, enabled])}
         project={project} token={token} enabled={!disabled} />}
       <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
         project={project} token={token} enabled={enabled && !busy} />

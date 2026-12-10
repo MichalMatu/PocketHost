@@ -67,6 +67,7 @@ export class PythonProjectRuntime {
   private readonly container: string;
   private readonly projects: PythonProjectHost;
   private readonly units: PythonRunitUnit;
+  private readonly admin: TermuxServiceAdmin;
   private readonly lifecycle: PythonRunitLifecycle;
   private readonly free: typeof portFree;
   private readonly initializeRelease: typeof launchPythonRelease;
@@ -86,6 +87,7 @@ export class PythonProjectRuntime {
       throw new Error('Expected qualified Python profile');
     this.projects = new PythonProjectHost(this.root);
     const admin = options.admin ?? new TermuxServiceAdmin(this.services, this.registerFile);
+    this.admin = admin;
     this.units = new PythonRunitUnit(this.services, logs, admin);
     this.lifecycle = new PythonRunitLifecycle(
       this.services,
@@ -410,6 +412,15 @@ export class PythonProjectRuntime {
         throw new Error('Python runtime changed during data inventory');
       return { release: state.selected, ...inventory };
     });
+  }
+
+  /** Recent unit log, not release-specific history. Reuse existing bounded redaction. */
+  logs(id: string) {
+    const before = this.selected(id);
+    const result = this.admin.logs(id);
+    if (this.selected(id).digest !== before.digest)
+      throw new Error('Python log identity changed');
+    return { projectId: id, activeRelease: before.selected, lines: result.lines };
   }
 
   /** The LAN adapter may use only an attested, ready project on its reserved port. */

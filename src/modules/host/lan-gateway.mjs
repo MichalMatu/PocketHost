@@ -129,7 +129,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   if (requestPath === route && typeof route === 'string') {
     const root = '/api/v1/python-projects';
     const project =
-      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases|health)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
+      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases|health|logs)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
         route,
       );
     const action = project?.[1];
@@ -144,7 +144,8 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         route === root ||
         route === root + '/' ||
         route === root + '/owner-session' ||
-        (project && (!action || action === 'releases' || (action === 'health' && !project[2])))
+        (project &&
+          (!action || action === 'releases' || (['health', 'logs'].includes(action) && !project[2])))
       )
         return 30000;
     }

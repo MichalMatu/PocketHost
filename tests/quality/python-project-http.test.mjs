@@ -262,3 +262,23 @@ test('Python health is read-only and owner-scoped; stopped projects cannot adver
   assert.equal((await call(route, {})).status, 404);
   assert.equal(probes, 0);
 });
+
+test('Python unit log reads are owner-scoped and do not accept write requests', async (t) => {
+  const { call, runtime } = await fixture(t);
+  const created = await call('/', { name: 'Python logs' });
+  const id = created.body.project.id;
+  const route = '/' + id + '/logs';
+  const access = { 'x-pockethost-node-owner': token };
+  assert.equal((await call(route, undefined, access)).status, 409);
+  let reads = 0;
+  runtime.logs = (projectId) => {
+    assert.equal(projectId, id);
+    reads++;
+    return { projectId: id, activeRelease: 'r-' + 'b'.repeat(32), lines: ['fixture'] };
+  };
+  assert.equal((await call(route)).status, 403);
+  assert.equal((await call(route, {}, access)).status, 404);
+  assert.equal(reads, 0);
+  assert.deepEqual((await call(route, undefined, access)).body.logs.lines, ['fixture']);
+  assert.equal(reads, 1);
+});

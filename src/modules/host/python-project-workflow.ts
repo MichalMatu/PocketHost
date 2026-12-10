@@ -60,6 +60,10 @@ export class PythonProjectWorkflow {
     return this.runtime.status(id);
   }
 
+  logs(id: string) {
+    return this.runtime.logs(id);
+  }
+
   async health(id: string) {
     const before = await this.runtime.status(id);
     const target = before.state === 'running' ? await this.runtime.applicationTarget(id) : null;

@@ -137,6 +137,9 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     activeRelease: state === "not-provisioned" ? null : release,
     lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/logs")) return { ok: true, json: async () => ({ logs: {
+      projectId: id, activeRelease: release, lines: ["Fixture log output"],
+    } }) }
     if (url.endsWith("/health")) return { ok: true, json: async () => ({ health: {
       projectId: id, release, port: 19400, ready: true, lanPort: 19400,
     } }) }
@@ -181,6 +184,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   fireEvent.click(screen.getByRole("button", { name: "Verify HTTP" }))
   await screen.findByText("HTTP readiness: Ready")
   expect((open as HTMLButtonElement).disabled).toBe(false)
+  fireEvent.click(screen.getByRole("button", { name: "Read logs" }))
+  expect(await screen.findByText("Fixture log output")).toBeTruthy()
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([
