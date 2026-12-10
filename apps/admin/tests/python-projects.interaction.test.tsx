@@ -208,8 +208,10 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   expect(screen.getAllByRole("button", { name: "Stop", exact: true })).toHaveLength(1)
   expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy()
   fireEvent.click(screen.getByRole("tab", { name: "Deployments" }))
-  fireEvent.click(await screen.findByRole("button", { name: "Read logs" }))
-  expect(await screen.findByText("Fixture log output")).toBeTruthy()
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/logs"))).toHaveLength(0)
+  fireEvent.click(screen.getByRole("tab", { name: "Logs" }))
+  expect((await screen.findByLabelText("Python runit logs")).textContent).toBe("Fixture log output")
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/logs"))).toHaveLength(1)
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([
@@ -389,4 +391,45 @@ it("does not navigate back to an application after the user leaves an in-flight 
   await screen.findByRole("button", { name: identity.name })
   expect(screen.queryByRole("tab", { name: "Source" })).toBeNull()
   expect(screen.getByText("Draft")).toBeTruthy()
+})
+
+it("does not read runtime logs for an unprovisioned draft", async () => {
+  const id = "python-" + "1".repeat(32)
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    expect(url).toBe("/api/v1/python-projects/")
+    expect(options?.method).not.toBe("POST")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
+      schema: 1, id, name: "Logs draft", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+      candidateRelease: null, state: "not-provisioned", port: null,
+      activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
+    }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=logs"]}><ProjectsPage /></MemoryRouter>)
+  await screen.findByText("Deploy the application to view runtime logs.")
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(screen.queryByLabelText("Python runit logs")).toBeNull()
+})
+
+it("rejects a log receipt for a different release without displaying its content", async () => {
+  const id = "python-" + "2".repeat(32)
+  const release = "r-" + "a".repeat(32)
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    expect(options?.method).not.toBe("POST")
+    if (url.endsWith("/logs")) return { ok: true, json: async () => ({ logs: {
+      projectId: id, activeRelease: "r-" + "b".repeat(32), lines: ["Other release log"],
+    } }) }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
+      schema: 1, id, name: "Logs fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+      candidateRelease: release, state: "stopped", port: 19400,
+      activeRelease: release, lastGoodRelease: release, previousGoodRelease: null,
+    }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=logs"]}><ProjectsPage /></MemoryRouter>)
+  await screen.findByText("Log read could not be verified. Refresh to try again.")
+  expect(screen.queryByText("Other release log")).toBeNull()
+  expect(screen.queryByLabelText("Python runit logs")).toBeNull()
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/logs"))).toHaveLength(1)
 })

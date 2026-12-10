@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { WorkspaceCard } from "@/components/project-workspace"
+import { HostingLoading } from "@/components/hosting-loading"
+import { formatBytes } from "@/lib/format-memory"
 import { capturePythonSnapshot, readPythonSnapshots, stagePythonSnapshot, verifyPythonSnapshot,
   type PythonSnapshot, type PythonStagedSnapshot } from "./python-backup-client"
 import type { PythonProject } from "./python-project-client"
@@ -61,21 +63,19 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
       onBusy(false)
     }
   }
-  return <Card>
-    <CardHeader><CardTitle><h2>{project.name} · Backups</h2></CardTitle></CardHeader>
-    <CardContent className="space-y-3">
-      <p className="text-sm text-muted-foreground">Local data snapshots only. Maximum 16 MiB per file and 32 MiB per snapshot. No off-device backup or live restore.</p>
+  const visibleRows = enabled && !loading ? rows : null
+  return <WorkspaceCard title="Backups" description="Local data snapshots only. Maximum 16 MiB per file and 32 MiB per snapshot. No off-device backup or live restore.">
       {project.state === "not-provisioned" ? <p className="text-sm">Deploy the application before creating data snapshots.</p> :
         project.state === "running" ? <p className="text-sm">Stop the application before creating a snapshot.</p> :
         project.state === "unknown" && <p className="text-sm">Refresh to verify application state before creating a snapshot.</p>}
       <Button disabled={disabled || project.state !== "stopped" || !project.activeRelease}
         onClick={() => void run("capture")}>Create data snapshot</Button>
-      {loading && <p role="status" className="text-sm text-muted-foreground">Reading snapshots…</p>}
-      {rows?.length === 0 && <p className="text-sm text-muted-foreground">No data snapshots.</p>}
-      {rows?.map(row => <div key={row.snapshot} className="space-y-2 rounded-md border p-3">
+      {loading && <HostingLoading label="Reading snapshots…" panel />}
+      {visibleRows?.length === 0 && <p className="text-sm text-muted-foreground">No data snapshots.</p>}
+      {visibleRows?.map(row => <div key={row.snapshot} className="space-y-2 rounded-md border p-3">
         <p className="text-sm font-medium">{new Date(row.createdAt).toLocaleString()}</p>
         <p className="text-sm break-all">{row.release}</p>
-        <p className="text-sm">{row.files} files · {row.bytes} bytes</p>
+        <p className="text-sm">{row.files} files · {formatBytes(row.bytes)}</p>
         <p className="text-sm">Byte integrity: {row.integrity === "byte-verified" ? "verified" : "not checked"} · Database consistency: not checked</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" disabled={disabled} onClick={() => void run("verify", row)}>Verify bytes</Button>
@@ -83,10 +83,9 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
             onClick={() => void run("stage", row)}>Stage restore copy</Button>
         </div>
       </div>)}
-      {receipt && <p role="status" className="text-sm break-all">Detached restore copy verified: {receipt.staging}. Live data unchanged.</p>}
+      {enabled && !loading && receipt && <p role="status" className="text-sm break-all">Detached restore copy verified: {receipt.staging}. Live data unchanged.</p>}
       {stagingUnknown && <p role="alert" className="text-sm text-destructive">A restore copy may already exist. Do not retry until its host storage has been reconciled.</p>}
       {busy && <p role="status" className="text-sm text-muted-foreground">Backup operation in progress…</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    </CardContent>
-  </Card>
+  </WorkspaceCard>
 }

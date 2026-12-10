@@ -5,7 +5,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { PythonReleaseHistory } from "./python-release-history"
 import { HostingLoading } from "@/components/hosting-loading"
 import { deployInitialPythonApplication } from "./python-initial-deployment"
-import { PythonUnitLogs } from "./python-unit-logs"
 import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 
@@ -130,9 +129,6 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
             {prior && prior !== project.activeRelease && <Button variant="outline" disabled={disabled || !compatible} onClick={() => void apply("rollback")}>Rollback release</Button>}
           </div>
         </div>}
-      {project.activeRelease && <PythonUnitLogs
-        key={JSON.stringify([project.id, project.activeRelease, refreshVersion, token, busy, enabled])}
-        project={project} token={token} enabled={!disabled} />}
       <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
         project={project} token={token} enabled={enabled && !busy} />
       {busy && <p role="status" className="text-sm text-muted-foreground">{phase}…</p>}

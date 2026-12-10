@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { HostingLoading } from "@/components/hosting-loading"
 import { readPythonRelease, readPythonReleaseInventory, type PythonProject, type PythonDeploymentRelease } from "./python-project-client"
 
 type Inventory = { key: string; releases: string[] | null }
@@ -37,14 +38,14 @@ export function PythonReleaseHistory({ project, token, enabled }: {
   }, [id, selected, token, enabled, releases, inspectKey])
   return <section aria-label="Release history" className="space-y-2 border-t pt-3">
     <h3 className="text-sm font-medium">Release history</h3>
-    {enabled && inventory?.key !== readKey && <p role="status" className="text-sm text-muted-foreground">Reading release history…</p>}
+    {enabled && inventory?.key !== readKey && <HostingLoading label="Reading release history…" />}
     {enabled && inventory?.key === readKey && releases === null && <p role="alert" className="text-sm text-destructive">Release inventory unavailable. Refresh to inspect.</p>}
     {releases?.length === 0 && <p className="text-sm text-muted-foreground">No releases.</p>}
     {releases?.map(release => <div key={release} className="flex flex-wrap items-center justify-between gap-2">
       <span className="text-sm break-all">{release}{release === project.activeRelease ? " · Active" : ""}{release === project.candidateRelease ? " · Candidate" : ""}{release === project.previousGoodRelease ? " · Previous good" : ""}{release === project.lastGoodRelease ? " · Last good" : ""}</span>
       <Button variant="outline" aria-label={"Inspect " + release} disabled={!enabled || selected === release} onClick={() => setSelected(release)}>Inspect</Button>
     </div>)}
-    {selected && releases?.includes(selected) && inspection?.key !== inspectKey && <p role="status" className="text-sm text-muted-foreground">Reading selected release…</p>}
+    {selected && releases?.includes(selected) && inspection?.key !== inspectKey && <HostingLoading label="Reading selected release…" />}
     {selected && releases?.includes(selected) && inspection?.key === inspectKey && !detail && <p role="alert" className="text-sm text-destructive">Selected release unverified.</p>}
     {detail && <div className="space-y-1 rounded-md border p-3">
       <p className="text-sm font-medium break-all">{detail.id}</p>
