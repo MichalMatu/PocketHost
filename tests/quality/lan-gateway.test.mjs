@@ -107,6 +107,40 @@ test('Node owner LAN API has scoped deadlines without opening unrelated routes',
   assert.equal(upstreamTimeoutMs('/api/v1/sites', 'GET'), 30000);
 });
 
+test('Python LAN deadlines match the reviewed API operations without broadening other routes', () => {
+  const root = '/api/v1/python-projects';
+  const project = root + '/python-' + 'a'.repeat(32);
+  const release = project + '/releases/r-' + 'b'.repeat(32);
+  for (const uri of [root, root + '/', root + '/owner-session', project, project + '/releases', release])
+    assert.equal(upstreamTimeoutMs(uri), 30000, uri);
+  assert.equal(upstreamTimeoutMs(root + '/github/preview', 'POST'), 270000);
+  for (const [action, deadline] of [
+    ['stage', 270000],
+    ['prepare', 1200000],
+    ['provision', 180000],
+    ['select', 180000],
+    ['start', 180000],
+    ['restart', 180000],
+    ['stop', 60000],
+    ['rollback', 60000],
+  ]) {
+    const uri = project + '/' + action;
+    assert.equal(upstreamTimeoutMs(uri, 'POST'), deadline, uri);
+    for (const method of ['GET', 'HEAD', 'PUT', 'DELETE'])
+      assert.equal(upstreamTimeoutMs(uri, method), 5000, method + ' ' + uri);
+    assert.equal(upstreamTimeoutMs(uri + '?unexpected=1', 'POST'), 5000);
+    assert.equal(upstreamTimeoutMs(uri + '/r-' + 'b'.repeat(32), 'POST'), 5000);
+  }
+  for (const uri of [
+    root + '-other',
+    root + '/python-123/prepare',
+    project + '/unknown',
+    root + '/github/unknown',
+    release,
+  ])
+    assert.equal(upstreamTimeoutMs(uri, 'POST'), 5000, uri);
+});
+
 test('H3 admin LAN timeout is long only for its exact typed endpoint', () => {
   assert.equal(upstreamTimeoutMs('/api/v1/termux-admin?mode=packages', 'GET'), 30000);
   assert.equal(upstreamTimeoutMs('/api/v1/termux-admin', 'POST'), 610000);
