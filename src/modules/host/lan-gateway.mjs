@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 import { startNodeLanOrigins } from './node-lan-origin.mjs';
+import { startPythonLanOrigins, configuredPythonLanContainer } from './python-lan-origin.mjs';
 
 const ADMIN_PORT = 18878;
 const SITE_PORT = 18879;
@@ -317,6 +318,14 @@ export async function startLanGateway(bind, { registerSignals = true } = {}) {
           allowRequest: (request, port) => requestAllowed(request, bind, port, mask, true),
         })
       : null;
+  const pythonContainer = configuredPythonLanContainer(process.env);
+  const pythonOrigins = pythonContainer
+    ? await startPythonLanOrigins({
+        bind,
+        container: pythonContainer,
+        allowRequest: (request, port) => requestAllowed(request, bind, port, mask, true),
+      })
+    : null;
   let closed = false;
   async function close() {
     if (closed) return;
@@ -324,6 +333,7 @@ export async function startLanGateway(bind, { registerSignals = true } = {}) {
     process.removeListener('SIGTERM', shutdown);
     process.removeListener('SIGINT', shutdown);
     await nodeOrigins?.close();
+    await pythonOrigins?.close();
     await Promise.all(
       [admin, site].map(
         (listener) =>

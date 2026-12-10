@@ -63,8 +63,8 @@ function reject(response, status) {
   response.end();
 }
 
-/** Shared application HTTP transport; caller supplies the owned target resolver. */
-export function createNodeApplicationOrigin({ resolveTarget, allowRequest = () => 200 }) {
+/** Shared application HTTP transport; wrappers retain distinct identity admission. */
+function createApplicationOrigin({ resolveTarget, allowRequest = () => 200 }, identity) {
   const server = http.createServer(async (request, response) => {
     const allowed = allowRequest(request);
     if (allowed !== 200) return reject(response, allowed);
@@ -80,7 +80,7 @@ export function createNodeApplicationOrigin({ resolveTarget, allowRequest = () =
     if (request.aborted || response.destroyed) return;
     if (
       !target ||
-      !ID.test(target.projectId) ||
+      !identity.test(target.projectId) ||
       !Number.isSafeInteger(target.port) ||
       target.port < 1024 ||
       target.port > 65535
@@ -116,6 +116,15 @@ export function createNodeApplicationOrigin({ resolveTarget, allowRequest = () =
   server.headersTimeout = 5000;
   server.keepAliveTimeout = 2000;
   return server;
+}
+
+export function createNodeApplicationOrigin(options) {
+  return createApplicationOrigin(options, ID);
+}
+
+/** Python uses the shared transport only on the owned LAN interface. */
+export function createPythonApplicationOrigin(options) {
+  return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/);
 }
 
 /** One loopback-only public origin for one exact project, unchanged admission. */

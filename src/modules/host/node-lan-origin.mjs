@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { createNodeApplicationOrigin } from './public-node-origin.mjs';
+import { startApplicationLanPool } from './application-lan-pool.mjs';
 import { FIRST_PORT, PORT_COUNT, RUNTIME_MARKER, stored } from './node-runit-records.ts';
 import { absent, privateText } from './node-runit-storage.ts';
 import { setNodeLanPort } from './node-lan-ports.ts';
@@ -34,48 +35,15 @@ function defaultResolver() {
     });
 }
 
-function closeServer(server) {
-  server.closeAllConnections?.();
-  return new Promise((resolve) => server.close(resolve));
-}
-
-/** The app's loopback port is also its exact private-interface port.
- * A port collision affects only that app address, never admin or Static.
- */
+/** The app's loopback port is also its exact private-interface port. */
 export async function startNodeLanOrigins({ bind, allowRequest, resolvePort = defaultResolver() }) {
-  const listeners = new Map();
-  await Promise.all(
-    Array.from({ length: PORT_COUNT }, async (_, index) => {
-      const port = FIRST_PORT + index;
-      const server = createNodeApplicationOrigin({
-        resolveTarget: () => resolvePort(port),
-        allowRequest: (request) => allowRequest(request, port),
-      });
-      try {
-        await new Promise((resolve, reject) => {
-          server.once('error', reject);
-          server.listen(port, bind, () => {
-            server.off('error', reject);
-            resolve();
-          });
-        });
-        listeners.set(port, server);
-        setNodeLanPort(port, true);
-        server.once('close', () => setNodeLanPort(port, false));
-      } catch {
-        // An existing listener is never adopted or stopped.
-      }
-    }),
-  );
-  return {
-    close: async () => {
-      await Promise.all(
-        Array.from(listeners, ([port, server]) => {
-          setNodeLanPort(port, false);
-          return closeServer(server);
-        }),
-      );
-      listeners.clear();
-    },
-  };
+  return startApplicationLanPool({
+    bind,
+    firstPort: FIRST_PORT,
+    portCount: PORT_COUNT,
+    allowRequest,
+    resolvePort,
+    createOrigin: createNodeApplicationOrigin,
+    setListening: setNodeLanPort,
+  });
 }
