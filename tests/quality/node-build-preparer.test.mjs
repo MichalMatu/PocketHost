@@ -75,6 +75,42 @@ test('temporary npm CLI shims work without modifying published modules', (t) => 
   assert.throws(() => stageNodeBuildBinaries(home), /pre-existing/);
 });
 
+test('reviewed command selection avoids unrelated duplicate npm binaries without changing default behavior', (t) => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'ph-build-bin-select-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const workspace = (name) => {
+    const folder = path.join(home, name);
+    mkdirSync(folder, { mode: 0o700 });
+    for (const [pkg, command] of [
+      ['playwright', 'playwright'],
+      ['playwright-core', 'playwright'],
+      ['typescript', 'tsc'],
+      ['vite', 'vite'],
+    ]) {
+      const dir = path.join(folder, 'node_modules', pkg);
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeFileSync(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ name: pkg, bin: { [command]: 'cli.js' } }),
+      );
+      writeFileSync(path.join(dir, 'cli.js'), 'console.log("fixture")');
+    }
+    return folder;
+  };
+  assert.throws(() => stageNodeBuildBinaries(workspace('default')), /EEXIST/);
+  const selected = workspace('selected');
+  assert.equal(stageNodeBuildBinaries(selected, { tsc: 'typescript', vite: 'vite' }), 2);
+  assert.deepEqual(readdirSync(path.join(selected, 'node_modules', '.bin')).sort(), ['tsc', 'vite']);
+  assert.throws(
+    () => stageNodeBuildBinaries(workspace('missing'), { tsc: 'vite' }),
+    /Reviewed npm build command unavailable/,
+  );
+  assert.throws(
+    () => stageNodeBuildBinaries(workspace('invalid'), { '../cmd': 'vite' }),
+    /Invalid reviewed npm build command selection/,
+  );
+});
+
 test('unsafe npm build entrypoints fail before constructing command shims', (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-build-bin-deny-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));

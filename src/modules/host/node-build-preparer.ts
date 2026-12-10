@@ -210,10 +210,26 @@ function shellQuote(input: string): string {
  * just the reviewed package executables as short shell shims inside a
  * *throwaway build copy*. Nothing is added to a published node_modules tree.
  */
-export function stageNodeBuildBinaries(workspace: string): number {
+export function stageNodeBuildBinaries(
+  workspace: string,
+  reviewedCommands?: Readonly<Record<string, string>>,
+): number {
   privateDir(workspace);
+  const selected = reviewedCommands === undefined ? null : new Map(Object.entries(reviewedCommands));
+  if (
+    selected &&
+    (selected.size > MAX_BIN_TOOLS ||
+      [...selected].some(
+        ([command, pkg]) =>
+          !PACKAGE_BIN.test(command) || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(pkg),
+      ))
+  )
+    throw new Error('Invalid reviewed npm build command selection');
   const modules = path.join(workspace, 'node_modules');
-  if (!existsSync(modules)) return 0;
+  if (!existsSync(modules)) {
+    if (selected?.size) throw new Error('Reviewed npm build command unavailable');
+    return 0;
+  }
   const stat = lstatSync(modules);
   if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(modules) !== modules)
     throw new Error('Unsafe temporary npm modules directory');
@@ -266,6 +282,7 @@ export function stageNodeBuildBinaries(workspace: string): number {
     )
       throw new Error('Invalid npm package bin map');
     for (const [command, raw] of Object.entries(declared)) {
+      if (selected && selected.get(command) !== item.expected) continue;
       if (!PACKAGE_BIN.test(command) || typeof raw !== 'string')
         throw new Error('Invalid npm command declaration');
       const clean = raw.startsWith('./') ? raw.slice(2) : raw;
@@ -311,6 +328,7 @@ export function stageNodeBuildBinaries(workspace: string): number {
       writeFileSync(path.join(bins, command), commandScript, { flag: 'wx', mode: 0o700 });
     }
   }
+  if (selected && count !== selected.size) throw new Error('Reviewed npm build command unavailable');
   return count;
 }
 
