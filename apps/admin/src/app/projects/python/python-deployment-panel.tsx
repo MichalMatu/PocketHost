@@ -10,7 +10,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void
 }) {
   const [detail, setDetail] = useState<PythonDeploymentRelease | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [settledKey, setSettledKey] = useState("")
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState("")
@@ -20,21 +20,28 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const [revision, setRevision] = useState(0)
   const flight = useRef(false)
   const candidate = project.candidateRelease
+  const readKey = JSON.stringify([project.id, candidate, token, refreshVersion, revision])
+  const loading = settledKey !== readKey
   useEffect(() => {
     let current = true
-    setDetail(null)
-    setUncertain(false)
-    setError("")
-    setCompatible(false)
-    setInitialize(false)
-    setLoading(Boolean(candidate))
-    if (candidate) void readPythonRelease(project.id, candidate, token).then(value => {
+    void Promise.resolve().then(async () => {
+      if (!current) return
+      setDetail(null)
+      setUncertain(false)
+      setError("")
+      setCompatible(false)
+      setInitialize(false)
+      if (!candidate) return
+      const value = await readPythonRelease(project.id, candidate, token)
       if (current) setDetail(value)
     }).catch(() => {
-      if (current) setError("Release details unavailable. Refresh before deployment.")
-    }).finally(() => { if (current) setLoading(false) })
+      if (current) {
+        setUncertain(true)
+        setError("Release details unavailable. Refresh before deployment.")
+      }
+    }).finally(() => { if (current) setSettledKey(readKey) })
     return () => { current = false }
-  }, [project.id, candidate, token, refreshVersion, revision])
+  }, [project.id, candidate, token, readKey])
   const disabled = !enabled || busy || loading || uncertain || project.state === "unknown"
   const prepared = detail?.id === candidate && detail.preparation === "prepared"
   const prior = project.lastGoodRelease !== project.activeRelease ? project.lastGoodRelease : project.previousGoodRelease

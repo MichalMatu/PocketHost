@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
@@ -35,7 +35,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const operation = useRef(false)
   const reads = useRef(0)
   const tokenRef = useRef("")
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     const sequence = ++reads.current
     setLoading(true)
     setError("")
@@ -51,11 +51,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     } finally {
       if (sequence === reads.current) setLoading(false)
     }
-  }
-  useEffect(() => {
-    void refresh()
-    return () => { reads.current++ }
   }, [])
+  useEffect(() => {
+    let current = true
+    void Promise.resolve().then(() => { if (current) return refresh() })
+    return () => { current = false; reads.current++ }
+  }, [refresh])
   const run = async (action: () => Promise<void>) => {
     if (operation.current) return
     operation.current = true
@@ -119,7 +120,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         <div className="flex flex-wrap gap-2">
           <Button className={pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
             onClick={create}>Create project</Button>
-          <Button variant="outline" className={pageActionClass}
+          <Button variant="outline" className={pageActionClass} disabled={busy}
             onClick={() => navigate("/projects?runtime=python")}>Applications</Button>
         </div>
         {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}

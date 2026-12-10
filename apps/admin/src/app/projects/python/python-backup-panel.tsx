@@ -9,26 +9,30 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
   project: PythonProject; token: string; enabled: boolean; refreshVersion: number; onBusy: (busy: boolean) => void
 }) {
   const [rows, setRows] = useState<PythonSnapshot[] | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [settledKey, setSettledKey] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [uncertain, setUncertain] = useState(false)
   const [stagingUnknown, setStagingUnknown] = useState(false)
   const [receipt, setReceipt] = useState<PythonStagedSnapshot | null>(null)
   const flight = useRef(false)
+  const readKey = JSON.stringify([project.id, token, enabled, refreshVersion])
+  const loading = enabled && settledKey !== readKey
   useEffect(() => {
     let current = true
-    setRows(null)
-    setError("")
-    setReceipt(null)
-    setLoading(enabled)
-    if (enabled) void readPythonSnapshots(project.id, token).then(value => {
+    void Promise.resolve().then(async () => {
+      if (!current) return
+      setRows(null)
+      setError("")
+      setReceipt(null)
+      if (!enabled) return
+      const value = await readPythonSnapshots(project.id, token)
       if (current) { setRows(value); setUncertain(false) }
     }).catch(() => {
       if (current) setError("Snapshot inventory unavailable. Refresh before managing backups.")
-    }).finally(() => { if (current) setLoading(false) })
+    }).finally(() => { if (current) setSettledKey(readKey) })
     return () => { current = false }
-  }, [project.id, token, enabled, refreshVersion])
+  }, [project.id, token, enabled, readKey])
   const disabled = !enabled || busy || loading || rows === null || uncertain
   const run = async (action: "capture" | "verify" | "stage", selected?: PythonSnapshot) => {
     if (disabled || flight.current || (action === "stage" && stagingUnknown)) return
