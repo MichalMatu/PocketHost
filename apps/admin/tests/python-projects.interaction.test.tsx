@@ -127,6 +127,7 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
 it("prepares, provisions, starts and stops only the selected Python release", async () => {
   const id = "python-" + "e".repeat(32)
   const release = "r-" + "b".repeat(32)
+  const prior = "r-" + "c".repeat(32)
   let preparation = "not-prepared"
   let state = "not-provisioned"
   let pendingReads = 0
@@ -136,6 +137,12 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     activeRelease: state === "not-provisioned" ? null : release,
     lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/releases")) return { ok: true, json: async () => ({ project: current(), releases: [release, prior] }) }
+    if (url.endsWith("/releases/" + prior)) return { ok: true, json: async () => ({ release: {
+      repository: "fixture/previous", commit: "c".repeat(40), directory: "", id: prior, preparation: "prepared",
+      profile: "debian12-arm64", guestPackages: [], initializationReviewed: false,
+      source: { entrypoint: "prior.py", requirementsFile: null, frontendDirectory: null },
+    } }) }
     if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
       repository: "fixture/python", commit: "a".repeat(40), directory: "", id: release, preparation,
       profile: "debian12-arm64", guestPackages: [], initializationReviewed: false,
@@ -158,6 +165,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=deployment"]}><ProjectsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole("button", { name: "Inspect " + prior }))
+  expect(await screen.findByText("fixture/previous · " + "c".repeat(40))).toBeTruthy()
   fireEvent.click(await screen.findByRole("button", { name: "Prepare dependencies and build" }))
   const provision = await screen.findByRole("button", { name: "Provision application" })
   fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })

@@ -157,6 +157,19 @@ const deploymentRelease = sourceSelection.extend({
   guestPackages: z.array(z.string()).max(32),
 }).strip()
 export type PythonDeploymentRelease = z.infer<typeof deploymentRelease>
+export async function readPythonReleaseInventory(current: PythonProject, token: string) {
+  const inventory = z.object({
+    project,
+    releases: z.array(releaseId.unwrap()).max(12).refine(ids => new Set(ids).size === ids.length),
+  }).parse(await request("/" + projectId.parse(current.id) + "/releases", token))
+  if (inventory.project.id !== current.id ||
+      inventory.project.candidateRelease !== current.candidateRelease ||
+      inventory.project.activeRelease !== current.activeRelease ||
+      [current.candidateRelease, current.activeRelease, current.lastGoodRelease, current.previousGoodRelease]
+        .some(id => id !== null && !inventory.releases.includes(id)))
+    throw new Error("Python release inventory changed.")
+  return inventory.releases
+}
 export async function readPythonRelease(id: string, candidate: string, token: string) {
   const result = z.object({ release: deploymentRelease }).parse(await request(
     "/" + projectId.parse(id) + "/releases/" + releaseId.parse(candidate), token,
