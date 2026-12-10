@@ -1,43 +1,45 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-09
-purpose: Current clean baseline, QA and owner acceptance
+last_reviewed: 2026-12-10
+purpose: Current Python Hosting release checkpoint and accepted baseline
 ---
 
 # PocketHost — current handoff
 
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
-**ACCEPTED / CLOSED_SCOPED — 9 December 2026.** ST-01–ST-04 CLOSED_SCOPED; ST-02R deferred. Exact A8 LIVE/QA `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`, guarded deploy PASS, panel reachable, protected services unchanged. [Final hardening qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december): 237/237 files, 1465 PASS, 3 SKIP, ESLint zero warnings, static/build/UX-LOCK PASS. After Lab 9/9 views and 4/4 GETs; one pre-existing mobile Dashboard console error unclassified. [Prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) retains 17 repair slices; original AUD-01–12/R02–12 mapping incomplete.
+Accepted and CLOSED_SCOPED. Exact qualified LIVE `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`; 237/237 test files, 1465 PASS, 3 SKIP. [Baseline evidence](QUALITY_GATES.md#final-existing-code-hardening--9-december). Protected services unchanged; one existing mobile Dashboard console error unclassified.
+
+## Current S12 Python Hosting — 10 December
+
+Active branch `feature/python-hosting`, base main `daab58b42ae76cbb6632ff4ec9c33261c0b4c771`, qualified source candidate `f55155506ed3057f275e955b420480be2afbb387`. Generic Debian ARM64 trusted Python hosting; no project-specific production code. [Plan and prerequisite recipe](PYTHON_HOSTING_PLAN.md).
+
+- Real pinned PhotoMap and IleStoi: isolated import, build/preparation, HTTP, start/restart/stop and detached SQLite snapshot acceptance PASS. Synthetic release rollback, WAL recovery and private-interface HTTP PASS. No real data imported.
+- Focused API/UI/lifecycle/log checks PASS; source name scan 40 files, zero candidate-specific references. Final mapped serial Node: 44 files, 296 PASS, 2 SKIP. Standard mapped UI: 18/18 files. [Final regression receipt](https://github.com/MichalMatu/local-agent/commit/865e35a30d3bc401bf2d83b763e9d755fa6e5511). Not full repository regression; earlier parallel failure retained in history.
+- Final static/build attempt: environment readback PASS (Node 24.22.3, npm 12.2.2, Debian ARM64 Python 3.11.2); structure PASS; documentation budget failed on this handoff. [Receipt](https://github.com/MichalMatu/local-agent/commit/b2c69e6b72b06891b9b69119adceb64b0d2de361). This docs-only reduction does not change the tested source.
+- Remaining: static/source/build, fresh-host reproducibility, visual acceptance at 390/768/1440, second-device LAN and explicit production profile configuration. No live deployment, WAN publication or live restore. PRoot is not an untrusted-code sandbox. The QA container is not a production profile assignment.
+- Re-attest live/queue and exact source before each one-shot task. Do not retry unknown outcomes. No production activation until the relevant release gates are satisfied.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
-Original AUD-04/05 D41–54, R01A/B recovered; new ST labels are not missing original audit identifiers.
+ST-01–04 closed scoped; ST-02R deferred. Original AUD-04/05 D41–54, R01A/B recovered; original audit map incomplete.
 
 ### Reconstructed stabilization receipts
 
-ST-01 scratch ownership and ST-02 bounded build completion deployed scoped. No orphan extinction or blind unlock; unknown completion retains scratch/lock for manual reconciliation. [Deferred recovery](../native/pockethost-companion/README.md#deferred-process-recovery--st-02r).
+[Prior handoff](https://github.com/MichalMatu/PocketHost/blob/f55155506ed3057f275e955b420480be2afbb387/docs/HANDOFF_NEXT_CHAT.md) retains complete prior handoff and evidence links.
 
 ### Ordered continuation (new ST identifiers)
 
-ST-01/02 scoped deployed; ST-02R deferred; ST-03/04 closed scoped. Owner acceptance recorded; a separately authorized next scope is required.
+Preserve accepted baseline; no new unrelated scope.
 
 ### ST-03 / ST-04 closeout — 9 December
 
-65 distinct test files (55 Node, 10 UI; 68 invocations) PASS at eb23a6c, six additional mapped files retain historical scoped PASS. [A](https://github.com/MichalMatu/local-agent/commit/734738001d22b808dbb867fef78c7f508598f095) / [B](https://github.com/MichalMatu/local-agent/commit/ec5214f9e1b4d5bc86076bb447993143fbe18c6c) / [C](https://github.com/MichalMatu/local-agent/commit/f3a979806497ea15b4c81b20c60bb633d6d4eb46) / [D](https://github.com/MichalMatu/local-agent/commit/2624c8a097ed215efdd8c707f73483cc6d435d04). Final queue then 1917/1917.
+65 distinct files passed; prior handoff retains all receipts.
 
 ## Final clean baseline and owner acceptance — 9 December
 
-- [x] CL-01 scoped previous work verified.
-- [x] CL-02 QA/DEV clean at qualified LIVE; local main refs synchronized to `9b284294` in both checkouts; [A8 receipt](https://github.com/MichalMatu/local-agent/commit/e28e7370a916cd5227983f2788eb09717b09a84d). All three merged remote branches retired via owner-approved Mac Local Agent; `feature/python-hosting` preserved. [Evidence](QUALITY_GATES.md#9-december-final-release-qualification).
-- [x] CL-03 docs/navigation reconciled and foundation requalified. Release evidence recorded.
-- [x] CL-04 full exact-source QA and build PASS: [Final qualification](QUALITY_GATES.md#final-existing-code-hardening--9-december).
-- [x] CL-05 guarded deploy and scoped before/after Mac Lab PASS (9/9 views and 4/4 GETs each); one unchanged mobile Dashboard console error. No broad visual or interactive certification.
-- [x] CL-06 owner hands-on panel acceptance, 9 December: “sprawdzilem panel zatwierdzam, mozesz kontynuowac domkniecie zrob to sprawnie”. Scope is owner panel review, not independent per-feature or physical certification.
-- [x] CL-07 engineering closeout documented; CL-01–07 complete. A8 QA/DEV clean, ref synchronization and read-only ownership/HTTP preflight PASS at `9b284294`; this acceptance record is a docs-only descendant, not a new deployment. No new development without a concrete owner-authorized scope.
-
-Real closing-LAN response delivery, terminal/SSH browser session, reboot, device-loss/off-device recovery, WAN/endurance and Companion remain separately gated. Preserve UX-LOCK, live code, hosted data and protected services.
+CL-01–07 accepted and closed scoped. [Evidence](QUALITY_GATES.md#final-existing-code-hardening--9-december). Real terminal/SSH browser session, physical reboot, off-device recovery and WAN/endurance remain separate gates.
 
 ## Historical checkpoint — U1–U5 and Demo retirement (7 December)
 
@@ -93,8 +95,8 @@ Real closing-LAN response delivery, terminal/SSH browser session, reboot, device
 
 ## Final polish — owner review baseline
 
-Historical anchors retained; [prior handoff](https://github.com/MichalMatu/PocketHost/blob/60616068f0fb75e7f7acfc2acf9915dcc20c046b/docs/HANDOFF_NEXT_CHAT.md) holds all detailed evidence. [Evidence index](checkpoints/README.md).
+Historical anchors retained; [prior handoff](https://github.com/MichalMatu/PocketHost/blob/f55155506ed3057f275e955b420480be2afbb387/docs/HANDOFF_NEXT_CHAT.md) and [evidence index](checkpoints/README.md) preserve detail.
 
 ## Next-session prompt
 
-Fresh main, A8 LIVE/ownership/queue and terminal receipts first; read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md). CL-01–07 accepted and closed scoped. Preserve the qualified runtime; start only a separately authorized next scope. Do not repeat qualified QA, deploy docs/test-only changes or invent original audit IDs.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. Continue S12 release gates only. No competing A8 task, no replay of unknown results, no production activation on partial qualification.
