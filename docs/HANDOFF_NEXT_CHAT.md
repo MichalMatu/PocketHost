@@ -26,15 +26,16 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 
 ## FAST FLOW owner UX feedback — 10 December
 
-UX-F01–F03 DEPLOYED_SCOPED; LIVE `f699cde3d28ec31b104d376945028e131e4cffc3`. Targeted A8 QA 11/11 PASS (six test files); guarded deploy PASS, protected services unchanged, exact LIVE readback. Mac after read-only 9/9 views and Python GET 1/1; zero geometry/JS/request failures. GitHub dedicated import UX still subject to owner interactive acceptance.
+F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac after 9/9 views + 1/1 GET. F04–F05 deployed: current LIVE `709d960fd4e2a407394a55fa5c3dc7243f5777ca`, QA 7/7. Both guarded deploys PASS; protected services unchanged.
 
-- UX-F01: four equal native cards, desktop/tablet 2×2; mobile one column.
-- UX-F02: dedicated GitHub import at `/hosting/new?source=github`.
-- UX-F03: Python applications Hosting link and exact query-aware active-state exception; baseline unchanged.
-- UX-F04: owner screenshots confirm manual Python create returns to list and inconsistent form/catalog. Candidate aligns form actions with Node, opens exact verified project detail, and reuses shared HostingProjectRow and InventoryList.
-- UX-F05: candidate uses existing ProjectWorkspace, Overview/Source/Deployments/Backups with current Python panels, URL tab state and back to catalog. No unsupported runtime controls or backend expansion. Targeted A8 QA 7/7 PASS, guarded deployment PASS; LIVE `709d960fd4e2a407394a55fa5c3dc7243f5777ca`. Owner test projects preserved.
-- UX-F06: remove redundant detail back action, align runtime summary and overview with existing shared SiteProcessSummary, keep loading inside catalog/detail and preserve verified rows while refresh is pending.
-- UX-F07: Settings / Danger zone supports confirmed empty unprovisioned Python project archival only, retaining the exact project folder under `.retired`. Provisioned or source-bearing project retirement remains separate (runit, port and registry reconciliation). No actual owner project archived by QA.
+- F01: equal 2×2 native cards; mobile one column.
+- F02: dedicated GitHub import at `/hosting/new?source=github`.
+- F03: Python Hosting link, exact query-aware navigation exception; baseline unchanged.
+- F04–F05: shared catalog rows and project workspace; verified creation opens details.
+- F06: remove redundant detail back button; shared overview and in-place loading.
+- F07: Settings / Danger zone archives only empty unprovisioned projects into `.retired`, retaining files. Source-bearing/provisioned retirement remains separate. No owner project archived by QA.
+
+F06–F07 candidate not deployed; v2 QA failed format and handoff budget, other cheap checks PASS, types/tests skipped. Resolve and repeat exact scoped QA. Owner interactive acceptance pending.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
