@@ -284,7 +284,10 @@ test('real SQLite WAL transaction survives detached Python snapshot and staging'
   try {
     assert.equal(recovered.prepare('PRAGMA integrity_check(1)').get().integrity_check, 'ok');
     assert.deepEqual(
-      recovered.prepare('SELECT id FROM records ORDER BY id').all().map((row) => row.id),
+      recovered
+        .prepare('SELECT id FROM records ORDER BY id')
+        .all()
+        .map((row) => row.id),
       [1, 2],
     );
   } finally {
