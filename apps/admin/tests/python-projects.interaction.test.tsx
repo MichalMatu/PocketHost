@@ -348,3 +348,35 @@ it("stops first deployment at a failed provision and does not issue a start or r
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual(["prepare", "provision"])
   expect(screen.queryByRole("button", { name: "Open application" })).toBeNull()
 })
+
+it("does not navigate back to an application after the user leaves an in-flight creation", async () => {
+  const id = "python-" + "0".repeat(32)
+  const identity = { schema: 1, id, name: "Deferred draft", kind: "python",
+    createdAt: "2026-12-10T00:00:00Z", candidateRelease: null }
+  let created = false
+  let finish!: () => void
+  const gate = new Promise<void>(resolve => { finish = resolve })
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    expect(url).toBe("/api/v1/python-projects/")
+    if (options?.method === "POST") {
+      await gate
+      created = true
+      return { ok: true, json: async () => ({ project: identity }) }
+    }
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan",
+      projects: created ? [{ ...identity, state: "not-provisioned", port: null,
+        activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }] : [] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects/new?runtime=python"]}><ProjectsPage /><CatalogNavigation /></MemoryRouter>)
+  fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: identity.name } })
+  const create = screen.getByRole("button", { name: "Create project" })
+  await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(create)
+  await waitFor(() => expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1))
+  fireEvent.click(screen.getByRole("button", { name: "Open catalog" }))
+  finish()
+  await screen.findByRole("button", { name: identity.name })
+  expect(screen.queryByRole("tab", { name: "Source" })).toBeNull()
+  expect(screen.getByText("Draft")).toBeTruthy()
+})

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -19,6 +19,11 @@ import {
 export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const activeLocation = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    activeLocation.current = location.key
+    return () => { activeLocation.current = null }
+  }, [location.key])
   const [params] = useSearchParams()
   const selected = params.get("project")
   const [refreshVersion, setRefreshVersion] = useState(0)
@@ -85,8 +90,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       const result = await createPythonProject(name.trim(), tokenRef.current)
       setCatalog(result.catalog)
       setName("")
-      void navigate(pythonProjectPath(result.project.id, "source"),
-        { replace: true, state: selection })
+      if (activeLocation.current === location.key)
+        void navigate(pythonProjectPath(result.project.id, "source"),
+          { replace: true, state: selection })
     } catch (reason) {
       if (!(reason instanceof PythonRequestError && reason.status === 400)) setUncertain(true)
       throw reason
@@ -123,8 +129,15 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       ? <PythonWorkspace key={current.id} project={current} token={token}
           selection={current.candidateRelease ? null : selection} tab={pythonWorkspaceTab(params.get("tab"), current)}
           enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion}
-          onTab={tab => navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })}
-          onArchived={next => { setCatalog(next); void navigate("/projects?runtime=python", { replace: true }) }}
+          onTab={tab => {
+            if (activeLocation.current === location.key)
+              void navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })
+          }}
+          onArchived={next => {
+            setCatalog(next)
+            if (activeLocation.current === location.key)
+              void navigate("/projects?runtime=python", { replace: true })
+          }}
           onBusy={setBusy} onChanged={setCatalog} />
       : <WorkspaceCard title="Application details" action={<ProjectBack label="Applications" onBack={() => navigate("/projects?runtime=python")} />}>
         {loading && <HostingLoading label="Loading application…" panel />}

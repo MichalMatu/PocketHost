@@ -37,7 +37,7 @@ F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac
 
 F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed LIVE `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
 
-F09 candidate: single reviewed first Deploy & Start, verified prepare/provision/start boundaries, automatic Overview HTTP check, no retry after uncertain results. Full mapped QA pending; no owner application launched in tests.
+F09 candidate: single reviewed Deploy & Start, verified phase boundaries, automatic Overview HTTP check, no retry after uncertainty or stale navigation. Owner authorized full non-destructive release regression; no owner app launched.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
