@@ -320,7 +320,12 @@ test('Python sidebar exception admits only the exact owner-approved changes', ()
     );
     const after = readFileSync(new URL(target, root), 'utf8');
     const change = [{ file: target, status: 'M' }];
-    const check = (candidate) => inspectUxChanges(change, () => before, () => candidate);
+    const check = (candidate) =>
+      inspectUxChanges(
+        change,
+        () => before,
+        () => candidate,
+      );
     assert.deepEqual(check(after), []);
     assert.ok(check(before).length);
     assert.ok(check(after + '\n// unrelated change\n').length);

@@ -217,7 +217,10 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     if (approvedPythonNavigationEdits.has(file)) {
       const [anchor, replacement] = approvedPythonNavigationEdits.get(file);
       const before = readBefore(file);
-      if (before.split(anchor).length !== 2 || readAfter(file) !== before.replace(anchor, replacement))
+      if (
+        before.split(anchor).length !== 2 ||
+        readAfter(file) !== before.replace(anchor, replacement)
+      )
         errors.push(file + ': unrelated change outside the approved Python navigation edit');
       continue;
     }
