@@ -2,6 +2,7 @@ import { githubAccount, type GitHubAccountHost } from './github-account.ts';
 import { createMutationQueue } from './mutation-queue.ts';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';
+import { pythonLanPort } from './python-lan-ports.ts';
 
 type SourceSelection = {
   repository: string;
@@ -57,6 +58,26 @@ export class PythonProjectWorkflow {
 
   status(id: string) {
     return this.runtime.status(id);
+  }
+
+  async health(id: string) {
+    const before = await this.runtime.status(id);
+    const target =
+      before.state === 'running' ? await this.runtime.applicationTarget(id) : null;
+    const after = await this.runtime.status(id);
+    const ready =
+      target?.projectId === id &&
+      target.port === before.port &&
+      after.state === 'running' &&
+      after.port === before.port &&
+      after.activeRelease === before.activeRelease;
+    return {
+      projectId: id,
+      release: after.activeRelease,
+      port: after.port,
+      ready,
+      lanPort: ready ? pythonLanPort(after.port) : null,
+    };
   }
 
   async releases(id: string) {

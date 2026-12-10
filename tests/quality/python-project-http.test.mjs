@@ -238,3 +238,27 @@ test('snapshot HTTP routes are owner-scoped, typed and staging-only', async (t) 
     ['stage', id, sid, true],
   ]);
 });
+
+test('Python health is read-only and owner-scoped; stopped projects cannot advertise access', async (t) => {
+  const { call, runtime } = await fixture(t);
+  const created = await call('/', { name: 'Python health' });
+  const id = created.body.project.id;
+  const route = '/' + id + '/health';
+  let probes = 0;
+  runtime.applicationTarget = async () => {
+    probes++;
+    return null;
+  };
+  assert.equal((await call(route)).status, 403);
+  const result = await call(route, undefined, { 'x-pockethost-node-owner': token });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body.health, {
+    projectId: id,
+    release: null,
+    port: null,
+    ready: false,
+    lanPort: null,
+  });
+  assert.equal((await call(route, {})).status, 404);
+  assert.equal(probes, 0);
+});

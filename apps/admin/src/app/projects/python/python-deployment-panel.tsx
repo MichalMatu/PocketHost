@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import { PythonReleaseHistory } from "./python-release-history"
+import { PythonApplicationAccess } from "./python-application-access"
 import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 
@@ -117,6 +118,9 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
           <Button variant="outline" disabled={disabled} onClick={() => void apply("stop")}>Stop</Button>
         </>}
       </div>}
+      {project.state === "running" && <PythonApplicationAccess
+        key={JSON.stringify([project.id, project.activeRelease, project.port, refreshVersion, token, busy, enabled])}
+        project={project} token={token} enabled={!disabled} />}
       <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
         project={project} token={token} enabled={enabled && !busy} />
       {busy && <p role="status" className="text-sm text-muted-foreground">Host operation in progress…</p>}

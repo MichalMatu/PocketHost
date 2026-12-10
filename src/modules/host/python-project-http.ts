@@ -127,6 +127,11 @@ export function createPythonProjectHttpApi(
         if (route === '/')
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
         if (id && !action) return send(200, { project: await workflow.status(id) });
+        const health = /^\/(python-[a-f0-9]{32})\/health$/.exec(route);
+        if (health?.[1]) {
+          if (!authorized) return send(403, { error: 'owner-access-required' });
+          return send(200, { health: await workflow.health(health[1]) });
+        }
         if (backup?.[1] && !backup[2]) {
           if (!authorized) return send(403, { error: 'mutation-not-authorized' });
           return send(200, { snapshots: workflow.snapshots(backup[1]) });

@@ -137,6 +137,9 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     activeRelease: state === "not-provisioned" ? null : release,
     lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/health")) return { ok: true, json: async () => ({ health: {
+      projectId: id, release, port: 19400, ready: true, lanPort: 19400,
+    } }) }
     if (url.endsWith("/releases")) return { ok: true, json: async () => ({ project: current(), releases: [release, prior] }) }
     if (url.endsWith("/releases/" + prior)) return { ok: true, json: async () => ({ release: {
       repository: "fixture/previous", commit: "c".repeat(40), directory: "", id: prior, preparation: "prepared",
@@ -173,6 +176,11 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   fireEvent.click(provision)
   fireEvent.click(await screen.findByRole("button", { name: "Start", exact: true }))
   expect(pendingReads).toBe(2)
+  const open = await screen.findByRole("button", { name: "Open application" })
+  expect((open as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "Verify HTTP" }))
+  await screen.findByText("HTTP readiness: Ready")
+  expect((open as HTMLButtonElement).disabled).toBe(false)
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([

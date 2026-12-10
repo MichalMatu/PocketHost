@@ -221,3 +221,20 @@ export async function applyPythonDeployment(current: PythonProject, action: Pyth
   }
   return catalog
 }
+
+const healthSchema = z.object({
+  projectId, release: releaseId,
+  port: z.number().int().min(19400).max(19431).nullable(),
+  ready: z.boolean(),
+  lanPort: z.number().int().min(19400).max(19431).nullable(),
+}).refine(value => (value.lanPort === null || (value.ready && value.lanPort === value.port)) &&
+  (!value.ready || (value.port !== null && value.release !== null)))
+export type PythonHealth = z.infer<typeof healthSchema>
+export async function readPythonHealth(current: PythonProject, token: string) {
+  const result = z.object({ health: healthSchema }).parse(await request(
+    "/" + projectId.parse(current.id) + "/health", token,
+  )).health
+  if (result.projectId !== current.id || result.release !== current.activeRelease ||
+      result.port !== current.port) throw new Error("Python runtime changed.")
+  return result
+}
