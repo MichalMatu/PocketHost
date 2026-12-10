@@ -34,12 +34,22 @@ function releaseId(value: unknown): string {
 export class PythonProjectWorkflow {
   private readonly serial = createMutationQueue();
 
+  private readonly projects: PythonProjectHost;
+  private readonly runtime: PythonProjectRuntime;
+  private readonly container: string;
+  private readonly account: Account;
+
   constructor(
-    private readonly projects: PythonProjectHost,
-    private readonly runtime: PythonProjectRuntime,
-    private readonly container: string,
-    private readonly account: Account = githubAccount,
-  ) {}
+    projects: PythonProjectHost,
+    runtime: PythonProjectRuntime,
+    container: string,
+    account: Account = githubAccount,
+  ) {
+    this.projects = projects;
+    this.runtime = runtime;
+    this.container = container;
+    this.account = account;
+  }
 
   async list() {
     return Promise.all(this.projects.list().map((project) => this.runtime.status(project.id)));
