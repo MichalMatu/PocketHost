@@ -89,7 +89,10 @@ test('runit entry executes the exact pinned start plan and reports child exit', 
   };
   assert.equal(await runPythonRunitEntry([config, record.configDigest], launch), 7);
   assert.equal(process.listenerCount('SIGTERM'), before);
-  await assert.rejects(runPythonRunitEntry([config, '0'.repeat(64)], launch), /specification changed/);
+  await assert.rejects(
+    runPythonRunitEntry([config, '0'.repeat(64)], launch),
+    /specification changed/,
+  );
   await assert.rejects(runPythonRunitEntry([config], launch), /Expected pinned/);
   assert.equal(launches, 1);
   assert.equal(process.listenerCount('SIGTERM'), before);
