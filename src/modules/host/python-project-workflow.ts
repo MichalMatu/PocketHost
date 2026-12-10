@@ -1,0 +1,128 @@
+import { githubAccount, type GitHubAccountHost } from './github-account.ts';
+import { createMutationQueue } from './mutation-queue.ts';
+import { PythonProjectHost } from './python-project-host.ts';
+import { PythonProjectRuntime } from './python-project-runtime.ts';
+
+type SourceSelection = {
+  repository: string;
+  commit: string;
+  directory: string;
+};
+
+type StageSelection = SourceSelection & {
+  expectedCandidate: string | null;
+  runtime: unknown;
+  http: unknown;
+  data: unknown;
+  frontend: Parameters<PythonProjectHost['stage']>[2]['frontend'];
+  environment: Record<string, string>;
+};
+
+type Account = Pick<GitHubAccountHost, 'previewPythonSource' | 'readPythonSource'>;
+
+const RELEASE = /^r-[a-f0-9]{32}$/;
+
+function releaseId(value: unknown): string {
+  if (typeof value !== 'string' || !RELEASE.test(value))
+    throw new RangeError('Expected reviewed Python release');
+  return value;
+}
+
+/** Server-only project workflow. The HTTP adapter owns request authorization
+ * and validation; this layer never returns source bytes or private settings.
+ */
+export class PythonProjectWorkflow {
+  private readonly serial = createMutationQueue();
+
+  constructor(
+    private readonly projects: PythonProjectHost,
+    private readonly runtime: PythonProjectRuntime,
+    private readonly container: string,
+    private readonly account: Account = githubAccount,
+  ) {}
+
+  async list() {
+    return Promise.all(this.projects.list().map((project) => this.runtime.status(project.id)));
+  }
+
+  status(id: string) {
+    return this.runtime.status(id);
+  }
+
+  create(name: unknown) {
+    return this.serial(async () => this.projects.create(name));
+  }
+
+  preview(input: SourceSelection) {
+    return this.account.previewPythonSource(input.repository, input.commit, input.directory);
+  }
+
+  stage(id: string, input: StageSelection) {
+    return this.serial(async () => {
+      if (this.projects.inspect(id).candidateRelease !== input.expectedCandidate)
+        throw new Error('Python candidate changed');
+      const imported = await this.account.readPythonSource(
+        input.repository,
+        input.commit,
+        input.directory,
+      );
+      if (
+        imported.repository !== input.repository ||
+        imported.commit !== input.commit ||
+        imported.directory !== input.directory
+      )
+        throw new Error('Python source selection changed');
+      return this.projects.stage(id, input.expectedCandidate, {
+        ...imported,
+        runtime: input.runtime,
+        http: input.http,
+        data: input.data,
+        frontend: input.frontend,
+        environment: input.environment,
+      });
+    });
+  }
+
+  prepare(id: string, release: string, approved: boolean) {
+    return this.serial(async () => {
+      await this.projects.prepare(id, releaseId(release), this.container, approved);
+      return this.runtime.status(id);
+    });
+  }
+
+  provision(id: string, release: string, directories: readonly string[], approved: boolean) {
+    return this.serial(() => this.runtime.provision(id, releaseId(release), directories, approved));
+  }
+
+  select(id: string, release: string, compatibleData: boolean, initialize: boolean) {
+    return this.serial(() =>
+      this.runtime.select(id, releaseId(release), compatibleData, initialize === true),
+    );
+  }
+
+  lifecycle(
+    id: string,
+    action: 'start' | 'stop' | 'restart' | 'rollback',
+    expectedRelease: string,
+    approved: boolean,
+  ) {
+    return this.serial(async () => {
+      const current = await this.runtime.status(id);
+      if (current.activeRelease !== releaseId(expectedRelease) || current.state === 'unknown')
+        throw new Error('Python runtime selection changed or is unverified');
+      if (approved !== true) throw new RangeError('Expected reviewed Python operation');
+      switch (action) {
+        case 'start':
+          return this.runtime.start(id, true);
+        case 'stop':
+          return this.runtime.stop(id, true);
+        case 'restart':
+          return this.runtime.restart(id, true);
+        case 'rollback':
+          return this.runtime.rollback(id, true);
+        default:
+          throw new RangeError('Unsupported Python operation');
+      }
+    });
+  }
+}
