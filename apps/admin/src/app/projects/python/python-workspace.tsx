@@ -5,6 +5,7 @@ import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { PythonBackupPanel } from "./python-backup-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
+import { PythonApplicationAccess } from "./python-application-access"
 import { SiteProcessSummary } from "@/app/sites/site-card-details"
 import { shortRelease } from "../node-project-display"
 import type { PythonCatalog, PythonProject, PythonSourceSelection } from "./python-project-client"
@@ -38,8 +39,11 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Python runtime summary">
         <Badge variant={project.state === "unknown" ? "destructive" : project.state === "running" ? "secondary" : "outline"}>{pythonStatus(project)}</Badge>
         <span>Port: {project.port ?? "Not assigned"}</span>
-        {project.candidateRelease && project.candidateRelease !== project.activeRelease && <span>Update pending</span>}
+        {project.activeRelease && project.candidateRelease && project.candidateRelease !== project.activeRelease && <span>Update pending</span>}
       </div>
+      {tab === "overview" && project.state === "running" && <PythonApplicationAccess
+        key={JSON.stringify([project.id, project.activeRelease, project.port, refreshVersion, token])}
+        project={project} token={token} enabled={enabled && !busy} />}
     </WorkspaceCard>}>
     <ProjectWorkspacePanel value="overview">
       {tab === "overview" && project.state === "not-provisioned" ? <WorkspaceCard title="Complete application setup">
@@ -69,7 +73,8 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="deployment">{tab === "deployment" &&
       <PythonDeploymentPanel key={project.id} project={project} token={token} enabled={enabled}
-        refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged} />}
+        refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged}
+        onSource={() => onTab("source")} onStarted={() => onTab("overview")} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="backups">{tab === "backups" &&
       <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled}

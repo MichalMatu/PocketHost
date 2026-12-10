@@ -193,18 +193,15 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=deployment"]}><ProjectsPage /></MemoryRouter>)
   fireEvent.click(await screen.findByRole("button", { name: "Inspect " + prior }))
   expect(await screen.findByText("fixture/previous · " + "c".repeat(40))).toBeTruthy()
-  fireEvent.click(await screen.findByRole("button", { name: "Prepare dependencies and build" }))
-  const provision = await screen.findByRole("button", { name: "Provision application" })
+  const deploy = await screen.findByRole("button", { name: "Deploy & start" })
   fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })
-  fireEvent.click(provision)
-  fireEvent.click(await screen.findByRole("button", { name: "Start", exact: true }))
-  expect(pendingReads).toBe(2)
-  const open = await screen.findByRole("button", { name: "Open application" })
-  expect((open as HTMLButtonElement).disabled).toBe(true)
-  fireEvent.click(screen.getByRole("button", { name: "Verify HTTP" }))
+  fireEvent.click(deploy)
   await screen.findByText("HTTP readiness: Ready")
-  expect((open as HTMLButtonElement).disabled).toBe(false)
-  fireEvent.click(screen.getByRole("button", { name: "Read logs" }))
+  expect(pendingReads).toBe(2)
+  expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true")
+  expect((screen.getByRole("button", { name: "Open application" }) as HTMLButtonElement).disabled).toBe(false)
+  fireEvent.click(screen.getByRole("tab", { name: "Deployments" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Read logs" }))
   expect(await screen.findByText("Fixture log output")).toBeTruthy()
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
@@ -314,4 +311,40 @@ it("automatically loads the configured GitHub inventory only when opening a Pyth
   expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true")
   expect(fetcher.mock.calls.filter(([url]) => url === "/api/v1/termux-admin")).toHaveLength(1)
   expect(fetcher.mock.calls.filter(([url, options]) => url.startsWith("/api/v1/python-projects") && options?.method === "POST")).toHaveLength(0)
+})
+
+it("stops first deployment at a failed provision and does not issue a start or retry", async () => {
+  const id = "python-" + "9".repeat(32)
+  const release = "r-" + "d".repeat(32)
+  const row = { schema: 1, id, name: "Failed deployment", kind: "python",
+    createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state: "not-provisioned",
+    port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }
+  let prepared = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === "POST") {
+      if (url.endsWith("/prepare")) {
+        prepared = true
+        return { ok: true, json: async () => ({ project: row }) }
+      }
+      expect(url).toBe("/api/v1/python-projects/" + id + "/provision")
+      return { ok: false, status: 409 }
+    }
+    if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
+      repository: "fixture/python", commit: "a".repeat(40), directory: "", id: release,
+      preparation: prepared ? "prepared" : "not-prepared", profile: "debian12-arm64", guestPackages: [],
+      initializationReviewed: false, source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
+    } }) }
+    if (url.endsWith("/releases")) return { ok: true, json: async () => ({ project: row, releases: [release] }) }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [row] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id]}><ProjectsPage /></MemoryRouter>)
+  const button = await screen.findByRole("button", { name: "Deploy & start" })
+  fireEvent.click(button)
+  await screen.findByText("Operation could not be confirmed. Refresh and inspect the host before retrying.")
+  expect((button as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true")
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual(["prepare", "provision"])
+  expect(screen.queryByRole("button", { name: "Open application" })).toBeNull()
 })

@@ -7,7 +7,7 @@ purpose: Short entrypoint for the scoped PocketHost MVP
 
 # Start here
 
-**Current stage: S12 Python Hosting DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE, 10 December 2026.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Exact deployed A8 LIVE: `674f532937e5d07f47e069599e6c0808631e6be9`; tooling/docs-only descendants do not require deployment. [Python release evidence](checkpoints/2026-12-10-python-hosting-release.md). Resolve fresh remote and actual live ownership before later operations.
+**Current stage: S12 Python Hosting DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE, 10 December 2026.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Exact deployed A8 LIVE: `6e98726f1b2962ace31126e076d3fece4a4529fc` (F08 onboarding); tooling/docs-only descendants do not require deployment. [Python release evidence](checkpoints/2026-12-10-python-hosting-release.md). Resolve fresh remote and actual live ownership before later operations.
 
 Previous baseline release qualification (9 December): 237/237 files, 1465 PASS, 3 SKIP, types/build/static gates PASS, zero ESLint warnings; scoped after Lab 9/9 views and 4/4 GETs, one pre-existing mobile Dashboard console error unclassified. ST-02R is deferred; original audit mapping incomplete. Merged branch retirement passed; A8 refs synchronized to `9b284294` and owner panel acceptance recorded; new development requires a concrete authorized scope; see [acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 

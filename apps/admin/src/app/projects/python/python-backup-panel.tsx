@@ -65,7 +65,9 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
     <CardHeader><CardTitle><h2>{project.name} · Backups</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
       <p className="text-sm text-muted-foreground">Local data snapshots only. Maximum 16 MiB per file and 32 MiB per snapshot. No off-device backup or live restore.</p>
-      {project.state !== "stopped" && <p className="text-sm">Stop the application before creating a snapshot.</p>}
+      {project.state === "not-provisioned" ? <p className="text-sm">Deploy the application before creating data snapshots.</p> :
+        project.state === "running" ? <p className="text-sm">Stop the application before creating a snapshot.</p> :
+        project.state === "unknown" && <p className="text-sm">Refresh to verify application state before creating a snapshot.</p>}
       <Button disabled={disabled || project.state !== "stopped" || !project.activeRelease}
         onClick={() => void run("capture")}>Create data snapshot</Button>
       {loading && <p role="status" className="text-sm text-muted-foreground">Reading snapshots…</p>}

@@ -35,7 +35,9 @@ F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac
 - F06: remove redundant detail back button; shared overview and in-place loading.
 - F07: Settings / Danger zone archives only empty unprovisioned projects into `.retired`, retaining files. Source-bearing/provisioned retirement remains separate. No owner project archived by QA.
 
-F06–F07 deployed LIVE `aa6a24cef5f97b0c5870be03ddc47a2350db0459`; QA 11/11, Mac after 9/9 + 1/1 GET. F08 onboarding: draft opens Source, opt-in automatic repository inventory, pinned preview, config save leads to Deployments; scoped QA pending.
+F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed LIVE `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
+
+F09 candidate: single reviewed first Deploy & Start, verified prepare/provision/start boundaries, automatic Overview HTTP check, no retry after uncertain results. Full mapped QA pending; no owner application launched in tests.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { readPythonHealth, type PythonHealth, type PythonProject } from "./python-project-client"
 
@@ -18,25 +18,26 @@ function applicationUrl(health: PythonHealth | null): string | null {
 export function PythonApplicationAccess({ project, token, enabled }: {
   project: PythonProject; token: string; enabled: boolean
 }) {
-  const [health, setHealth] = useState<PythonHealth | null>(null)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
-  const verify = async () => {
-    if (!enabled || pending) return
-    setPending(true)
-    setHealth(null)
-    setError(false)
-    try { setHealth(await readPythonHealth(project, token)) }
-    catch { setError(true) }
-    finally { setPending(false) }
-  }
+  const [result, setResult] = useState<{ key: string; health: PythonHealth | null } | null>(null)
+  const key = JSON.stringify([project.id, project.activeRelease, project.port, token])
+  const pending = enabled && result?.key !== key
+  const health = enabled && result?.key === key ? result.health : null
+  useEffect(() => {
+    if (!enabled) return
+    let current = true
+    void Promise.resolve().then(async () => {
+      if (!current) return
+      const value = await readPythonHealth(project, token)
+      if (current) setResult({ key, health: value })
+    }).catch(() => { if (current) setResult({ key, health: null }) })
+    return () => { current = false }
+  }, [enabled, key, project, token])
   const url = enabled && !pending ? applicationUrl(health) : null
   return <section aria-label="Application access" className="space-y-2 border-t pt-3">
-    <p className="text-sm">HTTP readiness: {pending ? "Checking…" : error ? "Unverified" :
-      health ? health.ready ? "Ready" : "Unverified" : "Not checked"}</p>
+    <p className="text-sm" role="status">HTTP readiness: {pending ? "Checking…" : health?.ready ? "Ready" : "Unverified"}</p>
+    {enabled && !pending && !health?.ready && <p className="text-sm text-muted-foreground">HTTP readiness unconfirmed. Refresh to check again.</p>}
     {health?.ready && !url && <p className="text-sm text-muted-foreground">Application is ready locally; LAN access is not confirmed.</p>}
     <div className="flex flex-wrap gap-2">
-      <Button variant="outline" disabled={!enabled || pending} onClick={() => void verify()}>Verify HTTP</Button>
       <Button disabled={!url} onClick={() => { if (url) window.open(url, "_blank", "noopener,noreferrer") }}>Open application</Button>
     </div>
   </section>
