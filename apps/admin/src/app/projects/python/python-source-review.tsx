@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { previewPythonSource, type PythonSourcePreview, type PythonSourceSelection, type PythonProject, type PythonCatalog } from "./python-project-client"
 import { PythonStageForm } from "./python-stage-form"
 
-export function PythonSourceReview({ initial, token, enabled, project, onStaged }: {
+export function PythonSourceReview({ initial, token, enabled, project, onStaged, onBusy }: {
   initial: PythonSourceSelection | null; token: string; enabled: boolean
   project?: PythonProject; onStaged?: (catalog: PythonCatalog) => void
+  onBusy?: (busy: boolean) => void
 }) {
   const navigate = useNavigate()
   const [selection, setSelection] = useState(initial)
@@ -61,7 +62,7 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged 
         {preview.plan?.issues.map(issue => <p key={issue} className="text-sm text-muted-foreground">{issue}</p>)}
         <p className="text-sm text-muted-foreground">Review only. No source staged, dependencies installed or application started.</p>
         {project && onStaged && <PythonStageForm project={project} preview={preview} token={token}
-          enabled={enabled && !busy} onStaged={onStaged} onBusy={setStaging} />}
+          enabled={enabled && !busy} onStaged={onStaged} onBusy={value => { setStaging(value); onBusy?.(value) }} />}
       </section>}
     </CardContent>
   </Card>

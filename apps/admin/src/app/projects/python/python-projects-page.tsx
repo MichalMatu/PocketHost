@@ -104,7 +104,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       ? <PythonDeploymentPanel key={current.id} project={current} token={token}
           enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} onChanged={setCatalog} />
       : <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
-          project={current} onStaged={setCatalog}
+          project={current} onStaged={setCatalog} onBusy={setBusy}
           enabled={Boolean(!loading && access && !busy)} />)}
     {adding ? <Card>
       <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
@@ -123,7 +123,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     </Card> : <Card>
       <CardHeader><CardTitle><h2>Python applications</h2></CardTitle></CardHeader>
       <CardContent className="space-y-4">
-        <Button className={pageActionClass} onClick={() => navigate("/projects/new?runtime=python")}>Add Python application</Button>
+        <Button className={pageActionClass} disabled={busy} onClick={() => navigate("/projects/new?runtime=python")}>Add Python application</Button>
         {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
         {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
           <p className="font-medium">{project.name}</p>
