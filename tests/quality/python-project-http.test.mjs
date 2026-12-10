@@ -282,3 +282,18 @@ test('Python unit log reads are owner-scoped and do not accept write requests', 
   assert.deepEqual((await call(route, undefined, access)).body.logs.lines, ['fixture']);
   assert.equal(reads, 1);
 });
+
+test('archive removes only the exact empty project from the active catalog', async (t) => {
+  const { call, projects } = await fixture(t);
+  const a = (await call('/', { name: 'Archive fixture' })).body.project;
+  const b = (await call('/', { name: 'Keep fixture' })).body.project;
+  const route = '/' + a.id + '/archive';
+  const body = { expectedName: a.name, expectedCreatedAt: a.createdAt, approved: true };
+  assert.equal((await call(route, { ...body, expectedName: b.name })).status, 409);
+  assert.equal((await call(route, { ...body, approved: false })).status, 400);
+  assert.equal((await call(route, body, { 'x-pockethost-node-owner': 'wrong' })).status, 403);
+  assert.equal(projects.list().length, 2);
+  assert.deepEqual(await call(route, body), { status: 200, body: { archived: a.id } });
+  assert.deepEqual(projects.list().map((row) => row.id), [b.id]);
+  assert.equal((await call(route, body)).status, 409);
+});

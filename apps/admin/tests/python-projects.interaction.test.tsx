@@ -1,6 +1,6 @@
 import * as React from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useNavigate } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -11,6 +11,11 @@ vi.mock("@/components/layouts/base-layout", () => ({
 import ProjectsPage from "@/app/projects/page"
 
 afterEach(() => vi.unstubAllGlobals())
+
+function CatalogNavigation() {
+  const navigate = useNavigate()
+  return <button onClick={() => navigate("/projects?runtime=python")}>Open catalog</button>
+}
 
 it("creates Python projects through their own API and confirms the catalog before success", async () => {
   const id = "python-" + "a".repeat(32)
@@ -31,7 +36,7 @@ it("creates Python projects through their own API and confirms the catalog befor
     }) }
   })
   vi.stubGlobal("fetch", fetcher)
-  render(<MemoryRouter initialEntries={["/projects/new?runtime=python"]}><ProjectsPage /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={["/projects/new?runtime=python"]}><ProjectsPage /><CatalogNavigation /></MemoryRouter>)
   fireEvent.change(screen.getByRole("textbox", { name: "Project name" }), { target: { value: identity.name } })
   await waitFor(() => expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(false))
   fireEvent.click(screen.getByRole("button", { name: "Create project" }))
@@ -39,7 +44,8 @@ it("creates Python projects through their own API and confirms the catalog befor
   expect(screen.getByRole("heading", { level: 1, name: "Application details" })).toBeTruthy()
   expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true")
   expect(screen.getByRole("button", { name: "Add source" })).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: "Applications" }))
+  expect(screen.queryByRole("button", { name: "Applications" })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Open catalog" }))
   const row = screen.getByRole("button", { name: identity.name })
   expect(row.hasAttribute("data-hosting-project-row")).toBe(true)
   expect(screen.getByRole("button", { name: "Add application" })).toBeTruthy()
@@ -249,4 +255,29 @@ it("captures, verifies and stages only detached Python data snapshots", async ()
     "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/verify",
     "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/stage",
   ])
+})
+
+it("archives only the confirmed empty project and returns to the catalog", async () => {
+  const id = "python-" + "7".repeat(32)
+  const identity = { schema: 1, id, name: "Archive fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+    candidateRelease: null, state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }
+  let archived = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === "POST") {
+      expect(url).toBe("/api/v1/python-projects/" + id + "/archive")
+      expect(JSON.parse(String(options.body))).toEqual({ expectedName: identity.name, expectedCreatedAt: identity.createdAt, approved: true })
+      archived = true
+      return { ok: true, json: async () => ({ archived: id }) }
+    }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: archived ? [] : [identity] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=settings"]}><ProjectsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole("button", { name: "Archive project" }))
+  expect(archived).toBe(false)
+  fireEvent.click(await screen.findByRole("button", { name: "Archive", exact: true }))
+  await screen.findByText("No Python applications.")
+  expect(archived).toBe(true)
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })

@@ -107,7 +107,7 @@ export function createPythonProjectHttpApi(
     const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
     const route = request.url ?? '';
     const match =
-      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback))?$/.exec(
+      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive))?$/.exec(
         route,
       );
     const id = match?.[1];
@@ -190,6 +190,18 @@ export function createPythonProjectHttpApi(
         });
       }
       if (!id) throw new RangeError('Missing Python project');
+      if (action === 'archive') {
+        const body = object(value, ['expectedName', 'expectedCreatedAt', 'approved']);
+        return send(
+          200,
+          await workflow.archive(
+            id,
+            text(body.expectedName, /^.{2,60}$/u),
+            text(body.expectedCreatedAt, /^\d{4}-\d\d-\d\dT[0-9:.]+Z$/),
+            approved(body.approved),
+          ),
+        );
+      }
       if (action === 'stage') {
         const body = object(value, [
           ...sourceKeys,

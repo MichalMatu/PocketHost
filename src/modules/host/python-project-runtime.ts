@@ -1,12 +1,13 @@
 import os from 'node:os';
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonRunitUnit } from './python-runit-unit.ts';
 import { PythonRunitLifecycle, type PythonLifecycleEffects } from './python-runit-lifecycle.ts';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
-import { absent, atomic, privateText } from './node-runit-storage.ts';
+import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
+import { readRunitRegistry } from './termux-runit-registry.ts';
 import { digest, portFree } from './node-runit-probes.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
@@ -153,6 +154,42 @@ export class PythonProjectRuntime {
       }
     } finally {
       releaseRoot();
+    }
+  }
+
+  /** Empty, never-provisioned projects only. Atomic archive, never recursive deletion. */
+  archiveEmpty(id: string, expectedName: string, expectedCreatedAt: string, approved: boolean) {
+    const folder = this.folder(id);
+    const unlock = acquireStandaloneLifecycleLock(path.join(this.root, RUNTIME));
+    try {
+      const current = this.projects.inspect(id);
+      if (
+        approved !== true ||
+        current.name !== expectedName ||
+        current.createdAt !== expectedCreatedAt ||
+        current.candidateRelease !== null ||
+        this.record(id) !== null ||
+        readRunitRegistry(this.registerFile).some((entry) => entry.name === id) ||
+        readdirSync(folder).sort().join(',') !== '.pockethost-python.json,data,releases' ||
+        readdirSync(path.join(folder, 'data')).length !== 0 ||
+        readdirSync(path.join(folder, 'releases')).length !== 0
+      )
+        throw new Error('Only an exact empty unprovisioned Python project can be archived');
+      const archive = path.join(this.root, '.retired');
+      if (absent(archive)) mkdirSync(archive, { mode: 0o700 });
+      checkedDirectory(archive);
+      if ((lstatSync(archive).mode & 0o077) !== 0)
+        throw new Error('Unsafe Python archive directory');
+      const target = path.join(archive, id);
+      if (!absent(target)) throw new Error('Python archive already exists');
+      const before = lstatSync(folder);
+      renameSync(folder, target);
+      const after = lstatSync(target);
+      if (!absent(folder) || before.ino !== after.ino || before.dev !== after.dev)
+        throw new Error('Python archive readback failed');
+      return { archived: id };
+    } finally {
+      unlock();
     }
   }
 

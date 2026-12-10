@@ -223,9 +223,26 @@ export class PythonProjectHost {
     }
   }
 
+  private lockProject(folder: string): () => void {
+    const rootUnlock = acquireStandaloneLifecycleLock(path.join(this.root, PROJECT_FILE));
+    try {
+      const projectUnlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
+      return () => {
+        try {
+          projectUnlock();
+        } finally {
+          rootUnlock();
+        }
+      };
+    } catch (error) {
+      rootUnlock();
+      throw error;
+    }
+  }
+
   stage(id: string, expectedCandidate: string | null, input: SourceInput) {
     const folder = this.folder(id);
-    const unlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
+    const unlock = this.lockProject(folder);
     try {
       const project = this.project(id);
       if (project.candidateRelease !== expectedCandidate)
@@ -373,7 +390,7 @@ export class PythonProjectHost {
 
   async prepare(id: string, release: string, container: string, approved: boolean): Promise<void> {
     const folder = this.folder(id);
-    const unlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
+    const unlock = this.lockProject(folder);
     try {
       if (approved !== true || this.project(id).candidateRelease !== release)
         throw new Error('Python candidate preparation not approved or changed');

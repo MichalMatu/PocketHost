@@ -32,7 +32,9 @@ UX-F01–F03 DEPLOYED_SCOPED; LIVE `f699cde3d28ec31b104d376945028e131e4cffc3`. T
 - UX-F02: dedicated GitHub import at `/hosting/new?source=github`.
 - UX-F03: Python applications Hosting link and exact query-aware active-state exception; baseline unchanged.
 - UX-F04: owner screenshots confirm manual Python create returns to list and inconsistent form/catalog. Candidate aligns form actions with Node, opens exact verified project detail, and reuses shared HostingProjectRow and InventoryList.
-- UX-F05: candidate uses existing ProjectWorkspace, Overview/Source/Deployments/Backups with current Python panels, URL tab state and back to catalog. No unsupported runtime controls or backend expansion. Targeted A8 QA and guarded deploy pending; owner test projects preserved.
+- UX-F05: candidate uses existing ProjectWorkspace, Overview/Source/Deployments/Backups with current Python panels, URL tab state and back to catalog. No unsupported runtime controls or backend expansion. Targeted A8 QA 7/7 PASS, guarded deployment PASS; LIVE `709d960fd4e2a407394a55fa5c3dc7243f5777ca`. Owner test projects preserved.
+- UX-F06: remove redundant detail back action, align runtime summary and overview with existing shared SiteProcessSummary, keep loading inside catalog/detail and preserve verified rows while refresh is pending.
+- UX-F07: Settings / Danger zone supports confirmed empty unprovisioned Python project archival only, retaining the exact project folder under `.retired`. Provisioned or source-bearing project retirement remains separate (runit, port and registry reconciliation). No actual owner project archived by QA.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 

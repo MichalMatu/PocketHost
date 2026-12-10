@@ -24,7 +24,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const selected = params.get("project")
   const [refreshVersion, setRefreshVersion] = useState(0)
   const selection = readPythonSourceSelection(location.state)
-  const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
+  const [catalog, updateCatalog] = useState<PythonCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [token, setToken] = useState("")
@@ -36,6 +36,11 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const operation = useRef(false)
   const reads = useRef(0)
   const tokenRef = useRef("")
+  const setCatalog = useCallback((next: PythonCatalog) => {
+    reads.current++
+    updateCatalog(next)
+    setLoading(false)
+  }, [])
   const refresh = useCallback(async () => {
     const sequence = ++reads.current
     setLoading(true)
@@ -43,11 +48,11 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     try {
       const current = await readPythonCatalog(tokenRef.current)
       if (sequence !== reads.current) return
-      setCatalog(current)
+      updateCatalog(current)
       setRefreshVersion(value => value + 1)
     } catch (reason) {
       if (sequence !== reads.current) return
-      setCatalog(null)
+      updateCatalog(null)
       setError(reason instanceof PythonRequestError ? reason.message : "Could not load Python applications.")
     } finally {
       if (sequence === reads.current) setLoading(false)
@@ -89,9 +94,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     }
   })
   return <StandardPageLayout title={adding ? "Add Python application" : selected ? "Application details" : "Python applications"}
-    onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy} refreshPending={loading}>
+    onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy || loading} refreshPending={loading}>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {loading && <HostingLoading label="Loading Python applications…" />}
+
     {catalog?.accessMode === "protected" && <NodeOwnerPanel trusted={false} authorized={authorized}
       configured={configured} token={token} busy={busy} lanView={false}
       onToken={value => { tokenRef.current = value; setToken(value); setAuthorized(false) }}
@@ -114,14 +119,17 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         <Button className={"self-end w-full sm:w-auto " + pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
           onClick={create}>Create project</Button>
       </div>
+      {busy && <p role="status" className="sr-only">Creating project and verifying readback…</p>}
       {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
     </WorkspaceCard> : selected ? current
       ? <PythonWorkspace key={current.id} project={current} token={token}
           selection={selection} tab={pythonWorkspaceTab(params.get("tab"), Boolean(selection))}
           enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion}
           onTab={tab => navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })}
-          onBack={() => navigate("/projects?runtime=python")} onBusy={setBusy} onChanged={setCatalog} />
+          onArchived={next => { setCatalog(next); void navigate("/projects?runtime=python", { replace: true }) }}
+          onBusy={setBusy} onChanged={setCatalog} />
       : <WorkspaceCard title="Application details" action={<ProjectBack label="Applications" onBack={() => navigate("/projects?runtime=python")} />}>
+        {loading && <HostingLoading label="Loading application…" panel />}
         {!loading && catalog && <p role="alert">Application not found.</p>}
       </WorkspaceCard>
     : <Card role="region" aria-labelledby="python-catalog-heading">
@@ -133,6 +141,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         </Button></CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
+        {loading && !catalog && <HostingLoading label="Loading Python applications…" />}
+        {loading && catalog && <span role="status" className="sr-only">Refreshing Python applications…</span>}
         {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
         {catalog && catalog.projects.length > 0 && <InventoryList>
           {catalog.projects.map(project => <li key={project.id}>

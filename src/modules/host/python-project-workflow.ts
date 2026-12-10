@@ -115,6 +115,12 @@ export class PythonProjectWorkflow {
     return this.serial(async () => this.projects.create(name));
   }
 
+  archive(id: string, expectedName: string, expectedCreatedAt: string, approved: boolean) {
+    return this.serial(async () =>
+      this.runtime.archiveEmpty(id, expectedName, expectedCreatedAt, approved),
+    );
+  }
+
   preview(input: SourceSelection) {
     return this.account.previewPythonSource(input.repository, input.commit, input.directory);
   }

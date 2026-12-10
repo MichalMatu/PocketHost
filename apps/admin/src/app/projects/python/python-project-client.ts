@@ -78,6 +78,16 @@ export async function createPythonProject(name: string, token = "") {
   return { project: observed, catalog }
 }
 
+export async function archivePythonProject(current: PythonProject, token: string) {
+  const result = z.object({ archived: projectId }).parse(await request("/" + projectId.parse(current.id) + "/archive", token, {
+    expectedCreatedAt: current.createdAt, expectedName: current.name, approved: true,
+  }))
+  if (result.archived !== current.id) throw new Error("Python archive identity changed.")
+  const catalog = await readPythonCatalog(token)
+  if (catalog.projects.some(row => row.id === current.id)) throw new Error("Python archive not confirmed.")
+  return catalog
+}
+
 const sourceSelection = z.object({
   repository: z.string().regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/),
   commit: z.string().regex(/^[a-f0-9]{40}$/),
