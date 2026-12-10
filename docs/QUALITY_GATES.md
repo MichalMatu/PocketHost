@@ -7,23 +7,18 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** S12 Python Hosting and F01–F11 UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `02b846d11673a0f00e55e2e774e9719e857f89d1`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** S12 Python Hosting and F01–F12 UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `bc25890cd64f7b87bf120b10b55187586111b909`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 10 December Python onboarding release
 
 - A8 exact-source qualification: 254/254 test files (110 UI, 144 backend); backend 827 PASS, 3 SKIP, 0 failures. Coverage lines 82.72%, branches 81.59%, functions 85.82%, above 75/78/78 thresholds. Same three historical skips (opt-in real runit E2E and two unsupported Android hardlink cases).
 - F09 full regression and guarded deploy at `60296d9`: UX-LOCK 200 paths, changed source checks and build PASS. Recovered batch timeout using exact-SHA remaining tests. Mac 9/9 views and 1/1 API GET, zero measured UI errors. [Immutable F09 receipts](https://github.com/MichalMatu/PocketHost/blob/983d45cddce6b54d4ea9f4e4f2a9953b47f5e849/docs/QUALITY_GATES.md#10-december-python-onboarding-release) preserve full evidence.
 
-## F10 runtime header and metrics
+## F10–F12 scoped UX qualification
 
-- [QA receipt](https://github.com/MichalMatu/local-agent/commit/a71000f4dac72d0c3e3a16b9e91ea672c44e5a3c): exact source, 11/11 checks PASS, six selected test files. Formatting/context-budget fixes and independent readiness/navigation assertion resolved earlier failures. Sixteen mapped test files deferred; not a new whole-repo regression.
-- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/694a9f694c68ceddf7eb70b15a5fa5eae680b170): UX-LOCK 201 paths PASS, exact LIVE, clean checkout, protected services unchanged, HTTP reachable. [Mac after observation](https://github.com/MichalMatu/local-agent/commit/636d3ccf3a65e047547091618412d04e0fb7111a): 9/9 views and 1/1 API GET, zero measured UI errors. Populated project detail and real runtime metrics not observed.
-- Metrics are measured for the attested foreground leader only. Populated live application acceptance and real-data retirement remain separate; no owner project altered.
+F10 header lifecycle and measured foreground-leader metrics (not total guest): QA 11/11, six test files; 16 mapped deferred. F11 logs/backups: QA 7/7, two files, nine mapped deferred. Both guarded deploys and Mac observations PASS. [Full F10/F11 receipts and earlier failures](https://github.com/MichalMatu/PocketHost/blob/bc25890cd64f7b87bf120b10b55187586111b909/docs/QUALITY_GATES.md#f10-runtime-header-and-metrics).
 
-## F11 logs and backup presentation
-
-- [QA](https://github.com/MichalMatu/local-agent/commit/9ab460863db1b0dc56b2ae0800f142ba2d055cf3): 7/7 checks PASS, two selected test files; nine mapped files deferred. Prior documentation spacing issue fixed.
-- [Deployment](https://github.com/MichalMatu/local-agent/commit/b9ae907d171e05a11ecafadc7d91c56ce55206ff): UX-LOCK 201 paths PASS, exact LIVE, clean checkout and protected services unchanged. [Mac observation](https://github.com/MichalMatu/local-agent/commit/0263c27d42d8d4383b4ccaec371182c063ab0c0c): 9/9 catalog/create views and 1/1 API GET, zero measured UI errors. Populated live detail not observed.
+F12 verified staged source and release inventory: [QA](https://github.com/MichalMatu/local-agent/commit/ad481bf06dcafffdb6f5bb485772dcc46602070d) 7/7 checks, two selected files, nine mapped deferred; [deployment](https://github.com/MichalMatu/local-agent/commit/248daf6d08f5824278681e6cc7decb75dcb4fb65) exact LIVE, clean, UX-LOCK 201 paths PASS, protected services unchanged, HTTP reachable. [Mac observation](https://github.com/MichalMatu/local-agent/commit/761572f16a074772086b71ff43de9f7489240d30): 9/9 catalog/create views and 1/1 API GET; zero measured errors. No new whole-repo regression, populated live detail or actual app retirement/metrics acceptance. No owner project altered.
 
 ## 9 December final release qualification
 
