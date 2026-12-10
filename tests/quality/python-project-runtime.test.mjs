@@ -222,6 +222,21 @@ test('offline detached Python snapshot copies data and sidecars but not source m
   );
   assert.equal(readFileSync(path.join(folder, 'data/state/app.db-wal'), 'utf8'), 'fixture wal');
   assert.deepEqual(commands, []);
+  assert.equal(host.listSnapshots(project.id)[0].integrity, 'not-checked');
+  assert.equal(host.verifySnapshot(project.id, result.snapshot).integrity, 'byte-verified');
+  const other = projects.create('Other project');
+  assert.deepEqual(host.listSnapshots(other.id), []);
+  assert.throws(() => host.verifySnapshot(other.id, result.snapshot), /another project/);
+  await assert.rejects(host.stageSnapshot(project.id, result.snapshot, false), /not approved/);
+  const restored = await host.stageSnapshot(project.id, result.snapshot, true);
+  assert.equal(restored.restoredLive, false);
+  assert.equal(
+    readFileSync(path.join(root, 'snapshots', 'restores', restored.staging, 'state/app.db'), 'utf8'),
+    'fixture database',
+  );
+  writeFileSync(path.join(folder, 'data/state/app.db'), 'changed contents');
+  assert.throws(() => host.verifySnapshot(project.id, result.snapshot), /digest mismatch/);
+  assert.equal(readFileSync(path.join(data, 'state/app.db'), 'utf8'), 'fixture database');
   await host.start(project.id, true);
   await assert.rejects(host.snapshotData(project.id, release, true), /stopped/);
   await host.stop(project.id, true);

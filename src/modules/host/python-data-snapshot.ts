@@ -18,6 +18,22 @@ import type { PythonReleaseLaunchSpec } from './python-release-launcher.ts';
 
 const MAX_BYTES = 32 * 1024 * 1024;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
+const MAX_MANIFEST_BYTES = 1024 * 1024;
+const SNAPSHOT = /^snapshot-[a-f0-9]{32}$/;
+
+interface SnapshotManifest {
+  schema: 1;
+  projectId: string;
+  release: string;
+  createdAt: string;
+  directories: string[];
+  files: { path: string; bytes: number; sha256: string }[];
+  databaseConsistency: 'not-checked';
+}
+
+function hash(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
 
 function ownedDirectory(folder: string): void {
   checkedDirectory(folder);
@@ -105,7 +121,7 @@ export async function capturePythonDataSnapshot(
   mkdirSync(destination, { mode: 0o700 });
   for (const relative of inventory.directories)
     mkdirSync(path.join(destination, relative), { mode: 0o700 });
-  const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+  const sha = hash;
   const files = inventory.files.map((file) => {
     const bytes = readOwnedFile(path.join(spec.dataRoot, file.path), file.bytes);
     const target = path.join(destination, file.path);
@@ -124,7 +140,7 @@ export async function capturePythonDataSnapshot(
   }
   await assertOffline();
   const createdAt = new Date().toISOString();
-  const manifest = {
+  const manifest: SnapshotManifest = {
     schema: 1,
     projectId,
     release,
@@ -133,7 +149,10 @@ export async function capturePythonDataSnapshot(
     files,
     databaseConsistency: 'not-checked',
   };
-  writeFileSync(path.join(pending, 'manifest.json'), JSON.stringify(manifest) + '\n', {
+  const serialized = JSON.stringify(manifest) + '\n';
+  if (Buffer.byteLength(serialized) > MAX_MANIFEST_BYTES)
+    throw new RangeError('Python snapshot manifest budget exceeded');
+  writeFileSync(path.join(pending, 'manifest.json'), serialized, {
     flag: 'wx',
     mode: 0o600,
     flush: true,
@@ -148,5 +167,166 @@ export async function capturePythonDataSnapshot(
     bytes: inventory.totalBytes,
     integrity: 'byte-verified' as const,
     databaseConsistency: 'not-checked' as const,
+  };
+}
+
+function relativePath(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.split('/').length <= 9 &&
+    value
+      .split('/')
+      .every((part) => /^[\p{L}\p{N}._-]{1,160}$/u.test(part) && part !== '.' && part !== '..')
+  );
+}
+
+function manifestAt(root: string, snapshot: string): SnapshotManifest {
+  if (!SNAPSHOT.test(snapshot)) throw new RangeError('Invalid Python snapshot ID');
+  ownedDirectory(root);
+  const folder = path.join(root, snapshot);
+  ownedDirectory(folder);
+  if (readdirSync(folder).sort().join(',') !== 'data,manifest.json')
+    throw new Error('Unverified Python snapshot structure');
+  const filename = path.join(folder, 'manifest.json');
+  const stat = lstatSync(filename);
+  if (stat.size > MAX_MANIFEST_BYTES || (stat.mode & 0o077) !== 0)
+    throw new Error('Unverified Python snapshot manifest');
+  const manifest = JSON.parse(readOwnedFile(filename, stat.size).toString()) as SnapshotManifest;
+  if (
+    !manifest ||
+    manifest.schema !== 1 ||
+    !/^python-[a-f0-9]{32}$/.test(manifest.projectId) ||
+    !/^r-[a-f0-9]{32}$/.test(manifest.release) ||
+    typeof manifest.createdAt !== 'string' ||
+    !Number.isFinite(Date.parse(manifest.createdAt)) ||
+    manifest.databaseConsistency !== 'not-checked' ||
+    !Array.isArray(manifest.directories) ||
+    !Array.isArray(manifest.files) ||
+    manifest.directories.length + manifest.files.length > 400
+  )
+    throw new Error('Unverified Python snapshot metadata');
+  const dirs = new Set<string>();
+  const entries = new Set<string>();
+  const parentKnown = (name: string) =>
+    !name.includes('/') || dirs.has(name.slice(0, name.lastIndexOf('/')));
+  for (const name of manifest.directories) {
+    if (!relativePath(name) || entries.has(name) || !parentKnown(name))
+      throw new Error('Unverified Python snapshot directory');
+    dirs.add(name);
+    entries.add(name);
+  }
+  let bytes = 0;
+  for (const file of manifest.files) {
+    if (
+      !file ||
+      !relativePath(file.path) ||
+      entries.has(file.path) ||
+      !parentKnown(file.path) ||
+      !Number.isSafeInteger(file.bytes) ||
+      file.bytes < 0 ||
+      file.bytes > MAX_FILE_BYTES ||
+      typeof file.sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(file.sha256)
+    )
+      throw new Error('Unverified Python snapshot file metadata');
+    entries.add(file.path);
+    bytes += file.bytes;
+    if (bytes > MAX_BYTES) throw new RangeError('Python snapshot budget exceeded');
+  }
+  return manifest;
+}
+
+function summary(snapshot: string, manifest: SnapshotManifest) {
+  return {
+    snapshot,
+    projectId: manifest.projectId,
+    release: manifest.release,
+    createdAt: manifest.createdAt,
+    files: manifest.files.length,
+    bytes: manifest.files.reduce((sum, file) => sum + file.bytes, 0),
+    databaseConsistency: manifest.databaseConsistency,
+  };
+}
+
+function verifyTree(root: string, manifest: SnapshotManifest, copyTo?: string): void {
+  const folders = new Set(manifest.directories);
+  const files = new Map(manifest.files.map((file) => [file.path, file]));
+  const walk = (relative: string): void => {
+    const folder = path.join(root, relative);
+    ownedDirectory(folder);
+    for (const name of readdirSync(folder).sort()) {
+      const entry = relative ? relative + '/' + name : name;
+      const filename = path.join(root, entry);
+      if (folders.delete(entry)) {
+        ownedDirectory(filename);
+        if (copyTo) mkdirSync(path.join(copyTo, entry), { mode: 0o700 });
+        walk(entry);
+        continue;
+      }
+      const file = files.get(entry);
+      if (!file || (lstatSync(filename).mode & 0o077) !== 0)
+        throw new Error('Unexpected Python snapshot entry');
+      const bytes = readOwnedFile(filename, file.bytes);
+      if (hash(bytes) !== file.sha256) throw new Error('Python snapshot digest mismatch');
+      if (copyTo)
+        writeFileSync(path.join(copyTo, entry), bytes, { flag: 'wx', mode: 0o600, flush: true });
+      files.delete(entry);
+    }
+  };
+  walk('');
+  if (folders.size || files.size) throw new Error('Python snapshot entry missing');
+}
+
+/** Metadata-only listing; a detached archive remains visible even if live data is lost. */
+export function listPythonDataSnapshots(root: string, projectId: string) {
+  if (absent(root)) return [];
+  ownedDirectory(root);
+  const names = readdirSync(root);
+  if (names.length > 64) throw new RangeError('Python snapshot inventory limit exceeded');
+  return names
+    .filter((name) => {
+      ownedDirectory(path.join(root, name));
+      if (name === 'restores' || /^\.pending-snapshot-[a-f0-9]{32}$/.test(name)) return false;
+      if (!SNAPSHOT.test(name)) throw new Error('Unexpected Python snapshot inventory entry');
+      return true;
+    })
+    .map((name) => ({ name, manifest: manifestAt(root, name) }))
+    .filter(({ manifest }) => manifest.projectId === projectId)
+    .map(({ name, manifest }) => ({ ...summary(name, manifest), integrity: 'not-checked' as const }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function verifyPythonDataSnapshot(root: string, projectId: string, snapshot: string) {
+  const manifest = manifestAt(root, snapshot);
+  if (manifest.projectId !== projectId) throw new Error('Python snapshot belongs to another project');
+  verifyTree(path.join(root, snapshot, 'data'), manifest);
+  return { ...summary(snapshot, manifest), integrity: 'byte-verified' as const };
+}
+
+/** Staging only. No path supplied by the caller and no write to live data. */
+export function stagePythonDataSnapshot(
+  root: string,
+  projectId: string,
+  snapshot: string,
+  approved: boolean,
+) {
+  if (approved !== true) throw new Error('Python snapshot staging not approved');
+  const manifest = manifestAt(root, snapshot);
+  if (manifest.projectId !== projectId) throw new Error('Python snapshot belongs to another project');
+  const restores = path.join(root, 'restores');
+  if (absent(restores)) mkdirSync(restores, { mode: 0o700 });
+  ownedDirectory(restores);
+  if (readdirSync(restores).length >= 16) throw new RangeError('Python staging limit reached');
+  const staging = 'restore-' + randomUUID().replaceAll('-', '');
+  const pending = path.join(restores, '.pending-' + staging);
+  mkdirSync(pending, { mode: 0o700 });
+  verifyTree(path.join(root, snapshot, 'data'), manifest, pending);
+  verifyTree(pending, manifest);
+  renameSync(pending, path.join(restores, staging));
+  return {
+    ...summary(snapshot, manifest),
+    staging,
+    integrity: 'byte-verified' as const,
+    restoredLive: false as const,
   };
 }

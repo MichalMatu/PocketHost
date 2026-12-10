@@ -10,7 +10,12 @@ import { absent, atomic, privateText } from './node-runit-storage.ts';
 import { digest, portFree } from './node-runit-probes.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
-import { capturePythonDataSnapshot } from './python-data-snapshot.ts';
+import {
+  capturePythonDataSnapshot,
+  listPythonDataSnapshots,
+  stagePythonDataSnapshot,
+  verifyPythonDataSnapshot,
+} from './python-data-snapshot.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const RUNTIME = '.pockethost-python-runtime.json';
@@ -375,6 +380,22 @@ export class PythonProjectRuntime {
         assertOffline,
       );
     });
+  }
+
+  listSnapshots(id: string) {
+    this.projects.inspect(id);
+    return listPythonDataSnapshots(this.snapshotRoot, id);
+  }
+
+  verifySnapshot(id: string, snapshot: string) {
+    this.projects.inspect(id);
+    return verifyPythonDataSnapshot(this.snapshotRoot, id, snapshot);
+  }
+
+  async stageSnapshot(id: string, snapshot: string, approved: boolean) {
+    return this.locked(id, async () =>
+      stagePythonDataSnapshot(this.snapshotRoot, id, snapshot, approved),
+    );
   }
 
   async dataInventory(id: string) {
