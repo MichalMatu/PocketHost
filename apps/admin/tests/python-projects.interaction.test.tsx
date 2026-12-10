@@ -197,9 +197,11 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   const deploy = await screen.findByRole("button", { name: "Deploy & start" })
   fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })
   fireEvent.click(deploy)
+  // Header readiness is independent of route settlement. Require both the
+  // verified HTTP result and automatic navigation to the Overview.
   await screen.findByText("HTTP readiness: Ready")
   expect(pendingReads).toBe(2)
-  expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true")
+  await waitFor(() => expect(screen.getByRole("tab", { name: "Overview" }).getAttribute("aria-selected")).toBe("true"))
   expect((screen.getByRole("button", { name: "Open application" }) as HTMLButtonElement).disabled).toBe(false)
   expect(screen.getByText("PID 124")).toBeTruthy()
   expect(screen.getByText("Foreground session leader (not total guest or application memory)")).toBeTruthy()
