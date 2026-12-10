@@ -47,6 +47,7 @@ This is the reproducible prerequisite recipe derived from the A8 installation re
    ```
 
    If the reviewed plan is available and does not upgrade/remove unrelated packages, install with `-y` in place of `-s`. For a project requiring the tested OpenCV shared libraries (IleStoi), separately simulate/install `libxcb1=1.15-1 libgl1=1.6.0-1 libglib2.0-0=2.74.6-2+deb12u9` using the same options. Record all resolved guest package versions and verify `python3 --version` = 3.11.2, `python3 -m venv --help` and exact installed versions. Return to Termux with `exit`.
+
 5. Use the existing reviewed pinned-source intake and preparation workflow; do not install project packages globally. One release-owned venv is mounted at `/mnt/pockethost-venv` and created with `/usr/bin/python3 -m venv --copies /mnt/pockethost-venv`. The adapter installs the selected requirements with isolated binary-only pip, then runs pip check. Optional frontend uses reviewed locked npm install/build in a disposable copy, publishing only verified dist. Do not bypass these receipts by manually creating a prepared marker. The two clean candidate commits and requirement SHA-256 values are:
 
    | Candidate | Commit                                     | Requirements SHA-256                                               |
