@@ -141,3 +141,18 @@ test('HMR drift is accepted only for verified ancestor UI and docs files', async
   ])
     assert.throws(() => assertHmrOnlySourceDrift({ ...valid, ...change }));
 });
+
+test('panel uses only a locally selected Python guest and leaves existing access policy intact', () => {
+  const block = service.slice(
+    service.indexOf('unset POCKETHOST_PYTHON_CONTAINER'),
+    service.indexOf('# Runit directly execs Vite'),
+  );
+  assert.match(block, /python_profile_file="\$STATE\/python-container"/);
+  assert.match(block, /\[ ! -L "\$python_profile_file" \]/);
+  assert.match(block, /600:/);
+  assert.match(block, /\[a-z\]\*/);
+  assert.match(block, /\[!a-z0-9-\]/);
+  assert.match(block, /\$\{#python_profile\}" -le 63/);
+  assert.match(block, /export POCKETHOST_PYTHON_CONTAINER="\$python_profile"/);
+  assert.doesNotMatch(block, /pockethost-python-qa|proot-distro|POCKETHOST_NODE_ACCESS_MODE=/);
+});

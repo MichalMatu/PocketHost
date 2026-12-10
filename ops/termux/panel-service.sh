@@ -87,6 +87,28 @@ case "${1:-}" in
         export POCKETHOST_NODE_ACCESS_MODE=invalid
       fi
     fi
+    # Use the explicitly selected, qualified Python guest; do not install or
+    # start applications here. Missing selection keeps Python Hosting disabled.
+    unset POCKETHOST_PYTHON_CONTAINER
+    python_profile_file="$STATE/python-container"
+    if [ -f "$python_profile_file" ] && [ ! -L "$python_profile_file" ] && \
+      [ "$("$PREFIX/bin/stat" -c '%a:%u:%h' "$python_profile_file" 2>/dev/null || :)" = "600:$("$PREFIX/bin/id" -u):1" ] && \
+      [ "$("$PREFIX/bin/stat" -c '%s' "$python_profile_file" 2>/dev/null || :)" -le 64 ]; then
+      python_profile=$("$PREFIX/bin/cat" "$python_profile_file")
+      case "$python_profile" in
+        [a-z]*)
+          case "$python_profile" in
+            *[!a-z0-9-]*) ;;
+            *)
+              if [ "${#python_profile}" -le 63 ]; then
+                export POCKETHOST_PYTHON_CONTAINER="$python_profile"
+              fi
+              ;;
+          esac
+          ;;
+      esac
+      unset python_profile
+    fi
     # Runit directly execs Vite; update only the verified prior PocketHost
     # owner markers to this same PID/start tick, never adopt a live outsider.
     "$PREFIX/bin/node" "$root/ops/termux/panel-owner.mjs" "$root" "$$" || exit 111
