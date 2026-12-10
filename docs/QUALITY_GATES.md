@@ -1,13 +1,21 @@
 ---
 status: accepted
 owner: core
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-10
 purpose: Current scoped qualification and historical evidence boundaries
 ---
 
 # Quality gates
 
-**Current:** ST-01–ST-04 CLOSED_SCOPED. Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. CL-02 repository cleanup PASS; CL-04 release QA PASS; CL-05 guarded deploy and scoped read-only browser observations complete. Owner panel acceptance recorded 9 December; CL-01–07 ACCEPTED / CLOSED_SCOPED. Final existing-code hardening qualified and deployed; see below. ST-02R deferred, original audit mapping incomplete. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** S12 Python Hosting and F01–F09 UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `60296d93780df3232553051f142aa2011bf393cc`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+
+## 10 December Python onboarding release
+
+- A8 exact-source qualification: 254/254 test files (110 UI, 144 backend); backend 827 PASS, 3 SKIP, 0 failures. Coverage lines 82.72%, branches 81.59%, functions 85.82%, above 75/78/78 thresholds. Same three historical skips (opt-in real runit E2E and two unsupported Android hardlink cases).
+- [Initial QA](https://github.com/MichalMatu/local-agent/blob/52e1c8ec9b5dd84be27f042f8f4631ae78e003c9/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-release-regression-20261210-v1.json): changed format/docs/lint/types, root types, structure/boundaries/budgets, UX-LOCK 200 paths PASS. 49 UI files passed before batch timeout; no functional failure established.
+- [Exact-SHA remainder](https://github.com/MichalMatu/local-agent/blob/52e1c8ec9b5dd84be27f042f8f4631ae78e003c9/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-release-regression-resume-20261210-v2.json): no leftover QA processes, remaining 61 UI files PASS, complete backend coverage and Vite production build PASS. No duplicate count; all gates above passed.
+- [Guarded deployment](https://github.com/MichalMatu/local-agent/blob/2f64ffd4f9fed3a76dd1c900c9a901747d94ad31/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-ux-f09-deploy-20261210-v1.json): exact LIVE, clean checkout, protected services unchanged, owned panel and HTTP verified.
+- F08 Mac baseline: 9/9 views and 1/1 API GET, zero measured UI errors. F09 after-observation pending. Real populated app owner acceptance remains separate; no customer data mutated. Changed-file lint and format only, not a new whole-tree lint/format claim.
 
 ## 9 December final release qualification
 

@@ -22,11 +22,11 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 - Fresh dedicated Debian guest `pockethost-python`, PhotoMap and IleStoi PASS with synthetic data.
 - Guarded deploy and live API PASS; profile explicitly selected, trusted-lan, protected services unchanged.
 - Mac before/after shared views 9/9 each; dedicated Python views 6/6; live LAN GETs 5/5.
-- Final engineering release scope complete. Owner hands-on acceptance and actual project import remain separate. No populated live projects or real data migration. No automatic next sprint.
+- Engineering release complete; actual app import and owner review separate. No real data migration.
 
 ## FAST FLOW owner UX feedback — 10 December
 
-F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac after 9/9 views + 1/1 GET. F04–F05 deployed: current LIVE `709d960fd4e2a407394a55fa5c3dc7243f5777ca`, QA 7/7. Both guarded deploys PASS; protected services unchanged.
+F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac after 9/9 views + 1/1 GET. F04–F05 deployed: `709d960fd4e2a407394a55fa5c3dc7243f5777ca`, QA 7/7. Both guarded deploys PASS; protected services unchanged.
 
 - F01: equal 2×2 native cards; mobile one column.
 - F02: dedicated GitHub import at `/hosting/new?source=github`.
@@ -37,7 +37,7 @@ F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac
 
 F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed LIVE `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
 
-F09 candidate: single reviewed Deploy & Start, verified phase boundaries, automatic Overview HTTP check, no retry after uncertainty or stale navigation. Owner authorized full non-destructive release regression; no owner app launched.
+F09 LIVE `60296d93780df3232553051f142aa2011bf393cc`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after pending. Next: runtime metrics/lifecycle parity.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -117,4 +117,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. S12 is deployed scoped; await owner review or an explicit next scope. No competing A8 task, replay of unknown results or unapproved data/public changes.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. S12/F09 deployed scoped; finish Mac observation, then UX parity. No competing A8 task, replay of unknown results or unapproved data/public changes.
