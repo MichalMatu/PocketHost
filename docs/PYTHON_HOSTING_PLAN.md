@@ -49,10 +49,10 @@ This is the reproducible prerequisite recipe derived from the A8 installation re
    If the reviewed plan is available and does not upgrade/remove unrelated packages, install with `-y` in place of `-s`. For a project requiring the tested OpenCV shared libraries (IleStoi), separately simulate/install `libxcb1=1.15-1 libgl1=1.6.0-1 libglib2.0-0=2.74.6-2+deb12u9` using the same options. Record all resolved guest package versions and verify `python3 --version` = 3.11.2, `python3 -m venv --help` and exact installed versions. Return to Termux with `exit`.
 5. Use the existing reviewed pinned-source intake and preparation workflow; do not install project packages globally. One release-owned venv is mounted at `/mnt/pockethost-venv` and created with `/usr/bin/python3 -m venv --copies /mnt/pockethost-venv`. The adapter installs the selected requirements with isolated binary-only pip, then runs pip check. Optional frontend uses reviewed locked npm install/build in a disposable copy, publishing only verified dist. Do not bypass these receipts by manually creating a prepared marker. The two clean candidate commits and requirement SHA-256 values are:
 
-   | Candidate | Commit | Requirements SHA-256 |
-   | --- | --- | --- |
-   | PhotoMap | `d7c46ba6bd6a6c6677e7c5a90ca1cd3ff8f6413f` | `2bf45c3ad12342ba14a1b033f44de327dcb790e1db9896c560e77e79193a7c28` |
-   | IleStoi | `ea1b300351d6519ba387d08cb22d6aea2b204d2c` | `436c333e698ae58cf0fa0c4b74b6ba6810c1fbbc2991c52a4689b54f54ad3ac7` |
+   | Candidate | Commit                                     | Requirements SHA-256                                               |
+   | --------- | ------------------------------------------ | ------------------------------------------------------------------ |
+   | PhotoMap  | `d7c46ba6bd6a6c6677e7c5a90ca1cd3ff8f6413f` | `2bf45c3ad12342ba14a1b033f44de327dcb790e1db9896c560e77e79193a7c28` |
+   | IleStoi   | `ea1b300351d6519ba387d08cb22d6aea2b204d2c` | `436c333e698ae58cf0fa0c4b74b6ba6810c1fbbc2991c52a4689b54f54ad3ac7` |
 
 6. Before accepting a new host, record actual disk/RAM use, host and guest installed versions, rootfs manifest, resolved dependency inventory, build/readiness results, runit lifecycle and protected-service pre/post evidence. Use fresh owned projects and synthetic data; qualify both HTTP paths, SQLite persistence, release rollback, and actual LAN access. Failed/partial preparation remains unverified; inspect the retained receipt/session before deciding recovery, never automatically delete or repeat an uncertain operation. The panel remains disabled until its explicit qualified profile and owned-hosting configuration are selected through the normal guarded deployment process.
 
