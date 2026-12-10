@@ -117,4 +117,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. S12/F09 deployed scoped; finish Mac observation, then UX parity. No competing A8 task, replay of unknown results or unapproved data/public changes.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F09 closed scoped; qualify F10 UX parity. No competing A8 task, replay of unknown results or unapproved data/public changes.

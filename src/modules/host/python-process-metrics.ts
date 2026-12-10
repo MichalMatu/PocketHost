@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
-import { readOwnedNodeMetrics } from './node-runit-probes.ts';
+import { observedTicks, readOwnedNodeMetrics } from './node-runit-probes.ts';
 
 let clockTicks: number | null | undefined;
 
@@ -54,7 +54,8 @@ export function readPythonProcessMetrics(proof: { pid: number; startTicks: strin
     if (
       !Number.isSafeInteger(proof.pid) ||
       proof.pid <= 1 ||
-      lstatSync('/proc/' + proof.pid).uid !== process.getuid?.()
+      lstatSync('/proc/' + proof.pid).uid !== process.getuid?.() ||
+      observedTicks(proof.pid) !== proof.startTicks
     )
       return null;
     let uptime: number | null = null;

@@ -19,7 +19,10 @@ import {
 } from '../../src/modules/host/python-project-runtime.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { preparePythonProjectData } from '../../src/modules/host/python-project-data.ts';
-import { pythonElapsedSeconds, readPythonProcessMetrics } from '../../src/modules/host/python-process-metrics.ts';
+import {
+  pythonElapsedSeconds,
+  readPythonProcessMetrics,
+} from '../../src/modules/host/python-process-metrics.ts';
 import { observedTicks } from '../../src/modules/host/node-runit-probes.ts';
 
 function fixture(t) {

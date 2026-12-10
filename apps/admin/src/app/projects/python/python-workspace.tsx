@@ -35,6 +35,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
   onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void
 }) {
   const [uncertainAt, setUncertainAt] = useState<number | null>(null)
+  const [runtimeBusy, setRuntimeBusy] = useState(false)
   const uncertain = uncertainAt === refreshVersion
   const available = enabled && !busy && !uncertain
   const onUncertain = () => setUncertainAt(refreshVersion)
@@ -47,7 +48,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         {project.activeRelease && project.candidateRelease && project.candidateRelease !== project.activeRelease && <span>Update pending</span>}
       </div>
       {project.activeRelease && <PythonRuntimeActions project={project} token={token}
-        enabled={available} refreshVersion={refreshVersion} onBusy={onBusy} onChanged={onChanged}
+        enabled={available} refreshVersion={refreshVersion} onBusy={value => { setRuntimeBusy(value); onBusy(value) }} onChanged={onChanged}
         onUncertain={onUncertain} />}
       {uncertain && <p role="alert" className="text-sm text-destructive">Operation could not be confirmed. Refresh and inspect the host before retrying.</p>}
     </WorkspaceCard>}>
@@ -86,7 +87,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         onSource={() => onTab("source")} onStarted={() => onTab("overview")} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="backups">{tab === "backups" &&
-      <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain}
+      <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain && !runtimeBusy}
         refreshVersion={refreshVersion} onBusy={onBusy} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="settings">{tab === "settings" &&
