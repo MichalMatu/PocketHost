@@ -1,9 +1,6 @@
 import path from 'node:path';
 import { lstatSync, realpathSync } from 'node:fs';
-import {
-  buildPythonLaunchPlan,
-  type PythonLaunchPlan,
-} from './python-launch-plan.ts';
+import { buildPythonLaunchPlan, type PythonLaunchPlan } from './python-launch-plan.ts';
 import { checkedDirectory, privateText } from './node-runit-storage.ts';
 import { runPythonForeground } from './python-foreground.ts';
 
