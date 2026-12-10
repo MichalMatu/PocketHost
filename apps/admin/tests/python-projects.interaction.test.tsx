@@ -105,7 +105,7 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
       return { ok: true, json: async () => ({ project: identity() }) }
     }
     if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
-      ...selection, id: release, preparation: "not-prepared",
+      ...selection, id: release, preparation: "not-prepared", files: ["server.py"], profile: "debian12-arm64",
     } }) }
     expect(url).toBe("/api/v1/python-projects/")
     return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{

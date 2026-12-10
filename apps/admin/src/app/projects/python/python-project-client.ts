@@ -137,7 +137,7 @@ export async function stagePythonSource(current: PythonProject, preview: PythonS
     throw new Error("Python release staging not confirmed.")
   const details = z.object({ release: sourceSelection.extend({
     id: releaseId, preparation: z.literal("not-prepared"),
-  }) }).parse(await request(route + "/releases/" + created.candidateRelease, token)).release
+  }).strip() }).parse(await request(route + "/releases/" + created.candidateRelease, token)).release
   if (details.id !== created.candidateRelease || details.repository !== repository ||
       details.commit !== commit || details.directory !== directory)
     throw new Error("Python release identity changed.")
