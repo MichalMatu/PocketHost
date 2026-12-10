@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -41,13 +49,18 @@ test('reuses reviewed npm commands and publishes only frontend output', async (t
   assert.equal(proof.entries, 1);
   assert.equal(readFileSync(path.join(frontend, 'dist/index.html'), 'utf8'), '<h1>Built</h1>');
   assert.equal(existsSync(path.join(frontend, 'node_modules')), false);
-  assert.deepEqual(JSON.parse(readFileSync(path.join(root, '.python-frontend-prepared.json'))), proof);
+  assert.deepEqual(
+    JSON.parse(readFileSync(path.join(root, '.python-frontend-prepared.json'))),
+    proof,
+  );
   await assert.rejects(preparePythonFrontend(spec, install, build), /reconciliation/);
 });
 
 test('rejects changed build script and path traversal before running npm', async (t) => {
   const { spec, root } = fixture(t);
-  const unexpected = async () => { throw Error('unexpected npm'); };
+  const unexpected = async () => {
+    throw Error('unexpected npm');
+  };
   await assert.rejects(
     preparePythonFrontend({ ...spec, reviewedBuildScript: 'other' }, unexpected),
     /differs from reviewed/,

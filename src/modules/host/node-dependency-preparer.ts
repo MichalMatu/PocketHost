@@ -121,7 +121,11 @@ async function runNpm(
         HOME: directory,
         TMPDIR: PREFIX + '/tmp',
         ...(termuxFrontend
-          ? { PREFIX, LD_LIBRARY_PATH: PREFIX + '/lib', npm_config_script_shell: PREFIX + '/bin/sh' }
+          ? {
+              PREFIX,
+              LD_LIBRARY_PATH: PREFIX + '/lib',
+              npm_config_script_shell: PREFIX + '/bin/sh',
+            }
           : {}),
         npm_config_cache: path.join(directory, '.npm-cache'),
         npm_config_ignore_scripts: 'true',

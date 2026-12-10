@@ -67,7 +67,11 @@ async function runBuild(workspace: string, termuxFrontend = false): Promise<void
         NODE_ENV: 'production',
         CI: 'true',
         ...(termuxFrontend
-          ? { PREFIX, LD_LIBRARY_PATH: PREFIX + '/lib', npm_config_script_shell: PREFIX + '/bin/sh' }
+          ? {
+              PREFIX,
+              LD_LIBRARY_PATH: PREFIX + '/lib',
+              npm_config_script_shell: PREFIX + '/bin/sh',
+            }
           : {}),
         npm_config_cache: path.join(workspace, '.npm-cache'),
         npm_config_audit: 'false',
@@ -133,7 +137,11 @@ async function runBuild(workspace: string, termuxFrontend = false): Promise<void
   });
 }
 
-export function outputProof(folder: string): { treeDigest: string; bytes: number; entries: number } {
+export function outputProof(folder: string): {
+  treeDigest: string;
+  bytes: number;
+  entries: number;
+} {
   const root = lstatSync(folder);
   if (
     !root.isDirectory() ||
