@@ -1,0 +1,357 @@
+import { lstatSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { TermuxServiceAdmin } from './termux-service-admin.ts';
+import { PythonRunitUnit, readPythonUnitLaunch } from './python-runit-unit.ts';
+import { absent, atomic, privateText } from './node-runit-storage.ts';
+import { pollOwnedNode, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
+import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
+import { probeOwnedWorkerHttp } from './worker-loopback-readiness.ts';
+import { admitOwnedStart } from './managed-process-supervisor.ts';
+import { safeStopEvidence, processGroupAbsent } from './managed-process-guards.ts';
+
+const STATE = 'python-lifecycle.json';
+const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
+
+export interface PythonSessionProof {
+  launcher: number;
+  launcherTicks: string;
+  pid: number;
+  startTicks: string;
+}
+
+type State = {
+  digest: string;
+  phase: 'starting' | 'running' | 'stopping' | 'stopped';
+  proof: PythonSessionProof | null;
+};
+
+function proc(pid: number) {
+  try {
+    const dir = '/proc/' + pid;
+    if (lstatSync(dir).uid !== process.getuid?.()) return null;
+    const raw = readFileSync(dir + '/stat', 'utf8');
+    const fields = raw.slice(raw.lastIndexOf(')') + 2).trim().split(/\s+/);
+    if (!/^\d+$/.test(fields[19] ?? '')) return null;
+    return {
+      parent: Number(fields[1]),
+      group: Number(fields[2]),
+      session: Number(fields[3]),
+      ticks: fields[19]!,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function validPid(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 1;
+}
+
+function validProof(value: unknown): value is PythonSessionProof {
+  if (!value || typeof value !== 'object') return false;
+  const p = value as PythonSessionProof;
+  return (
+    validPid(p.launcher) &&
+    validPid(p.pid) &&
+    p.pid !== p.launcher &&
+    typeof p.launcherTicks === 'string' &&
+    /^\d+$/.test(p.launcherTicks) &&
+    typeof p.startTicks === 'string' &&
+    /^\d+$/.test(p.startTicks)
+  );
+}
+
+function same(a: PythonSessionProof, b: PythonSessionProof | null): boolean {
+  return (
+    b !== null &&
+    a.launcher === b.launcher &&
+    a.launcherTicks === b.launcherTicks &&
+    a.pid === b.pid &&
+    a.startTicks === b.startTicks
+  );
+}
+
+function groupAbsent(pid: number): boolean {
+  return processGroupAbsent(pid, (group) => {
+    try {
+      process.kill(-group, 0);
+      return 'present';
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === 'ESRCH' ? 'absent' : 'unknown';
+    }
+  });
+}
+
+export function observePythonSession(
+  status: string | null,
+  marker: string,
+  config: string,
+  digest: string,
+): PythonSessionProof | null {
+  try {
+    const launcher = Number(/^run: .*?\(pid (\d+)\)/.exec(status ?? '')?.[1]);
+    if (!validPid(launcher)) return null;
+    const leader = proc(launcher);
+    if (!leader) return null;
+    const argv = readFileSync('/proc/' + launcher + '/cmdline', 'utf8').split('\0');
+    if (
+      argv[0] !== '/data/data/com.termux/files/usr/bin/node' ||
+      argv[1] !== ENTRY ||
+      argv[2] !== config ||
+      argv[3] !== digest
+    )
+      return null;
+    const records = privateText(marker, 2048).trim().split('\n').map((line) => JSON.parse(line));
+    const child = records[1];
+    if (
+      records.length !== 2 ||
+      records[0]?.state !== 'starting' ||
+      child?.state !== 'running' ||
+      !validPid(child.pid) ||
+      typeof child.startTicks !== 'string'
+    )
+      return null;
+    const observed = proc(child.pid);
+    if (
+      !observed ||
+      observed.parent !== launcher ||
+      observed.group !== child.pid ||
+      observed.session !== child.pid ||
+      observed.ticks !== child.startTicks ||
+      proc(launcher)?.ticks !== leader.ticks
+    )
+      return null;
+    return {
+      launcher,
+      launcherTicks: leader.ticks,
+      pid: child.pid,
+      startTicks: observed.ticks,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function readiness(id: string, proof: PythonSessionProof, port: number, urlPath: string) {
+  // Probe only same-UID members of the attested foreground session.
+  // The existing worker probe attests the exact socket before and after HTTP.
+  try {
+    const members = readdirSync('/proc').filter((name) => /^\d+$/.test(name)).map(Number);
+    const owned = members.filter((pid) => {
+      const current = proc(pid);
+      return current?.group === proof.pid && current.session === proof.pid;
+    });
+    if (owned.length > 128 || proc(proof.pid)?.ticks !== proof.startTicks) return false;
+    for (const pid of owned) {
+      const before = proc(pid);
+      if (!before || before.group !== proof.pid || before.session !== proof.pid) continue;
+      const result = await probeOwnedWorkerHttp(id, pid, port, urlPath);
+      const after = proc(pid);
+      if (
+        after?.ticks === before.ticks &&
+        after.group === proof.pid &&
+        after.session === proof.pid &&
+        proc(proof.pid)?.ticks === proof.startTicks &&
+        result.status === 'ready'
+      )
+        return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+export interface PythonLifecycleEffects {
+  status: typeof readUnitStatusAsync;
+  observe: typeof observePythonSession;
+  portFree: typeof portFree;
+  groupAbsent: (pid: number) => boolean;
+  readiness: typeof readiness;
+}
+
+const defaults: PythonLifecycleEffects = {
+  status: readUnitStatusAsync,
+  observe: observePythonSession,
+  portFree,
+  groupAbsent,
+  readiness,
+};
+
+/** Lifecycle for an already provisioned, project-owned unit. The owning
+ * project must serialize candidate/release and cross-project port reservation.
+ * No PID signals or restart supervisor are added here.
+ */
+export class PythonRunitLifecycle {
+  private readonly root: string;
+  private readonly units: PythonRunitUnit;
+  private readonly admin: TermuxServiceAdmin;
+  private readonly effects: PythonLifecycleEffects;
+
+  constructor(
+    root: string,
+    units: PythonRunitUnit,
+    admin: TermuxServiceAdmin,
+    effects: PythonLifecycleEffects = defaults,
+  ) {
+    this.root = root;
+    this.units = units;
+    this.admin = admin;
+    this.effects = effects;
+  }
+
+  private context(id: string) {
+    const record = this.units.verify(id);
+    const folder = path.join(this.root, record.name);
+    const config = path.join(folder, 'python-launch.json');
+    const { spec, marker } = readPythonUnitLaunch(config, record.configDigest);
+    return { folder, config, spec, marker, digest: record.configDigest };
+  }
+
+  private read(ctx: ReturnType<PythonRunitLifecycle['context']>): State {
+    const file = path.join(ctx.folder, STATE);
+    if (absent(file)) return { digest: ctx.digest, phase: 'stopped', proof: null };
+    const state = JSON.parse(privateText(file, 4096)) as State;
+    if (
+      state.digest !== ctx.digest ||
+      !['starting', 'running', 'stopping', 'stopped'].includes(state.phase) ||
+      (state.proof !== null && !validProof(state.proof)) ||
+      (state.phase === 'stopped' && state.proof !== null) ||
+      (['running', 'stopping'].includes(state.phase) && !state.proof)
+    )
+      throw new Error('Unverified Python lifecycle record');
+    return state;
+  }
+
+  private write(ctx: ReturnType<PythonRunitLifecycle['context']>, state: State): void {
+    atomic(ctx.folder, STATE, JSON.stringify(state) + '\n');
+  }
+
+  private async observe(ctx: ReturnType<PythonRunitLifecycle['context']>, deadline: number) {
+    const status = await this.effects.status(ctx.folder, deadline);
+    return this.effects.observe(status, ctx.marker, ctx.config, ctx.digest);
+  }
+
+  private async locked<T>(id: string, operation: () => Promise<T>): Promise<T> {
+    const ctx = this.context(id);
+    const release = acquireStandaloneLifecycleLock(path.join(ctx.folder, STATE));
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
+  }
+
+  async start(id: string, approved: boolean, verifyCandidate: () => void): Promise<void> {
+    return this.locked(id, () => this.startLocked(id, approved, verifyCandidate));
+  }
+
+  private async startLocked(id: string, approved: boolean, verifyCandidate: () => void) {
+    const ctx = this.context(id);
+    const state = this.read(ctx);
+    const status = await this.effects.status(ctx.folder, performance.now() + 2000);
+    await admitOwnedStart({
+      approved: () => approved === true,
+      noUnresolvedMarker: () =>
+        state.phase === 'stopped' && absent(ctx.marker) && status?.startsWith('down:') === true,
+      portFree: () => this.effects.portFree(ctx.spec.port),
+    });
+    verifyCandidate();
+    this.units.verify(id);
+    state.phase = 'starting';
+    this.write(ctx, state);
+    const command = await this.admin.apply('once', id);
+    if (command.result?.exit !== 0) throw new Error('Python start refused');
+    const proof = await pollOwnedNode(
+      async (deadline) => {
+        this.units.verify(id);
+        const observed = await this.observe(ctx, deadline);
+        if (!observed) return null;
+        if (state.proof && !same(state.proof, observed))
+          throw new Error('Python session changed during start');
+        if (!state.proof) {
+          state.proof = observed;
+          this.write(ctx, state);
+        }
+        const ready = await this.effects.readiness(
+          id, observed, ctx.spec.port, ctx.spec.http.readinessPath,
+        );
+        return ready && same(observed, await this.observe(ctx, deadline)) ? observed : null;
+      },
+      360,
+      90000,
+    );
+    if (!proof) throw new Error('Python readiness unverified; start intent retained');
+    state.phase = 'running';
+    state.proof = proof;
+    this.write(ctx, state);
+  }
+
+  async stop(id: string, approved: boolean): Promise<void> {
+    return this.locked(id, () => this.stopLocked(id, approved));
+  }
+
+  private async stopLocked(id: string, approved: boolean): Promise<void> {
+    if (approved !== true) throw new Error('Python stop is not approved');
+    const ctx = this.context(id);
+    const state = this.read(ctx);
+    const proof = state.proof;
+    if (
+      !proof ||
+      !['starting', 'running'].includes(state.phase) ||
+      !same(proof, await this.observe(ctx, performance.now() + 2000))
+    )
+      throw new Error('Python session identity unverified; stop refused');
+    this.units.verify(id);
+    state.phase = 'stopping';
+    this.write(ctx, state);
+    const result = await this.admin.apply('stop', id);
+    if (result.result?.exit !== 0) throw new Error('Python stop refused');
+    const stopped = await pollOwnedNode(
+      async (deadline) => {
+        this.units.verify(id);
+        const status = await this.effects.status(ctx.folder, deadline);
+        return safeStopEvidence({
+          leaderExited: status?.startsWith('down:') === true && absent(ctx.marker),
+          descendantsExited: this.effects.groupAbsent(proof.pid),
+          portReleased: await this.effects.portFree(ctx.spec.port),
+        }) ? true : null;
+      },
+      100,
+      25000,
+    );
+    if (!stopped) throw new Error('Python stop unverified; stop intent retained');
+    this.write(ctx, { digest: ctx.digest, phase: 'stopped', proof: null });
+  }
+
+  async restart(id: string, approved: boolean, verifyCandidate: () => void): Promise<void> {
+    return this.locked(id, async () => {
+      if (approved !== true) throw new Error('Python restart is not approved');
+      verifyCandidate();
+      await this.stopLocked(id, approved);
+      await this.startLocked(id, approved, verifyCandidate);
+    });
+  }
+
+  async status(id: string): Promise<'stopped' | 'running' | 'unknown'> {
+    try {
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      const deadline = performance.now() + 2000;
+      if (state.phase === 'stopped') {
+        return absent(ctx.marker) &&
+          (await this.effects.status(ctx.folder, deadline))?.startsWith('down:') &&
+          (await this.effects.portFree(ctx.spec.port)) ? 'stopped' : 'unknown';
+      }
+      if (
+        state.phase === 'running' &&
+        state.proof &&
+        same(state.proof, await this.observe(ctx, deadline))
+      )
+        return 'running';
+      return 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+}

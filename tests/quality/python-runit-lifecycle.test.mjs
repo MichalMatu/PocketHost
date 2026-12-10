@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync, unlinkSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { PythonRunitLifecycle, observePythonSession } from '../../src/modules/host/python-runit-lifecycle.ts';
+import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
+import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
+
+function fixture(t) {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'python-lifecycle-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ['services', 'logs', 'registry', 'source', 'venv', 'data']) {
+    mkdirSync(path.join(root, dir), { mode: 0o700 });
+  }
+  const serviceRoot = path.join(root, 'services');
+  const admin = new TermuxServiceAdmin(serviceRoot, path.join(root, 'registry/services.json'));
+  const unit = new PythonRunitUnit(serviceRoot, path.join(root, 'logs'), admin);
+  const id = 'python-' + 'b'.repeat(32);
+  const folder = path.join(serviceRoot, id);
+  const marker = path.join(folder, 'python-session.jsonl');
+  const environmentFile = path.join(root, 'env.json');
+  writeFileSync(environmentFile, '{}', { mode: 0o600 });
+  const spec = {
+    runtime: {
+      source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
+      profile: 'debian12-arm64',
+      guestPackages: [],
+      entrypointArgs: [],
+      initializationArgs: null,
+    },
+    http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
+    data: { layout: 'environment', bindings: [] },
+    sourceRoot: path.join(root, 'source'),
+    venvRoot: path.join(root, 'venv'),
+    dataRoot: path.join(root, 'data'),
+    sourceEntries: ['server.py'],
+    port: 19300,
+    phase: 'start',
+    container: 'pockethost-python-qa',
+    environmentFile,
+  };
+  unit.provision(id, spec, () => {});
+  let running = false;
+  let proof = { launcher: 123, launcherTicks: '100', pid: 124, startTicks: '101' };
+  const commands = [];
+  const state = () => JSON.parse(readFileSync(path.join(folder, 'python-lifecycle.json'), 'utf8'));
+  admin.apply = async (command, name) => {
+    assert.equal(name, id);
+    assert.equal(state().phase, command === 'once' ? 'starting' : 'stopping');
+    commands.push(command);
+    running = command === 'once';
+    if (running) writeFileSync(marker, 'fixture', { mode: 0o600, flag: 'wx' });
+    else unlinkSync(marker);
+    return { changed: true, result: { exit: 0 } };
+  };
+  const effects = {
+    status: async () => running ? 'run: fixture' : 'down: fixture',
+    observe: () => running ? proof : null,
+    portFree: async () => !running,
+    groupAbsent: () => !running,
+    readiness: async () => running,
+  };
+  const host = new PythonRunitLifecycle(serviceRoot, unit, admin, effects);
+  return { host, id, commands, state, effects, marker, changeProof: () => { proof = { ...proof, startTicks: '200' }; } };
+}
+
+test('start, restart and stop persist intent before each owned runit command', async (t) => {
+  const { host, id, commands, state } = fixture(t);
+  assert.equal(await host.status(id), 'stopped');
+  await host.start(id, true, () => {});
+  assert.equal(await host.status(id), 'running');
+  await host.restart(id, true, () => {});
+  assert.equal(await host.status(id), 'running');
+  await host.stop(id, true);
+  assert.equal(await host.status(id), 'stopped');
+  assert.equal(state().proof, null);
+  assert.deepEqual(commands, ['once', 'stop', 'once', 'stop']);
+});
+
+test('unapproved start, occupied port and unresolved marker do not start a unit', async (t) => {
+  const { host, id, effects, marker, commands } = fixture(t);
+  await assert.rejects(host.start(id, false, () => {}), /not approved/);
+  effects.portFree = async () => false;
+  await assert.rejects(host.start(id, true, () => {}), /occupied/);
+  writeFileSync(marker, 'unknown', { mode: 0o600 });
+  await assert.rejects(host.start(id, true, () => {}), /Unresolved/);
+  assert.deepEqual(commands, []);
+});
+
+test('changed session is unknown and cannot be stopped or restarted', async (t) => {
+  const { host, id, commands, changeProof } = fixture(t);
+  await host.start(id, true, () => {});
+  changeProof();
+  assert.equal(await host.status(id), 'unknown');
+  await assert.rejects(host.stop(id, true), /identity unverified/);
+  await assert.rejects(host.restart(id, true, () => {}), /identity unverified/);
+  assert.deepEqual(commands, ['once']);
+});
+
+test('missing runit process is never adopted from a marker', () => {
+  assert.equal(observePythonSession('down: fixture', '/unused', '/unused', '0'.repeat(64)), null);
+});
