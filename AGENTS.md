@@ -33,7 +33,7 @@ Accepted UX frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`; supersedes old
 
 **5 December exception:** only new `apps/admin/src/components/action-confirmation.tsx` and migration of existing `apps/admin/src/components/public-access-panel.tsx` for system confirmation dialogs. Admit exact paths/statuses, same risky-source scan. Existing Dialog/Button/Input, all other shared components, CSS/theme/layout/navigation/dependencies and operational guards frozen. No extra confirmation/authorization gates. Preserve typed identity and exact actions.
 
-**10 December exception:** exact Python API registration in `apps/admin/vite.config.ts`; no other config or UX changes. A8 regression QA required.
+**10 December exceptions:** exact Python API registration in `apps/admin/vite.config.ts`; owner-approved UX-F03 adds only the Python applications Hosting link in `config/navigation.ts` and query-aware active-state selection in `components/nav-main.tsx`. Immutable baseline and exact-edit checks remain; all other shared configuration and UX changes are refused. A8 mapped regression QA required.
 
 - Backend-first, feature-local UI only under `apps/admin/src/app/`. Reuse native components/styles. No global CSS, shared UI/layouts, navigation, refresh/loading, theme, assets, dependency manifests/lockfile changes, custom CSS, inline styles, arbitrary Tailwind values/variants, important overrides, external UI, raw HTML, style injection or copied upstream frontend.
 - Mandatory immutable baseline `scripts/quality/check-ux-lock.mjs` in changed-source planning, fast-flow, refresh and UI sync; no bypass via old live scripts, direct Git switch or HMR. No guard/baseline/call-site/test edits to force PASS. HOLD on failure. No runtime restart for lock-only tooling.

@@ -20,7 +20,7 @@ export default function AddProjectPage() {
             <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
           </CardHeader>
           <CardContent className="mt-auto">
-            <Link to="/hosting/new?source=github" className={buttonVariants({ className: pageActionClass })}>Choose repository</Link>
+            <Button className={pageActionClass} onClick={() => navigate("/hosting/new?source=github")}>Choose repository</Button>
           </CardContent>
         </Card>
         <Card>
@@ -63,7 +63,7 @@ function GitHubImportPage() {
         <CardHeader>
           <CardTitle><h2>Choose repository</h2></CardTitle>
           <CardAction>
-            <Link to="/hosting/new" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Add project</Link>
+            <Button variant="outline" className={pageActionClass} onClick={() => navigate("/hosting/new")}>Add project</Button>
           </CardAction>
           <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
         </CardHeader>

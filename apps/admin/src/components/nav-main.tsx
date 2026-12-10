@@ -42,7 +42,8 @@ export function NavMain({
   const location = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
   const closeMobileMenu = () => { if (isMobile) setOpenMobile(false) }
-  const activePage = (url: string) => location.pathname === url ||
+  const pythonCatalog = location.pathname === "/projects" && new URLSearchParams(location.search).get("runtime") === "python"
+  const activePage = (url: string) => url === "/projects?runtime=python" ? pythonCatalog : url === "/projects" && pythonCatalog ? false : location.pathname === url ||
     (url === "/services/runit" && diagnosticServices.some(item => item.url === location.pathname)) ||
     (url === "/packages" && isTermuxWorkspacePath(location.pathname)) ||
     (url === "/settings/platform" && isSettingsWorkspacePath(location.pathname)) ||

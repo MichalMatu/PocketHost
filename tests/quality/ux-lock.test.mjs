@@ -23,7 +23,6 @@ test('accepted shared UX, CSS, assets, dependencies and feature deletions are fr
     'apps/admin/src/index.css',
     'apps/admin/src/components/ui/button.tsx',
     'apps/admin/src/components/layouts/base-layout.tsx',
-    'apps/admin/src/config/navigation.ts',
     'apps/admin/src/contexts/page-read-context.ts',
     'apps/admin/src/lib/request.ts',
     'apps/admin/src/app/example/new.css',
@@ -155,7 +154,7 @@ test('owner-approved Demo removal permits only the exact deletions and registrat
     ).length,
   );
   assert.ok(uxPathPolicy('apps/admin/src/app/sites/page.tsx', 'D'));
-  assert.ok(uxPathPolicy('apps/admin/src/config/navigation.ts', 'M'));
+  assert.ok(uxPathPolicy('apps/admin/src/config/navigation.ts', 'D'));
 });
 
 test('Python API registration exception preserves the exact post-Demo Vite configuration', () => {
@@ -306,4 +305,26 @@ test('preserves exact existing secondary disclosures without allowing new ones o
   assert.deepEqual(contentDisclosureViolations(inventory, existing, existing), []);
   const forbidden = legacy.replace('Panel', 'NodeDependencyInventory');
   assert.ok(contentDisclosureViolations(inventory, forbidden, forbidden).length);
+});
+
+test('Python sidebar exception admits only the exact owner-approved changes', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const target of [
+    'apps/admin/src/config/navigation.ts',
+    'apps/admin/src/components/nav-main.tsx',
+  ]) {
+    const before = execFileSync(
+      'git',
+      ['show', '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7:' + target],
+      { cwd: root, encoding: 'utf8' },
+    );
+    const after = readFileSync(new URL(target, root), 'utf8');
+    const change = [{ file: target, status: 'M' }];
+    const check = (candidate) => inspectUxChanges(change, () => before, () => candidate);
+    assert.deepEqual(check(after), []);
+    assert.ok(check(before).length);
+    assert.ok(check(after + '\n// unrelated change\n').length);
+    assert.ok(check(after.replace('/projects?runtime=python', '/other')).length);
+    for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
+  }
 });

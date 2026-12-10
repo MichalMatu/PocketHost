@@ -24,7 +24,7 @@ it("offers all creation types with direct links and no automatic requests", () =
     expect(screen.getByRole("link", { name: "Add application" }).getAttribute("href")).toBe("/projects/new")
     fireEvent.click(screen.getByRole("button", { name: "Add Python application" }))
     expect(screen.getByText("/projects/new?runtime=python")).toBeTruthy()
-    expect(screen.getByRole("link", { name: "Choose repository" }).getAttribute("href")).toBe("/hosting/new?source=github")
+    expect(screen.getByRole("button", { name: "Choose repository" })).toBeTruthy()
     expect(fetcher).not.toHaveBeenCalled()
   } finally {
     fetcher.mockRestore()
@@ -53,13 +53,13 @@ it("opens a dedicated GitHub page and returns to the unchanged entry grid", asyn
   try {
     render(<MemoryRouter initialEntries={["/hosting/new"]}><AddProjectPage /><LocationProbe /></MemoryRouter>)
     expect(fetcher).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("link", { name: "Choose repository" }))
+    fireEvent.click(screen.getByRole("button", { name: "Choose repository" }))
     expect(screen.getByText("/hosting/new?source=github")).toBeTruthy()
     expect(screen.getByRole("heading", { level: 1, name: "Import from GitHub" })).toBeTruthy()
     expect(screen.queryByRole("heading", { name: "Static website" })).toBeNull()
     await screen.findByText("GitHub not connected")
     expect(fetcher).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole("link", { name: "Add project" }))
+    fireEvent.click(screen.getByRole("button", { name: "Add project" }))
     expect(screen.getByRole("heading", { name: "Static website" })).toBeTruthy()
     expect(screen.queryByRole("region", { name: "GitHub repository access" })).toBeNull()
   } finally {

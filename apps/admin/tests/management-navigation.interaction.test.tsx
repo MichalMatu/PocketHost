@@ -17,7 +17,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBe(10)
+  expect(active.length).toBe(11)
   expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
   expect(paths).not.toContain("/agents")
   expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
@@ -36,7 +36,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(navGroups.some(group => /examples|framework/i.test(group.label))).toBe(false)
   for (const path of paths) {
     expect(path.startsWith("/")).toBe(true)
-    expect(allRoutes.some(route => route.path === path), path).toBe(true)
+    expect(allRoutes.some(route => route.path === path.split("?")[0]), path).toBe(true)
   }
   for (const retired of [
     "/services", "/examples/dashboard", "/dashboard-2", "/landing", "/mail", "/tasks", "/chat",
@@ -57,9 +57,10 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
   expect(navGroups.find(group => group.label === "Hosting")?.items.map(item => item.url)).toEqual([
-    "/hosting/new", "/sites", "/projects",
+    "/hosting/new", "/sites", "/projects", "/projects?runtime=python",
   ])
   expect(screen.getByText("Add project")).toBeTruthy()
+  expect(screen.getByText("Python applications")).toBeTruthy()
   expect(paths).not.toContain("/hosting")
   expect(allRoutes.some(route => route.path === "/hosting")).toBe(true)
   expect(paths).not.toContain("/deployments")
@@ -115,6 +116,10 @@ it("keeps exactly one sidebar section active across workspace navigation and his
     ["/hosting/new", "Add project"], ["/sites/new", "Add project"], ["/projects/new", "Add project"],
     ["/sites", "Static websites"], ["/sites/site-123", "Static websites"],
     ["/projects", "Node.js applications"], ["/projects/node-123?tab=logs", "Node.js applications"],
+    ["/projects?runtime=python", "Python applications"],
+    ["/projects?runtime=python&project=python-123&tab=deployment", "Python applications"],
+    ["/projects/new?runtime=python", "Add project"],
+    ["/hosting/new?source=github", "Add project"],
     ["/projects/backups", "Node.js applications"], ["/projects/diagnostics", "Node.js applications"],
     ["/services/cloudflare", "Services"],
   ]) {

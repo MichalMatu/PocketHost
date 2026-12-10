@@ -63,6 +63,24 @@ function approvedPythonRegistration(source) {
     );
 }
 
+// Owner-approved UX-F03: exactly one Python menu entry and query-aware active state.
+const approvedPythonNavigationEdits = new Map([
+  [
+    'apps/admin/src/config/navigation.ts',
+    [
+      "      { title: \"Node.js applications\", url: \"/projects\", icon: FolderOpen },\n",
+      "      { title: \"Node.js applications\", url: \"/projects\", icon: FolderOpen },\n      { title: \"Python applications\", url: \"/projects?runtime=python\", icon: FolderOpen },\n",
+    ],
+  ],
+  [
+    'apps/admin/src/components/nav-main.tsx',
+    [
+      "  const activePage = (url: string) => location.pathname === url ||\n",
+      "  const pythonCatalog = location.pathname === \"/projects\" && new URLSearchParams(location.search).get(\"runtime\") === \"python\"\n  const activePage = (url: string) => url === \"/projects?runtime=python\" ? pythonCatalog : url === \"/projects\" && pythonCatalog ? false : location.pathname === url ||\n",
+    ],
+  ],
+]);
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -72,6 +90,8 @@ export function uxPathPolicy(file, status) {
     return status === 'D' ? null : 'Demo path may only be removed';
   if (approvedDemoConfigEdits.has(file))
     return status === 'M' ? null : 'Demo registration may only be removed';
+  if (approvedPythonNavigationEdits.has(file))
+    return status === 'M' ? null : 'Python navigation may only be modified exactly';
   if (approvedSharedPaths.has(file))
     return approvedSharedPaths.get(file) === status ? null : 'shared path status not approved';
   if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
@@ -190,6 +210,13 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/vite.config.ts' ? approvedPythonRegistration(expected) : null;
       if (actual !== expected && actual !== pythonRegistration)
         errors.push(file + ': unrelated change outside the approved config edits');
+      continue;
+    }
+    if (approvedPythonNavigationEdits.has(file)) {
+      const [anchor, replacement] = approvedPythonNavigationEdits.get(file);
+      const before = readBefore(file);
+      if (before.split(anchor).length !== 2 || readAfter(file) !== before.replace(anchor, replacement))
+        errors.push(file + ': unrelated change outside the approved Python navigation edit');
       continue;
     }
     if (plugin.test(file)) {

@@ -20,6 +20,7 @@ export const navGroups = [
       { title: "Add project", url: "/hosting/new", icon: Plus },
       { title: "Static websites", url: "/sites", icon: Globe2 },
       { title: "Node.js applications", url: "/projects", icon: FolderOpen },
+      { title: "Python applications", url: "/projects?runtime=python", icon: FolderOpen },
     ],
   },
   {
