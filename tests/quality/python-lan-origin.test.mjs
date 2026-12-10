@@ -5,7 +5,7 @@ import {
   createNodeApplicationOrigin,
   createPythonApplicationOrigin,
 } from '../../src/modules/host/public-node-origin.mjs';
-import { configuredPythonLanContainer } from '../../src/modules/host/python-lan-origin.mjs';
+import { configuredPythonLanContainer } from '../../src/modules/host/python-lan-origin.ts';
 import { pythonLanPort, setPythonLanPort } from '../../src/modules/host/python-lan-ports.ts';
 import { nodeLanPort } from '../../src/modules/host/node-lan-ports.ts';
 

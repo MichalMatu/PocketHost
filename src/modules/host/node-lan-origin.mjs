@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { createNodeApplicationOrigin } from './public-node-origin.mjs';
-import { startApplicationLanPool } from './application-lan-pool.mjs';
+import { startApplicationLanPool } from './application-lan-pool.ts';
 import { FIRST_PORT, PORT_COUNT, RUNTIME_MARKER, stored } from './node-runit-records.ts';
 import { absent, privateText } from './node-runit-storage.ts';
 import { setNodeLanPort } from './node-lan-ports.ts';

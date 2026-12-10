@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 import { startNodeLanOrigins } from './node-lan-origin.mjs';
-import { startPythonLanOrigins, configuredPythonLanContainer } from './python-lan-origin.mjs';
+import { startPythonLanOrigins, configuredPythonLanContainer } from './python-lan-origin.ts';
 
 const ADMIN_PORT = 18878;
 const SITE_PORT = 18879;

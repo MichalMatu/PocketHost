@@ -1,6 +1,25 @@
-function closeServer(server) {
+import type { IncomingMessage, Server } from 'node:http';
+
+type Target = { projectId: string; port: number };
+type ResolveTarget = () => Target | null | Promise<Target | null>;
+type OriginOptions = {
+  resolveTarget: ResolveTarget;
+  allowRequest: (request: IncomingMessage) => number;
+};
+
+interface PoolOptions {
+  bind: string;
+  firstPort: number;
+  portCount: number;
+  allowRequest: (request: IncomingMessage, port: number) => number;
+  resolvePort: (port: number) => ReturnType<ResolveTarget>;
+  createOrigin: (options: OriginOptions) => Server;
+  setListening: (port: number, active: boolean) => void;
+}
+
+function closeServer(server: Server) {
   server.closeAllConnections?.();
-  return new Promise((resolve) => server.close(resolve));
+  return new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
 /** The app's loopback port is also its exact private-interface port.
@@ -14,8 +33,8 @@ export async function startApplicationLanPool({
   resolvePort,
   createOrigin,
   setListening,
-}) {
-  const listeners = new Map();
+}: PoolOptions) {
+  const listeners = new Map<number, Server>();
   await Promise.all(
     Array.from({ length: portCount }, async (_, index) => {
       const port = firstPort + index;
@@ -24,7 +43,7 @@ export async function startApplicationLanPool({
         allowRequest: (request) => allowRequest(request, port),
       });
       try {
-        await new Promise((resolve, reject) => {
+        await new Promise<void>((resolve, reject) => {
           server.once('error', reject);
           server.listen(port, bind, () => {
             server.off('error', reject);
