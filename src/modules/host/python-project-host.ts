@@ -310,6 +310,9 @@ export class PythonProjectHost {
       proof.schema !== 1 ||
       proof.id !== release ||
       !SHA.test(proof.commit) ||
+      !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(proof.repository) ||
+      typeof proof.directory !== 'string' ||
+      (proof.directory !== '' && !validPythonSourcePath(proof.directory)) ||
       names.length === 0 ||
       names.length > MAX_FILES ||
       names.some((name) => !validPythonSourcePath(name) || !HASH.test(proof.files[name]!))
@@ -330,6 +333,7 @@ export class PythonProjectHost {
     const artifact = proof.runtime.source.frontendDirectory;
     const dist = artifact === null ? null : artifact === '.' ? 'dist' : artifact + '/dist';
     const frontendReceipt = path.join(root, '.python-frontend-prepared.json');
+    let frontendVerified = false;
     let bytes = 0;
     const walk = (dir: string, prefix: string): void => {
       privateDirectory(dir);
@@ -340,6 +344,7 @@ export class PythonProjectHost {
           const receipt = JSON.parse(privateText(frontendReceipt));
           if (receipt.treeDigest !== outputProof(file).treeDigest)
             throw new Error('Python frontend artifact changed');
+          frontendVerified = true;
           continue;
         }
         const stat = lstatSync(file);
@@ -361,6 +366,8 @@ export class PythonProjectHost {
     };
     walk(source, '');
     if (expected.size !== 0) throw new Error('Python source file missing');
+    if (!absent(frontendReceipt) && !frontendVerified)
+      throw new Error('Python frontend artifact missing');
     return { root, source, folder, proof };
   }
 
@@ -393,6 +400,59 @@ export class PythonProjectHost {
     }
   }
 
+  /** Inventory only; preparation and source integrity are verified on detail reads. */
+  releaseIds(id: string): string[] {
+    const folder = this.folder(id);
+    this.project(id);
+    const releases = path.join(folder, 'releases');
+    const ids = readdirSync(releases).sort();
+    if (ids.length > 12 || ids.some((release) => !RELEASE.test(release)))
+      throw new Error('Unverified Python release inventory');
+    for (const release of ids) privateDirectory(path.join(releases, release));
+    return ids;
+  }
+
+  inspectRelease(id: string, release: string, container: string) {
+    this.project(id);
+    const candidate = this.verified(id, release);
+    const { root, proof } = candidate;
+    const names = Object.keys(proof.files).sort();
+    const runtime = reviewPythonRuntimeSelection(names, proof.runtime);
+    const http = reviewPythonHttpSelection(proof.http);
+    const data = reviewPythonDataSelection(names, runtime.profile, http, proof.data);
+    const untouched = [
+      'venv',
+      '.python-prepare-session.jsonl',
+      '.python-venv-prepared.json',
+      '.python-frontend-build',
+      '.python-frontend-prepared.json',
+    ].every((entry) => absent(path.join(root, entry)));
+    let preparation: 'not-prepared' | 'prepared' | 'unknown' = 'unknown';
+    if (untouched) preparation = 'not-prepared';
+    else {
+      try {
+        this.preparedSpec(candidate, 19400, container);
+        preparation = 'prepared';
+      } catch {
+        // Partial or changed preparation cannot be presented as ready.
+      }
+    }
+    return {
+      id: release,
+      repository: proof.repository,
+      commit: proof.commit,
+      directory: proof.directory,
+      files: names,
+      source: runtime.source,
+      profile: runtime.profile,
+      guestPackages: runtime.guestPackages,
+      initializationReviewed: runtime.initializationArgs !== null,
+      http,
+      data,
+      preparation,
+    };
+  }
+
   /** Internal launch input, not an HTTP projection. Caller owns the reserved
    * port, qualified guest, persistent data mapping and initialization.
    */
@@ -402,7 +462,15 @@ export class PythonProjectHost {
     port: number,
     container: string,
   ): PythonReleaseLaunchSpec {
-    const { root, source, folder, proof } = this.verified(id, release);
+    return this.preparedSpec(this.verified(id, release), port, container);
+  }
+
+  private preparedSpec(
+    candidate: ReturnType<PythonProjectHost['verified']>,
+    port: number,
+    container: string,
+  ): PythonReleaseLaunchSpec {
+    const { root, source, folder, proof } = candidate;
     const receipt = JSON.parse(privateText(path.join(root, '.python-venv-prepared.json')));
     const requirements = proof.runtime.source.requirementsFile;
     if (

@@ -157,6 +157,16 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   assert.equal(listing.body.projects[0].candidateRelease, release);
   assert.equal(listing.body.projects[0].state, 'not-provisioned');
   assert.equal(JSON.stringify(listing).includes('fixture-private-value'), false);
+  const releases = await call('/' + id + '/releases');
+  assert.equal(releases.status, 200);
+  assert.deepEqual(releases.body.releases, [release]);
+  const details = await call('/' + id + '/releases/' + release);
+  assert.equal(details.status, 200);
+  assert.equal(details.body.release.commit, selection.commit);
+  assert.equal(details.body.release.preparation, 'not-prepared');
+  assert.deepEqual(details.body.release.files, ['server.py']);
+  assert.equal(JSON.stringify(details).includes('fixture-private-value'), false);
+  assert.equal((await call('/' + id + '/releases/r-' + 'b'.repeat(32))).status, 409);
   assert.equal((await call('/' + id + '/stage', input)).status, 409);
   assert.equal(
     (await call('/' + id + '/start', { expectedRelease: release, approved: true })).status,

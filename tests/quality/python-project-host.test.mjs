@@ -44,6 +44,14 @@ test('creates an owned catalog and stages a reviewed pinned release without expo
   assert.match(staged.candidateRelease, /^r-[a-f0-9]{32}$/);
   assert.equal(staged.kind, 'python');
   assert.equal(host.list().length, 1);
+  assert.deepEqual(host.releaseIds(project.id), [staged.candidateRelease]);
+  const details = host.inspectRelease(project.id, staged.candidateRelease, 'pockethost-python-qa');
+  assert.equal(details.preparation, 'not-prepared');
+  assert.equal(details.commit, input.commit);
+  assert.deepEqual(details.files, ['core/app.py', 'requirements.txt', 'server.py']);
+  assert.deepEqual(details.data, input.data);
+  assert.equal(JSON.stringify(details).includes('synthetic-only'), false);
+  assert.equal(JSON.stringify(details).includes('environmentDigest'), false);
   assert.equal(JSON.stringify(host.list()).includes('synthetic-only'), false);
   assert.throws(() => host.stage(project.id, null, input), /candidate changed/);
   assert.throws(() =>
@@ -86,6 +94,10 @@ test('prepared release spec is derived from owned paths and verified requirement
   const staged = host.stage(project.id, null, input);
   const release = path.join(root, project.id, 'releases', staged.candidateRelease);
   mkdirSync(path.join(release, 'venv'), { mode: 0o700 });
+  assert.equal(
+    host.inspectRelease(project.id, staged.candidateRelease, 'pockethost-python-qa').preparation,
+    'unknown',
+  );
   mkdirSync(path.join(release, 'venv/bin'), { mode: 0o700 });
   writeFileSync(path.join(release, 'venv/bin/python'), 'fixture', { mode: 0o700 });
   writeFileSync(
@@ -100,5 +112,36 @@ test('prepared release spec is derived from owned paths and verified requirement
   assert.equal(spec.dataRoot, path.join(root, project.id, 'data'));
   assert.equal(spec.sourceRoot, path.join(release, 'source'));
   assert.equal(spec.port, 19400);
+  assert.equal(
+    host.inspectRelease(project.id, staged.candidateRelease, 'pockethost-python-qa').preparation,
+    'prepared',
+  );
   assert.deepEqual(spec.sourceEntries, ['core', 'requirements.txt', 'server.py']);
+});
+
+test('a frontend receipt without its artifact cannot qualify a release', (t) => {
+  const { root, host, project, input } = fixture(t);
+  const staged = host.stage(project.id, null, {
+    ...input,
+    files: {
+      ...input.files,
+      'web/package.json': Buffer.from('{}'),
+      'web/package-lock.json': Buffer.from('{}'),
+    },
+    runtime: {
+      ...input.runtime,
+      source: { ...input.runtime.source, frontendDirectory: 'web' },
+    },
+    frontend: { reviewedBuildScript: 'vite build', reviewedCommands: { vite: 'vite' } },
+  });
+  const folder = path.join(root, project.id, 'releases', staged.candidateRelease);
+  writeFileSync(path.join(folder, '.python-frontend-prepared.json'), '{}', { mode: 0o600 });
+  assert.throws(
+    () => host.inspectRelease(project.id, staged.candidateRelease, 'pockethost-python-qa'),
+    /frontend artifact missing/,
+  );
+  assert.throws(
+    () => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'),
+    /frontend artifact missing/,
+  );
 });

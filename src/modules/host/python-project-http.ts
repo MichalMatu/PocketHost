@@ -122,6 +122,11 @@ export function createPythonProjectHttpApi(
         if (route === '/')
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
         if (id && !action) return send(200, { project: await workflow.status(id) });
+        const releases = /^\/(python-[a-f0-9]{32})\/releases(?:\/(r-[a-f0-9]{32}))?$/.exec(route);
+        if (releases?.[1]) {
+          if (releases[2]) return send(200, { release: workflow.release(releases[1], releases[2]) });
+          return send(200, await workflow.releases(releases[1]));
+        }
         return send(404, { error: 'not-found' });
       }
       if (

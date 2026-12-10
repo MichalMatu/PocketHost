@@ -59,6 +59,18 @@ export class PythonProjectWorkflow {
     return this.runtime.status(id);
   }
 
+  async releases(id: string) {
+    const project = await this.runtime.status(id);
+    return {
+      project,
+      releases: this.projects.releaseIds(id),
+    };
+  }
+
+  release(id: string, release: string) {
+    return this.projects.inspectRelease(id, releaseId(release), this.container);
+  }
+
   create(name: unknown) {
     return this.serial(async () => this.projects.create(name));
   }
