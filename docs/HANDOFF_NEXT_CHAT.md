@@ -37,7 +37,7 @@ F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac
 
 F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
 
-F09 `60296d9`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 LIVE `983d45cddce6b54d4ea9f4e4f2a9953b47f5e849`: header lifecycle and attested session metrics; QA 11/11. Mac after 9/9 + GET PASS. F11 candidate: dedicated Logs, shared loading/backup presentation; QA pending.
+F09 `60296d9`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 `983d45c`: header lifecycle and attested session metrics; QA 11/11. Mac after 9/9 + GET PASS. F11 LIVE `02b846d11673a0f00e55e2e774e9719e857f89d1`: Logs/loading/backup parity; QA 7/7, Mac 9/9 + GET PASS.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -117,4 +117,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F10 closed scoped; next F11 UX parity. No competing A8 task, replay of unknown results or unapproved data/public changes.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F11 closed scoped; next Source/Deployments parity. No competing A8 task, replay of unknown results or unapproved data/public changes.
