@@ -94,7 +94,7 @@ case "${1:-}" in
     if [ -f "$python_profile_file" ] && [ ! -L "$python_profile_file" ] && \
       [ "$("$PREFIX/bin/stat" -c '%a:%u:%h' "$python_profile_file" 2>/dev/null || :)" = "600:$("$PREFIX/bin/id" -u):1" ] && \
       [ "$("$PREFIX/bin/stat" -c '%s' "$python_profile_file" 2>/dev/null || :)" -le 64 ]; then
-      python_profile=$("$PREFIX/bin/cat" "$python_profile_file")
+      python_profile=$("$PREFIX/bin/cat" "$python_profile_file" 2>/dev/null || :)
       case "$python_profile" in
         [a-z]*)
           case "$python_profile" in
