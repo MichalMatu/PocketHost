@@ -50,11 +50,19 @@ function script(folder: string, configDigest: string): string {
 }
 
 export class PythonRunitUnit {
+  private readonly serviceRoot: string;
+  private readonly logRoot: string;
+  private readonly admin: TermuxServiceAdmin;
+
   constructor(
-    private readonly serviceRoot: string,
-    private readonly logRoot: string,
-    private readonly admin = new TermuxServiceAdmin(serviceRoot),
-  ) {}
+    serviceRoot: string,
+    logRoot: string,
+    admin = new TermuxServiceAdmin(serviceRoot),
+  ) {
+    this.serviceRoot = serviceRoot;
+    this.logRoot = logRoot;
+    this.admin = admin;
+  }
 
   /** Trusted project adapter has reserved the port and attested the inactive
    * prepared release, settings and data. Publication is down-only.
