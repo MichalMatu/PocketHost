@@ -54,11 +54,7 @@ export class PythonRunitUnit {
   private readonly logRoot: string;
   private readonly admin: TermuxServiceAdmin;
 
-  constructor(
-    serviceRoot: string,
-    logRoot: string,
-    admin = new TermuxServiceAdmin(serviceRoot),
-  ) {
+  constructor(serviceRoot: string, logRoot: string, admin = new TermuxServiceAdmin(serviceRoot)) {
     this.serviceRoot = serviceRoot;
     this.logRoot = logRoot;
     this.admin = admin;
