@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -243,4 +244,54 @@ test('offline detached Python snapshot copies data and sidecars but not source m
   await host.start(project.id, true);
   await assert.rejects(host.snapshotData(project.id, release, true), /stopped/);
   await host.stop(project.id, true);
+});
+
+test('real SQLite WAL transaction survives detached Python snapshot and staging', async (t) => {
+  const { host, projects, stage, projectRoot, root, commands } = fixture(t);
+  const project = projects.create('Python SQLite snapshot');
+  const release = stage(project, null, 'a');
+  await host.provision(project.id, release, [], true);
+  const seed = path.join(root, 'seed.sqlite');
+  const db = new DatabaseSync(seed);
+  const suffixes = ['', '-wal', '-shm'];
+  const live = path.join(projectRoot, project.id, 'data/db/app.db');
+  try {
+    db.exec('PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0');
+    db.exec('CREATE TABLE records (id INTEGER PRIMARY KEY); INSERT INTO records VALUES (1)');
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+    const base = readFileSync(seed);
+    db.exec('INSERT INTO records VALUES (2)');
+    assert.deepEqual(readFileSync(seed), base);
+    assert.ok(readFileSync(seed + '-wal').length > 32);
+    // Stable synthetic fixture: no concurrent writer, then close the seed.
+    // The project runtime remains stopped throughout capture.
+    for (const suffix of suffixes)
+      writeFileSync(live + suffix, readFileSync(seed + suffix), { mode: 0o600 });
+  } finally {
+    db.close();
+  }
+  const original = suffixes.map((suffix) => readFileSync(live + suffix));
+  const snapshot = await host.snapshotData(project.id, release, true);
+  assert.equal(snapshot.files, 3);
+  assert.equal(host.verifySnapshot(project.id, snapshot.snapshot).integrity, 'byte-verified');
+  const restored = await host.stageSnapshot(project.id, snapshot.snapshot, true);
+  const database = path.join(root, 'snapshots', 'restores', restored.staging, 'db/app.db');
+  for (const [index, suffix] of suffixes.entries())
+    assert.deepEqual(readFileSync(database + suffix), original[index]);
+  // SQLite may recover or update its detached sidecars; never open the live
+  // project data or original snapshot for this query.
+  const recovered = new DatabaseSync(database, { readOnly: true });
+  try {
+    assert.equal(recovered.prepare('PRAGMA integrity_check(1)').get().integrity_check, 'ok');
+    assert.deepEqual(
+      recovered.prepare('SELECT id FROM records ORDER BY id').all().map((row) => row.id),
+      [1, 2],
+    );
+  } finally {
+    recovered.close();
+  }
+  for (const [index, suffix] of suffixes.entries())
+    assert.deepEqual(readFileSync(live + suffix), original[index]);
+  assert.equal(host.verifySnapshot(project.id, snapshot.snapshot).integrity, 'byte-verified');
+  assert.deepEqual(commands, []);
 });
