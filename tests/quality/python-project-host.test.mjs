@@ -14,9 +14,17 @@ function fixture(t) {
     repository: 'owner/repo',
     commit: 'a'.repeat(40),
     directory: '',
-    files: { 'server.py': Buffer.from('print("fixture")'), 'requirements.txt': Buffer.from(''), 'core/app.py': Buffer.from('') },
+    files: {
+      'server.py': Buffer.from('print("fixture")'),
+      'requirements.txt': Buffer.from(''),
+      'core/app.py': Buffer.from(''),
+    },
     runtime: {
-      source: { entrypoint: 'server.py', requirementsFile: 'requirements.txt', frontendDirectory: null },
+      source: {
+        entrypoint: 'server.py',
+        requirementsFile: 'requirements.txt',
+        frontendDirectory: null,
+      },
       profile: 'debian12-arm64',
       guestPackages: [],
       entrypointArgs: [],
@@ -38,13 +46,20 @@ test('creates an owned catalog and stages a reviewed pinned release without expo
   assert.equal(host.list().length, 1);
   assert.equal(JSON.stringify(host.list()).includes('synthetic-only'), false);
   assert.throws(() => host.stage(project.id, null, input), /candidate changed/);
-  assert.throws(() => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'));
+  assert.throws(() =>
+    host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'),
+  );
 });
 
 test('rejects source traversal, symlink-like path conflicts and persistent data in source', (t) => {
   const { host, project, input } = fixture(t);
   for (const name of ['../foreign.py', '.env', 'state.sqlite3', 'core']) {
-    assert.throws(() => host.stage(project.id, null, { ...input, files: { ...input.files, [name]: Buffer.from('x') } }));
+    assert.throws(() =>
+      host.stage(project.id, null, {
+        ...input,
+        files: { ...input.files, [name]: Buffer.from('x') },
+      }),
+    );
   }
   assert.equal(host.inspect(project.id).candidateRelease, null);
 });
@@ -54,10 +69,16 @@ test('launch admission reattests source and private settings before checking pre
   const staged = host.stage(project.id, null, input);
   const release = path.join(root, project.id, 'releases', staged.candidateRelease);
   writeFileSync(path.join(release, 'source/server.py'), 'changed');
-  assert.throws(() => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'), /source changed/);
+  assert.throws(
+    () => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'),
+    /source changed/,
+  );
   writeFileSync(path.join(release, 'source/server.py'), input.files['server.py']);
   writeFileSync(path.join(release, 'environment.json'), '{}');
-  assert.throws(() => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'), /settings changed/);
+  assert.throws(
+    () => host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa'),
+    /settings changed/,
+  );
 });
 
 test('prepared release spec is derived from owned paths and verified requirements', (t) => {
@@ -67,10 +88,14 @@ test('prepared release spec is derived from owned paths and verified requirement
   mkdirSync(path.join(release, 'venv'), { mode: 0o700 });
   mkdirSync(path.join(release, 'venv/bin'), { mode: 0o700 });
   writeFileSync(path.join(release, 'venv/bin/python'), 'fixture', { mode: 0o700 });
-  writeFileSync(path.join(release, '.python-venv-prepared.json'), JSON.stringify({
-    profile: 'debian12-arm64',
-    requirementsSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-  }), { mode: 0o600 });
+  writeFileSync(
+    path.join(release, '.python-venv-prepared.json'),
+    JSON.stringify({
+      profile: 'debian12-arm64',
+      requirementsSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    }),
+    { mode: 0o600 },
+  );
   const spec = host.launchSpec(project.id, staged.candidateRelease, 19400, 'pockethost-python-qa');
   assert.equal(spec.dataRoot, path.join(root, project.id, 'data'));
   assert.equal(spec.sourceRoot, path.join(release, 'source'));

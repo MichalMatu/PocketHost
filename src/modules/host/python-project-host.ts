@@ -2,14 +2,20 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { reviewPythonRuntimeSelection, reviewPythonHttpSelection } from '../../shared/python-runtime-selection.ts';
+import {
+  reviewPythonRuntimeSelection,
+  reviewPythonHttpSelection,
+} from '../../shared/python-runtime-selection.ts';
 import { reviewPythonDataSelection } from '../../shared/python-data-selection.ts';
 import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { outputProof } from './node-build-preparer.ts';
 import { preparePythonReleaseVenv } from './python-release-preparer.ts';
 import { preparePythonFrontend } from './python-frontend-preparer.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
-import { resolvePythonReleaseLaunch, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
+import {
+  resolvePythonReleaseLaunch,
+  type PythonReleaseLaunchSpec,
+} from './python-release-launcher.ts';
 
 const PROJECT = /^python-[a-f0-9]{32}$/;
 const RELEASE = /^r-[a-f0-9]{32}$/;
@@ -72,11 +78,16 @@ function privateDirectory(folder: string): void {
 function sourcePath(name: string): boolean {
   return (
     name.length <= 512 &&
-    name.split('/').every((part) =>
-      /^[A-Za-z0-9._-]{1,160}$/.test(part) &&
-      !['.', '..', '.git', 'node_modules', '__pycache__', '.venv', '.admin_password'].includes(part) &&
-      (!part.startsWith('.env') || part === '.env.example')
-    ) &&
+    name
+      .split('/')
+      .every(
+        (part) =>
+          /^[A-Za-z0-9._-]{1,160}$/.test(part) &&
+          !['.', '..', '.git', 'node_modules', '__pycache__', '.venv', '.admin_password'].includes(
+            part,
+          ) &&
+          (!part.startsWith('.env') || part === '.env.example'),
+      ) &&
     !/\.(?:sqlite3?|db|pyc)$/i.test(name)
   );
 }
@@ -94,15 +105,23 @@ function checkFrontend(
 ): Frontend | null {
   const dir = runtime.source.frontendDirectory;
   if (dir === null && frontend === null) return null;
-  if (dir === null || !frontend || typeof frontend.reviewedBuildScript !== 'string' ||
-      !frontend.reviewedBuildScript.trim() || frontend.reviewedBuildScript.length > 4096 ||
-      !frontend.reviewedCommands || typeof frontend.reviewedCommands !== 'object' ||
-      Array.isArray(frontend.reviewedCommands) ||
-      Object.entries(frontend.reviewedCommands).length > 32 ||
-      Object.entries(frontend.reviewedCommands).some(([cmd, pkg]) =>
+  if (
+    dir === null ||
+    !frontend ||
+    typeof frontend.reviewedBuildScript !== 'string' ||
+    !frontend.reviewedBuildScript.trim() ||
+    frontend.reviewedBuildScript.length > 4096 ||
+    !frontend.reviewedCommands ||
+    typeof frontend.reviewedCommands !== 'object' ||
+    Array.isArray(frontend.reviewedCommands) ||
+    Object.entries(frontend.reviewedCommands).length > 32 ||
+    Object.entries(frontend.reviewedCommands).some(
+      ([cmd, pkg]) =>
         !/^[A-Za-z0-9._-]{1,80}$/.test(cmd) ||
-        typeof pkg !== 'string' || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(pkg)
-      ))
+        typeof pkg !== 'string' ||
+        !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(pkg),
+    )
+  )
     throw new Error('Expected reviewed frontend build and command selection');
   const prefix = dir === '.' ? '' : dir + '/';
   if (files.some((file) => file.startsWith(prefix + 'dist/')))
@@ -111,12 +130,19 @@ function checkFrontend(
 }
 
 function environmentText(value: Record<string, string>): string {
-  if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      Object.keys(value).length > 64 ||
-      Object.entries(value).some(([key, val]) =>
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).length > 64 ||
+    Object.entries(value).some(
+      ([key, val]) =>
         !/^[A-Z][A-Z0-9_]{0,63}$/.test(key) ||
-        typeof val !== 'string' || val.length > 4096 || val.includes('\0')
-      ))
+        typeof val !== 'string' ||
+        val.length > 4096 ||
+        val.includes('\0'),
+    )
+  )
     throw new Error('Invalid Python application settings');
   const raw = JSON.stringify(value) + '\n';
   if (Buffer.byteLength(raw) > 65536) throw new Error('Python application settings too large');
@@ -144,11 +170,16 @@ export class PythonProjectHost {
   private project(id: string): Project {
     const folder = this.folder(id);
     const record = JSON.parse(privateText(path.join(folder, PROJECT_FILE))) as Project;
-    if (record.schema !== 1 || record.id !== id || nameOf(record.name) !== record.name ||
-        !Number.isFinite(Date.parse(record.createdAt)) ||
-        (record.candidateRelease !== null && !RELEASE.test(record.candidateRelease)))
+    if (
+      record.schema !== 1 ||
+      record.id !== id ||
+      nameOf(record.name) !== record.name ||
+      !Number.isFinite(Date.parse(record.createdAt)) ||
+      (record.candidateRelease !== null && !RELEASE.test(record.candidateRelease))
+    )
       throw new Error('Unverified Python project');
-    if (record.candidateRelease) privateDirectory(path.join(folder, 'releases', record.candidateRelease));
+    if (record.candidateRelease)
+      privateDirectory(path.join(folder, 'releases', record.candidateRelease));
     return record;
   }
 
@@ -159,7 +190,9 @@ export class PythonProjectHost {
   list() {
     if (absent(this.root)) return [];
     privateDirectory(this.root);
-    const ids = readdirSync(this.root).filter((id) => PROJECT.test(id)).sort();
+    const ids = readdirSync(this.root)
+      .filter((id) => PROJECT.test(id))
+      .sort();
     if (ids.length > 8) throw new Error('Python project limit exceeded');
     return ids.map((id) => this.inspect(id));
   }
@@ -176,10 +209,18 @@ export class PythonProjectHost {
       mkdirSync(folder, { mode: 0o700 });
       mkdirSync(path.join(folder, 'releases'), { mode: 0o700 });
       mkdirSync(path.join(folder, 'data'), { mode: 0o700 });
-      const project: Project = { schema: 1, id, name: title, createdAt: new Date().toISOString(), candidateRelease: null };
+      const project: Project = {
+        schema: 1,
+        id,
+        name: title,
+        createdAt: new Date().toISOString(),
+        candidateRelease: null,
+      };
       atomic(folder, PROJECT_FILE, JSON.stringify(project) + '\n');
       return this.inspect(id);
-    } finally { unlock(); }
+    } finally {
+      unlock();
+    }
   }
 
   stage(id: string, expectedCandidate: string | null, input: SourceInput) {
@@ -187,12 +228,17 @@ export class PythonProjectHost {
     const unlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
     try {
       const project = this.project(id);
-      if (project.candidateRelease !== expectedCandidate) throw new Error('Python candidate changed');
-      if (!/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(input.repository) ||
-          !SHA.test(input.commit) || (input.directory !== '' && !sourcePath(input.directory)))
+      if (project.candidateRelease !== expectedCandidate)
+        throw new Error('Python candidate changed');
+      if (
+        !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(input.repository) ||
+        !SHA.test(input.commit) ||
+        (input.directory !== '' && !sourcePath(input.directory))
+      )
         throw new Error('Expected pinned repository source identity');
       const names = Object.keys(input.files).sort();
-      if (names.length === 0 || names.length > MAX_FILES) throw new Error('Python source file budget exceeded');
+      if (names.length === 0 || names.length > MAX_FILES)
+        throw new Error('Python source file budget exceeded');
       let bytes = 0;
       const hashes: Record<string, string> = Object.create(null);
       const dirs = new Set<string>();
@@ -220,19 +266,33 @@ export class PythonProjectHost {
       mkdirSync(root, { mode: 0o700 });
       mkdirSync(source, { mode: 0o700 });
       for (const dir of [...dirs].sort()) mkdirSync(path.join(source, dir), { mode: 0o700 });
-      for (const name of names) writeFileSync(path.join(source, name), input.files[name]!, { mode: 0o600, flag: 'wx' });
+      for (const name of names)
+        writeFileSync(path.join(source, name), input.files[name]!, { mode: 0o600, flag: 'wx' });
       const proof: ReleaseProof = {
-        schema: 1, id: release, repository: input.repository, commit: input.commit,
-        directory: input.directory, files: hashes, runtime, http, data, frontend,
+        schema: 1,
+        id: release,
+        repository: input.repository,
+        commit: input.commit,
+        directory: input.directory,
+        files: hashes,
+        runtime,
+        http,
+        data,
+        frontend,
         environmentDigest: digest(env),
       };
-      writeFileSync(path.join(root, SOURCE_FILE), JSON.stringify(proof) + '\n', { mode: 0o600, flag: 'wx' });
+      writeFileSync(path.join(root, SOURCE_FILE), JSON.stringify(proof) + '\n', {
+        mode: 0o600,
+        flag: 'wx',
+      });
       writeFileSync(path.join(root, 'environment.json'), env, { mode: 0o600, flag: 'wx' });
       this.verified(id, release);
       project.candidateRelease = release;
       atomic(folder, PROJECT_FILE, JSON.stringify(project) + '\n');
       return this.inspect(id);
-    } finally { unlock(); }
+    } finally {
+      unlock();
+    }
   }
 
   private verified(id: string, release: string) {
@@ -242,11 +302,18 @@ export class PythonProjectHost {
     const source = path.join(root, 'source');
     privateDirectory(root);
     privateDirectory(source);
-    const proof = JSON.parse(privateText(path.join(root, SOURCE_FILE), 2 * 1024 * 1024)) as ReleaseProof;
+    const proof = JSON.parse(
+      privateText(path.join(root, SOURCE_FILE), 2 * 1024 * 1024),
+    ) as ReleaseProof;
     const names = Object.keys(proof.files).sort();
-    if (proof.schema !== 1 || proof.id !== release || !SHA.test(proof.commit) ||
-        names.length === 0 || names.length > MAX_FILES ||
-        names.some((name) => !sourcePath(name) || !HASH.test(proof.files[name]!)))
+    if (
+      proof.schema !== 1 ||
+      proof.id !== release ||
+      !SHA.test(proof.commit) ||
+      names.length === 0 ||
+      names.length > MAX_FILES ||
+      names.some((name) => !sourcePath(name) || !HASH.test(proof.files[name]!))
+    )
       throw new Error('Unverified Python source receipt');
     reviewPythonRuntimeSelection(names, proof.runtime);
     reviewPythonHttpSelection(proof.http);
@@ -261,7 +328,7 @@ export class PythonProjectHost {
       for (let i = 1; i < parts.length; i++) allowedDirs.add(parts.slice(0, i).join('/'));
     }
     const artifact = proof.runtime.source.frontendDirectory;
-    const dist = artifact === null ? null : (artifact === '.' ? 'dist' : artifact + '/dist');
+    const dist = artifact === null ? null : artifact === '.' ? 'dist' : artifact + '/dist';
     const frontendReceipt = path.join(root, '.python-frontend-prepared.json');
     let bytes = 0;
     const walk = (dir: string, prefix: string): void => {
@@ -271,14 +338,20 @@ export class PythonProjectHost {
         const file = path.join(dir, entry);
         if (name === dist && !absent(frontendReceipt)) {
           const receipt = JSON.parse(privateText(frontendReceipt));
-          if (receipt.treeDigest !== outputProof(file).treeDigest) throw new Error('Python frontend artifact changed');
+          if (receipt.treeDigest !== outputProof(file).treeDigest)
+            throw new Error('Python frontend artifact changed');
           continue;
         }
         const stat = lstatSync(file);
         if (stat.isDirectory() && allowedDirs.has(name)) walk(file, name + '/');
         else {
-          if (!expected.delete(name) || !stat.isFile() || stat.nlink !== 1 ||
-              stat.uid !== process.getuid?.() || stat.size > MAX_FILE)
+          if (
+            !expected.delete(name) ||
+            !stat.isFile() ||
+            stat.nlink !== 1 ||
+            stat.uid !== process.getuid?.() ||
+            stat.size > MAX_FILE
+          )
             throw new Error('Unexpected Python source entry');
           bytes += stat.size;
           if (bytes > MAX_BYTES || digest(readFileSync(file)) !== proof.files[name])
@@ -298,8 +371,15 @@ export class PythonProjectHost {
       if (approved !== true || this.project(id).candidateRelease !== release)
         throw new Error('Python candidate preparation not approved or changed');
       const candidate = this.verified(id, release);
-      const verifyCandidate = () => { this.verified(id, release); };
-      await preparePythonReleaseVenv({ releaseRoot: candidate.root, runtime: candidate.proof.runtime, container, verifyCandidate });
+      const verifyCandidate = () => {
+        this.verified(id, release);
+      };
+      await preparePythonReleaseVenv({
+        releaseRoot: candidate.root,
+        runtime: candidate.proof.runtime,
+        container,
+        verifyCandidate,
+      });
       if (candidate.proof.frontend && candidate.proof.runtime.source.frontendDirectory !== null)
         await preparePythonFrontend({
           releaseRoot: candidate.root,
@@ -308,20 +388,29 @@ export class PythonProjectHost {
           verifyCandidate,
         });
       verifyCandidate();
-    } finally { unlock(); }
+    } finally {
+      unlock();
+    }
   }
 
   /** Internal launch input, not an HTTP projection. Caller owns the reserved
    * port, qualified guest, persistent data mapping and initialization.
    */
-  launchSpec(id: string, release: string, port: number, container: string): PythonReleaseLaunchSpec {
+  launchSpec(
+    id: string,
+    release: string,
+    port: number,
+    container: string,
+  ): PythonReleaseLaunchSpec {
     const { root, source, folder, proof } = this.verified(id, release);
     const receipt = JSON.parse(privateText(path.join(root, '.python-venv-prepared.json')));
     const requirements = proof.runtime.source.requirementsFile;
-    if (receipt.profile !== proof.runtime.profile ||
-        receipt.requirementsSha256 !== (requirements === null ? null : proof.files[requirements]) ||
-        !absent(path.join(root, '.python-prepare-session.jsonl')) ||
-        (proof.frontend && absent(path.join(root, '.python-frontend-prepared.json'))))
+    if (
+      receipt.profile !== proof.runtime.profile ||
+      receipt.requirementsSha256 !== (requirements === null ? null : proof.files[requirements]) ||
+      !absent(path.join(root, '.python-prepare-session.jsonl')) ||
+      (proof.frontend && absent(path.join(root, '.python-frontend-prepared.json')))
+    )
       throw new Error('Python release preparation unverified');
     const venvRoot = path.join(root, 'venv');
     privateDirectory(venvRoot);
@@ -329,9 +418,16 @@ export class PythonProjectHost {
     if (!interpreter.isFile() || (interpreter.mode & 0o111) === 0)
       throw new Error('Python release interpreter unavailable');
     const spec: PythonReleaseLaunchSpec = {
-      runtime: proof.runtime, http: proof.http, data: proof.data,
-      sourceRoot: source, venvRoot, dataRoot: path.join(folder, 'data'),
-      sourceEntries: readdirSync(source).sort(), port, phase: 'start', container,
+      runtime: proof.runtime,
+      http: proof.http,
+      data: proof.data,
+      sourceRoot: source,
+      venvRoot,
+      dataRoot: path.join(folder, 'data'),
+      sourceEntries: readdirSync(source).sort(),
+      port,
+      phase: 'start',
+      container,
       environmentFile: path.join(root, 'environment.json'),
     };
     resolvePythonReleaseLaunch(spec);
