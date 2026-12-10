@@ -20,7 +20,6 @@ purpose: Current scoped qualification and historical evidence boundaries
 - [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/694a9f694c68ceddf7eb70b15a5fa5eae680b170): UX-LOCK 201 paths PASS, exact LIVE, clean checkout, protected services unchanged, HTTP reachable. [Mac after observation](https://github.com/MichalMatu/local-agent/commit/636d3ccf3a65e047547091618412d04e0fb7111a): 9/9 views and 1/1 API GET, zero measured UI errors. Populated project detail and real runtime metrics not observed.
 - Metrics are measured for the attested foreground leader only. Populated live application acceptance and real-data retirement remain separate; no owner project altered.
 
-
 ## 9 December final release qualification
 
 Prior A8 LIVE `2d00f261846419df412f31e91df3b2c6fa949a09`: 237 files, 1465 PASS / 3 SKIP, coverage 81.05/81.73/84.37%, static/type/build PASS, 15 admin lint warnings then retained. Guarded deploy PASS. Mac 9/9 views and 4/4 GETs before/after; one existing mobile Dashboard console error. Owner-approved retirement of three merged branches verified. [Immutable full evidence](https://github.com/MichalMatu/PocketHost/blob/b3f76acb2756db66a054e89de22acd8a7d26c8c6/docs/QUALITY_GATES.md#9-december-final-release-qualification) preserves all receipts, failures, limits and cleanup. Later hardening below supersedes this baseline.
