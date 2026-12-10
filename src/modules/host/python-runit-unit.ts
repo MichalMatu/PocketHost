@@ -4,7 +4,10 @@ import path from 'node:path';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { digest, nodeLogRun } from './node-runit-probes.ts';
-import { resolvePythonReleaseLaunch, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
+import {
+  resolvePythonReleaseLaunch,
+  type PythonReleaseLaunchSpec,
+} from './python-release-launcher.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
@@ -56,7 +59,11 @@ export class PythonRunitUnit {
   /** Trusted project adapter has reserved the port and attested the inactive
    * prepared release, settings and data. Publication is down-only.
    */
-  provision(id: string, spec: PythonReleaseLaunchSpec, verifyCandidate: () => void): PythonUnitRecord {
+  provision(
+    id: string,
+    spec: PythonReleaseLaunchSpec,
+    verifyCandidate: () => void,
+  ): PythonUnitRecord {
     const name = nameFor(id);
     checkedDirectory(this.serviceRoot);
     checkedDirectory(this.logRoot);

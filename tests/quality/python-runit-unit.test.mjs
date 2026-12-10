@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { PythonRunitUnit, readPythonUnitLaunch } from '../../src/modules/host/python-runit-unit.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
+import { runPythonRunitEntry } from '../../src/modules/host/python-runit-entry.ts';
 
 function fixture(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'python-runit-'));
@@ -70,4 +71,26 @@ test('refuses an existing unregistered unit and non-start specification', (t) =>
   );
   mkdirSync(folder, { mode: 0o700 });
   assert.throws(() => unit.provision(id, spec, () => {}), /reconciliation/);
+});
+
+test('runit entry executes the exact pinned start plan and reports child exit', async (t) => {
+  const { unit, id, folder, spec } = fixture(t);
+  const record = unit.provision(id, spec, () => {});
+  const config = path.join(folder, 'python-launch.json');
+  const before = process.listenerCount('SIGTERM');
+  let launches = 0;
+  const launch = async (actual, marker, signal) => {
+    launches++;
+    assert.deepEqual(actual, spec);
+    assert.equal(marker, path.join(folder, 'python-session.jsonl'));
+    assert.equal(signal.aborted, false);
+    assert.equal(process.listenerCount('SIGTERM'), before + 1);
+    return { code: 7, signal: null };
+  };
+  assert.equal(await runPythonRunitEntry([config, record.configDigest], launch), 7);
+  assert.equal(process.listenerCount('SIGTERM'), before);
+  await assert.rejects(runPythonRunitEntry([config, '0'.repeat(64)], launch), /specification changed/);
+  await assert.rejects(runPythonRunitEntry([config], launch), /Expected pinned/);
+  assert.equal(launches, 1);
+  assert.equal(process.listenerCount('SIGTERM'), before);
 });
