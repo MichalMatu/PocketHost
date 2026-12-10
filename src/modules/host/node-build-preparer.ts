@@ -54,7 +54,7 @@ function privateDir(folder: string): void {
  * execute project code under the Termux UID; a private folder is NOT an OS sandbox.
  * Only trusted owner-reviewed code should be approved for this DEV operation.
  */
-async function runBuild(workspace: string): Promise<void> {
+async function runBuild(workspace: string, termuxFrontend = false): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(PREFIX + '/bin/npm', ['run', 'build', '--ignore-scripts'], {
       cwd: workspace,
@@ -66,6 +66,9 @@ async function runBuild(workspace: string): Promise<void> {
         TMPDIR: PREFIX + '/tmp',
         NODE_ENV: 'production',
         CI: 'true',
+        ...(termuxFrontend
+          ? { PREFIX, LD_LIBRARY_PATH: PREFIX + '/lib', npm_config_script_shell: PREFIX + '/bin/sh' }
+          : {}),
         npm_config_cache: path.join(workspace, '.npm-cache'),
         npm_config_audit: 'false',
         npm_config_fund: 'false',
@@ -130,7 +133,7 @@ async function runBuild(workspace: string): Promise<void> {
   });
 }
 
-function outputProof(folder: string): { treeDigest: string; bytes: number; entries: number } {
+export function outputProof(folder: string): { treeDigest: string; bytes: number; entries: number } {
   const root = lstatSync(folder);
   if (
     !root.isDirectory() ||
@@ -199,6 +202,11 @@ function outputProof(folder: string): { treeDigest: string; bytes: number; entri
   }
   if (files === 0) throw new Error('Node build produced no regular files');
   return { treeDigest: hash.digest('hex'), bytes, entries };
+}
+
+/** Run the same bounded build for a reviewed frontend in private scratch. */
+export function runReviewedFrontendBuild(workspace: string): Promise<void> {
+  return runBuild(workspace, true);
 }
 
 function shellQuote(input: string): string {

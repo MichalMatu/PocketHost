@@ -106,7 +106,11 @@ type RunNpm = (directory: string, args: readonly string[]) => Promise<void>;
 class NpmCompletionUnknown extends Error {}
 
 /** Fixed binary, bounded time and output, no inherited admin environment or shell. */
-async function runNpm(directory: string, args: readonly string[]): Promise<void> {
+async function runNpm(
+  directory: string,
+  args: readonly string[],
+  termuxFrontend = false,
+): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     const child = spawn(PREFIX + '/bin/npm', [...args], {
       cwd: directory,
@@ -116,6 +120,9 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
         PATH: PREFIX + '/bin',
         HOME: directory,
         TMPDIR: PREFIX + '/tmp',
+        ...(termuxFrontend
+          ? { PREFIX, LD_LIBRARY_PATH: PREFIX + '/lib', npm_config_script_shell: PREFIX + '/bin/sh' }
+          : {}),
         npm_config_cache: path.join(directory, '.npm-cache'),
         npm_config_ignore_scripts: 'true',
         npm_config_audit: 'false',
@@ -176,6 +183,11 @@ async function runNpm(directory: string, args: readonly string[]): Promise<void>
       else resolve();
     });
   });
+}
+
+/** Reuse bounded npm ci with build tools for a reviewed frontend. */
+export function runReviewedFrontendInstall(workspace: string): Promise<void> {
+  return runNpm(workspace, BUILD_ARGS, true);
 }
 
 function privateDirectory(folder: string): void {
