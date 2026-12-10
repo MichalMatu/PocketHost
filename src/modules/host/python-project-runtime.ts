@@ -436,7 +436,9 @@ export class PythonProjectRuntime {
     )
       return null;
     try {
-      const matches = this.projects.list().filter((project) => this.record(project.id)?.port === port);
+      const matches = this.projects
+        .list()
+        .filter((project) => this.record(project.id)?.port === port);
       if (matches.length !== 1) return null;
       const target = await this.applicationTarget(matches[0]!.id);
       return target?.port === port ? target : null;
