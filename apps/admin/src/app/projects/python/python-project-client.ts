@@ -18,7 +18,9 @@ const project = identity.extend({
   previousGoodRelease: releaseId,
 }).refine(value => value.state === "running" || value.state === "stopped"
   ? value.port !== null && value.activeRelease !== null
-  : value.port === null && value.activeRelease === null)
+  : value.state === "unknown"
+    ? (value.port === null) === (value.activeRelease === null)
+    : value.port === null && value.activeRelease === null)
 const catalogSchema = z.object({
   projects: z.array(project).max(8).refine(rows => new Set(rows.map(row => row.id)).size === rows.length),
   accessMode: z.enum(["trusted-lan", "protected"]),
