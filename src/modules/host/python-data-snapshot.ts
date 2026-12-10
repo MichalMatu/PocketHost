@@ -37,7 +37,7 @@ function readOwnedFile(filename: string, size: number): Buffer {
     size > MAX_FILE_BYTES
   )
     throw new Error('Unverified Python snapshot file');
-  const same = (stat: ReturnType<typeof lstatSync>) =>
+  const same = (stat: NonNullable<ReturnType<typeof lstatSync>>) =>
     stat.isFile() &&
     stat.dev === before.dev &&
     stat.ino === before.ino &&
