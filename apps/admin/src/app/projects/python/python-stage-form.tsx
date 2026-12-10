@@ -26,9 +26,9 @@ function bindings(text: string) {
   })
 }
 
-export function PythonStageForm({ project, preview, token, enabled, onStaged, onBusy }: {
+export function PythonStageForm({ project, preview, token, enabled, onStaged, onBusy, onUncertain }: {
   project: PythonProject; preview: PythonSourcePreview; token: string; enabled: boolean
-  onStaged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void
+  onStaged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void; onUncertain?: () => void
 }) {
   const [entrypoint, setEntrypoint] = useState(preview.plan?.entrypoint ?? "")
   const [requirements, setRequirements] = useState(preview.plan?.requirementsFile ?? "")
@@ -79,6 +79,7 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
       onStaged(await stagePythonSource(project, preview, config, token))
     } catch {
       setUncertain(true)
+      onUncertain?.()
       setError("Staging could not be confirmed. Refresh and inspect the candidate before reviewing source again.")
     } finally {
       flight.current = false

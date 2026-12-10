@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { HostingLoading } from "@/components/hosting-loading"
+import { WorkspaceCard } from "@/components/project-workspace"
+import { shortRelease } from "../node-project-display"
 import { readPythonRelease, readPythonReleaseInventory, type PythonProject, type PythonDeploymentRelease } from "./python-project-client"
 
 type Inventory = { key: string; releases: string[] | null }
@@ -36,15 +38,14 @@ export function PythonReleaseHistory({ project, token, enabled }: {
     })
     return () => { current = false }
   }, [id, selected, token, enabled, releases, inspectKey])
-  return <section aria-label="Release history" className="space-y-2 border-t pt-3">
-    <h3 className="text-sm font-medium">Release history</h3>
+  return <WorkspaceCard title="Releases">
     {enabled && inventory?.key !== readKey && <HostingLoading label="Reading release history…" />}
     {enabled && inventory?.key === readKey && releases === null && <p role="alert" className="text-sm text-destructive">Release inventory unavailable. Refresh to inspect.</p>}
     {releases?.length === 0 && <p className="text-sm text-muted-foreground">No releases.</p>}
-    {releases?.map(release => <div key={release} className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-sm break-all">{release}{release === project.activeRelease ? " · Active" : ""}{release === project.candidateRelease ? " · Candidate" : ""}{release === project.previousGoodRelease ? " · Previous good" : ""}{release === project.lastGoodRelease ? " · Last good" : ""}</span>
+    {releases && releases.length > 0 && <ul className="divide-y text-sm" aria-label="Source releases">{releases.map(release => <li key={release} className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
+      <span title={release}>{shortRelease(release)}{release === project.activeRelease ? " · Active" : ""}{release === project.candidateRelease ? " · Candidate" : ""}{release === project.previousGoodRelease ? " · Previous good" : ""}{release === project.lastGoodRelease ? " · Last good" : ""}</span>
       <Button variant="outline" aria-label={"Inspect " + release} disabled={!enabled || selected === release} onClick={() => setSelected(release)}>Inspect</Button>
-    </div>)}
+    </li>)}</ul>}
     {selected && releases?.includes(selected) && inspection?.key !== inspectKey && <HostingLoading label="Reading selected release…" />}
     {selected && releases?.includes(selected) && inspection?.key === inspectKey && !detail && <p role="alert" className="text-sm text-destructive">Selected release unverified.</p>}
     {detail && <div className="space-y-1 rounded-md border p-3">
@@ -53,5 +54,5 @@ export function PythonReleaseHistory({ project, token, enabled }: {
       <p className="text-sm">Preparation: {detail.preparation}</p>
       <p className="text-sm">{detail.profile} · {detail.source.entrypoint}</p>
     </div>}
-  </section>
+  </WorkspaceCard>
 }

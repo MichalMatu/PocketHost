@@ -139,6 +139,12 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
   fireEvent.click(await screen.findByRole("button", { name: "Save configuration & continue" }))
   await waitFor(() => expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true"))
   expect(staged).toBe(true)
+  fireEvent.click(screen.getByRole("tab", { name: "Source" }))
+  await screen.findByLabelText("Staged source")
+  expect(screen.getByText(selection.repository)).toBeTruthy()
+  expect(screen.getByText(selection.commit)).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Save configuration & continue" })).toBeNull()
+  expect(screen.getByRole("button", { name: "Change source" })).toBeTruthy()
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
     "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
   ])

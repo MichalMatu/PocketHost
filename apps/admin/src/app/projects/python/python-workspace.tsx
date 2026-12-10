@@ -80,7 +80,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     <ProjectWorkspacePanel value="source">{tab === "source" &&
       <PythonSourceReview key={project.id + ":" + project.candidateRelease} initial={selection} token={token}
         project={project} onStaged={next => { onChanged(next); onTab("deployment") }}
-        onBusy={onBusy} enabled={available} />}
+        onBusy={onBusy} enabled={available} onUncertain={onUncertain} refreshVersion={refreshVersion} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="deployment">{tab === "deployment" &&
       <PythonDeploymentPanel key={project.id} project={project} token={token} enabled={available}

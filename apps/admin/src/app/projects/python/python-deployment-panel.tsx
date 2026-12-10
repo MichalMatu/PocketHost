@@ -91,12 +91,11 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
       <Button disabled={!enabled || busy} onClick={onSource}>Add source</Button>
     </CardContent>
   </Card>
-  return <Card>
+  return <>
+  <Card>
     <CardHeader><CardTitle><h2>{project.state === "not-provisioned" ? "Deploy application" : "Deployment"}</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
       {project.state !== "not-provisioned" && <dl className="grid gap-2 text-sm sm:grid-cols-2">
-        <div><dt className="text-muted-foreground">Runtime</dt><dd>{project.state}</dd></div>
-        <div><dt className="text-muted-foreground">Reserved port</dt><dd>{project.port ?? "Not reserved"}</dd></div>
         <div><dt className="text-muted-foreground">Active release</dt><dd className="break-all">{project.activeRelease ?? "None"}</dd></div>
         <div><dt className="text-muted-foreground">Candidate</dt><dd className="break-all">{candidate ?? "None"}</dd></div>
       </dl>}
@@ -129,10 +128,11 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
             {prior && prior !== project.activeRelease && <Button variant="outline" disabled={disabled || !compatible} onClick={() => void apply("rollback")}>Rollback release</Button>}
           </div>
         </div>}
-      <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
-        project={project} token={token} enabled={enabled && !busy} />
       {busy && <p role="status" className="text-sm text-muted-foreground">{phase}…</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </CardContent>
   </Card>
+  <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
+    project={project} token={token} enabled={enabled && !busy} />
+  </>
 }
