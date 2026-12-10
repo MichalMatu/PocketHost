@@ -1,16 +1,16 @@
-import { useState } from "react"
 import { FolderOpen, Globe2 } from "lucide-react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
 
 export default function AddProjectPage() {
-  const [githubOpen, setGithubOpen] = useState(false)
+  const [params] = useSearchParams()
   const navigate = useNavigate()
+  if (params.get("source") === "github") return <GitHubImportPage />
   return (
     <StandardPageLayout title="Add project">
       <div className="grid gap-4 md:grid-cols-2 md:auto-rows-fr">
@@ -20,8 +20,7 @@ export default function AddProjectPage() {
             <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
           </CardHeader>
           <CardContent className="mt-auto">
-            <Button className={pageActionClass} variant={githubOpen ? "outline" : "default"} aria-expanded={githubOpen}
-              onClick={() => setGithubOpen(value => !value)}>{githubOpen ? "Close GitHub import" : "Choose repository"}</Button>
+            <Link to="/hosting/new?source=github" className={buttonVariants({ className: pageActionClass })}>Choose repository</Link>
           </CardContent>
         </Card>
         <Card>
@@ -52,13 +51,28 @@ export default function AddProjectPage() {
           </CardContent>
         </Card>
       </div>
-      {githubOpen && <Card>
+    </StandardPageLayout>
+  )
+}
+
+function GitHubImportPage() {
+  const navigate = useNavigate()
+  return (
+    <StandardPageLayout title="Import from GitHub">
+      <Card>
+        <CardHeader>
+          <CardTitle><h2>Choose repository</h2></CardTitle>
+          <CardAction>
+            <Link to="/hosting/new" className={buttonVariants({ variant: "outline", className: pageActionClass })}>Add project</Link>
+          </CardAction>
+          <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
+        </CardHeader>
         <CardContent>
           <GitHubAccountPanel refreshToken={0} onboarding onManageConnection={() => navigate("/settings/platform")}
             onSelectNode={selection => navigate("/projects/new", { state: selection })}
             onSelectPython={selection => navigate("/projects/new?runtime=python", { state: selection })} />
         </CardContent>
-      </Card>}
+      </Card>
     </StandardPageLayout>
   )
 }

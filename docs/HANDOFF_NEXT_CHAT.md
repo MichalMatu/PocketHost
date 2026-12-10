@@ -26,7 +26,9 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 
 ## FAST FLOW owner UX feedback — 10 December
 
-- UX-F01: Add project — four equal native cards, desktop/tablet two columns and two rows; mobile one column. Align actions at the bottom. Expanded GitHub selector stays below the grid at full width. Source candidate pending targeted A8 QA and guarded deployment; reuse prior exact-LIVE Add project baseline. No backend or shared UI changes.
+- UX-F01: Add project — four equal native cards, desktop/tablet two columns and two rows; mobile one column. Align actions at the bottom. Source QA v1 held before checks because admin-lint opt-in was missing; superseded by combined F01/F02 qualification.
+- UX-F02: Import from GitHub opens a dedicated full-width view at `/hosting/new?source=github` with an Add project return link. Reuses feature-local URL selection (as Python already does), no shared routing exception, no expandable panel, no backend changes. Combined F01/F02 pending targeted A8 QA and one guarded deployment.
+- UX-F03: Owner feedback identifies missing Python applications in Hosting sidebar. Existing catalog `/projects?runtime=python` works but has no menu entry. Exact shared-navigation UX-LOCK exception requires owner approval; preserve other links and correct single active menu selection.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 

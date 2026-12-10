@@ -24,7 +24,7 @@ it("offers all creation types with direct links and no automatic requests", () =
     expect(screen.getByRole("link", { name: "Add application" }).getAttribute("href")).toBe("/projects/new")
     fireEvent.click(screen.getByRole("button", { name: "Add Python application" }))
     expect(screen.getByText("/projects/new?runtime=python")).toBeTruthy()
-    expect(screen.getByRole("button", { name: "Choose repository" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "Choose repository" }).getAttribute("href")).toBe("/hosting/new?source=github")
     expect(fetcher).not.toHaveBeenCalled()
   } finally {
     fetcher.mockRestore()
@@ -43,5 +43,26 @@ it("keeps all four entry cards in one responsive grid", () => {
   for (const card of cards) {
     expect(card?.parentElement).toBe(grid)
     expect(card?.querySelector('[data-slot="card-content"]')?.classList.contains("mt-auto")).toBe(true)
+  }
+})
+
+it("opens a dedicated GitHub page and returns to the unchanged entry grid", async () => {
+  const fetcher = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify({ configured: false, login: null }), { status: 200 }),
+  )
+  try {
+    render(<MemoryRouter initialEntries={["/hosting/new"]}><AddProjectPage /><LocationProbe /></MemoryRouter>)
+    expect(fetcher).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("link", { name: "Choose repository" }))
+    expect(screen.getByText("/hosting/new?source=github")).toBeTruthy()
+    expect(screen.getByRole("heading", { level: 1, name: "Import from GitHub" })).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: "Static website" })).toBeNull()
+    await screen.findByText("GitHub not connected")
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole("link", { name: "Add project" }))
+    expect(screen.getByRole("heading", { name: "Static website" })).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "GitHub repository access" })).toBeNull()
+  } finally {
+    fetcher.mockRestore()
   }
 })
