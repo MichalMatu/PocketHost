@@ -145,7 +145,9 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         route === root + '/' ||
         route === root + '/owner-session' ||
         (project &&
-          (!action || action === 'releases' || (['health', 'logs'].includes(action) && !project[2])))
+          (!action ||
+            action === 'releases' ||
+            (['health', 'logs'].includes(action) && !project[2])))
       )
         return 30000;
     }

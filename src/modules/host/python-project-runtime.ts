@@ -418,8 +418,7 @@ export class PythonProjectRuntime {
   logs(id: string) {
     const before = this.selected(id);
     const result = this.admin.logs(id);
-    if (this.selected(id).digest !== before.digest)
-      throw new Error('Python log identity changed');
+    if (this.selected(id).digest !== before.digest) throw new Error('Python log identity changed');
     return { projectId: id, activeRelease: before.selected, lines: result.lines };
   }
 
