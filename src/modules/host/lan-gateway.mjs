@@ -132,6 +132,12 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         route,
       );
     const action = project?.[1];
+    const snapshot =
+      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}\/snapshots(?:\/snapshot-[a-f0-9]{32}\/(verify|stage))?$/.exec(
+        route,
+      );
+    if (snapshot && method === 'POST') return 60000;
+    if (snapshot && !snapshot[1] && method === 'GET') return 30000;
     if (method === 'GET') {
       if (
         route === root ||

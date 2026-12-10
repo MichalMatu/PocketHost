@@ -8,6 +8,7 @@ const hosts = new Set(['127.0.0.1:8787', 'localhost:8787']);
 const origins = new Set(['http://127.0.0.1:8787', 'http://localhost:8787']);
 const release = /^r-[a-f0-9]{32}$/;
 const sourceKeys = ['repository', 'commit', 'directory'];
+const snapshotId = /^snapshot-[a-f0-9]{32}$/;
 
 function object(value: unknown, keys: string[]): Record<string, unknown> {
   if (
@@ -111,6 +112,10 @@ export function createPythonProjectHttpApi(
       );
     const id = match?.[1];
     const action = match?.[2];
+    const backup =
+      /^\/(python-[a-f0-9]{32})\/snapshots(?:\/(snapshot-[a-f0-9]{32})\/(verify|stage))?$/.exec(
+        route,
+      );
     try {
       if (request.method === 'GET') {
         if (route === '/owner-session')
@@ -122,6 +127,10 @@ export function createPythonProjectHttpApi(
         if (route === '/')
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
         if (id && !action) return send(200, { project: await workflow.status(id) });
+        if (backup?.[1] && !backup[2]) {
+          if (!authorized) return send(403, { error: 'mutation-not-authorized' });
+          return send(200, { snapshots: workflow.snapshots(backup[1]) });
+        }
         const releases = /^\/(python-[a-f0-9]{32})\/releases(?:\/(r-[a-f0-9]{32}))?$/.exec(route);
         if (releases?.[1]) {
           if (releases[2])
@@ -132,7 +141,7 @@ export function createPythonProjectHttpApi(
       }
       if (
         request.method !== 'POST' ||
-        (route !== '/' && route !== '/github/preview' && (!id || !action))
+        (route !== '/' && route !== '/github/preview' && (!id || !action) && !backup)
       )
         return send(404, { error: 'not-found' });
       if (
@@ -149,6 +158,27 @@ export function createPythonProjectHttpApi(
       }
       if (route === '/github/preview')
         return send(200, { preview: await workflow.preview(source(object(value, sourceKeys))) });
+      if (backup?.[1]) {
+        if (!backup[2]) {
+          const body = object(value, ['expectedRelease', 'approved']);
+          return send(201, {
+            snapshot: await workflow.captureSnapshot(
+              backup[1],
+              text(body.expectedRelease, release),
+              approved(body.approved),
+            ),
+          });
+        }
+        const snapshot = text(backup[2], snapshotId);
+        if (backup[3] === 'verify') {
+          object(value, []);
+          return send(200, { snapshot: await workflow.verifySnapshot(backup[1], snapshot) });
+        }
+        const body = object(value, ['approved']);
+        return send(200, {
+          snapshot: await workflow.stageSnapshot(backup[1], snapshot, approved(body.approved)),
+        });
+      }
       if (!id) throw new RangeError('Missing Python project');
       if (action === 'stage') {
         const body = object(value, [

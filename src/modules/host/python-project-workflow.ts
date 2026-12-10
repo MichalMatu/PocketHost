@@ -71,6 +71,22 @@ export class PythonProjectWorkflow {
     return this.projects.inspectRelease(id, releaseId(release), this.container);
   }
 
+  snapshots(id: string) {
+    return this.runtime.listSnapshots(id);
+  }
+
+  captureSnapshot(id: string, expectedRelease: string, approved: boolean) {
+    return this.serial(() => this.runtime.snapshotData(id, releaseId(expectedRelease), approved));
+  }
+
+  verifySnapshot(id: string, snapshot: string) {
+    return this.serial(async () => this.runtime.verifySnapshot(id, snapshot));
+  }
+
+  stageSnapshot(id: string, snapshot: string, approved: boolean) {
+    return this.serial(() => this.runtime.stageSnapshot(id, snapshot, approved));
+  }
+
   create(name: unknown) {
     return this.serial(async () => this.projects.create(name));
   }

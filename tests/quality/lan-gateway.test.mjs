@@ -377,3 +377,17 @@ test('Node Hosting mutations are marked as LAN-origin even after Host/Origin rew
   assert.equal(result.origin, 'http://127.0.0.1:8787');
   assert.equal(result.authorization, undefined);
 });
+
+test('Python snapshot LAN deadlines are limited to exact supported routes', () => {
+  const root = '/api/v1/python-projects/python-' + 'a'.repeat(32) + '/snapshots';
+  const snapshot = root + '/snapshot-' + 'b'.repeat(32);
+  assert.equal(upstreamTimeoutMs(root, 'GET'), 30000);
+  assert.equal(upstreamTimeoutMs(root, 'POST'), 60000);
+  for (const action of ['verify', 'stage']) {
+    assert.equal(upstreamTimeoutMs(snapshot + '/' + action, 'POST'), 60000);
+    assert.equal(upstreamTimeoutMs(snapshot + '/' + action, 'GET'), 5000);
+  }
+  assert.equal(upstreamTimeoutMs(snapshot + '/restore', 'POST'), 5000);
+  assert.equal(upstreamTimeoutMs(root + '/unknown', 'POST'), 5000);
+  assert.equal(upstreamTimeoutMs(root, 'DELETE'), 5000);
+});

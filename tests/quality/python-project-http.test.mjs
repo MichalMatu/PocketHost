@@ -24,6 +24,7 @@ async function fixture(t, enabled = true, mode = 'protected') {
   const projects = new PythonProjectHost(projectRoot);
   const runtime = new PythonProjectRuntime({
     projectRoot,
+    snapshotRoot: path.join(root, 'snapshots'),
     serviceRoot: path.join(root, 'services'),
     logRoot: path.join(root, 'logs'),
     registerFile: path.join(root, 'registry.json'),
@@ -182,4 +183,54 @@ test('trusted LAN reuses existing host-selected access without a new token', asy
     (await call('/', { name: 'Python fixture' }, { 'x-pockethost-node-owner': '' })).status,
     201,
   );
+});
+
+test('snapshot HTTP routes are owner-scoped, typed and staging-only', async (t) => {
+  const { call, runtime } = await fixture(t);
+  const created = await call('/', { name: 'Python backup' });
+  const id = created.body.project.id;
+  const route = '/' + id + '/snapshots';
+  const sid = 'snapshot-' + 'a'.repeat(32);
+  const release = 'r-' + 'b'.repeat(32);
+  const effects = [];
+  runtime.snapshotData = async (...args) => {
+    effects.push(['capture', ...args]);
+    return { snapshot: sid, integrity: 'byte-verified', databaseConsistency: 'not-checked' };
+  };
+  runtime.verifySnapshot = (...args) => {
+    effects.push(['verify', ...args]);
+    return { snapshot: sid, integrity: 'byte-verified' };
+  };
+  runtime.stageSnapshot = async (...args) => {
+    effects.push(['stage', ...args]);
+    return { snapshot: sid, restoredLive: false };
+  };
+  assert.equal((await call(route)).status, 403);
+  const listing = await call(route, undefined, { 'x-pockethost-node-owner': token });
+  assert.equal(listing.status, 200);
+  assert.deepEqual(listing.body.snapshots, []);
+  assert.equal((await call(route, { expectedRelease: release, approved: false })).status, 400);
+  assert.equal((await call(route + '/' + sid + '/verify', { extra: true })).status, 400);
+  assert.equal((await call(route + '/' + sid + '/stage', { approved: false })).status, 400);
+  assert.equal((await call(route + '/' + sid + '/restore', { approved: true })).status, 404);
+  assert.equal(
+    (
+      await call(route, { expectedRelease: release, approved: true }, {
+        'x-pockethost-node-owner': 'wrong',
+      })
+    ).status,
+    403,
+  );
+  assert.deepEqual(effects, []);
+  const captured = await call(route, { expectedRelease: release, approved: true });
+  assert.equal(captured.status, 201);
+  assert.equal(captured.body.snapshot.databaseConsistency, 'not-checked');
+  assert.equal((await call(route + '/' + sid + '/verify', {})).status, 200);
+  const staged = await call(route + '/' + sid + '/stage', { approved: true });
+  assert.equal(staged.body.snapshot.restoredLive, false);
+  assert.deepEqual(effects, [
+    ['capture', id, release, true],
+    ['verify', id, sid],
+    ['stage', id, sid, true],
+  ]);
 });
