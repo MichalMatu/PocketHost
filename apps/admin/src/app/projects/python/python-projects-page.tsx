@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
 import { NodeOwnerPanel } from "../node-owner-panel"
 import { PythonSourceReview } from "./python-source-review"
+import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { readPythonSourceSelection } from "./python-project-client"
 import {
   createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
@@ -17,6 +18,8 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const location = useLocation()
   const [params] = useSearchParams()
   const selected = params.get("project")
+  const deployment = params.get("tab") === "deployment"
+  const [refreshVersion, setRefreshVersion] = useState(0)
   const selection = readPythonSourceSelection(location.state)
   const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
   const [loading, setLoading] = useState(true)
@@ -38,6 +41,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       const current = await readPythonCatalog(tokenRef.current)
       if (sequence !== reads.current) return
       setCatalog(current)
+      setRefreshVersion(value => value + 1)
     } catch (reason) {
       if (sequence !== reads.current) return
       setCatalog(null)
@@ -80,7 +84,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     }
   })
   return <StandardPageLayout title={adding ? "Add Python application" : "Python applications"}
-    onRefresh={() => { if (!operation.current) void refresh() }} refreshDisabled={busy} refreshPending={loading}>
+    onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy} refreshPending={loading}>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading && <HostingLoading label="Loading Python applications…" />}
     {catalog?.accessMode === "protected" && <NodeOwnerPanel trusted={false} authorized={authorized}
@@ -96,10 +100,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
     {adding && selection && <PythonSourceReview key={selection.commit + ":" + selection.directory}
       initial={selection} token={token} enabled={Boolean(catalog && !loading && access && !busy)} />}
-    {!adding && current &&
-      <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
-        project={current} onStaged={setCatalog}
-        enabled={Boolean(!loading && access && !busy)} />}
+    {!adding && current && (deployment
+      ? <PythonDeploymentPanel key={current.id} project={current} token={token}
+          enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} onChanged={setCatalog} />
+      : <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
+          project={current} onStaged={setCatalog}
+          enabled={Boolean(!loading && access && !busy)} />)}
     {adding ? <Card>
       <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
       <CardContent className="space-y-4">
@@ -122,8 +128,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
           <p className="font-medium">{project.name}</p>
           <p className="text-sm text-muted-foreground">{project.state}</p>
-          <Button variant="outline" disabled={busy || loading}
-            onClick={() => navigate("/projects?runtime=python&project=" + project.id)}>Source</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={busy || loading}
+              onClick={() => navigate("/projects?runtime=python&project=" + project.id)}>Source</Button>
+            <Button variant="outline" disabled={busy || loading}
+              onClick={() => navigate("/projects?runtime=python&project=" + project.id + "&tab=deployment")}>Deployment</Button>
+          </div>
         </div>)}
       </CardContent>
     </Card>}

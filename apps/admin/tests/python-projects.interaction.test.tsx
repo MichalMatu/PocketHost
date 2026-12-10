@@ -123,3 +123,47 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
     "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
   ])
 })
+
+it("prepares, provisions, starts and stops only the selected Python release", async () => {
+  const id = "python-" + "e".repeat(32)
+  const release = "r-" + "b".repeat(32)
+  let preparation = "not-prepared"
+  let state = "not-provisioned"
+  const current = () => ({ schema: 1, id, name: "Deploy fixture", kind: "python",
+    createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state,
+    port: state === "not-provisioned" ? null : 19400,
+    activeRelease: state === "not-provisioned" ? null : release,
+    lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null })
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
+      repository: "fixture/python", commit: "a".repeat(40), directory: "", id: release, preparation,
+      profile: "debian12-arm64", guestPackages: [], initializationReviewed: false,
+      source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
+    } }) }
+    if (options?.method === "POST") {
+      const action = url.split("/").pop()
+      const body = JSON.parse(String(options.body))
+      expect(body.approved).toBe(true)
+      if (action === "prepare") { expect(body.release).toBe(release); preparation = "prepared" }
+      else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); state = "stopped" }
+      else if (action === "start") { expect(body.expectedRelease).toBe(release); state = "running" }
+      else if (action === "stop") { expect(body.expectedRelease).toBe(release); state = "stopped" }
+      else throw Error("Unexpected action")
+      return { ok: true, json: async () => ({ project: current() }) }
+    }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [current()] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=deployment"]}><ProjectsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole("button", { name: "Prepare dependencies and build" }))
+  const provision = await screen.findByRole("button", { name: "Provision application" })
+  fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })
+  fireEvent.click(provision)
+  fireEvent.click(await screen.findByRole("button", { name: "Start", exact: true }))
+  fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([
+    "prepare", "provision", "start", "stop",
+  ])
+})

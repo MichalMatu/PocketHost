@@ -147,3 +147,51 @@ export async function stagePythonSource(current: PythonProject, preview: PythonS
     throw new Error("Python staged release not confirmed by catalog.")
   return catalog
 }
+
+const deploymentRelease = sourceSelection.extend({
+  id: z.string().regex(/^r-[a-f0-9]{32}$/),
+  preparation: z.enum(["not-prepared", "prepared", "unknown"]),
+  initializationReviewed: z.boolean(),
+  source: z.object({ entrypoint: sourcePath, requirementsFile: sourcePath.nullable(), frontendDirectory: sourcePath.nullable() }),
+  profile: z.enum(["debian12-arm64", "termux-native"]),
+  guestPackages: z.array(z.string()).max(32),
+}).strip()
+export type PythonDeploymentRelease = z.infer<typeof deploymentRelease>
+export async function readPythonRelease(id: string, candidate: string, token: string) {
+  const result = z.object({ release: deploymentRelease }).parse(await request(
+    "/" + projectId.parse(id) + "/releases/" + releaseId.parse(candidate), token,
+  )).release
+  if (result.id !== candidate) throw new Error("Python release changed.")
+  return result
+}
+export type PythonDeploymentAction = "prepare" | "provision" | "select" | "start" | "stop" | "restart" | "rollback"
+export async function applyPythonDeployment(current: PythonProject, action: PythonDeploymentAction,
+  token: string, directories: string[] = [], initialize = false) {
+  const candidate = current.candidateRelease
+  const active = current.activeRelease
+  if (current.state === "unknown") throw new Error("Python runtime state is unknown.")
+  const expected = action === "prepare" || action === "provision" || action === "select" ? candidate : active
+  if (!expected) throw new Error("No reviewed Python release.")
+  const body = action === "prepare" ? { release: expected, approved: true } :
+    action === "provision" ? { release: expected, directories, approved: true } :
+    action === "select" ? { release: expected, compatibleData: true, initialize } :
+    { expectedRelease: expected, approved: true }
+  const receipt = z.object({ project }).parse(await request("/" + projectId.parse(current.id) + "/" + action, token, body)).project
+  const catalog = await readPythonCatalog(token)
+  const observed = catalog.projects.find(row => row.id === current.id)
+  if (!observed || receipt.id !== current.id || observed.state === "unknown" ||
+      observed.state !== receipt.state || observed.activeRelease !== receipt.activeRelease ||
+      observed.candidateRelease !== receipt.candidateRelease || observed.port !== receipt.port)
+    throw new Error("Python operation not confirmed by catalog.")
+  if (action === "prepare") {
+    if (observed.candidateRelease !== expected ||
+        (await readPythonRelease(current.id, expected, token)).preparation !== "prepared")
+      throw new Error("Python preparation not confirmed.")
+  } else {
+    const target = action === "rollback" ? (current.lastGoodRelease !== active ? current.lastGoodRelease : current.previousGoodRelease) : expected
+    const desired = action === "start" || action === "restart" ? "running" : "stopped"
+    if (!target || observed.activeRelease !== target || observed.state !== desired)
+      throw new Error("Python deployment outcome not confirmed.")
+  }
+  return catalog
+}
