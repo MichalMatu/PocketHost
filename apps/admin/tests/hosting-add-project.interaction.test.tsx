@@ -30,3 +30,18 @@ it("offers all creation types with direct links and no automatic requests", () =
     fetcher.mockRestore()
   }
 })
+
+it("keeps all four entry cards in one responsive grid", () => {
+  render(<MemoryRouter><AddProjectPage /></MemoryRouter>)
+  const cards = ["Import from GitHub", "Static website", "Node.js application", "Python application"]
+    .map(name => screen.getByRole("heading", { name }).closest('[data-slot="card"]'))
+  const grid = cards[0]?.parentElement
+  expect(grid).toBeTruthy()
+  expect(grid?.classList.contains("md:grid-cols-2")).toBe(true)
+  expect(grid?.classList.contains("md:auto-rows-fr")).toBe(true)
+  expect(grid?.children.length).toBe(4)
+  for (const card of cards) {
+    expect(card?.parentElement).toBe(grid)
+    expect(card?.querySelector('[data-slot="card-content"]')?.classList.contains("mt-auto")).toBe(true)
+  }
+})
