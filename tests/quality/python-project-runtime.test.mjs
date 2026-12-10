@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
+import { PythonProjectRuntime, PYTHON_FIRST_PORT } from '../../src/modules/host/python-project-runtime.ts';
+import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
+import { preparePythonProjectData } from '../../src/modules/host/python-project-data.ts';
+
+function fixture(t) {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'python-project-runtime-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const name of ['projects', 'services', 'logs', 'registry'])
+    mkdirSync(path.join(root, name), { mode: 0o700 });
+  const projectRoot = path.join(root, 'projects');
+  const serviceRoot = path.join(root, 'services');
+  const registerFile = path.join(root, 'registry/services.json');
+  const projects = new PythonProjectHost(projectRoot);
+  const admin = new TermuxServiceAdmin(serviceRoot, registerFile);
+  const running = new Set();
+  const commands = [];
+  const proof = { launcher: 123, launcherTicks: '100', pid: 124, startTicks: '101' };
+  admin.apply = async (command, id) => {
+    commands.push([command, id]);
+    const marker = path.join(serviceRoot, id, 'python-session.jsonl');
+    if (command === 'once') {
+      running.add(id);
+      writeFileSync(marker, 'fixture', { mode: 0o600, flag: 'wx' });
+    } else {
+      running.delete(id);
+      unlinkSync(marker);
+    }
+    return { changed: true, result: { exit: 0 } };
+  };
+  const host = new PythonProjectRuntime({
+    projectRoot, serviceRoot, logRoot: path.join(root, 'logs'), registerFile,
+    admin, container: 'pockethost-python-qa',
+    free: async () => true,
+    lifecycleEffects: {
+      status: async (folder) => running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
+      observe: (_status, marker) => running.has(path.basename(path.dirname(marker))) ? proof : null,
+      portFree: async () => true,
+      groupAbsent: () => true,
+      readiness: async () => true,
+    },
+  });
+  const stage = (project, previous, revision, data = { layout: 'environment', bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }] }) => {
+    const result = projects.stage(project.id, previous, {
+      repository: 'owner/repo', commit: revision.repeat(40), directory: '',
+      files: { 'server.py': Buffer.from('print("' + revision + '")') },
+      runtime: { source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
+        profile: 'debian12-arm64', guestPackages: [], entrypointArgs: [], initializationArgs: null },
+      http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
+      data, frontend: null, environment: {},
+    });
+    const release = result.candidateRelease;
+    const folder = path.join(projectRoot, project.id, 'releases', release);
+    mkdirSync(path.join(folder, 'venv'), { mode: 0o700 });
+    mkdirSync(path.join(folder, 'venv/bin'), { mode: 0o700 });
+    writeFileSync(path.join(folder, 'venv/bin/python'), '', { mode: 0o700 });
+    writeFileSync(path.join(folder, '.python-venv-prepared.json'),
+      JSON.stringify({ profile: 'debian12-arm64', requirementsSha256: null }), { mode: 0o600 });
+    return release;
+  };
+  return { host, projects, stage, commands, projectRoot, serviceRoot };
+}
+
+test('project lifecycle reserves stopped ports, prepares data and tracks verified releases', async (t) => {
+  const { host, projects, stage, projectRoot, commands } = fixture(t);
+  const a = projects.create('Python first');
+  const b = projects.create('Python second');
+  const v1 = stage(a, null, 'a');
+  const other = stage(b, null, 'b');
+  assert.equal((await host.status(a.id)).state, 'not-provisioned');
+  const created = await host.provision(a.id, v1, [], true);
+  assert.equal(created.port, PYTHON_FIRST_PORT);
+  assert.equal(created.state, 'stopped');
+  assert.equal((await host.provision(b.id, other, [], true)).port, PYTHON_FIRST_PORT + 1);
+  const database = path.join(projectRoot, a.id, 'data/db/app.db');
+  writeFileSync(database, 'fixture data', { mode: 0o600 });
+  assert.equal((await host.start(a.id, true)).lastGoodRelease, v1);
+  const v2 = stage(a, v1, 'c');
+  await assert.rejects(host.select(a.id, v2, true), /stopped/);
+  await host.stop(a.id, true);
+  await assert.rejects(host.select(a.id, v2, false), /compatibility/);
+  assert.equal((await host.select(a.id, v2, true)).activeRelease, v2);
+  assert.equal((await host.start(a.id, true)).previousGoodRelease, v1);
+  await host.stop(a.id, true);
+  assert.equal((await host.rollback(a.id, true)).activeRelease, v1);
+  assert.equal((await host.start(a.id, true)).lastGoodRelease, v1);
+  assert.equal((await host.restart(a.id, true)).state, 'running');
+  await host.stop(a.id, true);
+  assert.equal(readFileSync(database, 'utf8'), 'fixture data');
+  assert.equal((await host.status(a.id)).port, PYTHON_FIRST_PORT);
+  assert.equal(commands.filter(([command]) => command === 'once').length, 4);
+});
+
+test('data contract drift does not switch a stopped release', async (t) => {
+  const { host, projects, stage } = fixture(t);
+  const project = projects.create('Python fixture');
+  const v1 = stage(project, null, 'a');
+  await host.provision(project.id, v1, [], true);
+  const v2 = stage(project, v1, 'b', { layout: 'environment', bindings: [] });
+  await assert.rejects(host.select(project.id, v2, true), /data contract changed/);
+  assert.equal((await host.status(project.id)).activeRelease, v1);
+});
+
+test('fixed working-root source placeholders never overwrite existing persistent data', (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'python-data-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const sourceRoot = path.join(root, 'source');
+  const dataRoot = path.join(root, 'data');
+  for (const dir of [sourceRoot, dataRoot, path.join(sourceRoot, 'app')])
+    mkdirSync(dir, { mode: 0o700 });
+  writeFileSync(path.join(sourceRoot, 'server.py'), 'fixture', { mode: 0o600 });
+  const spec = { sourceRoot, dataRoot, sourceEntries: ['server.py', 'app'], data: {
+    layout: 'persistent-working-root', paths: ['state/app.db', 'uploads'],
+  } };
+  preparePythonProjectData(spec, ['uploads']);
+  preparePythonProjectData(spec, ['uploads']);
+  writeFileSync(path.join(dataRoot, 'app/local.txt'), 'retained', { mode: 0o600 });
+  assert.throws(() => preparePythonProjectData(spec, ['uploads']), /conflicts/);
+  assert.throws(() => preparePythonProjectData(spec, ['../other']), /Invalid/);
+  assert.equal(readFileSync(path.join(dataRoot, 'app/local.txt'), 'utf8'), 'retained');
+});
