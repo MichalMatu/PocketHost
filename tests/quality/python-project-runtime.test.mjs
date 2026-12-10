@@ -231,7 +231,10 @@ test('offline detached Python snapshot copies data and sidecars but not source m
   const restored = await host.stageSnapshot(project.id, result.snapshot, true);
   assert.equal(restored.restoredLive, false);
   assert.equal(
-    readFileSync(path.join(root, 'snapshots', 'restores', restored.staging, 'state/app.db'), 'utf8'),
+    readFileSync(
+      path.join(root, 'snapshots', 'restores', restored.staging, 'state/app.db'),
+      'utf8',
+    ),
     'fixture database',
   );
   writeFileSync(path.join(folder, 'data/state/app.db'), 'changed contents');

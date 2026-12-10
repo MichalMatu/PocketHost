@@ -292,13 +292,17 @@ export function listPythonDataSnapshots(root: string, projectId: string) {
     })
     .map((name) => ({ name, manifest: manifestAt(root, name) }))
     .filter(({ manifest }) => manifest.projectId === projectId)
-    .map(({ name, manifest }) => ({ ...summary(name, manifest), integrity: 'not-checked' as const }))
+    .map(({ name, manifest }) => ({
+      ...summary(name, manifest),
+      integrity: 'not-checked' as const,
+    }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export function verifyPythonDataSnapshot(root: string, projectId: string, snapshot: string) {
   const manifest = manifestAt(root, snapshot);
-  if (manifest.projectId !== projectId) throw new Error('Python snapshot belongs to another project');
+  if (manifest.projectId !== projectId)
+    throw new Error('Python snapshot belongs to another project');
   verifyTree(path.join(root, snapshot, 'data'), manifest);
   return { ...summary(snapshot, manifest), integrity: 'byte-verified' as const };
 }
@@ -312,7 +316,8 @@ export function stagePythonDataSnapshot(
 ) {
   if (approved !== true) throw new Error('Python snapshot staging not approved');
   const manifest = manifestAt(root, snapshot);
-  if (manifest.projectId !== projectId) throw new Error('Python snapshot belongs to another project');
+  if (manifest.projectId !== projectId)
+    throw new Error('Python snapshot belongs to another project');
   const restores = path.join(root, 'restores');
   if (absent(restores)) mkdirSync(restores, { mode: 0o700 });
   ownedDirectory(restores);
