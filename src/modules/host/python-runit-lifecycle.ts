@@ -417,6 +417,36 @@ export class PythonRunitLifecycle {
     });
   }
 
+  /** Recheck readiness of the exact selected session without lifecycle effects. */
+  async ready(id: string, expectedDigest: string, expectedPort: number): Promise<boolean> {
+    try {
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      const proof = state.proof;
+      if (
+        ctx.digest !== expectedDigest ||
+        ctx.spec.port !== expectedPort ||
+        state.phase !== 'running' ||
+        !proof ||
+        !same(proof, await this.observe(ctx, performance.now() + 2000))
+      )
+        return false;
+      if (!(await this.effects.readiness(id, proof, expectedPort, ctx.spec.http.readinessPath)))
+        return false;
+      const after = this.context(id);
+      const observed = this.read(after);
+      return (
+        after.digest === expectedDigest &&
+        after.spec.port === expectedPort &&
+        observed.phase === 'running' &&
+        same(proof, observed.proof) &&
+        same(proof, await this.observe(after, performance.now() + 2000))
+      );
+    } catch {
+      return false;
+    }
+  }
+
   async status(id: string): Promise<'stopped' | 'running' | 'unknown'> {
     try {
       const ctx = this.context(id);

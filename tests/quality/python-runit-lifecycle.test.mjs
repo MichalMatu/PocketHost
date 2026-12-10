@@ -173,3 +173,21 @@ test('release selection refuses port drift and pending switch intent blocks laun
   );
   assert.deepEqual(commands, []);
 });
+
+test('readiness recheck refuses stopped, changed and unready sessions without runit commands', async (t) => {
+  const { host, id, unit, spec, effects, commands, changeProof } = fixture(t);
+  const digest = unit.verify(id).configDigest;
+  assert.equal(await host.ready(id, digest, spec.port), false);
+  await host.start(id, true, () => {});
+  assert.equal(await host.ready(id, digest, spec.port), true);
+  assert.equal(await host.ready(id, '0'.repeat(64), spec.port), false);
+  assert.equal(await host.ready(id, digest, spec.port + 1), false);
+  effects.readiness = async () => false;
+  assert.equal(await host.ready(id, digest, spec.port), false);
+  effects.readiness = async () => {
+    changeProof();
+    return true;
+  };
+  assert.equal(await host.ready(id, digest, spec.port), false);
+  assert.deepEqual(commands, ['once']);
+});

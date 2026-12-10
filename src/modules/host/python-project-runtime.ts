@@ -412,6 +412,39 @@ export class PythonProjectRuntime {
     });
   }
 
+  /** The LAN adapter may use only an attested, ready project on its reserved port. */
+  async applicationTarget(id: string): Promise<{ projectId: string; port: number } | null> {
+    try {
+      const before = this.selected(id);
+      if (!(await this.lifecycle.ready(id, before.digest, before.port))) return null;
+      const after = this.selected(id);
+      return after.digest === before.digest &&
+        after.selected === before.selected &&
+        after.port === before.port
+        ? { projectId: id, port: after.port }
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async resolveApplicationPort(port: number): Promise<{ projectId: string; port: number } | null> {
+    if (
+      !Number.isInteger(port) ||
+      port < PYTHON_FIRST_PORT ||
+      port >= PYTHON_FIRST_PORT + PYTHON_PORT_COUNT
+    )
+      return null;
+    try {
+      const matches = this.projects.list().filter((project) => this.record(project.id)?.port === port);
+      if (matches.length !== 1) return null;
+      const target = await this.applicationTarget(matches[0]!.id);
+      return target?.port === port ? target : null;
+    } catch {
+      return null;
+    }
+  }
+
   async status(id: string) {
     const project = this.projects.inspect(id);
     try {

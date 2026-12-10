@@ -298,3 +298,24 @@ test('real SQLite WAL transaction survives detached Python snapshot and staging'
   assert.equal(host.verifySnapshot(project.id, snapshot.snapshot).integrity, 'byte-verified');
   assert.deepEqual(commands, []);
 });
+
+test('application target uses exact ready ownership, never a requested or stopped port', async (t) => {
+  const { host, projects, stage, commands } = fixture(t);
+  const project = projects.create('Python LAN fixture');
+  const release = stage(project, null, 'a');
+  assert.equal(await host.resolveApplicationPort(PYTHON_FIRST_PORT), null);
+  await host.provision(project.id, release, [], true);
+  assert.equal(await host.applicationTarget(project.id), null);
+  await host.start(project.id, true);
+  const expected = { projectId: project.id, port: PYTHON_FIRST_PORT };
+  assert.deepEqual(await host.applicationTarget(project.id), expected);
+  assert.deepEqual(await host.resolveApplicationPort(PYTHON_FIRST_PORT), expected);
+  assert.equal(await host.resolveApplicationPort(PYTHON_FIRST_PORT + 1), null);
+  assert.equal(await host.resolveApplicationPort(19300), null);
+  await host.stop(project.id, true);
+  assert.equal(await host.resolveApplicationPort(PYTHON_FIRST_PORT), null);
+  assert.deepEqual(commands, [
+    ['once', project.id],
+    ['stop', project.id],
+  ]);
+});
