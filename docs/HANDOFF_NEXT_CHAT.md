@@ -24,6 +24,10 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 - Mac before/after shared views 9/9 each; dedicated Python views 6/6; live LAN GETs 5/5.
 - Final engineering release scope complete. Owner hands-on acceptance and actual project import remain separate. No populated live projects or real data migration. No automatic next sprint.
 
+## FAST FLOW owner UX feedback — 10 December
+
+- UX-F01: Add project — four equal native cards, desktop/tablet two columns and two rows; mobile one column. Align actions at the bottom. Expanded GitHub selector stays below the grid at full width. Source candidate pending targeted A8 QA and guarded deployment; reuse prior exact-LIVE Add project baseline. No backend or shared UI changes.
+
 ## Reconstructed stabilization map (owner approved, 9 December)
 
 ST-01–04 closed scoped; ST-02R deferred. Original AUD-04/05 D41–54, R01A/B recovered; original audit map incomplete.
