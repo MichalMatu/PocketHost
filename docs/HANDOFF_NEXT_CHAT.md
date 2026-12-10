@@ -26,9 +26,13 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 
 ## FAST FLOW owner UX feedback — 10 December
 
-- UX-F01: Add project — four equal native cards, desktop/tablet two columns and two rows; mobile one column. Align actions at the bottom. Source QA v1 held before checks because admin-lint opt-in was missing; superseded by combined F01/F02 qualification.
-- UX-F02: Import from GitHub opens a dedicated full-width view at `/hosting/new?source=github` with an Add project return link. Reuses feature-local URL selection (as Python already does), no shared routing exception, no expandable panel, no backend changes. Combined F01/F02 pending targeted A8 QA and one guarded deployment.
-- UX-F03: Owner feedback identifies missing Python applications in Hosting sidebar. Existing catalog `/projects?runtime=python` works but has no menu entry. Owner approved the narrow shared-navigation UX-LOCK exception. Add exactly one link and distinguish the Python catalog from Node by runtime query, keeping one active menu item. Combined F01–F03 qualification pending. F02 initial link form was refused by the guard; existing native Button navigation is used instead.
+UX-F01–F03 DEPLOYED_SCOPED; LIVE `f699cde3d28ec31b104d376945028e131e4cffc3`. Targeted A8 QA 11/11 PASS (six test files); guarded deploy PASS, protected services unchanged, exact LIVE readback. Mac after read-only 9/9 views and Python GET 1/1; zero geometry/JS/request failures. GitHub dedicated import UX still subject to owner interactive acceptance.
+
+- UX-F01: four equal native cards, desktop/tablet 2×2; mobile one column.
+- UX-F02: dedicated GitHub import at `/hosting/new?source=github`.
+- UX-F03: Python applications Hosting link and exact query-aware active-state exception; baseline unchanged.
+- UX-F04: owner screenshots confirm manual Python create returns to list and inconsistent form/catalog. Candidate aligns form actions with Node, opens exact verified project detail, and reuses shared HostingProjectRow and InventoryList.
+- UX-F05: candidate uses existing ProjectWorkspace, Overview/Source/Deployments/Backups with current Python panels, URL tab state and back to catalog. No unsupported runtime controls or backend expansion. Targeted A8 QA and guarded deploy pending; owner test projects preserved.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 

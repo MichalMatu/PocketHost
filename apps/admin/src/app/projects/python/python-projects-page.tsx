@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { Plus } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ProjectBack, WorkspaceCard } from "@/components/project-workspace"
+import { HostingProjectRow } from "@/components/hosting-project-row"
+import { InventoryList } from "@/components/inventory-card"
 import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
 import { NodeOwnerPanel } from "../node-owner-panel"
 import { PythonSourceReview } from "./python-source-review"
-import { PythonDeploymentPanel } from "./python-deployment-panel"
-import { PythonBackupPanel } from "./python-backup-panel"
+import { PythonWorkspace, pythonWorkspaceTab, pythonProjectPath, pythonStatus } from "./python-workspace"
 import { readPythonSourceSelection } from "./python-project-client"
 import {
   createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
@@ -19,8 +22,6 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const location = useLocation()
   const [params] = useSearchParams()
   const selected = params.get("project")
-  const deployment = params.get("tab") === "deployment"
-  const backups = params.get("tab") === "backups"
   const [refreshVersion, setRefreshVersion] = useState(0)
   const selection = readPythonSourceSelection(location.state)
   const [catalog, setCatalog] = useState<PythonCatalog | null>(null)
@@ -80,14 +81,14 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       const result = await createPythonProject(name.trim(), tokenRef.current)
       setCatalog(result.catalog)
       setName("")
-      void navigate(selection ? "/projects?runtime=python&project=" + result.project.id : "/projects?runtime=python",
+      void navigate(pythonProjectPath(result.project.id, selection ? "source" : "overview"),
         { replace: true, state: selection })
     } catch (reason) {
       if (!(reason instanceof PythonRequestError && reason.status === 400)) setUncertain(true)
       throw reason
     }
   })
-  return <StandardPageLayout title={adding ? "Add Python application" : "Python applications"}
+  return <StandardPageLayout title={adding ? "Add Python application" : selected ? "Application details" : "Python applications"}
     onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy} refreshPending={loading}>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading && <HostingLoading label="Loading Python applications…" />}
@@ -104,45 +105,43 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
     {adding && selection && <PythonSourceReview key={selection.commit + ":" + selection.directory}
       initial={selection} token={token} enabled={Boolean(catalog && !loading && access && !busy)} />}
-    {!adding && current && (deployment
-      ? <PythonDeploymentPanel key={current.id} project={current} token={token}
-          enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} onChanged={setCatalog} />
-      : backups ? <PythonBackupPanel key={current.id} project={current} token={token}
-          enabled={Boolean(!loading && access)} refreshVersion={refreshVersion} onBusy={setBusy} />
-      : <PythonSourceReview key={current.id + ":" + current.candidateRelease} initial={selection} token={token}
-          project={current} onStaged={setCatalog} onBusy={setBusy}
-          enabled={Boolean(!loading && access && !busy)} />)}
-    {adding ? <Card>
-      <CardHeader><CardTitle><h2>Create Python project</h2></CardTitle></CardHeader>
-      <CardContent className="space-y-4">
-        <label className="grid gap-1 text-sm">Project name
+    {adding ? <WorkspaceCard title="Create Python project"
+      action={<ProjectBack label="Applications" disabled={busy} onBack={() => navigate("/projects?runtime=python")} />}>
+      <div className="flex flex-col gap-4">
+        <label className="grid min-w-0 flex-1 gap-1 text-sm">Project name
           <Input value={name} maxLength={60} onChange={event => setName(event.target.value)} />
         </label>
-        <div className="flex flex-wrap gap-2">
-          <Button className={pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
-            onClick={create}>Create project</Button>
-          <Button variant="outline" className={pageActionClass} disabled={busy}
-            onClick={() => navigate("/projects?runtime=python")}>Applications</Button>
-        </div>
-        {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
-      </CardContent>
-    </Card> : <Card>
-      <CardHeader><CardTitle><h2>Python applications</h2></CardTitle></CardHeader>
+        <Button className={"self-end w-full sm:w-auto " + pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
+          onClick={create}>Create project</Button>
+      </div>
+      {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
+    </WorkspaceCard> : selected ? current
+      ? <PythonWorkspace key={current.id} project={current} token={token}
+          selection={selection} tab={pythonWorkspaceTab(params.get("tab"), Boolean(selection))}
+          enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion}
+          onTab={tab => navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })}
+          onBack={() => navigate("/projects?runtime=python")} onBusy={setBusy} onChanged={setCatalog} />
+      : <WorkspaceCard title="Application details" action={<ProjectBack label="Applications" onBack={() => navigate("/projects?runtime=python")} />}>
+        {!loading && catalog && <p role="alert">Application not found.</p>}
+      </WorkspaceCard>
+    : <Card role="region" aria-labelledby="python-catalog-heading">
+      <CardHeader>
+        <CardTitle><h2 id="python-catalog-heading">Python applications</h2></CardTitle>
+        <CardAction><Button className={pageActionClass} disabled={busy || loading || !catalog || catalog.projects.length >= 8}
+          onClick={() => navigate("/projects/new?runtime=python")}>
+          <Plus aria-hidden="true" data-icon="inline-start" />Add application
+        </Button></CardAction>
+      </CardHeader>
       <CardContent className="space-y-4">
-        <Button className={pageActionClass} disabled={busy} onClick={() => navigate("/projects/new?runtime=python")}>Add Python application</Button>
         {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
-        {catalog?.projects.map(project => <div key={project.id} className="rounded-md border p-3">
-          <p className="font-medium">{project.name}</p>
-          <p className="text-sm text-muted-foreground">{project.state}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy || loading}
-              onClick={() => navigate("/projects?runtime=python&project=" + project.id)}>Source</Button>
-            <Button variant="outline" disabled={busy || loading}
-              onClick={() => navigate("/projects?runtime=python&project=" + project.id + "&tab=deployment")}>Deployment</Button>
-            <Button variant="outline" disabled={busy || loading}
-              onClick={() => navigate("/projects?runtime=python&project=" + project.id + "&tab=backups")}>Backups</Button>
-          </div>
-        </div>)}
+        {catalog && catalog.projects.length > 0 && <InventoryList>
+          {catalog.projects.map(project => <li key={project.id}>
+            <HostingProjectRow name={project.name} status={pythonStatus(project)}
+              statusVariant={project.state === "unknown" ? "destructive" : project.state === "running" ? "secondary" : "outline"}
+              selected={false} disabled={busy || loading}
+              onSelect={() => navigate(pythonProjectPath(project.id, "overview"))} />
+          </li>)}
+        </InventoryList>}
       </CardContent>
     </Card>}
   </StandardPageLayout>
