@@ -111,7 +111,14 @@ test('Python LAN deadlines match the reviewed API operations without broadening 
   const root = '/api/v1/python-projects';
   const project = root + '/python-' + 'a'.repeat(32);
   const release = project + '/releases/r-' + 'b'.repeat(32);
-  for (const uri of [root, root + '/', root + '/owner-session', project, project + '/releases', release])
+  for (const uri of [
+    root,
+    root + '/',
+    root + '/owner-session',
+    project,
+    project + '/releases',
+    release,
+  ])
     assert.equal(upstreamTimeoutMs(uri), 30000, uri);
   assert.equal(upstreamTimeoutMs(root + '/github/preview', 'POST'), 270000);
   for (const [action, deadline] of [

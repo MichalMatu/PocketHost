@@ -127,9 +127,10 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   // execution budgets. Extend only their exact HTTP routes and methods.
   if (requestPath === route && typeof route === 'string') {
     const root = '/api/v1/python-projects';
-    const project = /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
-      route,
-    );
+    const project =
+      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
+        route,
+      );
     const action = project?.[1];
     if (method === 'GET') {
       if (
