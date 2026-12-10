@@ -41,7 +41,8 @@ const approvedDemoConfigEdits = new Map([
 // No other Vite changes are admitted; the immutable accepted baseline stays fixed.
 function approvedPythonRegistration(source) {
   const importAnchor = 'import { defineConfig } from "vite"\n';
-  const pluginAnchor = 'androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi()],';
+  const pluginAnchor =
+    'androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi()],';
   if (source.split(importAnchor).length !== 2 || source.split(pluginAnchor).length !== 2)
     return null;
   return source
