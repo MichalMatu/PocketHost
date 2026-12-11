@@ -1,4 +1,5 @@
 import { execFile, spawnSync } from 'node:child_process';
+import path from 'node:path';
 import { PREFIX } from './node-runit-records.ts';
 
 export function nodeToolVersions(): { nodeVersion: string | null; npmVersion: string | null } {
@@ -34,4 +35,30 @@ export function readNodeToolVersions(): Promise<ReturnType<typeof nodeToolVersio
     nodeVersion,
     npmVersion,
   }));
+}
+
+export function checkNodeReleaseSyntax(folder: string, release: string): {
+  release: string;
+  status: 'syntax-valid' | 'syntax-invalid';
+  executed: false;
+} {
+  const result = spawnSync(
+    PREFIX + '/bin/node',
+    ['--check', path.join(folder, 'server.mjs')],
+    {
+      cwd: folder,
+      encoding: 'utf8',
+      shell: false,
+      timeout: 3000,
+      maxBuffer: 4096,
+      env: { ...process.env, NODE_OPTIONS: undefined },
+    },
+  );
+  // This is deliberately not npm run build: no package scripts or source execution.
+  if (result.error) throw new Error('Node syntax verification unavailable');
+  return {
+    release,
+    status: result.status === 0 ? 'syntax-valid' : 'syntax-invalid',
+    executed: false,
+  };
 }

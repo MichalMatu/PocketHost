@@ -28,6 +28,7 @@ export type {
   FleetRelease,
 } from './site-fleet-contract.ts';
 import { discardTraffic } from './traffic-store.mjs';
+import { countStaticRelease } from './site-fleet-counts.ts';
 import { packStaticZip } from './site-fleet-zip.ts';
 import { writeAtomicReplacement } from './atomic-replacement.ts';
 import {
@@ -48,6 +49,8 @@ import {
 } from './site-fleet-runtime-probes.ts';
 import {
   readRecoveryRecord,
+  recoverySettingsView,
+  updateRecoverySettings,
   recordStopIntent,
   finishRecoveryAttempt,
 } from '../../shared/hosting-recovery-record.ts';
@@ -185,27 +188,10 @@ export class SiteFleetHost {
   private save(id: string, record: RecordOnDisk): void {
     atomic(this.site(id), MARKER_NAME, JSON.stringify(record) + '\n');
   }
-  private counts(id: string, release: string | null): { files: number; bytes: number } {
-    if (!release) return { files: 0, bytes: 0 };
-    const root = requireRelease(this.site(id), release);
-    const pending = [root];
-    let files = 0;
-    let bytes = 0;
-    while (pending.length) {
-      const parent = pending.pop()!;
-      directory(parent);
-      for (const entry of readdirSync(parent, { withFileTypes: true })) {
-        if (entry.isSymbolicLink()) throw new Error('Linked static asset rejected');
-        const full = path.join(parent, entry.name);
-        if (entry.isDirectory()) pending.push(full);
-        else if (entry.isFile()) {
-          const stat = lstatSync(full);
-          if (stat.size > MAX_FILE || ++files > 100 || (bytes += stat.size) > MAX_TOTAL)
-            throw new Error('Owned release asset budget exceeded');
-        } else throw new Error('Unsafe static asset');
-      }
-    }
-    return { files, bytes };
+  private counts(id: string, release: string | null) {
+    return release
+      ? countStaticRelease(requireRelease(this.site(id), release))
+      : { files: 0, bytes: 0 };
   }
   private details(id: string, item: RecordOnDisk): FleetProject {
     const stateNow = state(item, this.site(id));
@@ -600,6 +586,17 @@ export class SiteFleetHost {
   }
   async start(id: string): Promise<FleetProject> {
     return this.lock(() => this.startInternal(id));
+  }
+  async recoverySettings(id: string, change?: unknown) {
+    const apply = () => {
+      const item = this.record(id);
+      const record = readRecoveryRecord(item.recovery, 'stopped');
+      if (change === undefined) return recoverySettingsView(record);
+      item.recovery = updateRecoverySettings(record, change);
+      this.save(id, item);
+      return recoverySettingsView(item.recovery);
+    };
+    return change === undefined ? apply() : this.lock(apply);
   }
   async recover(id: string): Promise<boolean> {
     return this.lock(async () => {

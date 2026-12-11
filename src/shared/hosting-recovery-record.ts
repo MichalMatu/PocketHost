@@ -144,3 +144,32 @@ export function finishRecoveryAttempt(
   }
   return { ...updated, pending: false };
 }
+
+/** Owner setting changes do not grant run intent, clear pending work or refill retries. */
+export function updateRecoverySettings(record: RecoveryRecord, input: unknown): RecoveryRecord {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    Array.isArray(input) ||
+    Object.keys(input).sort().join(',') !== 'expectedRevision,restartOnCrash,restoreOnBoot'
+  )
+    throw new Error('Invalid recovery settings');
+  const value = input as Record<string, unknown>;
+  if (
+    typeof value.expectedRevision !== 'number' ||
+    typeof value.restoreOnBoot !== 'boolean' ||
+    typeof value.restartOnCrash !== 'boolean'
+  )
+    throw new Error('Invalid recovery settings');
+  return {
+    ...next(record, value.expectedRevision),
+    restoreOnBoot: value.restoreOnBoot,
+    restartOnCrash: value.restartOnCrash,
+  };
+}
+
+export function recoverySettingsView(record: RecoveryRecord) {
+  const { desired, restoreOnBoot, restartOnCrash, revision, attempts, pending, lastAttemptAtMs } =
+    record;
+  return { desired, restoreOnBoot, restartOnCrash, revision, attempts, pending, lastAttemptAtMs };
+}

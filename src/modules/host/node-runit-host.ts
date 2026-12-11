@@ -29,6 +29,8 @@ import { evaluateHealthPolicy, type HealthDecision } from '../../shared/hosting-
 import {
   finishRecoveryAttempt,
   readRecoveryRecord,
+  recoverySettingsView,
+  updateRecoverySettings,
   recordStopIntent,
 } from '../../shared/hosting-recovery-record.ts';
 import {
@@ -36,7 +38,11 @@ import {
   recordRecoveredRunning,
   recordVerifiedRunning,
 } from './hosting-recovery-boot.ts';
-import { nodeToolVersions, readNodeToolVersions } from './node-runit-tools.ts';
+import {
+  checkNodeReleaseSyntax,
+  nodeToolVersions,
+  readNodeToolVersions,
+} from './node-runit-tools.ts';
 import {
   nodeHostingUnitName as unitName,
   projectNodeHostingDeclarations,
@@ -494,34 +500,8 @@ export class NodeRunitHost {
   }
 
   /** Fixed native syntax validation; reads a proven release but never executes its source. */
-  private checkReleaseSyntax(
-    id: string,
-    release: string,
-  ): {
-    release: string;
-    status: 'syntax-valid' | 'syntax-invalid';
-    executed: false;
-  } {
-    const source = this.projects.release(id, release);
-    const result = spawnSync(
-      PREFIX + '/bin/node',
-      ['--check', path.join(source.folder, 'server.mjs')],
-      {
-        cwd: source.folder,
-        encoding: 'utf8',
-        shell: false,
-        timeout: 3000,
-        maxBuffer: 4096,
-        env: { ...process.env, NODE_OPTIONS: undefined },
-      },
-    );
-    // This is deliberately not npm run build: no package scripts or source execution.
-    if (result.error) throw new Error('Node syntax verification unavailable');
-    return {
-      release,
-      status: result.status === 0 ? 'syntax-valid' : 'syntax-invalid',
-      executed: false,
-    };
+  private checkReleaseSyntax(id: string, release: string) {
+    return checkNodeReleaseSyntax(this.projects.release(id, release).folder, release);
   }
   checkBuild(
     id: string,
@@ -914,6 +894,18 @@ export class NodeRunitHost {
   async start(id: string, approved: boolean): Promise<ReturnType<NodeRunitHost['status']>> {
     if (approved !== true) throw new Error('Explicit owned start approval required');
     return this.withLifecycleLocks(id, () => this.startLocked(id));
+  }
+  async recoverySettings(id: string, change?: unknown) {
+    const apply = async () => {
+      const state = this.record(id);
+      if (!state) return null;
+      const record = readRecoveryRecord(state.recovery, 'stopped');
+      if (change === undefined) return recoverySettingsView(record);
+      state.recovery = updateRecoverySettings(record, change);
+      this.writeState(id, state);
+      return recoverySettingsView(state.recovery);
+    };
+    return change === undefined ? apply() : this.withLifecycleLocks(id, apply);
   }
   async recover(id: string): Promise<boolean> {
     return this.withLifecycleLocks(id, async () => {

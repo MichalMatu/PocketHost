@@ -20,6 +20,8 @@ import { safeStopEvidence, processGroupAbsent } from './managed-process-guards.t
 import {
   finishRecoveryAttempt,
   readRecoveryRecord,
+  recoverySettingsView,
+  updateRecoverySettings,
   recordStopIntent,
   type RecoveryRecord,
 } from '../../shared/hosting-recovery-record.ts';
@@ -292,6 +294,19 @@ export class PythonRunitLifecycle {
   /** Explicit manual recovery of a previously verified session after process loss. */
   async recoverAndStart(id: string, approved: boolean, verifyCandidate: () => void) {
     return this.recoverLocked(id, approved, verifyCandidate, false);
+  }
+
+  async recoverySettings(id: string, change?: unknown) {
+    const apply = async () => {
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      const record = readRecoveryRecord(state.recovery, 'stopped');
+      if (change === undefined) return recoverySettingsView(record);
+      state.recovery = updateRecoverySettings(record, change);
+      this.write(ctx, state);
+      return recoverySettingsView(state.recovery);
+    };
+    return change === undefined ? apply() : this.locked(id, apply);
   }
 
   async recover(id: string, verifyCandidate: () => void): Promise<boolean> {

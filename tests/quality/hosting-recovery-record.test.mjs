@@ -7,6 +7,8 @@ import {
   recordManualRunning,
   recordRecoveryAttempt,
   recordStopIntent,
+  recoverySettingsView,
+  updateRecoverySettings,
 } from '../../src/shared/hosting-recovery-record.ts';
 
 const policy = { readinessTimeoutMs: 10000, cooldownMs: 30000, maxAttempts: 3 };
@@ -115,4 +117,30 @@ test('verified boot identity distinguishes device reboot from same-boot process 
   const settled = finishRecoveryAttempt(attempt, attempt.revision, 'running', second);
   assert.equal(settled.bootId, second);
   assert.equal(settled.attempts, 1);
+});
+
+test('settings are revision checked and cannot start, reset or settle a recovery', () => {
+  const stopped = readRecoveryRecord(undefined, 'stopped');
+  const input = { expectedRevision: 0, restoreOnBoot: true, restartOnCrash: true };
+  const opted = updateRecoverySettings(stopped, input);
+  assert.equal(opted.desired, 'stopped');
+  assert.equal(opted.revision, 1);
+  assert.equal(opted.restoreOnBoot, true);
+  assert.equal(opted.restartOnCrash, true);
+  assert.throws(() => start(opted), /not eligible/);
+  assert.throws(() => updateRecoverySettings(opted, input), /changed/);
+  assert.throws(() => updateRecoverySettings(stopped, { ...input, desired: 'running' }));
+  assert.throws(() => updateRecoverySettings(stopped, { ...input, restoreOnBoot: 'true' }));
+  const pending = start(enabled());
+  const changed = updateRecoverySettings(pending, {
+    expectedRevision: pending.revision,
+    restoreOnBoot: true,
+    restartOnCrash: false,
+  });
+  assert.equal(changed.pending, true);
+  assert.equal(changed.attempts, pending.attempts);
+  assert.equal(changed.lastAttemptAtMs, pending.lastAttemptAtMs);
+  assert.equal(changed.desired, pending.desired);
+  assert.equal(recoverySettingsView(changed).revision, changed.revision);
+  assert.equal('bootId' in recoverySettingsView(changed), false);
 });
