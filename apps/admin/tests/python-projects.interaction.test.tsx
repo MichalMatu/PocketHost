@@ -9,6 +9,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import ProjectsPage from "@/app/projects/page"
+import { applyPythonDeployment, type PythonProject } from "@/app/projects/python/python-project-client"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -470,4 +471,43 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   fireEvent.click(await screen.findByRole("button", { name: "Archive", exact: true }))
   await screen.findByText("No Python applications.")
   expect(archived).toBe(true)
+})
+
+it.each(["delayed", "changed", "timeout"] as const)("reconciles delayed runit attachment without replay (%s)", async scenario => {
+  const id = "python-" + "7".repeat(32)
+  const release = "r-" + "8".repeat(32)
+  const draft: PythonProject = { schema: 1, id, name: "Runit fixture", kind: "python",
+    createdAt: "2026-12-11T00:00:00Z", candidateRelease: release, state: "not-provisioned",
+    port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null, metrics: null }
+  const pending: PythonProject = { ...draft, state: "unknown", port: 19401, activeRelease: release }
+  let reads = 0
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === "POST") {
+      expect(url).toBe("/api/v1/python-projects/" + id + "/provision")
+      return { ok: true, json: async () => ({ project: pending }) }
+    }
+    expect(url).toBe("/api/v1/python-projects/")
+    reads++
+    const row = scenario === "changed" ? { ...pending, name: "Changed fixture" } :
+      scenario === "delayed" && reads === 12 ? { ...pending, state: "stopped" } : pending
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [row] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  vi.useFakeTimers()
+  try {
+    const result = applyPythonDeployment(draft, "provision", "").then(
+      catalog => ({ catalog, error: null }), error => ({ catalog: null, error }),
+    )
+    await vi.runAllTimersAsync()
+    const observed = await result
+    if (scenario === "delayed") {
+      expect(observed.catalog?.projects[0]?.state).toBe("stopped")
+      expect(reads).toBe(12)
+    } else {
+      expect(observed.error).toBeInstanceOf(Error)
+      if (scenario === "changed") expect(reads).toBe(1)
+      else { expect(reads).toBeGreaterThan(8); expect(reads).toBeLessThanOrEqual(31) }
+    }
+    expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
+  } finally { vi.useRealTimers() }
 })

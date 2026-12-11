@@ -207,19 +207,23 @@ export async function applyPythonDeployment(current: PythonProject, action: Pyth
     action === "select" ? { release: expected, compatibleData: true, initialize } :
     { expectedRelease: expected, approved: true }
   const receipt = z.object({ project }).parse(await request("/" + projectId.parse(current.id) + "/" + action, token, body)).project
-  if (receipt.id !== current.id) throw new Error("Python operation identity changed.")
+  const sameIdentity = (row: PythonProject) =>
+    row.id === current.id && row.name === current.name && row.createdAt === current.createdAt
+  if (!sameIdentity(receipt)) throw new Error("Python operation identity changed.")
   const pendingSupervisor = action === "provision" && receipt.state === "unknown" &&
     receipt.activeRelease === expected && receipt.candidateRelease === expected && receipt.port !== null
+  const deadline = performance.now() + 15_000
   let catalog = await readPythonCatalog(token)
   let observed = catalog.projects.find(row => row.id === current.id)
-  const sameSelection = (row: PythonProject | undefined) => row !== undefined &&
+  const sameSelection = (row: PythonProject | undefined) => row !== undefined && sameIdentity(row) &&
     row.activeRelease === receipt.activeRelease && row.candidateRelease === receipt.candidateRelease &&
     row.port === receipt.port
-  // Runit may not have attached to a newly registered unit yet. Only repeat
-  // readback of that exact selection, never the provisioning POST.
+  // A runit scan can take longer than the old two-second readback window.
+  // Wait only on the exact receipt; never replay the provisioning POST.
   for (let attempt = 0; pendingSupervisor && observed?.state === "unknown" &&
-    sameSelection(observed) && attempt < 8; attempt++) {
-    await new Promise(resolve => setTimeout(resolve, 250))
+    sameSelection(observed) && attempt < 30 && performance.now() < deadline; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    if (performance.now() >= deadline) break
     catalog = await readPythonCatalog(token)
     observed = catalog.projects.find(row => row.id === current.id)
   }
