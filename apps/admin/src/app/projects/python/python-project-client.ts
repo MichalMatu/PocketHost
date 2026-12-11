@@ -118,6 +118,8 @@ const previewSchema = sourceSelection.extend({
     issues: z.array(z.string()).max(4),
   }).nullable(),
   frontendBuild: z.string().max(4096).nullable(),
+  guestPackageSuggestions: z.array(z.string().regex(/^[a-z0-9][a-z0-9+.-]{0,127}$/)).max(32)
+    .refine(value => new Set(value).size === value.length).default([]),
   httpSuggestions: z.object({
     hostEnvironment: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/),
     portEnvironment: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/),

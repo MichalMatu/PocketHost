@@ -7,6 +7,7 @@ import test from 'node:test';
 import { GitHubAccountHost } from '../../src/modules/host/github-account.ts';
 import { suggestPythonFrontendCommands } from '../../src/modules/host/python-frontend-command-plan.ts';
 import { suggestPythonHttpSettings } from '../../src/modules/host/python-http-hints.ts';
+import { suggestPythonGuestPackages } from '../../src/modules/host/python-guest-package-hints.ts';
 
 const commit = 'a'.repeat(40);
 const root = 'b'.repeat(40);
@@ -21,7 +22,9 @@ function fixture(t, options = {}) {
       'host = os.getenv("APP_HOST", "127.0.0.1")\nport = int(os.getenv("APP_PORT", "8000"))',
     ),
     'backend/app/main.py': Buffer.from('@app.get("/health")\ndef health(): pass'),
-    'backend/requirements.txt': Buffer.from('fastapi==0.139.0'),
+    'backend/requirements.txt': Buffer.from(
+      'fastapi==0.139.0\n' + (options.opencv ? 'opencv-python==5.0.0.93\n' : ''),
+    ),
     'frontend/package.json': Buffer.from(
       JSON.stringify({
         scripts: { build: 'vite build' },
@@ -100,7 +103,8 @@ test('authenticated Python preview reviews pinned nested source without reading 
     portEnvironment: 'APP_PORT',
     readinessPath: '/health',
   });
-  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 4);
+  assert.deepEqual(preview.guestPackageSuggestions, []);
+  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 5);
   assert.equal(JSON.stringify(preview).includes(token), false);
 });
 
@@ -180,5 +184,24 @@ test('HTTP hints require a unique pair and literal route, preferring explicit re
     [config, '# @app.get("/health")'],
   ]) {
     assert.equal(suggestPythonHttpSettings(sources), null);
+  }
+});
+
+test('guest-package hints are limited to the qualified unconditional OpenCV pin', async (t) => {
+  const expected = ['libxcb1', 'libgl1', 'libglib2.0-0'];
+  const { host } = fixture(t, { opencv: true });
+  await host.connect(token);
+  const preview = await host.previewPythonSource('fixture/private', commit, 'apps');
+  assert.deepEqual(preview.guestPackageSuggestions, expected);
+  assert.deepEqual(suggestPythonGuestPackages('opencv-python==5.0.0.93 # tested'), expected);
+  for (const requirements of [
+    '# opencv-python==5.0.0.93',
+    'opencv-python==4.12.0.88',
+    'opencv-python-headless==5.0.0.93',
+    'opencv-python==5.0.0.93; python_version < "3.12"',
+    'opencv-python==5.0.0.93\nopencv-contrib-python==5.0.0.93',
+    'opencv-python>=5.0.0.93',
+  ]) {
+    assert.deepEqual(suggestPythonGuestPackages(requirements), []);
   }
 });

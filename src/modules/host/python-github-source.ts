@@ -3,6 +3,7 @@ import { suggestPythonSourcePlan } from '../../shared/python-source-plan.ts';
 import { validPythonSourcePath } from './python-project-host.ts';
 import { suggestPythonFrontendCommands } from './python-frontend-command-plan.ts';
 import { pythonHttpHintPaths, suggestPythonHttpSettings } from './python-http-hints.ts';
+import { suggestPythonGuestPackages } from './python-guest-package-hints.ts';
 
 const SHA = /^[a-f0-9]{40}$/;
 const MAX_FILE = 8 * 1024 * 1024;
@@ -156,6 +157,18 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
       httpSuggestions = suggestPythonHttpSettings(sources);
     }
   }
+  const requirements = entries.find((entry) => entry.path === plan?.requirementsFile);
+  let guestPackageSuggestions: string[] = [];
+  if (requirements && requirements.size <= 64 * 1024) {
+    const bytes = await blob(input, requirements);
+    try {
+      guestPackageSuggestions = suggestPythonGuestPackages(
+        new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+      );
+    } catch {
+      // Unrecognized requirements cannot supply guest-package hints.
+    }
+  }
   return {
     repository: input.repository,
     commit: input.commit,
@@ -166,6 +179,7 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
     frontendBuild: typeof build === 'string' && build.length <= 4096 ? build : null,
     frontendCommands,
     httpSuggestions,
+    guestPackageSuggestions,
   };
 }
 
