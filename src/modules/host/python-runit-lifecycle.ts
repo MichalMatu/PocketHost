@@ -179,11 +179,22 @@ async function readiness(id: string, proof: PythonSessionProof, port: number, ur
   return false;
 }
 
+function pidAbsent(pid: number): boolean {
+  if (!validPid(pid)) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ESRCH';
+  }
+}
+
 export interface PythonLifecycleEffects {
   status: typeof readUnitStatusAsync;
   observe: typeof observePythonSession;
   portFree: typeof portFree;
   groupAbsent: (pid: number) => boolean;
+  pidAbsent?: (pid: number) => boolean;
   readiness: typeof readiness;
   metrics?: typeof readPythonProcessMetrics;
 }
@@ -263,6 +274,51 @@ export class PythonRunitLifecycle {
 
   async start(id: string, approved: boolean, verifyCandidate: () => void): Promise<void> {
     return this.locked(id, () => this.startLocked(id, approved, verifyCandidate));
+  }
+
+  /** Explicit recovery of a previously verified running session after process loss.
+   * No signals, no adoption, no automatic retry. An ambiguous marker blocks recovery.
+   */
+  async recoverAndStart(id: string, approved: boolean, verifyCandidate: () => void) {
+    return this.locked(id, async () => {
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      const proof = state.proof;
+      if (approved !== true || state.phase !== 'running' || !proof)
+        throw new Error('Python recovery requires a previously verified running session');
+      const marker = absent(ctx.marker) ? null : privateText(ctx.marker, 2048);
+      if (marker !== null) {
+        const records = marker.trim().split('\n').map((line) => JSON.parse(line));
+        if (
+          records.length !== 2 ||
+          records[0]?.state !== 'starting' ||
+          records[1]?.state !== 'running' ||
+          records[1]?.pid !== proof.pid ||
+          records[1]?.startTicks !== proof.startTicks
+        )
+          throw new Error('Python recovery marker identity unverified');
+      }
+      const gone = this.effects.pidAbsent ?? pidAbsent;
+      const verifiedDown = async () =>
+        (await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') === true &&
+        (await this.effects.portFree(ctx.spec.port)) &&
+        gone(proof.launcher) &&
+        gone(proof.pid) &&
+        this.effects.groupAbsent(proof.pid);
+      if (!(await verifiedDown())) throw new Error('Python recovery stop evidence unverified');
+      verifyCandidate();
+      if (
+        this.context(id).digest !== ctx.digest ||
+        !same(proof, this.read(ctx).proof) ||
+        !(await verifiedDown()) ||
+        (absent(ctx.marker) ? null : privateText(ctx.marker, 2048)) !== marker
+      )
+        throw new Error('Python recovery identity changed');
+      // Only remove this exact stale session after full stop evidence under the unit lock.
+      if (marker !== null) unlinkSync(ctx.marker);
+      this.write(ctx, { digest: ctx.digest, phase: 'stopped', proof: null });
+      await this.startLocked(id, true, verifyCandidate);
+    });
   }
 
   private async startLocked(id: string, approved: boolean, verifyCandidate: () => void) {

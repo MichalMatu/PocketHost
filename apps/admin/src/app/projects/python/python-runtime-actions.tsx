@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { PythonApplicationAccess } from "./python-application-access"
 import { applyPythonDeployment, type PythonCatalog, type PythonProject } from "./python-project-client"
 
-type Action = "start" | "restart" | "stop"
+type Action = "start" | "restart" | "stop" | "recover-start"
 
 export function PythonRuntimeActions({ project, token, enabled, refreshVersion, onChanged, onBusy, onUncertain }: {
   project: PythonProject; token: string; enabled: boolean; refreshVersion: number
@@ -15,7 +15,8 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
   const disabled = !enabled || pending !== null
   const run = async (action: Action) => {
     if (disabled || flight.current || !project.activeRelease ||
-        (action === "start" ? project.state !== "stopped" : project.state !== "running")) return
+        (action === "recover-start" ? project.state !== "unknown" || project.activeRelease !== project.lastGoodRelease :
+          action === "start" ? project.state !== "stopped" : project.state !== "running")) return
     flight.current = true
     setPending(action)
     onBusy(true)
@@ -24,6 +25,9 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
     finally { flight.current = false; setPending(null); onBusy(false) }
   }
   const actions = <>
+    {project.state === "unknown" && project.activeRelease === project.lastGoodRelease && <Button disabled={disabled} onClick={() => void run("recover-start")}>
+      <Play aria-hidden="true" />Check and start
+    </Button>}
     {project.state === "stopped" && <Button disabled={disabled} onClick={() => void run("start")}>
       <Play aria-hidden="true" />Start
     </Button>}

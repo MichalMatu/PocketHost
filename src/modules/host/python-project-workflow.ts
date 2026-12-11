@@ -196,16 +196,22 @@ export class PythonProjectWorkflow {
 
   lifecycle(
     id: string,
-    action: 'start' | 'stop' | 'restart' | 'rollback',
+    action: 'start' | 'stop' | 'restart' | 'rollback' | 'recover-start',
     expectedRelease: string,
     approved: boolean,
   ) {
     return this.serial(async () => {
       const current = await this.runtime.status(id);
-      if (current.activeRelease !== releaseId(expectedRelease) || current.state === 'unknown')
+      if (
+        current.activeRelease !== releaseId(expectedRelease) ||
+        (current.state === 'unknown' && action !== 'recover-start') ||
+        (action === 'recover-start' && current.state !== 'unknown')
+      )
         throw new Error('Python runtime selection changed or is unverified');
       if (approved !== true) throw new RangeError('Expected reviewed Python operation');
       switch (action) {
+        case 'recover-start':
+          return this.runtime.recoverAndStart(id, expectedRelease, true);
         case 'start':
           return this.runtime.start(id, true);
         case 'stop':

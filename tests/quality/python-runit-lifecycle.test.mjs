@@ -62,6 +62,7 @@ function fixture(t) {
     observe: () => (running ? proof : null),
     portFree: async () => !running,
     groupAbsent: () => !running,
+    pidAbsent: () => !running,
     readiness: async () => running,
   };
   const host = new PythonRunitLifecycle(serviceRoot, unit, admin, effects);
@@ -189,5 +190,35 @@ test('readiness recheck refuses stopped, changed and unready sessions without ru
     return true;
   };
   assert.equal(await host.ready(id, digest, spec.port), false);
+  assert.deepEqual(commands, ['once']);
+});
+
+test('explicit recovery checks stale session and absence before starting once', async (t) => {
+  const { host, id, effects, marker, commands, state } = fixture(t);
+  await host.start(id, true, () => {});
+  const prior = state().proof;
+  writeFileSync(marker, JSON.stringify({ state: 'starting' }) + '\n' +
+    JSON.stringify({ state: 'running', pid: prior.pid, startTicks: prior.startTicks }) + '\n');
+  effects.status = async () => 'down: fixture';
+  effects.observe = () => null;
+  effects.portFree = async () => true;
+  effects.pidAbsent = () => true;
+  effects.groupAbsent = () => false;
+  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  assert.deepEqual(commands, ['once']);
+  effects.groupAbsent = () => true;
+  effects.pidAbsent = () => false;
+  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  assert.deepEqual(commands, ['once']);
+  effects.pidAbsent = () => true;
+  await assert.rejects(host.recoverAndStart(id, false, () => {}), /previously verified/);
+  // Reconciliation must precede the normal owned start. Abort at the normal
+  // start verification callback to avoid mocking a second foreground session.
+  let checked = 0;
+  await assert.rejects(host.recoverAndStart(id, true, () => {
+    if (++checked === 2) throw new Error('fixture start gate');
+  }), /fixture start gate/);
+  assert.equal(state().phase, 'stopped');
+  assert.equal(await host.status(id), 'stopped');
   assert.deepEqual(commands, ['once']);
 });

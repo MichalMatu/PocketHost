@@ -466,6 +466,22 @@ export class PythonProjectRuntime {
     });
   }
 
+  async recoverAndStart(id: string, expectedRelease: string, approved: boolean) {
+    return this.locked(id, async () => {
+      const state = this.selected(id);
+      const spec = this.spec(id, state.selected, state.port);
+      if (
+        approved !== true ||
+        state.selected !== expectedRelease ||
+        state.lastGood !== state.selected ||
+        specDigest(spec) !== state.digest
+      )
+        throw new Error('Python recovery requires the exact last good release');
+      await this.lifecycle.recoverAndStart(id, approved, () => this.verify(id, state.selected, spec));
+      return this.status(id);
+    });
+  }
+
   async restart(id: string, approved: boolean) {
     return this.locked(id, async () => {
       const state = this.selected(id);

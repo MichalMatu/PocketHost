@@ -107,7 +107,7 @@ export function createPythonProjectHttpApi(
     const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
     const route = request.url ?? '';
     const match =
-      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive))?$/.exec(
+      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start))?$/.exec(
         route,
       );
     const id = match?.[1];
@@ -284,6 +284,7 @@ export function createPythonProjectHttpApi(
         });
       }
       if (
+        action === 'recover-start' ||
         action === 'start' ||
         action === 'stop' ||
         action === 'restart' ||

@@ -213,12 +213,14 @@ export async function readPythonRelease(id: string, candidate: string, token: st
   if (result.id !== candidate) throw new Error("Python release changed.")
   return result
 }
-export type PythonDeploymentAction = "prepare" | "provision" | "select" | "start" | "stop" | "restart" | "rollback"
+export type PythonDeploymentAction = "prepare" | "provision" | "select" | "start" | "stop" | "restart" | "rollback" | "recover-start"
 export async function applyPythonDeployment(current: PythonProject, action: PythonDeploymentAction,
   token: string, directories: string[] = [], initialize = false) {
   const candidate = current.candidateRelease
   const active = current.activeRelease
-  if (current.state === "unknown") throw new Error("Python runtime state is unknown.")
+  if (current.state === "unknown" && action !== "recover-start") throw new Error("Python runtime state is unknown.")
+  if (action === "recover-start" && (current.state !== "unknown" || !active || active !== current.lastGoodRelease))
+    throw new Error("No verified release to recover.")
   const expected = action === "prepare" || action === "provision" || action === "select" ? candidate : active
   if (!expected) throw new Error("No reviewed Python release.")
   const body = action === "prepare" ? { release: expected, approved: true } :
@@ -255,7 +257,7 @@ export async function applyPythonDeployment(current: PythonProject, action: Pyth
       throw new Error("Python preparation not confirmed.")
   } else {
     const target = action === "rollback" ? (current.lastGoodRelease !== active ? current.lastGoodRelease : current.previousGoodRelease) : expected
-    const desired = action === "start" || action === "restart" ? "running" : "stopped"
+    const desired = action === "start" || action === "restart" || action === "recover-start" ? "running" : "stopped"
     if (!target || observed.activeRelease !== target || observed.state !== desired)
       throw new Error("Python deployment outcome not confirmed.")
   }
