@@ -194,6 +194,10 @@ export class PythonProjectWorkflow {
     );
   }
 
+  recoveryIds(): string[] {
+    return this.projects.list().map(project => project.id);
+  }
+
   recover(id: string): Promise<boolean> {
     return this.serial(() => this.runtime.recover(id));
   }

@@ -19,9 +19,10 @@ import path from "path"
 import os from "node:os"
 import type { IncomingMessage } from "node:http"
 import type { Plugin } from "vite"
+import type { RegisterHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 
 /** Server-only Node hosting; LAN mutation requires an owner-held secret. */
-export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }): Plugin {
+export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }, registerRecovery?: RegisterHostingRecovery): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
   async function readJson(request: IncomingMessage, limit: number): Promise<unknown> {
@@ -92,6 +93,12 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
       const ownerAuthorized = (request: IncomingMessage) =>
         access.authorized(request.headers["x-pockethost-node-owner"])
       const serial = createMutationQueue()
+      if (host && runtime && executionEnabled && access.authorized(process.env.POCKETHOST_NODE_OWNER_TOKEN)) {
+        registerRecovery?.({
+          ids: () => host.list().map(project => project.id),
+          recover: id => serial(() => runtime.recover(id)),
+        })
+      }
       server.middlewares.use("/api/v1/node-projects", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

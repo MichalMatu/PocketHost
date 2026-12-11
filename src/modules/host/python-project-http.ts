@@ -65,7 +65,7 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-function configuredWorkflow(): PythonProjectWorkflow | null {
+export function configuredWorkflow(): PythonProjectWorkflow | null {
   const container = process.env.POCKETHOST_PYTHON_CONTAINER;
   if (process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV !== '1' || !container) return null;
   return new PythonProjectWorkflow(

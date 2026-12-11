@@ -1,5 +1,6 @@
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
+import type { RegisterHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
 import { SITE_LIMIT, SiteFleetHost } from "../../../src/modules/host/site-fleet-host.ts"
@@ -18,6 +19,7 @@ export function ownedSiteFleetApi(
   createFleet: () => SiteFleetHost = () => new SiteFleetHost(),
   reportEvent: typeof reportDashboardOwnedEvent = reportDashboardOwnedEvent,
   createPublication: () => QuickTunnelRegistryController = () => new DetachedQuickTunnelRegistry(),
+  registerRecovery?: RegisterHostingRecovery,
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -48,6 +50,10 @@ export function ownedSiteFleetApi(
       const publication = fleet ? createPublication() : null
       // Panel exit does not own or stop the detached publication worker.
       const serialize = createMutationQueue()
+      if (fleet) registerRecovery?.({
+        ids: () => fleet.list().map(project => project.id),
+        recover: id => serialize(() => fleet.recover(id)),
+      })
       server.middlewares.use("/api/v1/sites", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

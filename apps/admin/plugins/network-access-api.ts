@@ -6,6 +6,7 @@ export function networkAccessApi({
   autoStart = process.env.POCKETHOST_LAN_AUTOSTART !== "0",
   createController = createLanControl,
   interfaces = availableLanInterfaces,
+  recoverHosting = (_canContinue: () => boolean) => Promise.resolve(),
 } = {}): Plugin {
   const controller = createController({ mode: autoStart ? "auto" : "manual" })
   let ownerDisabled = false
@@ -98,7 +99,10 @@ export function networkAccessApi({
       if (autoStart) {
         server.httpServer?.once("listening", () => {
           ensurePrivateLan()
+          const canRecoverHosting = () => !closed && !ownerDisabled && controller.status().enabled &&
+            interfaces().some(item => item.address === controller.status().bind)
           autoRetry = setInterval(() => {
+            if (canRecoverHosting()) void recoverHosting(canRecoverHosting).catch(() => undefined)
             if (ownerDisabled || closed || starting || operation) return
             if (!controller.status().enabled) {
               ensurePrivateLan()
