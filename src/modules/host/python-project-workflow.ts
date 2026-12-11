@@ -195,7 +195,7 @@ export class PythonProjectWorkflow {
   }
 
   recoveryIds(): string[] {
-    return this.projects.list().map(project => project.id);
+    return this.projects.list().map((project) => project.id);
   }
 
   recover(id: string): Promise<boolean> {

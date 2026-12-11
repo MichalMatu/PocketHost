@@ -46,4 +46,3 @@ export const panelHostingRecovery = createHostingRecoverySweep();
 export function registerPanelHostingRecovery(key: string, source: RecoveryInventory): void {
   if (process.env.POCKETHOST_LAN_AUTOSTART === '1') panelHostingRecovery.register(key, source);
 }
-
