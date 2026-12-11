@@ -65,3 +65,10 @@ Owner confirmed both test apps work and requested Traffic parity and easier onbo
 - `pockethost-a8-python-traffic-deploy-20261211-v1`: 13:05:11 UTC, exit 0. UX-LOCK 201 paths PASS, guarded deployment and protected services unchanged. Both test apps' release, port, PID and start ticks preserved; root and health HTTP 200. Actual IleStoi traffic: 3 requests, 229565 bytes, 3 latency samples. Actual PhotoMap traffic: 3 requests, 6805 bytes, 3 latency samples. Both current=true, 7d LAN API 200 and same request count. Traffic history starts at collection, not before deployment.
 
 Status: DEPLOYED_SCOPED. Browser observation of the new Traffic tab is separate; further generic configuration improvements are requested. Preserve both running test applications.
+
+## HTTP configuration suggestions
+
+DEPLOYED_SCOPED. Exact current LIVE `68ffc47dc07c129a4dd4abb8f54230b5b70ebd96`. Implementation `a67426452b0113c834b013f26e11e9e3816040ba`, followed by formatting. Bounded verified blobs of selected entrypoint and conventional config/route files, literal assignment and route hints only, unique matching HOST/PORT prefix and unique readiness (preferred over general health). No execution, no secrets or values returned. Manual defaults remain when ambiguous; editable hints are reset on entrypoint change if still unedited. This does not prove runtime behavior for arbitrary Python code.
+
+- `pockethost-a8-python-http-hints-qa-20261211-v1`: 13:18:59 UTC, exit 0, 9/9 focused gates PASS (code budgets, source fixture, Python interaction tests; unrelated mapped tests deferred).
+- `pockethost-a8-python-http-hints-deploy-20261211-v1`: 13:22:51 UTC, exit 0. UX-LOCK 201 paths PASS. Protected services unchanged; both existing app releases, ports, PID/start ticks unchanged, root/health HTTP 200. Exact pinned IleStoi preview returned WRECKSCANNER_HOST, WRECKSCANNER_PORT, /api/health/ready; PhotoMap returned PHOTOMAP_SERVER_HOST, PHOTOMAP_SERVER_PORT, /health plus tsc/typescript and vite/vite. Catalog before/after identical, no mutation. No full interactive live import rerun. Keep both apps running.
