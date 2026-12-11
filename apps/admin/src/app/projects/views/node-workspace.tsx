@@ -15,6 +15,7 @@ import { NodeRuntimeDetails } from "../node-runtime-details"
 import { NodeRuntimeHistory } from "../node-runtime-history"
 import { NodeReadinessObservations } from "../node-readiness-observations"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
+import { HostingRecoveryPanel } from "../../hosting/hosting-recovery-panel"
 import { NodeAccessView } from "./node-access-view"
 import { NodeBuildView } from "./node-build-view"
 import { NodeDataView } from "./node-data-view"
@@ -137,6 +138,10 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
           running={runtime?.state === "running"} disabled={busy || !ownerAuthorized} refreshToken={refreshVersion} /> :
         <WorkspaceCard title="Public access"><p className="text-sm text-muted-foreground">Owner access is required.</p></WorkspaceCard>)}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
+        <HostingRecoveryPanel key={selected.id} kind="node" id={selected.id} token={c.token}
+          readable={ownerAuthorized} enabled={!busy && ownerAuthorized && executionEnabled}
+          refreshVersion={refreshVersion} runtimeRevision={JSON.stringify([runtime?.state, runtime?.desired, runtime?.activeRelease])}
+          runWrite={job => action(job)} />
         {c.accessMode === "trusted-lan" && <NodeAccessView controller={c} />}
         <NodeRuntimeDetails standalone runtime={runtime} plan={plan} buildReview={null} dependencyReview={null} />
         <WorkspaceCard title="Local response" description="Read-only HTTP response" action={<NodeLocalResponseAction controller={scopedNodeController(c, "runtime")} />}>

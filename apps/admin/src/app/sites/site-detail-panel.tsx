@@ -8,6 +8,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
+import { HostingRecoveryPanel } from "../hosting/hosting-recovery-panel"
 import { StaticPublicAccessPanel } from "./static-public-access-panel"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
@@ -416,6 +417,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
             </WorkspaceCard>
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Settings" keepMounted>
+            {tab === "Settings" && <HostingRecoveryPanel key={site.id} kind="static" id={site.id}
+              readable enabled={!busy && !outcomeUnknown && !inventoryLoading}
+              refreshVersion={refreshVersion} runtimeRevision={JSON.stringify([site.state, site.activeRelease, site.pid])} onBusy={setBusy} />}
             <WorkspaceCard title="Website information">
               <p className="break-all font-mono text-xs">{site.id}</p>
             </WorkspaceCard>

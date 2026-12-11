@@ -5,6 +5,7 @@ import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/compon
 import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { PythonBackupPanel } from "./python-backup-panel"
+import { HostingRecoveryPanel } from "../../hosting/hosting-recovery-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
 import { PythonRuntimeActions } from "./python-runtime-actions"
 import { PythonUnitLogs } from "./python-unit-logs"
@@ -98,9 +99,13 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
       <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain && !runtimeBusy}
         refreshVersion={refreshVersion} onBusy={onBusy} />}
     </ProjectWorkspacePanel>
-    <ProjectWorkspacePanel value="settings">{tab === "settings" &&
+    <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
+      <HostingRecoveryPanel key={project.id} kind="python" id={project.id} token={token}
+        readable={enabled} enabled={available} refreshVersion={refreshVersion}
+        runtimeRevision={JSON.stringify([project.state, project.activeRelease])} onBusy={onBusy} />
       <PythonArchivePanel project={project} token={token} enabled={available}
-        onBusy={onBusy} onArchived={onArchived} refreshVersion={refreshVersion} />}
+        onBusy={onBusy} onArchived={onArchived} refreshVersion={refreshVersion} />
+    </>}
     </ProjectWorkspacePanel>
   </ProjectWorkspace>
 }
