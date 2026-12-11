@@ -99,3 +99,9 @@ Tool source `f95c13f59026c463f310cd4475cedd40a59d691e`, independently attested L
 - Mac `pockethost-mac-python-detail-lab-20261211-slot2-v2`, 14:42:09 UTC: REVIEW, only remaining 15 views attempted, no catalog response, all unrendered, zero browser requests after unresolved inventory. Local run 1797000126759-67db7d6b. No repeated blind retry.
 
 Final status: DEPLOYED_SCOPED / VISUAL_ACCEPTANCE_HOLD. Total 27/42 views qualified. Mac LAN/API read failure root cause not established; not evidence of a layout defect. Owner must confirm Mac access to the private-LAN panel before remaining observation. Full interactive acceptance and reimport after latest hints not performed. Preserve both running apps. No service changes, image transfers or new project mutations.
+
+## Final LAN diagnostic and clean handoff
+
+User reported that panel and both app URLs were unavailable from MacBook and that reconnect/restart did not restore access. A8 task `pockethost-a8-panel-unreachable-diagnostic-20261211-v1` at 14:46:55 UTC and `pockethost-a8-post-reboot-lan-diagnostic-20261211-v1` at 14:59:04 UTC verified the same private IPv4 192.168.0.16 and expected local LAN panel/catalog and application readiness HTTP 200. Protected services attested, no changes or restart by agent. Both application PID/start ticks unchanged, so do not claim independent reboot qualification. Local A8 HTTP success is not external Mac reachability. No root cause established.
+
+Final gated Mac task `pockethost-mac-python-final-reachability-gated-20261211-v1`, control commit `b4d377abcf8b477ed33d9f1564c07b63147a1ea9`: published, terminal result not yet observed. Only attempt outstanding 15 PhotoMap views after exact catalog GET succeeds. If preflight fails, stop and retain scoped HOLD. No new feature or deployment. Current implementation complete; remaining visual evidence and owner acceptance must not be represented as PASS without receipts.

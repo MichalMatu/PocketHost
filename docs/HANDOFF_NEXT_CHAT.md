@@ -7,6 +7,12 @@ purpose: Current Python Hosting release checkpoint and accepted baseline
 
 # PocketHost — current handoff
 
+## Next-chat entry — final LAN qualification only
+
+All planned Python onboarding and Traffic implementation is deployed. Do not start new coding, repeat passed QA, or redeploy. Resolve current main and read this handoff, AGENTS.md, START_HERE.md and the current checkpoint first. A8 last verified at 14:59:04 UTC: exact LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`, clean checkouts, IP 192.168.0.16, local panel/catalog and both application health URLs HTTP 200. User reports Wi-Fi reconnection and restart did not restore Mac access; actual device reboot is not independently established (both app PID/start ticks unchanged). Mac reachability remains unconfirmed.
+
+One final bounded task `pockethost-mac-python-final-reachability-gated-20261211-v1` is published on private Local Agent agent-control commit `b4d377abcf8b477ed33d9f1564c07b63147a1ea9`. Read its exact terminal receipt under the paired Mac supervisor task-results directory. It checks the fixed LAN catalog first and captures only the 15 missing PhotoMap views if reachable. If all pass, close scoped visual qualification 42/42 and update docs only. If unreachable or incomplete, retain HOLD, stop blind retries, and request confirmation of same-LAN connectivity. Do not restart services/phone, change networking or create projects. Owner hands-on acceptance remains separate. GitHub Connector + Local Agent only.
+
 ## Python onboarding and Traffic — final scoped status, 11 December
 
 DEPLOYED_SCOPED / VISUAL_ACCEPTANCE_HOLD. Exact LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`, independently attested by A8 at 14:39:54 UTC. Implementation, focused QA, guarded deployments, actual source previews and real Traffic API evidence are complete. Both apps remained HTTP 200 with unchanged release, port, PID and start ticks. No further feature changes planned in this scope.
