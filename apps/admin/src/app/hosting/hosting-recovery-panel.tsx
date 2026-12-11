@@ -67,7 +67,7 @@ export function HostingRecoveryPanel({ kind, id, token = "", readable, enabled, 
     {!readable ? <p className="text-sm text-muted-foreground">Owner access is required.</p> :
       <RefreshStatus pageRead pending={pending} error={current?.failed === true}>
         {pending ? "Reading autostart settings…" : current?.failed ? "Settings unconfirmed. Read again before editing." :
-          !settings ? "Available after runtime setup." : settings.desired === "stopped" ? "Stopped by intent. Start manually to allow recovery." :
+          !settings ? "Available after runtime setup." : settings.desired === "stopped" ? "Stopped by intent. Start or restart manually to allow recovery." :
           settings.pending ? "Recovery outcome unconfirmed. Inspect the runtime." : "Saved target: running."}
       </RefreshStatus>}
     {settings && options && <div className="space-y-3">

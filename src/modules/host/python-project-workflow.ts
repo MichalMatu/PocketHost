@@ -218,7 +218,7 @@ export class PythonProjectWorkflow {
       const current = await this.runtime.status(id);
       if (
         current.activeRelease !== releaseId(expectedRelease) ||
-        (current.state === 'unknown' && action !== 'recover-start') ||
+        (current.state === 'unknown' && action !== 'recover-start' && action !== 'stop') ||
         (action === 'recover-start' && current.state !== 'unknown')
       )
         throw new Error('Python runtime selection changed or is unverified');

@@ -185,4 +185,21 @@ test('Node automatic recovery admits only a verified stopped opted-in release', 
   assert.equal(saved.recovery.attempts, 1);
   assert.equal(await host.recover(project.id), false);
   assert.equal(starts, 1);
+
+  // The explicit checked Start bypasses opt-in, not ownership or pending checks.
+  await assert.rejects(host.start(project.id, true), /safely stopped/);
+  saved.process = { pid: former.pid, ticks: '123' };
+  saved.recovery.pending = true;
+  await assert.rejects(host.start(project.id, true), /safely stopped/);
+  saved.recovery.pending = false;
+  host.script = () => {
+    assert.equal(saved.desired, 'stopped');
+    assert.equal(saved.process, null);
+    assert.equal(saved.recovery.desired, 'stopped');
+  };
+  await host.start(project.id, true);
+  assert.equal(starts, 2);
+  assert.equal(saved.desired, 'running');
+  assert.equal(saved.recovery.desired, 'running');
+  assert.equal(saved.recovery.attempts, 0);
 });

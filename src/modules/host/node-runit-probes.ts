@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
-import { FIRST_PORT, PORT_COUNT, PREFIX } from './node-runit-records.ts';
+import { FIRST_PORT, PORT_COUNT, PREFIX, type RuntimeRecord } from './node-runit-records.ts';
 
 function quote(input: string): string {
   return "'" + input.replaceAll("'", "'\\''") + "'";
@@ -289,4 +289,12 @@ export function nodePidAbsent(pid: number): boolean {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === 'ESRCH';
   }
+}
+
+/** A checked Start never adopts an unknown process or replays an unresolved attempt. */
+export function nodeResumeAllowed(state: RuntimeRecord, automatic: boolean): boolean {
+  if (!automatic && state.recovery?.pending) return false;
+  return automatic || state.desired === 'running'
+    ? !!state.process && nodePidAbsent(state.process.pid)
+    : state.process === null;
 }

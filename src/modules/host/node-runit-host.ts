@@ -20,7 +20,6 @@ import { NodeDependencyPreparer } from './node-dependency-preparer.ts';
 import { NodeBuildPreparer } from './node-build-preparer.ts';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import {
-  reviewNodeToolchain,
   SAFE_NPM_CI_COMMAND,
   SAFE_NPM_BUILD_CI_COMMAND,
   type NodeDependencyPlan,
@@ -41,6 +40,7 @@ import {
 import {
   checkNodeReleaseSyntax,
   nodeToolVersions,
+  nodeToolchain,
   readNodeToolVersions,
 } from './node-runit-tools.ts';
 import {
@@ -67,6 +67,7 @@ import {
   runScript,
   observedTicks,
   nodePidAbsent,
+  nodeResumeAllowed,
   readOwnedNodeMetrics,
   readUnitStatusAsync,
   pollOwnedNode,
@@ -309,25 +310,8 @@ export class NodeRunitHost {
     return this.pendingToolVersions;
   }
 
-  private toolchain(
-    plan: NodeDependencyPlan,
-    versions = this.toolVersions(),
-  ): {
-    nodeVersion: string | null;
-    npmVersion: string | null;
-    status: 'blocked' | 'review-required';
-    missingTools: string[];
-    conflicts: string[];
-  } {
-    const { nodeVersion, npmVersion } = versions;
-    const tools = reviewNodeToolchain(plan, { node: nodeVersion, npm: npmVersion });
-    return {
-      nodeVersion,
-      npmVersion,
-      status: tools.status,
-      missingTools: tools.missingTools,
-      conflicts: tools.conflicts,
-    };
+  private toolchain(plan: NodeDependencyPlan, versions = this.toolVersions()) {
+    return nodeToolchain(plan, versions);
   }
   /** Re-attest all installed bytes before any owned release activation. */
   private packagesReady(id: string, release: string, plan: NodeDependencyPlan): boolean {
@@ -674,7 +658,9 @@ export class NodeRunitHost {
     const release = state.activeRelease;
     const stopped = await pollOwnedNode(
       async (deadline) =>
-        (await this.observeAsync(id, release, deadline)) === 'down' && (await portFree(state.port))
+        (await this.observeAsync(id, release, deadline)) === 'down' &&
+        (!state.recovery?.pending || (!!state.process && nodePidAbsent(state.process.pid))) &&
+        (await portFree(state.port))
           ? true
           : null,
       40,
@@ -918,8 +904,7 @@ export class NodeRunitHost {
         recovery.desired !== 'running' ||
         recovery.pending ||
         (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
-        !state.process ||
-        !nodePidAbsent(state.process.pid) ||
+        !nodeResumeAllowed(state, true) ||
         this.unitState(id) !== 'down'
       )
         return false;
@@ -936,7 +921,7 @@ export class NodeRunitHost {
     if (!state?.activeRelease || state.lastGoodRelease !== state.activeRelease)
       throw new Error('No verified active Node release to resume');
     if (
-      (!automatic && (state.desired !== 'stopped' || state.process !== null)) ||
+      !nodeResumeAllowed(state, automatic) ||
       this.unitState(id) !== 'down'
     )
       throw new Error('Owned Node service is not safely stopped');
@@ -949,17 +934,23 @@ export class NodeRunitHost {
       throw new Error('Node release dependencies or toolchain no longer supported');
     if (this.checkReleaseSyntax(id, state.activeRelease).status !== 'syntax-valid')
       throw new Error('Node release source syntax invalid');
+    if (
+      !nodeResumeAllowed(state, automatic) ||
+      this.unitState(id) !== 'down' ||
+      !(await portFree(state.port))
+    ) {
+      if (automatic) return null;
+      throw new Error('Owned Node stop evidence changed');
+    }
     if (automatic) {
-      if (
-        !state.process ||
-        !nodePidAbsent(state.process.pid) ||
-        this.unitState(id) !== 'down' ||
-        !(await portFree(state.port))
-      )
-        return null;
       const attempt = prepareVerifiedRecovery(readRecoveryRecord(state.recovery, 'stopped'));
       if (!attempt) return null;
       state.recovery = attempt;
+      this.writeState(id, state);
+    } else if (state.desired === 'running') {
+      this.recoveryIntent(state, 'stopped');
+      state.desired = 'stopped';
+      state.process = null;
       this.writeState(id, state);
     }
     const nonce = randomBytes(24).toString('hex');

@@ -1,6 +1,7 @@
 import { execFile, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { PREFIX } from './node-runit-records.ts';
+import { reviewNodeToolchain, type NodeDependencyPlan } from '../../shared/node-dependency-plan.ts';
 
 export function nodeToolVersions(): { nodeVersion: string | null; npmVersion: string | null } {
   const node = spawnSync(PREFIX + '/bin/node', ['--version'], {
@@ -59,5 +60,26 @@ export function checkNodeReleaseSyntax(
     release,
     status: result.status === 0 ? 'syntax-valid' : 'syntax-invalid',
     executed: false,
+  };
+}
+
+export function nodeToolchain(
+  plan: NodeDependencyPlan,
+  versions = nodeToolVersions(),
+): {
+  nodeVersion: string | null;
+  npmVersion: string | null;
+  status: 'blocked' | 'review-required';
+  missingTools: string[];
+  conflicts: string[];
+} {
+  const { nodeVersion, npmVersion } = versions;
+  const tools = reviewNodeToolchain(plan, { node: nodeVersion, npm: npmVersion });
+  return {
+    nodeVersion,
+    npmVersion,
+    status: tools.status,
+    missingTools: tools.missingTools,
+    conflicts: tools.conflicts,
   };
 }

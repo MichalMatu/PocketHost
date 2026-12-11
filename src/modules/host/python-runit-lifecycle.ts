@@ -442,6 +442,9 @@ export class PythonRunitLifecycle {
     const ctx = this.context(id);
     const state = this.read(ctx);
     const proof = state.proof;
+    const recovery = readRecoveryRecord(state.recovery, 'running');
+    state.recovery = recordStopIntent(recovery, recovery.revision);
+    this.write(ctx, state);
     if (
       !proof ||
       !['starting', 'running'].includes(state.phase) ||
@@ -449,8 +452,6 @@ export class PythonRunitLifecycle {
     )
       throw new Error('Python session identity unverified; stop refused');
     this.units.verify(id);
-    const recovery = readRecoveryRecord(state.recovery, 'running');
-    state.recovery = recordStopIntent(recovery, recovery.revision);
     state.phase = 'stopping';
     this.write(ctx, state);
     const result = await this.admin.apply('stop', id);

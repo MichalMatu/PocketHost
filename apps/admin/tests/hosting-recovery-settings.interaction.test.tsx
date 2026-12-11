@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
+import { NodeLifecycleActions } from "@/app/projects/node-lifecycle-actions"
 import { HostingRecoveryPanel } from "@/app/hosting/hosting-recovery-panel"
 import type { RecoveryKind, RecoverySettings } from "@/app/hosting/hosting-recovery-client"
 
@@ -52,4 +53,16 @@ it("does not replay a rejected write and requires a fresh read", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Read settings again" }))
   await screen.findByRole("checkbox", { name: "Restart after application crash" })
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
+})
+
+it("offers a single checked Start for the stopped Node release", async () => {
+  const onAction = vi.fn()
+  const release = "r-" + "a".repeat(32)
+  render(<NodeLifecycleActions compact direct approved={false} onApprove={() => {}} disabled={false}
+    runtime={{ state: "stopped", desired: "running", activeRelease: release, lastGoodRelease: release,
+      previousGoodRelease: null, port: 19300, history: [] }} onAction={onAction} />)
+  fireEvent.click(screen.getByRole("button", { name: "Check and start", exact: true }))
+  expect(onAction).toHaveBeenCalledTimes(1)
+  expect(onAction.mock.calls[0]?.[0]).toBe("start")
+  expect(screen.queryByRole("dialog")).toBeNull()
 })

@@ -103,7 +103,7 @@ test('lifecycle refuses stale release and absent approval before effects', async
   await assert.rejects(workflow.lifecycle(project.id, 'start', release, false), /reviewed/);
 });
 
-test('only explicit recovery can dispatch on unknown runtime with exact release', async (t) => {
+test('only explicit recovery or stop can dispatch on unknown runtime with exact release', async (t) => {
   const { workflow, runtime, input } = fixture(t);
   const project = await workflow.create('Recovery fixture');
   const staged = await workflow.stage(project.id, input);
@@ -130,4 +130,10 @@ test('only explicit recovery can dispatch on unknown runtime with exact release'
     'running',
   );
   assert.deepEqual(calls, [[project.id, release, true]]);
+  runtime.stop = async (...args) => {
+    calls.push(args);
+    throw new Error('identity unverified');
+  };
+  await assert.rejects(workflow.lifecycle(project.id, 'stop', release, true), /identity unverified/);
+  assert.deepEqual(calls, [[project.id, release, true], [project.id, true]]);
 });

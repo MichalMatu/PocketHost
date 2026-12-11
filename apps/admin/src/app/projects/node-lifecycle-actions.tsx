@@ -20,7 +20,7 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
   const invoke = async (operation: Operation, message: string, label: string) => {
     const target = projectName ? projectName + " (trusted Node application)" : "this trusted Node application"
     if (direct || !compact || await confirmation.confirm({
-      title: operation === "start" ? "Start Node application" : operation === "restart" ? "Restart Node application" : drift ? "Confirm stopped state" : "Stop Node application",
+      title: operation === "start" ? drift ? "Check and start Node application" : "Start Node application" : operation === "restart" ? "Restart Node application" : drift ? "Confirm stopped state" : "Stop Node application",
       description: label + " " + target + "?",
       confirmLabel: operation === "stop" && drift ? "Confirm stopped state" : operation[0].toUpperCase() + operation.slice(1),
     })) onAction(operation, message)
@@ -37,9 +37,9 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
     </label>}
     <div className="flex flex-wrap gap-2">
       {leading}
-      {(!compact || (runtime?.state === "stopped" && !drift && verified)) && <Button variant={compact ? "default" : "outline"} disabled={blocked || runtime?.state !== "stopped" || drift || !verified}
-        onClick={() => invoke("start", "Previously verified Node release started and readiness confirmed.", "Start")}>
-        <Play aria-hidden="true" />{compact ? "Start" : "Start stopped service"}
+      {(!compact || (runtime?.state === "stopped" && verified)) && <Button variant={compact ? "default" : "outline"} disabled={blocked || runtime?.state !== "stopped" || !verified}
+        onClick={() => invoke("start", "Previously verified Node release started and readiness confirmed.", drift ? "Check and start" : "Start")}>
+        <Play aria-hidden="true" />{drift ? "Check and start" : compact ? "Start" : "Start stopped service"}
       </Button>}
       {compact && restart}
       {(!compact || runtime?.state === "running" || drift) && <Button variant="outline" disabled={blocked || !(runtime?.state === "running" || drift)}
@@ -50,7 +50,7 @@ export function NodeLifecycleActions({ runtime, approved, onApprove, disabled, o
       {children}
     </div>
     {drift && <p role="status" className="text-sm text-muted-foreground">
-      {compact ? "Process stopped. Confirm stopped state before starting or removing the application." : "Process is down, but its saved target is running. Approve and confirm stopped state to enable Start and Delete."}
+      {compact ? "Process stopped. Check and start, or confirm stopped state before removal." : "Process is down, but its saved target is running. Approve a checked start or confirm stopped state before removal."}
     </p>}
     {confirmation.dialog}
   </section>

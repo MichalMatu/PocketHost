@@ -123,11 +123,12 @@ test('unapproved start, occupied port and unresolved marker do not start a unit'
 });
 
 test('changed session is unknown and cannot be stopped or restarted', async (t) => {
-  const { host, id, commands, changeProof } = fixture(t);
+  const { host, id, commands, changeProof, state } = fixture(t);
   await host.start(id, true, () => {});
   changeProof();
   assert.equal(await host.status(id), 'unknown');
   await assert.rejects(host.stop(id, true), /identity unverified/);
+  assert.equal(state().recovery.desired, 'stopped');
   await assert.rejects(
     host.restart(id, true, () => {}),
     /identity unverified/,
