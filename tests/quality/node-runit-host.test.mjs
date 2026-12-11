@@ -806,7 +806,10 @@ test('Node recovery record preserves legacy defaults and rejects inconsistent pe
   assert.deepEqual(stored(JSON.stringify({ ...state, recovery }), project.id).recovery, recovery);
   assert.throws(
     () =>
-      stored(JSON.stringify({ ...state, recovery: { ...recovery, desired: 'running' } }), project.id),
+      stored(
+        JSON.stringify({ ...state, recovery: { ...recovery, desired: 'running' } }),
+        project.id,
+      ),
     /Unsafe Node recovery intent/,
   );
   assert.throws(
