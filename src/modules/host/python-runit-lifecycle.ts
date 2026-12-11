@@ -288,7 +288,10 @@ export class PythonRunitLifecycle {
         throw new Error('Python recovery requires a previously verified running session');
       const marker = absent(ctx.marker) ? null : privateText(ctx.marker, 2048);
       if (marker !== null) {
-        const records = marker.trim().split('\n').map((line) => JSON.parse(line));
+        const records = marker
+          .trim()
+          .split('\n')
+          .map((line) => JSON.parse(line));
         if (
           records.length !== 2 ||
           records[0]?.state !== 'starting' ||
@@ -300,7 +303,8 @@ export class PythonRunitLifecycle {
       }
       const gone = this.effects.pidAbsent ?? pidAbsent;
       const verifiedDown = async () =>
-        (await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') === true &&
+        (await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') ===
+          true &&
         (await this.effects.portFree(ctx.spec.port)) &&
         gone(proof.launcher) &&
         gone(proof.pid) &&

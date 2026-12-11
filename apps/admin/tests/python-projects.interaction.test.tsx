@@ -526,3 +526,33 @@ it.each(["delayed", "changed", "timeout"] as const)("reconciles delayed runit at
     expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
   } finally { vi.useRealTimers() }
 })
+
+it("checks and starts an unknown last-good Python release with one explicit write", async () => {
+  const id = "python-" + "7".repeat(32)
+  const release = "r-" + "8".repeat(32)
+  const project: PythonProject = { schema: 1, id, name: "Recovery fixture", kind: "python",
+    createdAt: "2026-12-11T00:00:00Z", candidateRelease: release, state: "unknown",
+    port: 19401, activeRelease: release, lastGoodRelease: release, previousGoodRelease: null, metrics: null }
+  let recovered = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === "POST") {
+      expect(url).toBe("/api/v1/python-projects/" + id + "/recover-start")
+      expect(JSON.parse(String(options.body))).toEqual({ expectedRelease: release, approved: true })
+      recovered = true
+      return { ok: true, json: async () => ({ project: { ...project, state: "running" } }) }
+    }
+    if (url.endsWith("/health")) return { ok: true, json: async () => ({ health: {
+      projectId: id, release, port: 19401, ready: true, lanPort: 19401,
+    } }) }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan",
+      projects: [{ ...project, state: recovered ? "running" : "unknown" }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=overview"]}><ProjectsPage /></MemoryRouter>)
+  const button = await screen.findByRole("button", { name: "Check and start" })
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(button)
+  await screen.findByRole("button", { name: "Restart" })
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
+})

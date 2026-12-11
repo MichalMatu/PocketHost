@@ -76,6 +76,9 @@ function fixture(t) {
     state,
     effects,
     marker,
+    simulateCrash: () => {
+      running = false;
+    },
     changeProof: () => {
       proof = { ...proof, startTicks: '200' };
     },
@@ -194,15 +197,17 @@ test('readiness recheck refuses stopped, changed and unready sessions without ru
 });
 
 test('explicit recovery checks stale session and absence before starting once', async (t) => {
-  const { host, id, effects, marker, commands, state } = fixture(t);
+  const { host, id, effects, marker, commands, state, simulateCrash, changeProof } = fixture(t);
   await host.start(id, true, () => {});
   const prior = state().proof;
-  writeFileSync(marker, JSON.stringify({ state: 'starting' }) + '\n' +
-    JSON.stringify({ state: 'running', pid: prior.pid, startTicks: prior.startTicks }) + '\n');
-  effects.status = async () => 'down: fixture';
-  effects.observe = () => null;
-  effects.portFree = async () => true;
-  effects.pidAbsent = () => true;
+  simulateCrash();
+  writeFileSync(
+    marker,
+    JSON.stringify({ state: 'starting' }) +
+      '\n' +
+      JSON.stringify({ state: 'running', pid: prior.pid, startTicks: prior.startTicks }) +
+      '\n',
+  );
   effects.groupAbsent = () => false;
   await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
   assert.deepEqual(commands, ['once']);
@@ -212,13 +217,12 @@ test('explicit recovery checks stale session and absence before starting once', 
   assert.deepEqual(commands, ['once']);
   effects.pidAbsent = () => true;
   await assert.rejects(host.recoverAndStart(id, false, () => {}), /previously verified/);
-  // Reconciliation must precede the normal owned start. Abort at the normal
-  // start verification callback to avoid mocking a second foreground session.
-  let checked = 0;
-  await assert.rejects(host.recoverAndStart(id, true, () => {
-    if (++checked === 2) throw new Error('fixture start gate');
-  }), /fixture start gate/);
-  assert.equal(state().phase, 'stopped');
-  assert.equal(await host.status(id), 'stopped');
-  assert.deepEqual(commands, ['once']);
+  effects.portFree = async () => false;
+  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  effects.portFree = async () => true;
+  changeProof();
+  await host.recoverAndStart(id, true, () => {});
+  assert.equal(await host.status(id), 'running');
+  assert.notEqual(state().proof.startTicks, prior.startTicks);
+  assert.deepEqual(commands, ['once', 'once']);
 });

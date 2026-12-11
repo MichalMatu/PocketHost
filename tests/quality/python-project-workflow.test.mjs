@@ -102,3 +102,32 @@ test('lifecycle refuses stale release and absent approval before effects', async
   runtime.start = async () => assert.fail('Unexpected lifecycle effect');
   await assert.rejects(workflow.lifecycle(project.id, 'start', release, false), /reviewed/);
 });
+
+test('only explicit recovery can dispatch on unknown runtime with exact release', async (t) => {
+  const { workflow, runtime, input } = fixture(t);
+  const project = await workflow.create('Recovery fixture');
+  const staged = await workflow.stage(project.id, input);
+  const release = staged.candidateRelease;
+  const original = runtime.status.bind(runtime);
+  runtime.status = async (id) => ({
+    ...(await original(id)),
+    state: 'unknown',
+    activeRelease: release,
+  });
+  const calls = [];
+  runtime.recoverAndStart = async (...args) => {
+    calls.push(args);
+    return { state: 'running' };
+  };
+  await assert.rejects(workflow.lifecycle(project.id, 'start', release, true), /selection changed/);
+  await assert.rejects(
+    workflow.lifecycle(project.id, 'recover-start', 'r-' + '0'.repeat(32), true),
+    /selection changed/,
+  );
+  await assert.rejects(
+    workflow.lifecycle(project.id, 'recover-start', release, false),
+    /reviewed/,
+  );
+  assert.equal((await workflow.lifecycle(project.id, 'recover-start', release, true)).state, 'running');
+  assert.deepEqual(calls, [[project.id, release, true]]);
+});
