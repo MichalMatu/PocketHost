@@ -190,6 +190,7 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
       repository: "fixture/python", commit: "a".repeat(40), directory: "", id: release, preparation,
       profile: "debian12-arm64", guestPackages: [], initializationReviewed: false,
+      data: { layout: "environment", bindings: [{ environment: "DATA_DIR", path: "data", format: "path" }] },
       source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
     } }) }
     if (options?.method === "POST") {
@@ -212,7 +213,9 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   fireEvent.click(await screen.findByRole("button", { name: "Inspect " + prior }))
   expect(await screen.findByText("fixture/previous · " + "c".repeat(40))).toBeTruthy()
   const deploy = await screen.findByRole("button", { name: "Deploy & start" })
-  fireEvent.change(screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }), { target: { value: "uploads" } })
+  const directories = screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }) as HTMLTextAreaElement
+  expect(directories.value).toBe("data")
+  fireEvent.change(directories, { target: { value: "uploads" } })
   fireEvent.click(deploy)
   // Header readiness is independent of route settlement. Require both the
   // verified HTTP result and automatic navigation to the Overview.

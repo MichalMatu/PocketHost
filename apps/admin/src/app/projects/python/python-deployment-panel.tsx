@@ -7,6 +7,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { deployInitialPythonApplication } from "./python-initial-deployment"
 import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
+import { suggestPythonDataDirectories } from "./python-data-directories"
 
 export function PythonDeploymentPanel({ project, token, enabled, refreshVersion, onBusy, onChanged, onSource, onStarted, onUncertain }: {
   project: PythonProject; token: string; enabled: boolean; refreshVersion: number
@@ -19,12 +20,14 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const [phase, setPhase] = useState("")
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState("")
-  const [directories, setDirectories] = useState("")
+  const [directoryDraft, setDirectoryDraft] = useState<{ release: string; value: string } | null>(null)
   const [compatible, setCompatible] = useState(false)
   const [initialize, setInitialize] = useState(false)
   const [revision, setRevision] = useState(0)
   const flight = useRef(false)
   const candidate = project.candidateRelease
+  const suggestions = detail?.id === candidate ? suggestPythonDataDirectories(detail.data) : []
+  const directories = directoryDraft?.release === candidate ? directoryDraft.value : suggestions.join("\n")
   const readKey = JSON.stringify([project.id, candidate, token, refreshVersion, revision])
   const loading = settledKey !== readKey
   useEffect(() => {
@@ -109,8 +112,11 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
           onClick={() => void apply("prepare")}>Prepare dependencies and build</Button>}
         {project.state === "not-provisioned" && (prepared || detail.preparation === "not-prepared") && <>
           <label className="grid gap-1 text-sm">Data directories (optional, one per line)
-            <Textarea value={directories} disabled={disabled} onChange={event => setDirectories(event.target.value)} />
+            <Textarea value={directories} disabled={disabled} onChange={event => {
+              if (candidate) setDirectoryDraft({ release: candidate, value: event.target.value })
+            }} />
           </label>
+          {suggestions.length > 0 && <p className="text-sm text-muted-foreground">Suggested from the reviewed directory environment bindings. Edit if needed; SQLite parent directories are prepared automatically.</p>}
           <p className="text-sm text-muted-foreground">Deploy &amp; start prepares the reviewed dependencies and build if needed, reserves the application port, {detail.initializationReviewed ? "runs the reviewed initialization, " : ""}and starts this release.</p>
           <Button disabled={disabled} onClick={() => void apply("initial-deploy")}>Deploy &amp; start</Button>
         </>}

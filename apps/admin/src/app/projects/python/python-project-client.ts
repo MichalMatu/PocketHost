@@ -174,6 +174,15 @@ export async function stagePythonSource(current: PythonProject, preview: PythonS
   return catalog
 }
 
+const dataPath = z.string().min(1).max(512).regex(/^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/)
+  .refine(value => value.split("/").every(part => part !== "." && part !== ".."))
+const releaseData = z.discriminatedUnion("layout", [
+  z.object({ layout: z.literal("environment"), bindings: z.array(z.object({
+    environment: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/), path: dataPath, format: z.enum(["path", "sqlite-url"]),
+  })).max(32) }),
+  z.object({ layout: z.literal("persistent-working-root"), paths: z.array(dataPath).max(32) }),
+])
+
 const deploymentRelease = sourceSelection.extend({
   id: z.string().regex(/^r-[a-f0-9]{32}$/),
   preparation: z.enum(["not-prepared", "prepared", "unknown"]),
@@ -181,6 +190,7 @@ const deploymentRelease = sourceSelection.extend({
   source: z.object({ entrypoint: sourcePath, requirementsFile: sourcePath.nullable(), frontendDirectory: sourcePath.nullable() }),
   profile: z.enum(["debian12-arm64", "termux-native"]),
   guestPackages: z.array(z.string()).max(32),
+  data: releaseData.optional(),
 }).strip()
 export type PythonDeploymentRelease = z.infer<typeof deploymentRelease>
 export async function readPythonReleaseInventory(current: PythonProject, token: string) {
