@@ -8,7 +8,7 @@ export function suggestPythonGuestPackages(requirements: string): string[] {
     .split(/\r?\n/)
     .map((line) => line.replace(/\s+#.*$/, '').trim().toLowerCase())
     .filter((line) => /^opencv[-_.]/.test(line));
-  return relevant.length === 1 && /^opencv-python\s*==\s*5\.0\.0\.93$/.test(relevant[0]!)
-    ? ['libxcb1', 'libgl1', 'libglib2.0-0']
-    : [];
+  if (relevant.length !== 1) return [];
+  if (!/^opencv-python\s*==\s*5\.0\.0\.93$/.test(relevant[0]!)) return [];
+  return ['libxcb1', 'libgl1', 'libglib2.0-0'];
 }
