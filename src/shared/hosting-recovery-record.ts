@@ -64,6 +64,20 @@ export function recordStopIntent(record: RecoveryRecord, expectedRevision: numbe
   return { ...next(record, expectedRevision), desired: 'stopped' };
 }
 
+/** Explicit manual start with verified readiness opens a fresh recovery budget. */
+export function recordManualRunning(
+  record: RecoveryRecord,
+  expectedRevision: number,
+): RecoveryRecord {
+  return {
+    ...next(record, expectedRevision),
+    desired: 'running',
+    attempts: 0,
+    lastAttemptAtMs: null,
+    pending: false,
+  };
+}
+
 /** A start attempt must be durable before the adapter launches anything. */
 export function recordRecoveryAttempt(
   record: RecoveryRecord,
@@ -95,7 +109,11 @@ export function finishRecoveryAttempt(
   expectedRevision: number,
   outcome: 'running' | 'stopped' | 'unknown',
 ): RecoveryRecord {
-  if (!record.pending || (outcome !== 'running' && outcome !== 'stopped'))
+  if (
+    !record.pending ||
+    (outcome !== 'running' && outcome !== 'stopped') ||
+    (record.desired === 'stopped' && outcome === 'running')
+  )
     throw new Error('Recovery outcome unverified');
   return { ...next(record, expectedRevision), pending: false };
 }

@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   finishRecoveryAttempt,
   readRecoveryRecord,
+  recordManualRunning,
   recordRecoveryAttempt,
   recordStopIntent,
 } from '../../src/shared/hosting-recovery-record.ts';
@@ -65,6 +66,7 @@ test('manual stop wins and late completion cannot overwrite a newer revision', (
   assert.equal(stopped.desired, 'stopped');
   assert.equal(stopped.pending, true);
   assert.throws(() => finishRecoveryAttempt(stopped, attempt.revision, 'running'), /changed/);
+  assert.throws(() => finishRecoveryAttempt(stopped, stopped.revision, 'running'), /unverified/);
   const settled = finishRecoveryAttempt(stopped, stopped.revision, 'stopped');
   assert.equal(settled.desired, 'stopped');
   assert.throws(() => start(settled, { ...observed, nowMs: 100000 }), /not eligible/);
@@ -78,4 +80,16 @@ test('successful automatic starts do not silently reset the bounded recovery bud
   }
   assert.equal(r.attempts, 3);
   assert.throws(() => start(r, { ...observed, nowMs: 500000 }), /not eligible/);
+});
+
+test('only explicit verified manual start opens a new retry budget', () => {
+  const attempt = start(enabled());
+  const stopped = recordStopIntent(attempt, attempt.revision);
+  const resumed = recordManualRunning(stopped, stopped.revision);
+  assert.equal(resumed.desired, 'running');
+  assert.equal(resumed.attempts, 0);
+  assert.equal(resumed.lastAttemptAtMs, null);
+  assert.equal(resumed.pending, false);
+  assert.equal(resumed.restartOnCrash, true);
+  assert.throws(() => recordManualRunning(stopped, attempt.revision), /changed/);
 });

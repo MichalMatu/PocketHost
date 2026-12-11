@@ -51,6 +51,7 @@ function fixture(t) {
   admin.apply = async (command, name) => {
     assert.equal(name, id);
     assert.equal(state().phase, command === 'once' ? 'starting' : 'stopping');
+    if (command === 'stop') assert.equal(state().recovery.desired, 'stopped');
     commands.push(command);
     running = command === 'once';
     if (running) writeFileSync(marker, 'fixture', { mode: 0o600, flag: 'wx' });
@@ -95,6 +96,10 @@ test('start, restart and stop persist intent before each owned runit command', a
   await host.stop(id, true);
   assert.equal(await host.status(id), 'stopped');
   assert.equal(state().proof, null);
+  assert.equal(state().recovery.desired, 'stopped');
+  assert.equal(state().recovery.revision, 4);
+  assert.equal(state().recovery.restoreOnBoot, false);
+  assert.equal(state().recovery.restartOnCrash, false);
   assert.deepEqual(commands, ['once', 'stop', 'once', 'stop']);
 });
 
@@ -147,7 +152,9 @@ test('stopped release selection retains data and port and refreshes the register
     /verified stopped/,
   );
   await host.stop(id, true);
+  const recovery = state().recovery;
   const selected = await host.switchStoppedRelease(id, true, old.configDigest, next, () => {});
+  assert.deepEqual(state().recovery, recovery);
   assert.notEqual(selected, old.configDigest);
   assert.equal(unit.verify(id).configDigest, selected);
   assert.equal(state().digest, selected);
@@ -236,5 +243,7 @@ test('explicit recovery checks stale session and absence before starting once', 
   await host.recoverAndStart(id, true, () => {});
   assert.equal(await host.status(id), 'running');
   assert.notEqual(state().proof.startTicks, prior.startTicks);
+  assert.equal(state().recovery.desired, 'running');
+  assert.equal(state().recovery.revision, 2);
   assert.deepEqual(commands, ['once', 'once']);
 });

@@ -17,6 +17,13 @@ import { probeOwnedWorkerHttp } from './worker-loopback-readiness.ts';
 import { admitOwnedStart } from './managed-process-supervisor.ts';
 import { readPythonProcessMetrics } from './python-process-metrics.ts';
 import { safeStopEvidence, processGroupAbsent } from './managed-process-guards.ts';
+import {
+  finishRecoveryAttempt,
+  readRecoveryRecord,
+  recordManualRunning,
+  recordStopIntent,
+  type RecoveryRecord,
+} from '../../shared/hosting-recovery-record.ts';
 
 const STATE = 'python-lifecycle.json';
 const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
@@ -32,6 +39,7 @@ type State = {
   digest: string;
   phase: 'starting' | 'running' | 'stopping' | 'stopped';
   proof: PythonSessionProof | null;
+  recovery?: RecoveryRecord;
 };
 
 function proc(pid: number) {
@@ -250,6 +258,7 @@ export class PythonRunitLifecycle {
       (['running', 'stopping'].includes(state.phase) && !state.proof)
     )
       throw new Error('Unverified Python lifecycle record');
+    if (state.recovery !== undefined) readRecoveryRecord(state.recovery, 'stopped');
     return state;
   }
 
@@ -320,7 +329,7 @@ export class PythonRunitLifecycle {
         throw new Error('Python recovery identity changed');
       // Only remove this exact stale session after full stop evidence under the unit lock.
       if (marker !== null) unlinkSync(ctx.marker);
-      this.write(ctx, { digest: ctx.digest, phase: 'stopped', proof: null });
+      this.write(ctx, { ...state, phase: 'stopped', proof: null });
       await this.startLocked(id, true, verifyCandidate);
     });
   }
@@ -366,6 +375,8 @@ export class PythonRunitLifecycle {
     if (!proof) throw new Error('Python readiness unverified; start intent retained');
     state.phase = 'running';
     state.proof = proof;
+    const recovery = readRecoveryRecord(state.recovery, 'stopped');
+    state.recovery = recordManualRunning(recovery, recovery.revision);
     this.write(ctx, state);
   }
 
@@ -385,6 +396,8 @@ export class PythonRunitLifecycle {
     )
       throw new Error('Python session identity unverified; stop refused');
     this.units.verify(id);
+    const recovery = readRecoveryRecord(state.recovery, 'running');
+    state.recovery = recordStopIntent(recovery, recovery.revision);
     state.phase = 'stopping';
     this.write(ctx, state);
     const result = await this.admin.apply('stop', id);
@@ -405,7 +418,9 @@ export class PythonRunitLifecycle {
       25000,
     );
     if (!stopped) throw new Error('Python stop unverified; stop intent retained');
-    this.write(ctx, { digest: ctx.digest, phase: 'stopped', proof: null });
+    if (state.recovery.pending)
+      state.recovery = finishRecoveryAttempt(state.recovery, state.recovery.revision, 'stopped');
+    this.write(ctx, { ...state, phase: 'stopped', proof: null });
   }
 
   async restart(id: string, approved: boolean, verifyCandidate: () => void): Promise<void> {
@@ -466,7 +481,7 @@ export class PythonRunitLifecycle {
       const selected = this.units.replaceStopped(id, ctx.digest, next);
       if (selected.configDigest !== nextDigest)
         throw new Error('Python release replacement readback failed');
-      this.write(ctx, { digest: nextDigest, phase: 'stopped', proof: null });
+      this.write(ctx, { ...state, digest: nextDigest, phase: 'stopped', proof: null });
       if (
         !(await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') ||
         !(await this.effects.portFree(ctx.spec.port)) ||
