@@ -13,24 +13,24 @@ purpose: Real Python onboarding and delayed supervisor readback qualification
 
 All execution was through the paired Samsung A8 Local Agent. Immutable task receipts are in `MichalMatu/local-agent:agent-control` under `.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/`.
 
-| Receipt (task ID) | Outcome |
-| --- | --- |
-| pockethost-a8-python-onboarding-dry-20261211-v1 | Both actual GitHub previews PASS, 20 negative configuration cases PASS, invalid commit refused, inventory unchanged |
-| pockethost-a8-python-onboarding-ilestoi-20261211-v1 | Real import, dependency preparation, provision, start, readiness, HTML/JS/CSS PASS |
-| pockethost-a8-python-onboarding-photomap-20261211-v1 | Real import and frontend build PASS; provision returned selected release but initial supervisor readback stayed unknown |
-| pockethost-a8-python-photomap-provision-diagnostic-20261211-v1 | Exact selected release, registered unit, stopped runit, no marker, free port verified without mutations |
-| pockethost-a8-python-photomap-start-20261211-v1 | Exact existing release started once; both LAN pages and health HTTP 200; PhotoMap JS/CSS assets HTTP 200 |
-| pockethost-a8-python-onboarding-runit-qa-20261211-v2 | 5/5 focused checks PASS: format, admin lint, types, code budgets, Python UI interaction |
-| pockethost-a8-python-onboarding-catalog-drift-20261211-v1 | Both target projects verified active and ready; two earlier catalog rows absent, cause unconfirmed |
-| pockethost-a8-python-onboarding-runit-deploy-20261211-v2 | Guarded deployment PASS; exact live SHA and protected services verified; both application PIDs and start ticks unchanged, HTTP and health 200 before/after |
+| Receipt (task ID)                                              | Outcome                                                                                                                                                    |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pockethost-a8-python-onboarding-dry-20261211-v1                | Both actual GitHub previews PASS, 20 negative configuration cases PASS, invalid commit refused, inventory unchanged                                        |
+| pockethost-a8-python-onboarding-ilestoi-20261211-v1            | Real import, dependency preparation, provision, start, readiness, HTML/JS/CSS PASS                                                                         |
+| pockethost-a8-python-onboarding-photomap-20261211-v1           | Real import and frontend build PASS; provision returned selected release but initial supervisor readback stayed unknown                                    |
+| pockethost-a8-python-photomap-provision-diagnostic-20261211-v1 | Exact selected release, registered unit, stopped runit, no marker, free port verified without mutations                                                    |
+| pockethost-a8-python-photomap-start-20261211-v1                | Exact existing release started once; both LAN pages and health HTTP 200; PhotoMap JS/CSS assets HTTP 200                                                   |
+| pockethost-a8-python-onboarding-runit-qa-20261211-v2           | 5/5 focused checks PASS: format, admin lint, types, code budgets, Python UI interaction                                                                    |
+| pockethost-a8-python-onboarding-catalog-drift-20261211-v1      | Both target projects verified active and ready; two earlier catalog rows absent, cause unconfirmed                                                         |
+| pockethost-a8-python-onboarding-runit-deploy-20261211-v2       | Guarded deployment PASS; exact live SHA and protected services verified; both application PIDs and start ticks unchanged, HTTP and health 200 before/after |
 
 The initial QA invocation was rejected for an invalid flag and executed no tests. The first deployment invocation stopped before any deployment because the catalog size changed from four to two. Read-only diagnosis confirmed both intended targets remained unchanged; the second deployment used that verified two-project inventory. No restoration or deletion was performed by this work.
 
 ## Real applications
 
-| Application | Pinned source commit | Private LAN | Runtime identity |
-| --- | --- | --- | --- |
-| IleStoi.pl | `ea1b300351d6519ba387d08cb22d6aea2b204d2c` | `http://192.168.0.16:19400/` | `python-0e059b0fe4224f9ca4eb5cca747aab10`, `r-e0da7d0cf92a4ea48f7f23dd8961d5bb` |
+| Application | Pinned source commit                       | Private LAN                  | Runtime identity                                                                |
+| ----------- | ------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------- |
+| IleStoi.pl  | `ea1b300351d6519ba387d08cb22d6aea2b204d2c` | `http://192.168.0.16:19400/` | `python-0e059b0fe4224f9ca4eb5cca747aab10`, `r-e0da7d0cf92a4ea48f7f23dd8961d5bb` |
 | PhotoMap.pl | `d7c46ba6bd6a6c6677e7c5a90ca1cd3ff8f6413f` | `http://192.168.0.16:19401/` | `python-2bdc4df7d3b84915b5228a7e88bdcf20`, `r-b89e2a17495446a5a298fb90f512e5d8` |
 
 Both use fresh test data, separate owned releases and ports; no production DB migration, WAN publication or DNS change. IleStoi requires reviewed native guest packages, custom host/port variables, readiness path, initialization and persistent working-root paths. PhotoMap requires reviewed npm build command mapping, custom HTTP variables, SQLite/data bindings and environment configuration. Never guess secrets, execute arbitrary package scripts or hardcode application-specific configuration in generic hosting.
@@ -105,7 +105,6 @@ Final status: DEPLOYED_SCOPED / VISUAL_ACCEPTANCE_HOLD. Total 27/42 views qualif
 User reported that panel and both app URLs were unavailable from MacBook and that reconnect/restart did not restore access. A8 task `pockethost-a8-panel-unreachable-diagnostic-20261211-v1` at 14:46:55 UTC and `pockethost-a8-post-reboot-lan-diagnostic-20261211-v1` at 14:59:04 UTC verified the same private IPv4 192.168.0.16 and expected local LAN panel/catalog and application readiness HTTP 200. Protected services attested, no changes or restart by agent. Both application PID/start ticks unchanged, so do not claim independent reboot qualification. Local A8 HTTP success is not external Mac reachability. No root cause established.
 
 Final gated Mac task `pockethost-mac-python-final-reachability-gated-20261211-v1`, control commit `b4d377abcf8b477ed33d9f1564c07b63147a1ea9`: published, terminal result not yet observed. Only attempt outstanding 15 PhotoMap views after exact catalog GET succeeds. If preflight fails, stop and retain scoped HOLD. No new feature or deployment. Current implementation complete; remaining visual evidence and owner acceptance must not be represented as PASS without receipts.
-
 
 ## Owner reboot — recovery gap (supersedes prior LAN HOLD)
 
