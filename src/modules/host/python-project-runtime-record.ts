@@ -1,3 +1,9 @@
+import type { TermuxServiceAdmin } from './termux-service-admin.ts';
+import type { PythonLifecycleEffects } from './python-runit-lifecycle.ts';
+import type { portFree } from './node-runit-probes.ts';
+import type { launchPythonRelease } from './python-release-launcher.ts';
+import type { Exec } from './termux-admin.ts';
+
 const RELEASE = /^r-[a-f0-9]{32}$/;
 const HASH = /^[a-f0-9]{64}$/;
 
@@ -35,4 +41,18 @@ export function parsePythonRuntimeRecord(raw: string, id: string): RuntimeRecord
   )
     throw new Error('Unverified Python project runtime');
   return state;
+}
+
+export interface RuntimeOptions {
+  projectRoot?: string;
+  snapshotRoot?: string;
+  serviceRoot?: string;
+  logRoot?: string;
+  registerFile?: string;
+  container: string;
+  admin?: TermuxServiceAdmin;
+  lifecycleEffects?: PythonLifecycleEffects;
+  free?: typeof portFree;
+  initialize?: typeof launchPythonRelease;
+  retirementRun?: Exec;
 }

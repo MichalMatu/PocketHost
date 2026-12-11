@@ -3,7 +3,7 @@ import path from 'node:path';
 import { lstatSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonRunitUnit } from './python-runit-unit.ts';
-import { PythonRunitLifecycle, type PythonLifecycleEffects } from './python-runit-lifecycle.ts';
+import { PythonRunitLifecycle } from './python-runit-lifecycle.ts';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
@@ -26,25 +26,12 @@ import {
   PYTHON_FIRST_PORT,
   PYTHON_PORT_COUNT,
   type RuntimeRecord,
+  type RuntimeOptions,
 } from './python-project-runtime-record.ts';
 export { PYTHON_FIRST_PORT, PYTHON_PORT_COUNT } from './python-project-runtime-record.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const RUNTIME = '.pockethost-python-runtime.json';
-interface RuntimeOptions {
-  projectRoot?: string;
-  snapshotRoot?: string;
-  serviceRoot?: string;
-  logRoot?: string;
-  registerFile?: string;
-  container: string;
-  admin?: TermuxServiceAdmin;
-  lifecycleEffects?: PythonLifecycleEffects;
-  free?: typeof portFree;
-  initialize?: typeof launchPythonRelease;
-  retirementRun?: Exec;
-}
-
 function specDigest(spec: PythonReleaseLaunchSpec): string {
   return digest(JSON.stringify(spec) + '\n');
 }
@@ -455,6 +442,15 @@ export class PythonProjectRuntime {
       );
       return this.status(id);
     });
+  }
+
+  recoverySettings(id: string, change?: unknown) {
+    const apply = async () => {
+      if (!this.record(id)) return null;
+      this.selected(id);
+      return this.lifecycle.recoverySettings(id, change);
+    };
+    return change === undefined ? apply() : this.locked(id, apply);
   }
 
   async recover(id: string): Promise<boolean> {
