@@ -25,7 +25,10 @@ function fixture(t, options = {}) {
       }),
     ),
     'frontend/package-lock.json': Buffer.from(
-      JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/vite': { bin: { vite: 'bin/vite.js' } } } }),
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: { 'node_modules/vite': { bin: { vite: 'bin/vite.js' } } },
+      }),
     ),
     'frontend/public/icon.png': Buffer.from([0, 1, 2, 255]),
   };

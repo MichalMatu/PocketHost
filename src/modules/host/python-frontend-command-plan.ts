@@ -33,11 +33,10 @@ export function suggestPythonFrontendCommands(
     const name = location.slice('node_modules/'.length);
     if (!PACKAGE.test(name)) continue;
     const entry = object(raw);
-    if (!entry || entry.link === true || (entry.name !== undefined && entry.name !== name)) continue;
+    if (!entry || entry.link === true || (entry.name !== undefined && entry.name !== name))
+      continue;
     const declared =
-      typeof entry.bin === 'string'
-        ? { [name.split('/').at(-1)!]: entry.bin }
-        : object(entry.bin);
+      typeof entry.bin === 'string' ? { [name.split('/').at(-1)!]: entry.bin } : object(entry.bin);
     if (!declared) continue;
     for (const [command, target] of Object.entries(declared)) {
       if (!COMMAND.test(command) || typeof target !== 'string' || !target) continue;
@@ -63,12 +62,7 @@ export function suggestPythonFrontendCommands(
       if (words.some((word) => !ARG.test(word))) return false;
       const [command, ...args] = words;
       if (command === 'npm') {
-        if (
-          args.length !== 2 ||
-          args[0] !== 'run' ||
-          !SCRIPT.test(args[1]!) ||
-          !resolve(args[1]!)
-        )
+        if (args.length !== 2 || args[0] !== 'run' || !SCRIPT.test(args[1]!) || !resolve(args[1]!))
           return false;
         continue;
       }
