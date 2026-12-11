@@ -1,0 +1,104 @@
+import {
+  evaluateRecoveryPolicy,
+  recoveryDefaults,
+  type RecoveryIntent,
+  type RecoveryObservation,
+} from './hosting-recovery-policy.ts';
+import type { HealthPolicy } from './hosting-health-policy.ts';
+
+/** Embedded in the existing owned runtime record, not a second registry. */
+export type RecoveryRecord = RecoveryIntent & {
+  schema: 1;
+  revision: number;
+  attempts: number;
+  lastAttemptAtMs: number | null;
+  pending: boolean;
+};
+
+export function readRecoveryRecord(
+  raw: unknown,
+  legacyDesired: RecoveryIntent['desired'],
+): RecoveryRecord {
+  if (raw === undefined)
+    return {
+      ...recoveryDefaults(legacyDesired),
+      schema: 1,
+      revision: 0,
+      attempts: 0,
+      lastAttemptAtMs: null,
+      pending: false,
+    };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    throw new Error('Invalid recovery record');
+  const r = raw as RecoveryRecord;
+  if (
+    Object.keys(r).length !== 8 ||
+    r.schema !== 1 ||
+    !['running', 'stopped'].includes(r.desired) ||
+    typeof r.restoreOnBoot !== 'boolean' ||
+    typeof r.restartOnCrash !== 'boolean' ||
+    !Number.isSafeInteger(r.revision) ||
+    r.revision < 1 ||
+    r.revision >= Number.MAX_SAFE_INTEGER ||
+    !Number.isSafeInteger(r.attempts) ||
+    r.attempts < 0 ||
+    r.attempts > 10 ||
+    (r.lastAttemptAtMs !== null &&
+      (!Number.isSafeInteger(r.lastAttemptAtMs) || r.lastAttemptAtMs < 0)) ||
+    typeof r.pending !== 'boolean' ||
+    (r.attempts === 0) !== (r.lastAttemptAtMs === null) ||
+    (r.pending && r.attempts === 0)
+  )
+    throw new Error('Invalid recovery record');
+  return { ...r };
+}
+
+function next(record: RecoveryRecord, expectedRevision: number): RecoveryRecord {
+  if (record.revision !== expectedRevision || record.revision >= Number.MAX_SAFE_INTEGER - 1)
+    throw new Error('Recovery record changed');
+  return { ...record, revision: record.revision + 1 };
+}
+
+/** Call under the runtime's existing lock, persisting before a manual stop signal. */
+export function recordStopIntent(
+  record: RecoveryRecord,
+  expectedRevision: number,
+): RecoveryRecord {
+  return { ...next(record, expectedRevision), desired: 'stopped' };
+}
+
+/** A start attempt must be durable before the adapter launches anything. */
+export function recordRecoveryAttempt(
+  record: RecoveryRecord,
+  expectedRevision: number,
+  policy: HealthPolicy,
+  observation: Omit<RecoveryObservation, 'attempts' | 'lastAttemptAtMs'>,
+): RecoveryRecord {
+  const updated = next(record, expectedRevision);
+  const decision = evaluateRecoveryPolicy(policy, record, {
+    ...observation,
+    attempts: record.attempts,
+    lastAttemptAtMs: record.lastAttemptAtMs,
+    operationPending: record.pending || observation.operationPending,
+  });
+  if (decision.action !== 'start') throw new Error('Recovery attempt not eligible');
+  return {
+    ...updated,
+    attempts: record.attempts + 1,
+    lastAttemptAtMs: observation.nowMs,
+    pending: true,
+  };
+}
+
+/** Only an independently verified terminal observation may clear an attempt.
+ * An uncertain outcome stays pending. Automatic success does not reset the budget.
+ */
+export function finishRecoveryAttempt(
+  record: RecoveryRecord,
+  expectedRevision: number,
+  outcome: 'running' | 'stopped' | 'unknown',
+): RecoveryRecord {
+  if (!record.pending || (outcome !== 'running' && outcome !== 'stopped'))
+    throw new Error('Recovery outcome unverified');
+  return { ...next(record, expectedRevision), pending: false };
+}
