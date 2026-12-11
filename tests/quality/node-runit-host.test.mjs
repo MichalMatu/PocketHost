@@ -17,6 +17,7 @@ import {
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { pollOwnedNode } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
+import { stored } from '../../src/modules/host/node-runit-records.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-runit-'));
@@ -774,4 +775,87 @@ test('deploy shares existing lifecycle locks and preserves a competing project l
   await assert.rejects(host.deploy(project.id, release, true), /already active/);
   assert.equal(existsSync(globalLock), false);
   assert.equal(existsSync(projectLock), false);
+});
+
+test('Node recovery record preserves legacy defaults and rejects inconsistent persisted intent', (t) => {
+  const { project } = fixture(t);
+  const state = {
+    schema: 1,
+    owner: 'pockethost-node-runit',
+    projectId: project.id,
+    unit: nodeHostingUnitName(project.id),
+    port: 19300,
+    desired: 'stopped',
+    activeRelease: null,
+    lastGoodRelease: null,
+    process: null,
+    readinessNonce: 'a'.repeat(48),
+    history: [],
+  };
+  assert.deepEqual(stored(JSON.stringify(state), project.id), state);
+  const recovery = {
+    schema: 1,
+    desired: 'stopped',
+    restoreOnBoot: true,
+    restartOnCrash: true,
+    revision: 1,
+    attempts: 0,
+    lastAttemptAtMs: null,
+    pending: false,
+  };
+  assert.deepEqual(stored(JSON.stringify({ ...state, recovery }), project.id).recovery, recovery);
+  assert.throws(
+    () =>
+      stored(JSON.stringify({ ...state, recovery: { ...recovery, desired: 'running' } }), project.id),
+    /Unsafe Node recovery intent/,
+  );
+  assert.throws(
+    () => stored(JSON.stringify({ ...state, recovery: { ...recovery, revision: 0 } }), project.id),
+    /Invalid recovery record/,
+  );
+});
+
+test('Node manual stop persists intent before halt and settles only after verified stop', async (t) => {
+  const { project, host } = fixture(t);
+  const state = {
+    desired: 'running',
+    activeRelease: 'r-' + 'a'.repeat(32),
+    process: { pid: 123, ticks: '456' },
+    history: [],
+    recovery: {
+      schema: 1,
+      desired: 'running',
+      restoreOnBoot: true,
+      restartOnCrash: true,
+      revision: 3,
+      attempts: 1,
+      lastAttemptAtMs: 100,
+      pending: true,
+    },
+  };
+  let saved = structuredClone(state);
+  host.record = () => structuredClone(saved);
+  host.writeState = (_, value) => {
+    saved = structuredClone(value);
+  };
+  host.status = () => ({ state: saved.desired });
+  host.halt = async () => {
+    assert.equal(saved.recovery.desired, 'stopped');
+    assert.equal(saved.recovery.pending, true);
+    assert.deepEqual(saved.process, state.process);
+    throw new Error('stop unverified');
+  };
+  await assert.rejects(host.stop(project.id, true), /stop unverified/);
+  assert.equal(saved.desired, 'running');
+  assert.equal(saved.recovery.revision, 4);
+  host.halt = async () => {
+    assert.equal(saved.recovery.desired, 'stopped');
+    assert.equal(saved.recovery.pending, true);
+  };
+  await host.stop(project.id, true);
+  assert.equal(saved.desired, 'stopped');
+  assert.equal(saved.process, null);
+  assert.equal(saved.recovery.revision, 6);
+  assert.equal(saved.recovery.pending, false);
+  assert.equal(saved.recovery.restartOnCrash, true);
 });

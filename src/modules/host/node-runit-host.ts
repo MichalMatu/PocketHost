@@ -27,6 +27,12 @@ import {
 } from '../../shared/node-dependency-plan.ts';
 import { evaluateHealthPolicy, type HealthDecision } from '../../shared/hosting-health-policy.ts';
 import {
+  finishRecoveryAttempt,
+  readRecoveryRecord,
+  recordManualRunning,
+  recordStopIntent,
+} from '../../shared/hosting-recovery-record.ts';
+import {
   nodeHostingUnitName as unitName,
   projectNodeHostingDeclarations,
 } from '../../shared/node-hosting-projection.ts';
@@ -222,6 +228,13 @@ export class NodeRunitHost {
   private writeState(id: string, state: RuntimeRecord): void {
     const { folder } = this.context(id);
     atomic(folder, RUNTIME_MARKER, JSON.stringify(state) + '\n');
+  }
+  private recoveryIntent(state: RuntimeRecord, desired: RuntimeRecord['desired']): void {
+    const recovery = readRecoveryRecord(state.recovery, state.desired);
+    state.recovery =
+      desired === 'running'
+        ? recordManualRunning(recovery, recovery.revision)
+        : recordStopIntent(recovery, recovery.revision);
   }
   private script(id: string, release: string, port: number, nonce: string): void {
     const { service } = this.context(id);
@@ -823,8 +836,12 @@ export class NodeRunitHost {
         const port = await selectUnreservedNodePort(reservations, portFree);
         state = await this.initialize(id, port, release);
       }
+      if (!state.activeRelease && !(await portFree(state.port)))
+        throw new Error('Owned port not free');
+      // A release change is explicit; do not recover an interrupted transition.
+      this.recoveryIntent(state, 'stopped');
+      this.writeState(id, state);
       if (state.activeRelease) await this.halt(id, state);
-      else if (!(await portFree(state.port))) throw new Error('Owned port not free');
       await this.awaitSupervisor(id);
       if (this.unitState(id) !== 'down') {
         throw new Error('Unattributed runit process: deployment refused');
@@ -844,6 +861,7 @@ export class NodeRunitHost {
         if (prior && prior !== release) state.previousGoodRelease = prior;
         state.lastGoodRelease = release;
         state.process = proof;
+        this.recoveryIntent(state, 'running');
         state.desired = 'running';
         this.history(state, rollback ? 'rollback' : prior ? 'update' : 'start', release);
         this.writeState(id, state);
@@ -883,6 +901,7 @@ export class NodeRunitHost {
           state.activeRelease = prior;
           state.lastGoodRelease = prior;
           state.process = proof;
+          this.recoveryIntent(state, 'running');
           state.desired = 'running';
           this.history(state, 'rollback', prior);
           this.writeState(id, state);
@@ -941,6 +960,7 @@ export class NodeRunitHost {
       if (result.result?.exit !== 0) throw new Error('Runit one-shot start rejected');
       const proof = await this.settle(id, state.activeRelease, state.port, nonce);
       state.process = proof;
+      this.recoveryIntent(state, 'running');
       state.desired = 'running';
       this.history(state, 'start', state.activeRelease);
       this.writeState(id, state);
@@ -1005,7 +1025,11 @@ export class NodeRunitHost {
   private async stopLocked(id: string): Promise<ReturnType<NodeRunitHost['status']>> {
     const state = this.record(id);
     if (!state) throw new Error('No owned Node unit to stop');
+    this.recoveryIntent(state, 'stopped');
+    this.writeState(id, state);
     await this.halt(id, state);
+    if (state.recovery?.pending)
+      state.recovery = finishRecoveryAttempt(state.recovery, state.recovery.revision, 'stopped');
     state.process = null;
     state.desired = 'stopped';
     if (state.activeRelease) this.history(state, 'stop', state.activeRelease);

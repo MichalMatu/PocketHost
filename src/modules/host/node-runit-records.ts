@@ -1,4 +1,5 @@
 import { nodeHostingUnitName as unitName } from '../../shared/node-hosting-projection.ts';
+import { readRecoveryRecord, type RecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 
 export const PREFIX = '/data/data/com.termux/files/usr';
 export const FIRST_PORT = 19300;
@@ -16,6 +17,7 @@ export type RuntimeRecord = {
   unit: string;
   port: number;
   desired: 'stopped' | 'running';
+  recovery?: RecoveryRecord;
   activeRelease: string | null;
   lastGoodRelease: string | null;
   previousGoodRelease?: string | null;
@@ -74,6 +76,11 @@ export function stored(raw: string, id: string): RuntimeRecord {
     )
   ) {
     throw new Error('Unsafe Node runtime record');
+  }
+  if (s.recovery !== undefined) {
+    const recovery = readRecoveryRecord(s.recovery, s.desired);
+    if (s.desired === 'stopped' && recovery.desired === 'running')
+      throw new Error('Unsafe Node recovery intent');
   }
   return s;
 }
