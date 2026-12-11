@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   closePythonTraffic,
-  observePythonTraffic,
+  pythonTrafficRecorder,
   readPythonTraffic,
 } from '../../src/modules/host/python-traffic.ts';
 import test from 'node:test';
@@ -150,8 +150,7 @@ test('Python LAN traffic measures only admitted completed responses and retains 
     t,
     createPythonApplicationOrigin({
       resolveTarget: () => target,
-      observeResponse: (resolved, req, res) =>
-        observePythonTraffic(path.join(root, resolved.projectId), req, res),
+      resolveRecorder: (resolved) => pythonTrafficRecorder(path.join(root, resolved.projectId)),
     }),
   );
   assert.equal((await call(proxy, '/?private=secret')).status, 200);

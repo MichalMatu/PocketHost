@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { observeTrafficResponse } from './traffic-http.mjs';
 
 const ID = /^node-[a-f0-9]{32}$/;
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
@@ -66,12 +67,12 @@ function reject(response, status) {
 /** Shared application HTTP transport; wrappers retain distinct identity admission.
  * @param {{resolveTarget: () => any, allowRequest?: (request: http.IncomingMessage) => number}} options
  * @param {RegExp} identity
- * @param {((target: any, request: http.IncomingMessage, response: http.ServerResponse) => void) | null} [observeResponse]
+ * @param {((target: any) => ((observation: any) => boolean) | undefined) | null} [resolveRecorder]
  */
 function createApplicationOrigin(
   { resolveTarget, allowRequest = () => 200 },
   identity,
-  observeResponse = null,
+  resolveRecorder = null,
 ) {
   const server = http.createServer(async (request, response) => {
     const allowed = allowRequest(request);
@@ -97,7 +98,8 @@ function createApplicationOrigin(
 
     // Optional Python LAN instrumentation cannot affect application responses.
     try {
-      observeResponse?.(target, request, response);
+      const record = resolveRecorder?.(target);
+      if (record) observeTrafficResponse(request, response, record);
     } catch {
       // Analytics failure is not an application failure.
     }
@@ -138,7 +140,7 @@ export function createNodeApplicationOrigin(options) {
 
 /** Python uses the shared transport only on the owned LAN interface. */
 export function createPythonApplicationOrigin(options) {
-  return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/, options.observeResponse);
+  return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/, options.resolveRecorder);
 }
 
 /** One loopback-only public origin for one exact project, unchanged admission. */

@@ -1,7 +1,5 @@
 import path from 'node:path';
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import { checkedDirectory } from './node-runit-storage.ts';
-import { observeTrafficResponse } from './traffic-http.mjs';
 import { createTrafficRecorder, trafficProcessIdentity } from './traffic-store.mjs';
 import { readOwnedTraffic } from './traffic-runtime.ts';
 
@@ -18,11 +16,7 @@ function location(folder: string) {
 /** Called only after the LAN origin has resolved the exact owned running target.
  * The existing response observer counts finished HTTP responses without buffering.
  */
-export function observePythonTraffic(
-  folder: string,
-  request: IncomingMessage,
-  response: ServerResponse,
-) {
+export function pythonTrafficRecorder(folder: string) {
   const { id, root } = location(folder);
   let recorder = collectors.get(folder);
   if (!recorder) {
@@ -30,7 +24,7 @@ export function observePythonTraffic(
     if (!recorder) return;
     collectors.set(folder, recorder);
   }
-  observeTrafficResponse(request, response, recorder.record);
+  return recorder.record;
 }
 
 /** The collector belongs to the LAN gateway process, not to the Python PID.

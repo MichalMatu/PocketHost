@@ -1,7 +1,7 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { closePythonTrafficPool, observePythonTraffic } from './python-traffic.ts';
+import { closePythonTrafficPool, pythonTrafficRecorder } from './python-traffic.ts';
 import { createPythonApplicationOrigin } from './public-node-origin.mjs';
 import { startApplicationLanPool } from './application-lan-pool.ts';
 import { setPythonLanPort } from './python-lan-ports.ts';
@@ -42,11 +42,8 @@ export async function startPythonLanOrigins({
     createOrigin: (options) =>
       createPythonApplicationOrigin({
         ...options,
-        observeResponse: (
-          target: { projectId: string },
-          request: IncomingMessage,
-          response: ServerResponse,
-        ) => observePythonTraffic(path.join(projectRoot, target.projectId), request, response),
+        resolveRecorder: (target: { projectId: string }) =>
+          pythonTrafficRecorder(path.join(projectRoot, target.projectId)),
       }),
     setListening: setPythonLanPort,
   });
