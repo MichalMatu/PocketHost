@@ -7,7 +7,7 @@ purpose: Real Python onboarding and delayed supervisor readback qualification
 
 # Real Python onboarding — 11 December 2026
 
-**DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Exact qualified and deployed code: `49ccf4d7e9167a3dcde37bc0b0d8dfee8f29d82f`. Both owner-requested real test applications remain running in the private LAN; do not archive them until the owner requests it.
+**DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Exact qualified and deployed code: `709a6d07843a367dee8555bd1e2e6350fb452629`. Both owner-requested real test applications remain running in the private LAN; do not archive them until the owner requests it.
 
 ## Evidence
 
@@ -39,6 +39,14 @@ Both use fresh test data, separate owned releases and ports; no production DB mi
 
 The prior first-deployment client only repeated eight 250 ms readbacks of a newly provisioned unit. Real PhotoMap exceeded that window, although the later read-only probe confirmed safe stopped ownership. The deployed fix permits up to 30 readbacks with 500 ms intervals and a 15-second monotonic admission window; a catalog request retains its existing independent timeout. Identity, name, creation time, candidate, active release and port must remain exact. No provisioning POST is replayed. A changed or unresolved observation still stops the flow. Tests cover delayed attachment, changed identity and timeout, and verify only one provisioning mutation.
 
+## Frontend command suggestion refinement
+
+Code `77646fb14cbbfad91f99aea1c30800e94e37189a`, formatting correction and qualified LIVE `709a6d07843a367dee8555bd1e2e6350fb452629`. For an unambiguous supported build script, including nested `npm run` steps, infer required command-to-package mappings from the pinned frontend manifest and bounded verified npm lockfile. Unsupported, ambiguous or cyclic scripts do not receive guessed mappings. Suggestions are editable; editing the frontend directory or build script clears stale suggestions. Existing explicit configuration review and installation/build gates are unchanged.
+
+- `pockethost-a8-python-frontend-command-suggestion-qa-20261211-v1`: formatting failure in two files; structural and lint checks passed.
+- `pockethost-a8-python-frontend-command-suggestion-qa-20261211-v2`: 9/9 focused checks PASS, including backend preview tests and UI staging.
+- `pockethost-a8-python-frontend-command-suggestion-deploy-20261211-v1`: guarded deployment PASS at 12:27 UTC; both live application identities, PID/start ticks, LAN pages and health HTTP 200 unchanged. Actual pinned PhotoMap preview supplied `tsc=typescript` and `vite=vite`; IleStoi supplied null. Both preview operations preserved the catalog.
+
 ## Acceptance boundary
 
-Real API onboarding and LAN HTTP/asset checks passed; this is not a full end-to-end interactive browser acceptance of the live onboarding form or either application's features. Owner visual review is pending. Application-specific configuration remains explicitly reviewed; better generic configuration discovery is a separate refinement, not a passed automation claim. Keep both projects running for owner review. Archive only after explicit request and exact stopped ownership verification. No unrelated feature scope or repeated full regression.
+Real API onboarding and LAN HTTP/asset checks passed; this is not a full end-to-end interactive browser acceptance of the live onboarding form or either application's features. Owner visual review is pending. Application-specific configuration remains explicitly reviewed; frontend command suggestions are now qualified, while custom HTTP settings, native packages, initialization, secrets and persistent data remain manually reviewed. No broader automatic configuration inference is certified. Keep both projects running for owner review. Archive only after explicit request and exact stopped ownership verification. No unrelated feature scope or repeated full regression.
