@@ -23,7 +23,11 @@ import {
   recordStopIntent,
   type RecoveryRecord,
 } from '../../shared/hosting-recovery-record.ts';
-import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
+import {
+  prepareVerifiedRecovery,
+  recordRecoveredRunning,
+  recordVerifiedRunning,
+} from './hosting-recovery-boot.ts';
 
 const STATE = 'python-lifecycle.json';
 const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
@@ -285,14 +289,36 @@ export class PythonRunitLifecycle {
     return this.locked(id, () => this.startLocked(id, approved, verifyCandidate));
   }
 
-  /** Explicit recovery of a previously verified running session after process loss.
-   * No signals, no adoption, no automatic retry. An ambiguous marker blocks recovery.
-   */
+  /** Explicit manual recovery of a previously verified session after process loss. */
   async recoverAndStart(id: string, approved: boolean, verifyCandidate: () => void) {
+    return this.recoverLocked(id, approved, verifyCandidate, false);
+  }
+
+  async recover(id: string, verifyCandidate: () => void): Promise<boolean> {
+    return this.recoverLocked(id, true, verifyCandidate, true);
+  }
+
+  private async recoverLocked(
+    id: string,
+    approved: boolean,
+    verifyCandidate: () => void,
+    automatic: boolean,
+  ): Promise<boolean> {
     return this.locked(id, async () => {
       const ctx = this.context(id);
       const state = this.read(ctx);
       const proof = state.proof;
+      const recovery = readRecoveryRecord(state.recovery, 'stopped');
+      if (
+        automatic &&
+        (state.phase !== 'running' ||
+          !proof ||
+          recovery.desired !== 'running' ||
+          recovery.pending ||
+          (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
+          !(await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:'))
+      )
+        return false;
       if (approved !== true || state.phase !== 'running' || !proof)
         throw new Error('Python recovery requires a previously verified running session');
       const marker = absent(ctx.marker) ? null : privateText(ctx.marker, 2048);
@@ -327,14 +353,26 @@ export class PythonRunitLifecycle {
         (absent(ctx.marker) ? null : privateText(ctx.marker, 2048)) !== marker
       )
         throw new Error('Python recovery identity changed');
+      if (automatic) {
+        const attempt = prepareVerifiedRecovery(recovery);
+        if (!attempt) return false;
+        state.recovery = attempt;
+        this.write(ctx, state);
+      }
       // Only remove this exact stale session after full stop evidence under the unit lock.
       if (marker !== null) unlinkSync(ctx.marker);
       this.write(ctx, { ...state, phase: 'stopped', proof: null });
-      await this.startLocked(id, true, verifyCandidate);
+      await this.startLocked(id, true, verifyCandidate, automatic);
+      return true;
     });
   }
 
-  private async startLocked(id: string, approved: boolean, verifyCandidate: () => void) {
+  private async startLocked(
+    id: string,
+    approved: boolean,
+    verifyCandidate: () => void,
+    automatic = false,
+  ) {
     const ctx = this.context(id);
     const state = this.read(ctx);
     const status = await this.effects.status(ctx.folder, performance.now() + 2000);
@@ -376,7 +414,7 @@ export class PythonRunitLifecycle {
     state.phase = 'running';
     state.proof = proof;
     const recovery = readRecoveryRecord(state.recovery, 'stopped');
-    state.recovery = recordVerifiedRunning(recovery);
+    state.recovery = automatic ? recordRecoveredRunning(recovery) : recordVerifiedRunning(recovery);
     this.write(ctx, state);
   }
 

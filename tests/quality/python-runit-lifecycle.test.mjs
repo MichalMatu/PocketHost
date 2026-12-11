@@ -247,3 +247,44 @@ test('explicit recovery checks stale session and absence before starting once', 
   assert.equal(state().recovery.revision, 2);
   assert.deepEqual(commands, ['once', 'once']);
 });
+
+test('automatic Python recovery is opt-in, persists the attempt and keeps its budget', async (t) => {
+  const { host, id, effects, marker, folder, commands, state, simulateCrash } = fixture(t);
+  await host.start(id, true, () => {});
+  assert.equal(await host.recover(id, () => {}), false);
+  const prior = state();
+  simulateCrash();
+  writeFileSync(
+    marker,
+    JSON.stringify({ state: 'starting' }) +
+      '\n' +
+      JSON.stringify({ state: 'running', pid: prior.proof.pid, startTicks: prior.proof.startTicks }) +
+      '\n',
+  );
+  assert.equal(await host.recover(id, () => {}), false);
+  prior.recovery.restartOnCrash = true;
+  const filename = path.join(folder, 'python-lifecycle.json');
+  writeFileSync(filename, JSON.stringify(prior), { mode: 0o600 });
+  effects.groupAbsent = () => false;
+  await assert.rejects(
+    host.recover(id, () => {}),
+    /stop evidence/,
+  );
+  assert.equal(state().recovery.attempts, 0);
+  assert.deepEqual(commands, ['once']);
+  effects.groupAbsent = () => true;
+  const ready = effects.readiness;
+  effects.readiness = async (...args) => {
+    assert.equal(state().recovery.pending, true);
+    assert.equal(state().recovery.attempts, 1);
+    return ready(...args);
+  };
+  assert.equal(await host.recover(id, () => {}), true);
+  assert.equal(state().recovery.pending, false);
+  assert.equal(state().recovery.attempts, 1);
+  assert.equal(state().recovery.desired, 'running');
+  assert.equal(await host.recover(id, () => {}), false);
+  await host.stop(id, true);
+  assert.equal(await host.recover(id, () => {}), false);
+  assert.deepEqual(commands, ['once', 'once', 'stop']);
+});

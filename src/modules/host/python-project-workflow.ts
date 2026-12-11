@@ -194,6 +194,10 @@ export class PythonProjectWorkflow {
     );
   }
 
+  recover(id: string): Promise<boolean> {
+    return this.serial(() => this.runtime.recover(id));
+  }
+
   lifecycle(
     id: string,
     action: 'start' | 'stop' | 'restart' | 'rollback' | 'recover-start',

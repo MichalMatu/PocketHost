@@ -484,6 +484,18 @@ export class PythonProjectRuntime {
     });
   }
 
+  async recover(id: string): Promise<boolean> {
+    return this.locked(id, async () => {
+      const current = this.record(id);
+      if (!current || current.phase !== 'selected') return false;
+      const state = this.selected(id);
+      if (state.lastGood !== state.selected) return false;
+      const spec = this.spec(id, state.selected, state.port);
+      if (specDigest(spec) !== state.digest) throw new Error('Selected Python release changed');
+      return this.lifecycle.recover(id, () => this.verify(id, state.selected, spec));
+    });
+  }
+
   async restart(id: string, approved: boolean) {
     return this.locked(id, async () => {
       const state = this.selected(id);
