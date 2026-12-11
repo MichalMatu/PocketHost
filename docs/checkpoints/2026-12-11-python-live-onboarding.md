@@ -80,3 +80,11 @@ DEPLOYED_SCOPED. Current LIVE `f2cb05035f33b7056ac938f5ea5101b1174af556`. Bounde
 - QA v1 and v2 failed the single-file format gate; tests not executed. Read-only formatter diagnostic v1 rejected timeout, v2/v3 failed shell wrapper invocation, v4 printed exact pinned Node Prettier output. No live mutation in diagnostics.
 - `pockethost-a8-python-guest-package-hints-qa-20261211-v3`: 13:53:32 UTC, exit 0, 9/9 focused gates PASS (code budgets, source fixture, two Python UI files). Unrelated mapped tests deferred.
 - `pockethost-a8-python-guest-package-hints-deploy-20261211-v1`: 13:58:53 UTC, exit 0, UX-LOCK 202 paths PASS, exact LIVE target confirmed, protected services unchanged. Both apps remained same release/port/PID/start ticks and root/health HTTP 200. Actual IleStoi preview gave all three guest libraries; PhotoMap gave none. Prior HTTP and frontend hints still correct; catalog unchanged. Preserve both running apps.
+
+## Reviewed data directory suggestions
+
+DEPLOYED_SCOPED. Exact LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`. Initial deployment form consumes validated optional release data metadata, prefills unique path bindings with directory-named environment variables (DIR/DIRECTORY suffix), and keeps manual edits for the selected release. No automatic guesses for fixed-relative layout or arbitrary file bindings; SQLite parents are already handled by backend. No backend provisioning or data semantics changed.
+
+- `pockethost-a8-python-data-directories-qa-20261211-v1`: HOLD before tests because approved scope included unmapped structure/boundaries categories for frontend-only changes.
+- `pockethost-a8-python-data-directories-qa-20261211-v2`: 14:13:10 UTC, exit 0, mapped 5/5 focused checks PASS (format, admin lint/types, code budget, two UI files). Unrelated mapped tests deferred.
+- `pockethost-a8-python-data-directories-deploy-20261211-v1`: 14:18:05 UTC, exit 0, UX-LOCK 204 paths PASS, guarded refresh, exact LIVE target and protected services attested unchanged. Both apps remained same release/port/PID/start ticks; root/health HTTP 200. Actual read-only release metadata confirms PhotoMap db/storage and IleStoi persistent-working-root no suggestions. No live reimport or new project mutation.

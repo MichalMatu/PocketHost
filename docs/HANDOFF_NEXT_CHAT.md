@@ -7,9 +7,13 @@ purpose: Current Python Hosting release checkpoint and accepted baseline
 
 # PocketHost — current handoff
 
+## Python data directory suggestions — 11 December
+
+DEPLOYED_SCOPED. Exact current LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`. Initial deployment prefills editable directory paths from reviewed environment bindings ending DIR or DIRECTORY, deduplicated and scoped to the selected release. Ambiguous paths and persistent-working-root paths are not guessed; SQLite parents are already prepared by the host. A8 frontend-only focused QA 5/5 PASS; guarded deployment and real release metadata checks PASS (PhotoMap db/storage, IleStoi none). Both running app process identities preserved. Remaining: browser observation of Python detail/Traffic under the approved Lab scope and owner acceptance. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+
 ## Python guest dependency hints — 11 December
 
-DEPLOYED_SCOPED. Exact current LIVE `f2cb05035f33b7056ac938f5ea5101b1174af556`. Editable hints from pinned direct requirements, restricted to qualified Debian 12 ARM64 wheel prerequisites. IleStoi still uses OpenCV for live WMS/WMTS tile decoding, encoding and optional enhancement; no change to IleStoi source or dependencies. Both pinned previews matched (IleStoi three packages; PhotoMap none); focused QA 9/9 PASS, guarded deployment and unchanged process identities PASS. Remaining: simplify reviewed data directory selection, browser detail observation. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+DEPLOYED_SCOPED. Guest hints release `f2cb05035f33b7056ac938f5ea5101b1174af556`. Editable hints from pinned direct requirements, restricted to qualified Debian 12 ARM64 wheel prerequisites. IleStoi still uses OpenCV for live WMS/WMTS tile decoding, encoding and optional enhancement; no change to IleStoi source or dependencies. Both pinned previews matched (IleStoi three packages; PhotoMap none); focused QA 9/9 PASS, guarded deployment and unchanged process identities PASS. Remaining: simplify reviewed data directory selection, browser detail observation. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
 
 ## Python HTTP hints — 11 December
 
