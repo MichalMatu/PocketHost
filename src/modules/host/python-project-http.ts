@@ -192,7 +192,9 @@ export function createPythonProjectHttpApi(
       if (!id) throw new RangeError('Missing Python project');
       if (action === 'archive') {
         const hasActive =
-          value !== null && typeof value === 'object' && Object.hasOwn(value, 'expectedActiveRelease');
+          value !== null &&
+          typeof value === 'object' &&
+          Object.hasOwn(value, 'expectedActiveRelease');
         const body = object(value, [
           'expectedName',
           'expectedCreatedAt',

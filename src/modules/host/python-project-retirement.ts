@@ -267,11 +267,11 @@ export async function retireStoppedPython(options: {
       throw new Error('Python archive detach readback failed');
     // Move the project LAST, only now releasing the catalog/port reservation.
     moveOwned(source, path.join(destination, 'project'), projectProof, destinationProof);
-    writeFileSync(path.join(destination, 'complete.json'), JSON.stringify({ archived: id }) + '\n', {
-      flag: 'wx',
-      mode: 0o600,
-      flush: true,
-    });
+    writeFileSync(
+      path.join(destination, 'complete.json'),
+      JSON.stringify({ archived: id }) + '\n',
+      { flag: 'wx', mode: 0o600, flush: true },
+    );
     return { archived: id };
   } finally {
     release();
