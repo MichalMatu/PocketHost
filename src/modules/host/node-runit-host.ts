@@ -29,9 +29,9 @@ import { evaluateHealthPolicy, type HealthDecision } from '../../shared/hosting-
 import {
   finishRecoveryAttempt,
   readRecoveryRecord,
-  recordManualRunning,
   recordStopIntent,
 } from '../../shared/hosting-recovery-record.ts';
+import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
 import {
   nodeHostingUnitName as unitName,
   projectNodeHostingDeclarations,
@@ -233,7 +233,7 @@ export class NodeRunitHost {
     const recovery = readRecoveryRecord(state.recovery, state.desired);
     state.recovery =
       desired === 'running'
-        ? recordManualRunning(recovery, recovery.revision)
+        ? recordVerifiedRunning(recovery)
         : recordStopIntent(recovery, recovery.revision);
   }
   private script(id: string, release: string, port: number, nonce: string): void {

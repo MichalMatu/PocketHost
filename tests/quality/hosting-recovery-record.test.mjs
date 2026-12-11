@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  classifyRecoveryCause,
   finishRecoveryAttempt,
   readRecoveryRecord,
   recordManualRunning,
@@ -92,4 +93,26 @@ test('only explicit verified manual start opens a new retry budget', () => {
   assert.equal(resumed.pending, false);
   assert.equal(resumed.restartOnCrash, true);
   assert.throws(() => recordManualRunning(stopped, attempt.revision), /changed/);
+});
+
+test('verified boot identity distinguishes device reboot from same-boot process loss', () => {
+  const first = '12345678-1234-1234-1234-123456789abc';
+  const second = '12345678-1234-1234-1234-123456789abd';
+  const initial = enabled();
+  assert.equal(classifyRecoveryCause(initial, first), 'unknown');
+  const running = recordManualRunning(initial, initial.revision, first);
+  const loaded = readRecoveryRecord(JSON.parse(JSON.stringify(running)), 'stopped');
+  assert.equal(classifyRecoveryCause(loaded, first), 'crash');
+  assert.equal(classifyRecoveryCause(loaded, second), 'boot');
+  assert.equal(classifyRecoveryCause(loaded, null), 'unknown');
+  assert.throws(() => readRecoveryRecord({ ...loaded, bootId: 'invalid' }, 'running'));
+  assert.throws(() => readRecoveryRecord({ ...loaded, extra: true }, 'running'));
+  const stopped = recordStopIntent(loaded, loaded.revision);
+  assert.equal(stopped.bootId, first);
+  assert.equal(recordManualRunning(stopped, stopped.revision).bootId, undefined);
+  const attempt = start({ ...loaded, restoreOnBoot: true }, { ...observed, cause: 'boot' });
+  assert.equal(attempt.bootId, first);
+  const settled = finishRecoveryAttempt(attempt, attempt.revision, 'running', second);
+  assert.equal(settled.bootId, second);
+  assert.equal(settled.attempts, 1);
 });

@@ -13,7 +13,21 @@ export type RecoveryRecord = RecoveryIntent & {
   attempts: number;
   lastAttemptAtMs: number | null;
   pending: boolean;
+  bootId?: string;
 };
+
+export function validBootId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+}
+
+/** Only a verified previous running session and current boot identity establish cause. */
+export function classifyRecoveryCause(
+  record: RecoveryRecord,
+  currentBootId: string | null,
+): RecoveryObservation['cause'] {
+  if (!validBootId(record.bootId) || !validBootId(currentBootId)) return 'unknown';
+  return record.bootId === currentBootId ? 'crash' : 'boot';
+}
 
 export function readRecoveryRecord(
   raw: unknown,
@@ -32,7 +46,8 @@ export function readRecoveryRecord(
     throw new Error('Invalid recovery record');
   const r = raw as RecoveryRecord;
   if (
-    Object.keys(r).length !== 8 ||
+    Object.keys(r).length !== ('bootId' in r ? 9 : 8) ||
+    ('bootId' in r && !validBootId(r.bootId)) ||
     r.schema !== 1 ||
     !['running', 'stopped'].includes(r.desired) ||
     typeof r.restoreOnBoot !== 'boolean' ||
@@ -68,9 +83,14 @@ export function recordStopIntent(record: RecoveryRecord, expectedRevision: numbe
 export function recordManualRunning(
   record: RecoveryRecord,
   expectedRevision: number,
+  bootId: string | null = null,
 ): RecoveryRecord {
+  const updated = next(record, expectedRevision);
+  if (bootId !== null && !validBootId(bootId)) throw new Error('Invalid boot identity');
+  delete updated.bootId;
   return {
-    ...next(record, expectedRevision),
+    ...updated,
+    ...(bootId === null ? {} : { bootId }),
     desired: 'running',
     attempts: 0,
     lastAttemptAtMs: null,
@@ -108,6 +128,7 @@ export function finishRecoveryAttempt(
   record: RecoveryRecord,
   expectedRevision: number,
   outcome: 'running' | 'stopped' | 'unknown',
+  bootId: string | null = null,
 ): RecoveryRecord {
   const updated = next(record, expectedRevision);
   if (
@@ -116,5 +137,10 @@ export function finishRecoveryAttempt(
     (record.desired === 'stopped' && outcome === 'running')
   )
     throw new Error('Recovery outcome unverified');
+  if (outcome === 'running') {
+    if (bootId !== null && !validBootId(bootId)) throw new Error('Invalid boot identity');
+    delete updated.bootId;
+    if (bootId !== null) updated.bootId = bootId;
+  }
   return { ...updated, pending: false };
 }

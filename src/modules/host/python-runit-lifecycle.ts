@@ -20,10 +20,10 @@ import { safeStopEvidence, processGroupAbsent } from './managed-process-guards.t
 import {
   finishRecoveryAttempt,
   readRecoveryRecord,
-  recordManualRunning,
   recordStopIntent,
   type RecoveryRecord,
 } from '../../shared/hosting-recovery-record.ts';
+import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
 
 const STATE = 'python-lifecycle.json';
 const ENTRY = path.join(import.meta.dirname, 'python-runit-entry.ts');
@@ -376,7 +376,7 @@ export class PythonRunitLifecycle {
     state.phase = 'running';
     state.proof = proof;
     const recovery = readRecoveryRecord(state.recovery, 'stopped');
-    state.recovery = recordManualRunning(recovery, recovery.revision);
+    state.recovery = recordVerifiedRunning(recovery);
     this.write(ctx, state);
   }
 

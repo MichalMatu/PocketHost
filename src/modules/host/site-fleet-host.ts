@@ -47,10 +47,10 @@ import {
 } from './site-fleet-runtime-probes.ts';
 import {
   readRecoveryRecord,
-  recordManualRunning,
   recordStopIntent,
   finishRecoveryAttempt,
 } from '../../shared/hosting-recovery-record.ts';
+import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -638,7 +638,7 @@ export class SiteFleetHost {
       if (!owned(item, folder)) break;
       if (await this.health(id)) {
         const recovery = readRecoveryRecord(item.recovery, 'stopped');
-        item.recovery = recordManualRunning(recovery, recovery.revision);
+        item.recovery = recordVerifiedRunning(recovery);
         this.save(id, item);
         return this.inspect(id);
       }
