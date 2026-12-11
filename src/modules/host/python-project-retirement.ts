@@ -6,13 +6,24 @@ import {
   mkdirSync,
   openSync,
   renameSync,
+  readdirSync,
   writeFileSync,
   type Stats,
 } from 'node:fs';
 import path from 'node:path';
-import { absent, checkedDirectory } from './node-runit-storage.ts';
-import { pollOwnedNode, type portFree, type readUnitStatusAsync } from './node-runit-probes.ts';
-import { PythonRunitUnit, PYTHON_ARCHIVE_INTENT, PYTHON_SWITCH_INTENT } from './python-runit-unit.ts';
+import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
+import {
+  digest,
+  pollOwnedNode,
+  type portFree,
+  type readUnitStatusAsync,
+} from './node-runit-probes.ts';
+import type { PythonProjectHost } from './python-project-host.ts';
+import {
+  type PythonRunitUnit,
+  PYTHON_ARCHIVE_INTENT,
+  PYTHON_SWITCH_INTENT,
+} from './python-runit-unit.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { readRunitRegistry, writeRunitRegistry } from './termux-runit-registry.ts';
 import { executeFixed, type Exec } from './termux-admin.ts';
@@ -31,8 +42,12 @@ function sameInode(before: Stats, after: Stats): boolean {
   return before.dev === after.dev && before.ino === after.ino && before.uid === after.uid;
 }
 
-function moveOwned(source: string, target: string, proof: Stats): void {
-  if (!sameInode(proof, privateDirectory(source)) || !absent(target))
+function moveOwned(source: string, target: string, proof: Stats, destination: Stats): void {
+  if (
+    !sameInode(destination, privateDirectory(path.dirname(target))) ||
+    !sameInode(proof, privateDirectory(source)) ||
+    !absent(target)
+  )
     throw new Error('Python archive move identity changed');
   renameSync(source, target);
   if (!absent(source) || !sameInode(proof, privateDirectory(target)))
@@ -56,10 +71,7 @@ function supervisorListening(file: string, proof: Stats): boolean {
   try {
     fd = openSync(file, constants.O_WRONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   } catch (error) {
-    if (
-      (error as NodeJS.ErrnoException).code === 'ENXIO' &&
-      sameInode(proof, fifoProof(file))
-    )
+    if ((error as NodeJS.ErrnoException).code === 'ENXIO' && sameInode(proof, fifoProof(file)))
       return false;
     throw error;
   }
@@ -69,6 +81,45 @@ function supervisorListening(file: string, proof: Stats): boolean {
     return true;
   } finally {
     closeSync(fd);
+  }
+}
+
+/** Every retained release must be an attested complete preparation or untouched
+ * staged source. A surviving preparation/initialization marker is unresolved.
+ */
+export function verifyArchiveReleases(
+  projects: PythonProjectHost,
+  folder: string,
+  id: string,
+  container: string,
+  port: number,
+  required: (string | null)[],
+): void {
+  const releases = projects.releaseIds(id);
+  if (required.some((release) => release !== null && !releases.includes(release)))
+    throw new Error('Python archive release inventory changed');
+  for (const release of releases) {
+    const root = path.join(folder, 'releases', release);
+    const info = projects.inspectRelease(id, release, container);
+    const allowed = new Set(['.pockethost-python-source.json', 'environment.json', 'source']);
+    if (info.preparation === 'prepared') {
+      allowed.add('venv');
+      allowed.add('.python-venv-prepared.json');
+      if (!absent(path.join(root, '.python-frontend-prepared.json'))) {
+        allowed.add('.python-frontend-build');
+        allowed.add('.python-frontend-prepared.json');
+      }
+      const initialized = path.join(root, '.python-initialized.json');
+      if (!absent(initialized)) {
+        const receipt = JSON.parse(privateText(initialized));
+        const spec = projects.launchSpec(id, release, port, container);
+        if (receipt.digest !== digest(JSON.stringify(spec) + '\n'))
+          throw new Error('Python archive initialization receipt changed');
+        allowed.add('.python-initialized.json');
+      }
+    }
+    if (info.preparation === 'unknown' || readdirSync(root).some((entry) => !allowed.has(entry)))
+      throw new Error('Python archive release preparation requires reconciliation');
   }
 }
 
@@ -149,6 +200,7 @@ export async function retireStoppedPython(options: {
       throw new Error('Python archive requires same-filesystem retention');
 
     mkdirSync(destination, { mode: 0o700 });
+    const destinationProof = privateDirectory(destination);
     const receipt = {
       schema: 1,
       id,
@@ -172,7 +224,7 @@ export async function retireStoppedPython(options: {
     // Unpublish first: runsvdir must not respawn the exiting supervisor.
     // The down marker and launch intent prohibit any new application session.
     const retiredUnit = path.join(destination, 'unit');
-    moveOwned(unit, retiredUnit, unitProof);
+    moveOwned(unit, retiredUnit, unitProof, destinationProof);
     const exited = () =>
       fifoNames
         .map((name, i) => supervisorListening(path.join(retiredUnit, name), proofs[i]!))
@@ -194,7 +246,7 @@ export async function retireStoppedPython(options: {
       !exited()
     )
       throw new Error('Python archive stopped state changed');
-    moveOwned(logs, path.join(destination, 'logs'), logProof);
+    moveOwned(logs, path.join(destination, 'logs'), logProof, destinationProof);
     const registrations = readRunitRegistry(registerFile);
     if (
       JSON.stringify(registrations.find((entry) => entry.name === id)) !==
@@ -214,7 +266,7 @@ export async function retireStoppedPython(options: {
     )
       throw new Error('Python archive detach readback failed');
     // Move the project LAST, only now releasing the catalog/port reservation.
-    moveOwned(source, path.join(destination, 'project'), projectProof);
+    moveOwned(source, path.join(destination, 'project'), projectProof, destinationProof);
     writeFileSync(path.join(destination, 'complete.json'), JSON.stringify({ archived: id }) + '\n', {
       flag: 'wx',
       mode: 0o600,

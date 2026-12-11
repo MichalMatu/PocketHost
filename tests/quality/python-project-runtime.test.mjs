@@ -12,7 +12,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
 import os from 'node:os';
 import path from 'node:path';
@@ -28,9 +28,13 @@ import {
   pythonElapsedSeconds,
   readPythonProcessMetrics,
 } from '../../src/modules/host/python-process-metrics.ts';
-import { observedTicks } from '../../src/modules/host/node-runit-probes.ts';
+import {
+  observedTicks,
+  pollOwnedNode,
+  readUnitStatusAsync,
+} from '../../src/modules/host/node-runit-probes.ts';
 
-function fixture(t) {
+function fixture(t, realSupervisor = false) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'python-project-runtime-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const name of ['projects', 'services', 'logs', 'registry'])
@@ -82,17 +86,23 @@ function fixture(t) {
     admin,
     container: 'pockethost-python-qa',
     free: async () => true,
-    retirementRun: async (_command, args) => {
-      retirementCalls.push(args);
-      if (refuseRetirement) return { exit: 1, output: '' };
-      const id = path.basename(path.dirname(args.at(-1)));
-      for (const fd of supervisors.get(id)) closeSync(fd);
-      supervisors.delete(id);
-      return { exit: 0, output: '' };
-    },
+    ...(realSupervisor
+      ? {}
+      : {
+          retirementRun: async (_command, args) => {
+            retirementCalls.push(args);
+            if (refuseRetirement) return { exit: 1, output: '' };
+            const id = path.basename(path.dirname(args.at(-1)));
+            for (const fd of supervisors.get(id)) closeSync(fd);
+            supervisors.delete(id);
+            return { exit: 0, output: '' };
+          },
+        }),
     lifecycleEffects: {
-      status: async (folder) =>
-        running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
+      status: realSupervisor
+        ? readUnitStatusAsync
+        : async (folder) =>
+            running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
       observe: (_status, marker) =>
         running.has(path.basename(path.dirname(marker))) ? proof : null,
       portFree: async () => true,
@@ -565,3 +575,70 @@ test('unverified Python supervisor exit retains project, reservation, registry a
   const next = stage(b, null, 'b');
   assert.equal((await host.provision(b.id, next, [], true)).port, PYTHON_FIRST_PORT + 1);
 });
+
+// A real runsv on an isolated, down-marked test unit; never the A8 service tree.
+const runsv = '/data/data/com.termux/files/usr/bin/runsv';
+test(
+  'A8 isolated runit detaches the stopped unit and exits its real logger',
+  { skip: !existsSync(runsv) },
+  async (t) => {
+    const { host, projects, stage, serviceRoot, projectRoot, root } = fixture(t, true);
+    const project = projects.create('Real runit archive fixture');
+    const release = stage(project, null, 'a');
+    await host.provision(project.id, release, [], true);
+    const folder = path.join(serviceRoot, project.id);
+    const child = spawn(runsv, [folder], { stdio: 'ignore' });
+    let launchError = null;
+    child.once('error', (error) => {
+      launchError = error;
+    });
+    try {
+      const logger = await pollOwnedNode(
+        async (deadline) => {
+          if (launchError) throw launchError;
+          const status = await readUnitStatusAsync(folder, deadline);
+          const match = /^down: .*; run: log: \(pid ([1-9]\d*)\) /.exec(status ?? '');
+          if (!match) return null;
+          const pid = Number(match[1]);
+          const ticks = observedTicks(pid);
+          return ticks ? { pid, ticks } : null;
+        },
+        40,
+        10000,
+      );
+      assert.ok(logger, 'owned fixture logger was not observed');
+      assert.deepEqual(
+        await host.archiveProvisioned(
+          project.id,
+          project.name,
+          project.createdAt,
+          true,
+          release,
+          release,
+        ),
+        { archived: project.id },
+      );
+      const done = await pollOwnedNode(
+        async () => (child.exitCode !== null || child.signalCode !== null ? true : null),
+        20,
+        5000,
+      );
+      assert.equal(done, true);
+      assert.notEqual(observedTicks(logger.pid), logger.ticks);
+      const retained = path.join(projectRoot, '.retired', project.id);
+      assert.equal(existsSync(path.join(retained, 'logs')), true);
+      assert.equal(existsSync(path.join(retained, 'project')), true);
+      assert.equal(existsSync(path.join(root, 'logs', project.id)), false);
+    } finally {
+      if (!launchError && child.exitCode === null && child.signalCode === null) {
+        child.kill('SIGTERM');
+        const done = await pollOwnedNode(
+          async () => (child.exitCode !== null || child.signalCode !== null ? true : null),
+          20,
+          5000,
+        );
+        assert.equal(done, true, 'isolated fixture runsv did not exit');
+      }
+    }
+  },
+);

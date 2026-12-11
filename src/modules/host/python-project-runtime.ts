@@ -9,7 +9,7 @@ import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
 import { digest, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
-import { retireStoppedPython } from './python-project-retirement.ts';
+import { retireStoppedPython, verifyArchiveReleases } from './python-project-retirement.ts';
 import type { Exec } from './termux-admin.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
@@ -254,38 +254,14 @@ export class PythonProjectRuntime {
         specDigest(this.spec(id, state.selected, state.port)) !== state.digest
       )
         throw new Error('Python archive requires exact verified stopped project');
-      const releases = this.projects.releaseIds(id);
-      if (
-        [state.selected, state.lastGood, state.previousGood, expectedCandidate].some(
-          (release) => release !== null && !releases.includes(release),
-        )
-      )
-        throw new Error('Python archive release inventory changed');
-      for (const release of releases) {
-        const root = path.join(folder, 'releases', release);
-        const info = this.projects.inspectRelease(id, release, this.container);
-        const allowed = new Set(['.pockethost-python-source.json', 'environment.json', 'source']);
-        if (info.preparation === 'prepared') {
-          allowed.add('venv');
-          allowed.add('.python-venv-prepared.json');
-          if (!absent(path.join(root, '.python-frontend-prepared.json'))) {
-            allowed.add('.python-frontend-build');
-            allowed.add('.python-frontend-prepared.json');
-          }
-          const initialized = path.join(root, '.python-initialized.json');
-          if (!absent(initialized)) {
-            const receipt = JSON.parse(privateText(initialized));
-            if (receipt.digest !== specDigest(this.spec(id, release, state.port)))
-              throw new Error('Python archive initialization receipt changed');
-            allowed.add('.python-initialized.json');
-          }
-        }
-        if (
-          info.preparation === 'unknown' ||
-          readdirSync(root).some((entry) => !allowed.has(entry))
-        )
-          throw new Error('Python archive release preparation requires reconciliation');
-      }
+      verifyArchiveReleases(
+        this.projects,
+        folder,
+        id,
+        this.container,
+        state.port,
+        [state.selected, state.lastGood, state.previousGood, expectedCandidate],
+      );
       return await retireStoppedPython({
         root: this.root,
         id,

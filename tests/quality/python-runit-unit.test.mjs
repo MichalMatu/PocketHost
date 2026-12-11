@@ -3,7 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { PythonRunitUnit, readPythonUnitLaunch } from '../../src/modules/host/python-runit-unit.ts';
+import {
+  PythonRunitUnit,
+  PYTHON_ARCHIVE_INTENT,
+  readPythonUnitLaunch,
+} from '../../src/modules/host/python-runit-unit.ts';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { runPythonRunitEntry } from '../../src/modules/host/python-runit-entry.ts';
 
@@ -96,4 +100,17 @@ test('runit entry executes the exact pinned start plan and reports child exit', 
   await assert.rejects(runPythonRunitEntry([config], launch), /Expected pinned/);
   assert.equal(launches, 1);
   assert.equal(process.listenerCount('SIGTERM'), before);
+});
+
+test('pending Python archive prevents any new runit launch', async (t) => {
+  const { unit, id, folder, spec } = fixture(t);
+  const record = unit.provision(id, spec, () => {});
+  writeFileSync(path.join(folder, PYTHON_ARCHIVE_INTENT), record.configDigest, { mode: 0o600 });
+  const config = path.join(folder, 'python-launch.json');
+  await assert.rejects(
+    runPythonRunitEntry([config, record.configDigest], async () => {
+      assert.fail('archive intent must prevent launch');
+    }),
+    /launch identity/,
+  );
 });

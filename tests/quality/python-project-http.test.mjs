@@ -312,7 +312,10 @@ test('archive removes only the exact empty project from the active catalog', asy
   assert.equal((await call(route, { ...body, expectedName: b.name })).status, 409);
   assert.equal((await call(route, { ...body, approved: false })).status, 400);
   assert.equal((await call(route, { ...body, expectedActiveRelease: null })).status, 400);
-  assert.equal((await call(route, { ...body, expectedActiveRelease: 'r-' + 'a'.repeat(32) })).status, 409);
+  assert.equal(
+    (await call(route, { ...body, expectedActiveRelease: 'r-' + 'a'.repeat(32) })).status,
+    409,
+  );
   const denied = await call(route, body, { 'x-pockethost-node-owner': 'wrong' });
   assert.equal(denied.status, 403);
   assert.equal(projects.list().length, 2);
