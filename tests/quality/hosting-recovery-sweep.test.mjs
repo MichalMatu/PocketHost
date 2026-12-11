@@ -9,7 +9,7 @@ test('existing tick gates recovery, isolates ambiguous projects and prevents ove
   let entered;
   const waiting = new Promise((resolve) => (entered = resolve));
   const pending = new Promise((resolve) => (release = resolve));
-  sweep.register({
+  sweep.register('unverified', {
     ids: () => {
       throw new Error('unverified inventory');
     },
@@ -17,7 +17,7 @@ test('existing tick gates recovery, isolates ambiguous projects and prevents ove
       throw new Error('must not launch');
     },
   });
-  sweep.register({
+  sweep.register('static', {
     ids: () => ['bad', 'first', 'second'],
     recover: async (id) => {
       calls.push(id);
@@ -45,7 +45,7 @@ test('loss of network or shutdown stops admission before the next project', asyn
   const sweep = createHostingRecoverySweep();
   let ready = true;
   const calls = [];
-  sweep.register({
+  sweep.register('node', {
     ids: () => ['first', 'second'],
     recover: async (id) => {
       calls.push(id);
@@ -55,4 +55,25 @@ test('loss of network or shutdown stops admission before the next project', asyn
   });
   await sweep.tick(() => ready);
   assert.deepEqual(calls, ['first']);
+});
+
+test('reconfiguration replaces a runtime inventory instead of duplicating it', async () => {
+  const sweep = createHostingRecoverySweep();
+  const calls = [];
+  sweep.register('node', {
+    ids: () => ['old'],
+    recover: async (id) => {
+      calls.push(id);
+      return false;
+    },
+  });
+  sweep.register('node', {
+    ids: () => ['new'],
+    recover: async (id) => {
+      calls.push(id);
+      return false;
+    },
+  });
+  await sweep.tick(() => true);
+  assert.deepEqual(calls, ['new']);
 });

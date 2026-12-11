@@ -3,6 +3,7 @@ import { nodeOwnerAccess } from './node-owner-access.ts';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';
 import { PythonProjectWorkflow } from './python-project-workflow.ts';
+import { registerPanelHostingRecovery } from './hosting-recovery-sweep.ts';
 
 const hosts = new Set(['127.0.0.1:8787', 'localhost:8787']);
 const origins = new Set(['http://127.0.0.1:8787', 'http://localhost:8787']);
@@ -65,14 +66,21 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
   }
 }
 
-export function configuredWorkflow(): PythonProjectWorkflow | null {
+function configuredWorkflow(): PythonProjectWorkflow | null {
   const container = process.env.POCKETHOST_PYTHON_CONTAINER;
   if (process.env.POCKETHOST_ENABLE_OWNED_SITE_DEV !== '1' || !container) return null;
-  return new PythonProjectWorkflow(
+  const workflow = new PythonProjectWorkflow(
     new PythonProjectHost(),
     new PythonProjectRuntime({ container }),
     container,
   );
+  const token = process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '';
+  if (nodeOwnerAccess(process.env.POCKETHOST_NODE_ACCESS_MODE, token).authorized(token))
+    registerPanelHostingRecovery('python', {
+      ids: () => workflow.recoveryIds(),
+      recover: (id) => workflow.recover(id),
+    });
+  return workflow;
 }
 
 /** HTTP boundary for the existing Python workflow. No direct process commands,

@@ -5,16 +5,16 @@ export type RecoveryInventory = {
 
 /** Reuse the panel's existing LAN tick. No timer, process discovery, or public action here. */
 export function createHostingRecoverySweep() {
-  const sources: RecoveryInventory[] = [];
+  const sources = new Map<string, RecoveryInventory>();
   let busy = false;
-  function register(source: RecoveryInventory): void {
-    sources.push(source);
+  function register(key: string, source: RecoveryInventory): void {
+    sources.set(key, source);
   }
   async function tick(canContinue: () => boolean): Promise<void> {
     if (busy || !canContinue()) return;
     busy = true;
     try {
-      for (const source of sources) {
+      for (const source of sources.values()) {
         if (!canContinue()) return;
         let ids: readonly string[];
         try {
@@ -40,4 +40,10 @@ export function createHostingRecoverySweep() {
   return { register, tick };
 }
 
-export type RegisterHostingRecovery = ReturnType<typeof createHostingRecoverySweep>['register'];
+/** Shared only by the existing panel adapters, never by GET handlers. */
+export const panelHostingRecovery = createHostingRecoverySweep();
+
+export function registerPanelHostingRecovery(key: string, source: RecoveryInventory): void {
+  if (process.env.POCKETHOST_LAN_AUTOSTART === '1') panelHostingRecovery.register(key, source);
+}
+
