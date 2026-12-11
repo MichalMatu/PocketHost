@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { GitHubAccountHost } from '../../src/modules/host/github-account.ts';
+import { suggestPythonFrontendCommands } from '../../src/modules/host/python-frontend-command-plan.ts';
 
 const commit = 'a'.repeat(40);
 const root = 'b'.repeat(40);
@@ -17,8 +18,15 @@ function fixture(t, options = {}) {
   const files = {
     'server.py': Buffer.from('print("fixture")'),
     'backend/requirements.txt': Buffer.from('fastapi==0.139.0'),
-    'frontend/package.json': Buffer.from('{"scripts":{"build":"vite build"}}'),
-    'frontend/package-lock.json': Buffer.from('{}'),
+    'frontend/package.json': Buffer.from(
+      JSON.stringify({
+        scripts: { build: 'vite build' },
+        devDependencies: { vite: '^6.0.0' },
+      }),
+    ),
+    'frontend/package-lock.json': Buffer.from(
+      JSON.stringify({ lockfileVersion: 3, packages: { 'node_modules/vite': { bin: { vite: 'bin/vite.js' } } } }),
+    ),
     'frontend/public/icon.png': Buffer.from([0, 1, 2, 255]),
   };
   const entries = Object.entries(files).map(([path, bytes]) => ({
@@ -79,7 +87,8 @@ test('authenticated Python preview reviews pinned nested source without reading 
   assert.equal(preview.plan.requirementsFile, 'backend/requirements.txt');
   assert.deepEqual(preview.plan.frontend, { directory: 'frontend', npmLock: true });
   assert.equal(preview.frontendBuild, 'vite build');
-  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 1);
+  assert.deepEqual(preview.frontendCommands, { vite: 'vite' });
+  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 2);
   assert.equal(JSON.stringify(preview).includes(token), false);
 });
 
@@ -97,4 +106,45 @@ test('incomplete trees, symlinks and corrupt blob content are refused', async (t
     await host.connect(token);
     await assert.rejects(host.readPythonSource('fixture/private', commit, 'apps'));
   }
+});
+
+test('suggests only unambiguous locked build binaries including nested npm scripts', () => {
+  const scripts = {
+    build: 'npm run typecheck && vite build',
+    typecheck: 'tsc --noEmit && npm run typecheck:e2e',
+    'typecheck:e2e': 'tsc --noEmit -p tsconfig.e2e.json',
+  };
+  const manifest = { scripts, devDependencies: { vite: '^6', typescript: '^5' } };
+  const packages = {
+    'node_modules/vite': { bin: { vite: 'bin/vite.js' } },
+    'node_modules/typescript': { bin: { tsc: 'bin/tsc', tsserver: 'bin/tsserver' } },
+    'node_modules/eslint': { bin: { eslint: 'bin/eslint.js' } },
+  };
+  const lock = { lockfileVersion: 3, packages };
+  assert.deepEqual(suggestPythonFrontendCommands(manifest, lock), {
+    tsc: 'typescript',
+    vite: 'vite',
+  });
+  for (const build of [
+    'vite build; echo x',
+    'vite build || tsc',
+    'npm run build',
+    'npm run missing',
+    'eslint .',
+    'vite build &&',
+    'vite "$(echo x)"',
+  ]) {
+    assert.equal(
+      suggestPythonFrontendCommands({ ...manifest, scripts: { ...scripts, build } }, lock),
+      null,
+    );
+  }
+  assert.equal(
+    suggestPythonFrontendCommands(manifest, {
+      ...lock,
+      packages: { ...packages, 'node_modules/other': { bin: { vite: 'index.js' } } },
+    }),
+    null,
+  );
+  assert.equal(suggestPythonFrontendCommands(manifest, {}), null);
 });

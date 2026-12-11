@@ -34,7 +34,7 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   const [requirements, setRequirements] = useState(preview.plan?.requirementsFile ?? "")
   const [frontend, setFrontend] = useState(preview.plan?.frontend?.directory ?? "")
   const [build, setBuild] = useState(preview.frontendBuild ?? "")
-  const [commands, setCommands] = useState("")
+  const [commands, setCommands] = useState(Object.entries(preview.frontendCommands ?? {}).map(([command, pkg]) => command + "=" + pkg).join("\n"))
   const [packages, setPackages] = useState("")
   const [args, setArgs] = useState("")
   const [initialization, setInitialization] = useState("")
@@ -99,10 +99,11 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
     </div>
     <Button variant="outline" disabled={disabled} aria-expanded={advanced} onClick={() => setAdvanced(value => !value)}>{advanced ? "Hide advanced settings" : "Advanced settings"}</Button>
     {advanced && <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1 text-sm">Frontend directory (optional)<Input value={frontend} disabled={disabled} onChange={event => setFrontend(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Frontend directory (optional)<Input value={frontend} disabled={disabled} onChange={event => { setFrontend(event.target.value); setBuild(""); setCommands("") }} /></label>
       {frontend.trim() && <>
-        <label className="grid gap-1 text-sm">Frontend build script<Input value={build} disabled={disabled} onChange={event => setBuild(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm">Frontend build script<Input value={build} disabled={disabled} onChange={event => { setBuild(event.target.value); setCommands("") }} /></label>
         <label className="grid gap-1 text-sm">Frontend build commands (command=package, one per line)<Textarea value={commands} disabled={disabled} onChange={event => setCommands(event.target.value)} /></label>
+        <p className="text-sm text-muted-foreground">Review suggested commands from the pinned npm lockfile, or enter the required command mappings manually.</p>
       </>}
       <label className="grid gap-1 text-sm">Guest packages (one per line)<Textarea value={packages} disabled={disabled} onChange={event => setPackages(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Entrypoint arguments (one per line)<Textarea value={args} disabled={disabled} onChange={event => setArgs(event.target.value)} /></label>

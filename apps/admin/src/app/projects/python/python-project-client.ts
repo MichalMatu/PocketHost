@@ -118,6 +118,8 @@ const previewSchema = sourceSelection.extend({
     issues: z.array(z.string()).max(4),
   }).nullable(),
   frontendBuild: z.string().max(4096).nullable(),
+  frontendCommands: z.record(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/),
+    z.string().regex(/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/)).refine(value => Object.keys(value).length <= 32).nullable().default(null),
 })
 export type PythonSourcePreview = z.infer<typeof previewSchema>
 export async function previewPythonSource(selection: PythonSourceSelection, token: string) {

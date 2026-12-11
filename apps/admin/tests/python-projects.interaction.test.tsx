@@ -97,7 +97,7 @@ it("reviews pinned Python source without staging or running it", async () => {
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 
-it("stages reviewed Python settings and confirms pinned candidate without starting", async () => {
+it.each([false, true])("stages reviewed Python settings and confirms pinned candidate without starting (frontend=%s)", async frontend => {
   const id = "python-" + "d".repeat(32)
   const release = "r-" + "b".repeat(32)
   const selection = { repository: "fixture/python", commit: "a".repeat(40), directory: "" }
@@ -106,17 +106,19 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
     createdAt: "2026-12-10T00:00:00Z", candidateRelease: staged ? release : null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (url.endsWith("/github/preview")) return { ok: true, json: async () => ({ preview: {
-      ...selection, paths: ["server.py"], bytes: 42, frontendBuild: null,
+      ...selection, paths: frontend ? ["server.py", "frontend/package.json", "frontend/package-lock.json"] : ["server.py"], bytes: 42,
+      frontendBuild: frontend ? "npm run typecheck && vite build" : null,
+      frontendCommands: frontend ? { tsc: "typescript", vite: "vite" } : null,
       plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: [],
-        requirementsFile: null, frontend: null, issues: [] },
+        requirementsFile: null, frontend: frontend ? { directory: "frontend", npmLock: true } : null, issues: [] },
     } }) }
     if (url.endsWith("/stage")) {
       expect(JSON.parse(String(options?.body))).toEqual({
         ...selection, expectedCandidate: null,
-        runtime: { source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
+        runtime: { source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: frontend ? "frontend" : null },
           profile: "debian12-arm64", guestPackages: [], entrypointArgs: [], initializationArgs: null },
         http: { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
-        data: { layout: "environment", bindings: [] }, frontend: null, environment: {},
+        data: { layout: "environment", bindings: [] }, frontend: frontend ? { reviewedBuildScript: "npm run typecheck && vite build", reviewedCommands: { tsc: "typescript", vite: "vite" } } : null, environment: {},
       })
       staged = true
       return { ok: true, json: async () => ({ project: identity() }) }
@@ -137,7 +139,12 @@ it("stages reviewed Python settings and confirms pinned candidate without starti
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={[{ pathname: "/projects", search: "?runtime=python&project=" + id,
     state: selection }]}><ProjectsPage /></MemoryRouter>)
-  fireEvent.click(await screen.findByRole("button", { name: "Save configuration & continue" }))
+  const save = await screen.findByRole("button", { name: "Save configuration & continue" })
+  if (frontend) {
+    expect((screen.getByRole("textbox", { name: "Frontend build commands (command=package, one per line)" }) as HTMLTextAreaElement).value).toBe("tsc=typescript\nvite=vite")
+    expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/stage") && options?.method === "POST")).toHaveLength(0)
+  }
+  fireEvent.click(save)
   await waitFor(() => expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true"))
   expect(staged).toBe(true)
   fireEvent.click(screen.getByRole("tab", { name: "Source" }))

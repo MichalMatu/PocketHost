@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { suggestPythonSourcePlan } from '../../shared/python-source-plan.ts';
 import { validPythonSourcePath } from './python-project-host.ts';
+import { suggestPythonFrontendCommands } from './python-frontend-command-plan.ts';
 
 const SHA = /^[a-f0-9]{40}$/;
 const MAX_FILE = 8 * 1024 * 1024;
@@ -120,6 +121,19 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
     ? await manifest(input, entries, plan.frontend.directory + '/package.json')
     : undefined;
   const build: unknown = frontendPackage?.scripts?.build;
+  const lockEntry = plan?.frontend?.npmLock
+    ? entries.find((file) => file.path === plan.frontend!.directory + '/package-lock.json')
+    : undefined;
+  let frontendCommands: Record<string, string> | null = null;
+  if (lockEntry && lockEntry.size <= 512 * 1024 && typeof build === 'string') {
+    const bytes = await blob(input, lockEntry);
+    try {
+      const lock: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+      frontendCommands = suggestPythonFrontendCommands(frontendPackage, lock);
+    } catch {
+      // A malformed lock cannot supply suggestions; preparation still requires review.
+    }
+  }
   return {
     repository: input.repository,
     commit: input.commit,
@@ -128,6 +142,7 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
     bytes: entries.reduce((sum, entry) => sum + entry.size, 0),
     plan,
     frontendBuild: typeof build === 'string' && build.length <= 4096 ? build : null,
+    frontendCommands,
   };
 }
 
