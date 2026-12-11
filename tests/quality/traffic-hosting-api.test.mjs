@@ -218,8 +218,15 @@ test('owned Static and Node traffic, real HTTP, separate histories and read-only
       assert.equal(result.body.summary.latency.samples, 2);
       assert.equal((await call('/node-' + 'f'.repeat(32) + '/traffic')).status, 409);
       const recovery = '/' + project.id + '/recovery-settings';
-      assert.equal((await call(recovery, { headers: { origin: 'https://foreign.invalid' } })).status, 403);
-      assert.equal((await call(recovery, { method: 'POST', headers: { origin: 'https://foreign.invalid' } })).status, 403);
+      assert.equal(
+        (await call(recovery, { headers: { origin: 'https://foreign.invalid' } })).status,
+        403,
+      );
+      assert.equal(
+        (await call(recovery, { method: 'POST', headers: { origin: 'https://foreign.invalid' } }))
+          .status,
+        403,
+      );
     });
     const stopped = await fleet.stop(site.id);
     await fleet.remove(site.id, {

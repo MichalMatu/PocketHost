@@ -6,7 +6,10 @@ type Options = {
   intent: string;
   authorized: boolean;
   enabled: boolean;
-  settings: (id: string, change?: unknown) => Promise<ReturnType<typeof recoverySettingsView> | null>;
+  settings: (
+    id: string,
+    change?: unknown,
+  ) => Promise<ReturnType<typeof recoverySettingsView> | null>;
 };
 
 /** Called only after the existing runtime HTTP boundary attests host, origin and peer. */
@@ -32,10 +35,7 @@ export async function serveRecoverySettings(
         recovery: options.enabled ? await options.settings(id) : null,
       });
     if (!options.enabled) return send(409, { error: 'recovery-settings-unavailable' });
-    if (
-      !request.headers.origin ||
-      request.headers['x-pockethost-intent'] !== options.intent
-    )
+    if (!request.headers.origin || request.headers['x-pockethost-intent'] !== options.intent)
       return send(403, { error: 'mutation-not-authorized' });
     if (
       request.headers['content-type']?.split(';')[0]?.trim() !== 'application/json' ||
