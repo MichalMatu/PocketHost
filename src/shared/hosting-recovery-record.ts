@@ -109,11 +109,12 @@ export function finishRecoveryAttempt(
   expectedRevision: number,
   outcome: 'running' | 'stopped' | 'unknown',
 ): RecoveryRecord {
+  const updated = next(record, expectedRevision);
   if (
     !record.pending ||
     (outcome !== 'running' && outcome !== 'stopped') ||
     (record.desired === 'stopped' && outcome === 'running')
   )
     throw new Error('Recovery outcome unverified');
-  return { ...next(record, expectedRevision), pending: false };
+  return { ...updated, pending: false };
 }
