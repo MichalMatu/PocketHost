@@ -134,6 +134,12 @@ test('only explicit recovery or stop can dispatch on unknown runtime with exact 
     calls.push(args);
     throw new Error('identity unverified');
   };
-  await assert.rejects(workflow.lifecycle(project.id, 'stop', release, true), /identity unverified/);
-  assert.deepEqual(calls, [[project.id, release, true], [project.id, true]]);
+  await assert.rejects(
+    workflow.lifecycle(project.id, 'stop', release, true),
+    /identity unverified/,
+  );
+  assert.deepEqual(calls, [
+    [project.id, release, true],
+    [project.id, true],
+  ]);
 });

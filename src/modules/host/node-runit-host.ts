@@ -920,10 +920,7 @@ export class NodeRunitHost {
     const state = this.record(id);
     if (!state?.activeRelease || state.lastGoodRelease !== state.activeRelease)
       throw new Error('No verified active Node release to resume');
-    if (
-      !nodeResumeAllowed(state, automatic) ||
-      this.unitState(id) !== 'down'
-    )
+    if (!nodeResumeAllowed(state, automatic) || this.unitState(id) !== 'down')
       throw new Error('Owned Node service is not safely stopped');
     if (!(await portFree(state.port))) throw new Error('Owned Node port is occupied');
     const release = this.projects.release(id, state.activeRelease);
