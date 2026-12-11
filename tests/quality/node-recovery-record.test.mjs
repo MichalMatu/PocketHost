@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
@@ -118,13 +119,20 @@ test('Node manual stop persists intent before halt and settles only after verifi
 
 test('Node automatic recovery admits only a verified stopped opted-in release', async (t) => {
   const { project, projects, host } = fixture(t);
+  const listener = createServer();
+  await new Promise((resolve, reject) => {
+    listener.once('error', reject);
+    listener.listen(0, '127.0.0.1', resolve);
+  });
+  const port = listener.address().port;
+  await new Promise((resolve) => listener.close(resolve));
   const release = 'r-' + 'a'.repeat(32);
   let saved = {
     desired: 'running',
     activeRelease: release,
     lastGoodRelease: release,
     process: null,
-    port: 19300,
+    port,
     unit: nodeHostingUnitName(project.id),
     history: [],
     recovery: {
