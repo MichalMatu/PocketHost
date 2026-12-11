@@ -227,6 +227,8 @@ export class PythonProjectHost {
     const rootUnlock = acquireStandaloneLifecycleLock(path.join(this.root, PROJECT_FILE));
     try {
       privateDirectory(folder);
+      if (!absent(path.join(this.root, '.retired', path.basename(folder))))
+        throw new Error('Python archive requires reconciliation');
       const projectUnlock = acquireStandaloneLifecycleLock(path.join(folder, PROJECT_FILE));
       return () => {
         try {

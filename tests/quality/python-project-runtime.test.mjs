@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {
   existsSync,
+  closeSync,
+  constants,
+  openSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,6 +12,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { spawnSync } from 'node:child_process';
+import { readRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -37,6 +42,24 @@ function fixture(t) {
   const admin = new TermuxServiceAdmin(serviceRoot, registerFile);
   const running = new Set();
   const commands = [];
+  const supervisors = new Map();
+  const retirementCalls = [];
+  let refuseRetirement = false;
+  const attachSupervisor = (id) => {
+    const fds = [];
+    for (const folder of ['supervise', 'log/supervise']) {
+      const dir = path.join(serviceRoot, id, folder);
+      mkdirSync(dir, { mode: 0o700 });
+      const fifo = path.join(dir, 'ok');
+      const result = spawnSync('mkfifo', [fifo]);
+      assert.equal(result.status, 0);
+      fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
+    }
+    supervisors.set(id, fds);
+  };
+  t.after(() => {
+    for (const fds of supervisors.values()) for (const fd of fds) closeSync(fd);
+  });
   const proof = { launcher: 123, launcherTicks: '100', pid: 124, startTicks: '101' };
   admin.apply = async (command, id) => {
     commands.push([command, id]);
@@ -59,6 +82,14 @@ function fixture(t) {
     admin,
     container: 'pockethost-python-qa',
     free: async () => true,
+    retirementRun: async (_command, args) => {
+      retirementCalls.push(args);
+      if (refuseRetirement) return { exit: 1, output: '' };
+      const id = path.basename(path.dirname(args.at(-1)));
+      for (const fd of supervisors.get(id)) closeSync(fd);
+      supervisors.delete(id);
+      return { exit: 0, output: '' };
+    },
     lifecycleEffects: {
       status: async (folder) =>
         running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
@@ -115,7 +146,19 @@ function fixture(t) {
     );
     return release;
   };
-  return { host, projects, stage, commands, projectRoot, serviceRoot, root };
+  return {
+    host,
+    projects,
+    stage,
+    commands,
+    projectRoot,
+    serviceRoot,
+    root,
+    registerFile,
+    attachSupervisor,
+    retirementCalls,
+    refuseRetirement: () => (refuseRetirement = true),
+  };
 }
 
 test('project lifecycle reserves stopped ports, prepares data and tracks verified releases', async (t) => {
@@ -427,4 +470,98 @@ test('archives only exact untouched source releases and preserves their files', 
     );
   }
   assert.deepEqual(commands, []);
+});
+
+test('stopped Python archive retains project, SQLite sidecars, unit and logs; releases only its port', async (t) => {
+  const {
+    host,
+    projects,
+    stage,
+    projectRoot,
+    serviceRoot,
+    root,
+    registerFile,
+    attachSupervisor,
+    retirementCalls,
+    commands,
+  } = fixture(t);
+  const a = projects.create('Retire fixture');
+  const b = projects.create('Keep fixture');
+  const first = stage(a, null, 'a');
+  const other = stage(b, null, 'b');
+  await host.provision(a.id, first, [], true);
+  await host.provision(b.id, other, [], true);
+  await host.start(a.id, true);
+  const archive = (active = first, candidate = first) =>
+    host.archiveProvisioned(a.id, a.name, a.createdAt, true, candidate, active);
+  await assert.rejects(archive(), /stopped/);
+  await host.stop(a.id, true);
+  const next = stage(a, first, 'c', undefined, false);
+  await assert.rejects(archive(), /exact/);
+  await assert.rejects(archive(next, next), /exact/);
+  const data = path.join(projectRoot, a.id, 'data/db');
+  for (const name of ['app.db', 'app.db-wal', 'app.db-shm'])
+    writeFileSync(path.join(data, name), name, { mode: 0o600 });
+  writeFileSync(path.join(root, 'logs', a.id, 'current'), 'retained log');
+  attachSupervisor(a.id);
+  const marker = path.join(projectRoot, a.id, 'releases', next, '.python-prepare-session.jsonl');
+  writeFileSync(marker, '', { mode: 0o600 });
+  await assert.rejects(archive(first, next), /reconciliation/);
+  unlinkSync(marker);
+  assert.deepEqual(retirementCalls, []);
+  const retained = path.join(projectRoot, '.retired', a.id);
+  assert.deepEqual(await archive(first, next), { archived: a.id });
+  assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+  assert.equal(existsSync(path.join(serviceRoot, a.id)), false);
+  assert.equal(existsSync(path.join(root, 'logs', a.id)), false);
+  for (const name of ['app.db', 'app.db-wal', 'app.db-shm'])
+    assert.equal(readFileSync(path.join(retained, 'project/data/db', name), 'utf8'), name);
+  assert.equal(readFileSync(path.join(retained, 'logs/current'), 'utf8'), 'retained log');
+  assert.equal(existsSync(path.join(retained, 'project/releases', next, 'source/server.py')), true);
+  assert.equal(existsSync(path.join(retained, 'unit/python-launch.json')), true);
+  assert.deepEqual(readRunitRegistry(registerFile).map((entry) => entry.name), [b.id]);
+  assert.deepEqual(retirementCalls, [['-w', '20', 'exit', path.join(retained, 'unit')]]);
+  assert.deepEqual(commands, [['once', a.id], ['stop', a.id]]);
+  const c = projects.create('Reuse port fixture');
+  const third = stage(c, null, 'd');
+  assert.equal((await host.provision(c.id, third, [], true)).port, PYTHON_FIRST_PORT);
+  assert.equal((await host.status(b.id)).port, PYTHON_FIRST_PORT + 1);
+});
+
+test('unverified Python supervisor exit retains project, reservation, registry and recovery intent', async (t) => {
+  const {
+    host,
+    projects,
+    stage,
+    projectRoot,
+    root,
+    registerFile,
+    attachSupervisor,
+    retirementCalls,
+    refuseRetirement,
+  } = fixture(t);
+  const a = projects.create('Incomplete retirement fixture');
+  const release = stage(a, null, 'a');
+  await host.provision(a.id, release, [], true);
+  const archive = () =>
+    host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release);
+  await assert.rejects(archive(), /supervise|ENOENT/);
+  assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+  attachSupervisor(a.id);
+  refuseRetirement();
+  await assert.rejects(archive(), /exit refused/);
+  assert.equal((await host.status(a.id)).state, 'unknown');
+  assert.equal(existsSync(path.join(projectRoot, a.id)), true);
+  assert.equal(existsSync(path.join(root, 'logs', a.id)), true);
+  assert.equal(readRunitRegistry(registerFile).some((entry) => entry.name === a.id), true);
+  const retained = path.join(projectRoot, '.retired', a.id);
+  assert.equal(existsSync(path.join(retained, 'retirement.json')), true);
+  assert.equal(existsSync(path.join(retained, 'complete.json')), false);
+  await assert.rejects(archive(), /reconciliation/);
+  await assert.rejects(host.start(a.id, true), /reconciliation/);
+  assert.throws(() => stage(a, release, 'b'), /reconciliation/);
+  assert.equal(retirementCalls.length, 1);
+  const b = projects.create('Another fixture');
+  const next = stage(b, null, 'b');
+  assert.equal((await host.provision(b.id, next, [], true)).port, PYTHON_FIRST_PORT + 1);
 });

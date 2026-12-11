@@ -8,7 +8,9 @@ import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
-import { digest, portFree } from './node-runit-probes.ts';
+import { digest, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
+import { retireStoppedPython } from './python-project-retirement.ts';
+import type { Exec } from './termux-admin.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
 import {
@@ -50,6 +52,7 @@ interface RuntimeOptions {
   lifecycleEffects?: PythonLifecycleEffects;
   free?: typeof portFree;
   initialize?: typeof launchPythonRelease;
+  retirementRun?: Exec;
 }
 
 function specDigest(spec: PythonReleaseLaunchSpec): string {
@@ -64,6 +67,9 @@ export class PythonProjectRuntime {
   private readonly root: string;
   private readonly snapshotRoot: string;
   private readonly services: string;
+  private readonly logsRoot: string;
+  private readonly unitStatus: typeof readUnitStatusAsync;
+  private readonly retirementRun: Exec | undefined;
   private readonly registerFile: string;
   private readonly container: string;
   private readonly projects: PythonProjectHost;
@@ -79,7 +85,9 @@ export class PythonProjectRuntime {
       options.snapshotRoot ??
       path.join(os.homedir(), '.local/state/pockethost/python-project-data-snapshots');
     this.services = options.serviceRoot ?? path.join(PREFIX, 'var/service');
-    const logs = options.logRoot ?? path.join(PREFIX, 'var/log/sv');
+    this.logsRoot = options.logRoot ?? path.join(PREFIX, 'var/log/sv');
+    this.unitStatus = options.lifecycleEffects?.status ?? readUnitStatusAsync;
+    this.retirementRun = options.retirementRun;
     this.registerFile =
       options.registerFile ??
       path.join(os.homedir(), '.local/state/pockethost/h3-runit-registry.json');
@@ -89,7 +97,7 @@ export class PythonProjectRuntime {
     this.projects = new PythonProjectHost(this.root);
     const admin = options.admin ?? new TermuxServiceAdmin(this.services, this.registerFile);
     this.admin = admin;
-    this.units = new PythonRunitUnit(this.services, logs, admin);
+    this.units = new PythonRunitUnit(this.services, this.logsRoot, admin);
     this.lifecycle = new PythonRunitLifecycle(
       this.services,
       this.units,
@@ -137,7 +145,12 @@ export class PythonProjectRuntime {
 
   private selected(id: string): RuntimeRecord {
     const state = this.record(id);
-    if (!state || state.phase !== 'selected' || this.units.verify(id).configDigest !== state.digest)
+    if (
+      !state ||
+      state.phase !== 'selected' ||
+      !absent(path.join(this.root, '.retired', id)) ||
+      this.units.verify(id).configDigest !== state.digest
+    )
       throw new Error('Python project transition requires reconciliation');
     return state;
   }
@@ -147,6 +160,8 @@ export class PythonProjectRuntime {
     const releaseRoot = acquireStandaloneLifecycleLock(path.join(this.root, RUNTIME));
     try {
       this.folder(id);
+      if (!absent(path.join(this.root, '.retired', id)))
+        throw new Error('Python archive requires reconciliation');
       const releaseProject = acquireStandaloneLifecycleLock(path.join(folder, RUNTIME));
       try {
         return await operation();
@@ -210,6 +225,82 @@ export class PythonProjectRuntime {
       if (!absent(folder) || before.ino !== after.ino || before.dev !== after.dev)
         throw new Error('Python archive readback failed');
       return { archived: id };
+    } finally {
+      unlock();
+    }
+  }
+
+  /** Provisioned projects must be stopped; never stop them as part of archive. */
+  async archiveProvisioned(
+    id: string,
+    expectedName: string,
+    expectedCreatedAt: string,
+    approved: boolean,
+    expectedCandidate: string | null,
+    expectedActiveRelease: string,
+  ) {
+    const folder = this.folder(id);
+    const unlock = acquireStandaloneLifecycleLock(path.join(this.root, RUNTIME));
+    try {
+      const project = this.projects.inspect(id);
+      const state = this.selected(id);
+      if (
+        approved !== true ||
+        project.name !== expectedName ||
+        project.createdAt !== expectedCreatedAt ||
+        project.candidateRelease !== expectedCandidate ||
+        state.selected !== expectedActiveRelease ||
+        (await this.lifecycle.status(id)) !== 'stopped' ||
+        specDigest(this.spec(id, state.selected, state.port)) !== state.digest
+      )
+        throw new Error('Python archive requires exact verified stopped project');
+      const releases = this.projects.releaseIds(id);
+      if (
+        [state.selected, state.lastGood, state.previousGood, expectedCandidate].some(
+          (release) => release !== null && !releases.includes(release),
+        )
+      )
+        throw new Error('Python archive release inventory changed');
+      for (const release of releases) {
+        const root = path.join(folder, 'releases', release);
+        const info = this.projects.inspectRelease(id, release, this.container);
+        const allowed = new Set(['.pockethost-python-source.json', 'environment.json', 'source']);
+        if (info.preparation === 'prepared') {
+          allowed.add('venv');
+          allowed.add('.python-venv-prepared.json');
+          if (!absent(path.join(root, '.python-frontend-prepared.json'))) {
+            allowed.add('.python-frontend-build');
+            allowed.add('.python-frontend-prepared.json');
+          }
+          const initialized = path.join(root, '.python-initialized.json');
+          if (!absent(initialized)) {
+            const receipt = JSON.parse(privateText(initialized));
+            if (receipt.digest !== specDigest(this.spec(id, release, state.port)))
+              throw new Error('Python archive initialization receipt changed');
+            allowed.add('.python-initialized.json');
+          }
+        }
+        if (
+          info.preparation === 'unknown' ||
+          readdirSync(root).some((entry) => !allowed.has(entry))
+        )
+          throw new Error('Python archive release preparation requires reconciliation');
+      }
+      return await retireStoppedPython({
+        root: this.root,
+        id,
+        serviceRoot: this.services,
+        logRoot: this.logsRoot,
+        registerFile: this.registerFile,
+        units: this.units,
+        port: state.port,
+        expectedDigest: state.digest,
+        activeRelease: state.selected,
+        candidateRelease: expectedCandidate,
+        status: this.unitStatus,
+        free: this.free,
+        ...(this.retirementRun ? { run: this.retirementRun } : {}),
+      });
     } finally {
       unlock();
     }
@@ -520,6 +611,8 @@ export class PythonProjectRuntime {
     const project = this.projects.inspect(id);
     try {
       const state = this.record(id);
+      if (!absent(path.join(this.root, '.retired', id)))
+        throw new Error('Python archive requires reconciliation');
       if (!state)
         return {
           ...project,

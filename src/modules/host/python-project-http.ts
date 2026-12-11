@@ -191,11 +191,14 @@ export function createPythonProjectHttpApi(
       }
       if (!id) throw new RangeError('Missing Python project');
       if (action === 'archive') {
+        const hasActive =
+          value !== null && typeof value === 'object' && Object.hasOwn(value, 'expectedActiveRelease');
         const body = object(value, [
           'expectedName',
           'expectedCreatedAt',
           'expectedCandidate',
           'approved',
+          ...(hasActive ? ['expectedActiveRelease'] : []),
         ]);
         return send(
           200,
@@ -205,6 +208,7 @@ export function createPythonProjectHttpApi(
             text(body.expectedCreatedAt, /^\d{4}-\d\d-\d\dT[0-9:.]+Z$/),
             approved(body.approved),
             body.expectedCandidate === null ? null : text(body.expectedCandidate, release),
+            hasActive ? text(body.expectedActiveRelease, release) : null,
           ),
         );
       }

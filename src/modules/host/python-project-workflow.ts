@@ -121,15 +121,25 @@ export class PythonProjectWorkflow {
     expectedCreatedAt: string,
     approved: boolean,
     expectedCandidate: string | null,
+    expectedActiveRelease: string | null = null,
   ) {
     return this.serial(async () =>
-      this.runtime.archiveUnprovisioned(
-        id,
-        expectedName,
-        expectedCreatedAt,
-        approved,
-        expectedCandidate,
-      ),
+      expectedActiveRelease === null
+        ? this.runtime.archiveUnprovisioned(
+            id,
+            expectedName,
+            expectedCreatedAt,
+            approved,
+            expectedCandidate,
+          )
+        : this.runtime.archiveProvisioned(
+            id,
+            expectedName,
+            expectedCreatedAt,
+            approved,
+            expectedCandidate,
+            expectedActiveRelease,
+          ),
     );
   }
 

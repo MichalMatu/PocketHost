@@ -16,6 +16,7 @@ const CONFIG = 'python-launch.json';
 const IDENTITY = '.pockethost-python-unit.json';
 const SESSION = 'python-session.jsonl';
 export const PYTHON_SWITCH_INTENT = 'python-switch-intent.json';
+export const PYTHON_ARCHIVE_INTENT = 'python-archive-intent.json';
 
 export interface PythonUnitRecord {
   schema: 1;
@@ -205,6 +206,7 @@ export function readPythonUnitLaunch(file: string, expectedDigest: string) {
   checkedDirectory(folder);
   if (
     !absent(path.join(folder, PYTHON_SWITCH_INTENT)) ||
+    !absent(path.join(folder, PYTHON_ARCHIVE_INTENT)) ||
     path.basename(file) !== CONFIG ||
     !/^[a-f0-9]{64}$/.test(expectedDigest) ||
     !/^python-[a-f0-9]{32}$/.test(path.basename(folder))

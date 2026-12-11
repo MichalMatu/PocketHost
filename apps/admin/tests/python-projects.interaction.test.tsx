@@ -439,3 +439,35 @@ it("rejects a log receipt for a different release without displaying its content
   expect(screen.queryByLabelText("Python runit logs")).toBeNull()
   expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/logs"))).toHaveLength(1)
 })
+
+it.each(["running", "unknown", "stopped"] as const)("only archives an exact stopped provisioned Python project (%s)", async state => {
+  const id = "python-" + "9".repeat(32)
+  const release = "r-" + "a".repeat(32)
+  const identity = { schema: 1, id, name: "Deployed fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+    candidateRelease: release, state, port: 19400, activeRelease: release, lastGoodRelease: release, previousGoodRelease: null }
+  let archived = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === "POST") {
+      expect(url).toBe("/api/v1/python-projects/" + id + "/archive")
+      expect(JSON.parse(String(options.body))).toEqual({ expectedName: identity.name, expectedCreatedAt: identity.createdAt,
+        expectedCandidate: release, expectedActiveRelease: release, approved: true })
+      archived = true
+      return { ok: true, json: async () => ({ archived: id }) }
+    }
+    expect(url).toBe("/api/v1/python-projects/")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: archived ? [] : [identity] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=settings"]}><ProjectsPage /></MemoryRouter>)
+  const button = await screen.findByRole("button", { name: "Archive project" })
+  if (state !== "stopped") {
+    expect(button).toBeDisabled()
+    expect(archived).toBe(false)
+    return
+  }
+  fireEvent.click(button)
+  expect(archived).toBe(false)
+  fireEvent.click(await screen.findByRole("button", { name: "Archive", exact: true }))
+  await screen.findByText("No Python applications.")
+  expect(archived).toBe(true)
+})

@@ -87,6 +87,7 @@ export async function createPythonProject(name: string, token = "") {
 export async function archivePythonProject(current: PythonProject, token: string) {
   const result = z.object({ archived: projectId }).parse(await request("/" + projectId.parse(current.id) + "/archive", token, {
     expectedCreatedAt: current.createdAt, expectedName: current.name, expectedCandidate: current.candidateRelease, approved: true,
+    ...(current.state === "stopped" ? { expectedActiveRelease: releaseId.parse(current.activeRelease) } : {}),
   }))
   if (result.archived !== current.id) throw new Error("Python archive identity changed.")
   const catalog = await readPythonCatalog(token)
