@@ -477,7 +477,9 @@ export class PythonProjectRuntime {
         specDigest(spec) !== state.digest
       )
         throw new Error('Python recovery requires the exact last good release');
-      await this.lifecycle.recoverAndStart(id, approved, () => this.verify(id, state.selected, spec));
+      await this.lifecycle.recoverAndStart(id, approved, () =>
+        this.verify(id, state.selected, spec),
+      );
       return this.status(id);
     });
   }

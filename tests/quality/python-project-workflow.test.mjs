@@ -124,10 +124,10 @@ test('only explicit recovery can dispatch on unknown runtime with exact release'
     workflow.lifecycle(project.id, 'recover-start', 'r-' + '0'.repeat(32), true),
     /selection changed/,
   );
-  await assert.rejects(
-    workflow.lifecycle(project.id, 'recover-start', release, false),
-    /reviewed/,
+  await assert.rejects(workflow.lifecycle(project.id, 'recover-start', release, false), /reviewed/);
+  assert.equal(
+    (await workflow.lifecycle(project.id, 'recover-start', release, true)).state,
+    'running',
   );
-  assert.equal((await workflow.lifecycle(project.id, 'recover-start', release, true)).state, 'running');
   assert.deepEqual(calls, [[project.id, release, true]]);
 });

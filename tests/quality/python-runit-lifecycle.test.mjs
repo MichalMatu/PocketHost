@@ -209,16 +209,28 @@ test('explicit recovery checks stale session and absence before starting once', 
       '\n',
   );
   effects.groupAbsent = () => false;
-  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  await assert.rejects(
+    host.recoverAndStart(id, true, () => {}),
+    /stop evidence/,
+  );
   assert.deepEqual(commands, ['once']);
   effects.groupAbsent = () => true;
   effects.pidAbsent = () => false;
-  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  await assert.rejects(
+    host.recoverAndStart(id, true, () => {}),
+    /stop evidence/,
+  );
   assert.deepEqual(commands, ['once']);
   effects.pidAbsent = () => true;
-  await assert.rejects(host.recoverAndStart(id, false, () => {}), /previously verified/);
+  await assert.rejects(
+    host.recoverAndStart(id, false, () => {}),
+    /previously verified/,
+  );
   effects.portFree = async () => false;
-  await assert.rejects(host.recoverAndStart(id, true, () => {}), /stop evidence/);
+  await assert.rejects(
+    host.recoverAndStart(id, true, () => {}),
+    /stop evidence/,
+  );
   effects.portFree = async () => true;
   changeProof();
   await host.recoverAndStart(id, true, () => {});
