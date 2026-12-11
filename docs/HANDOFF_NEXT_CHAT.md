@@ -7,6 +7,12 @@ purpose: Current Python Hosting release checkpoint and accepted baseline
 
 # PocketHost — current handoff
 
+## Python onboarding and Traffic — final scoped status, 11 December
+
+DEPLOYED_SCOPED / VISUAL_ACCEPTANCE_HOLD. Exact LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`, independently attested by A8 at 14:39:54 UTC. Implementation, focused QA, guarded deployments, actual source previews and real Traffic API evidence are complete. Both apps remained HTTP 200 with unchanged release, port, PID and start ticks. No further feature changes planned in this scope.
+
+Read-only detail Lab tool `f95c13f59026c463f310cd4475cedd40a59d691e`: A8 mapped QA 4/4 PASS. Mac observations: IleStoi 21/21, PhotoMap 6/21, total 27/42 rendered/captured with zero geometry/control/JS failures in those views. PhotoMap remaining 15 views HOLD: initial capture lost API reachability, and one bounded retry after A8 readback could not obtain the catalog at all. Root cause of Mac-side read failure unconfirmed; A8 loopback and LAN catalog HTTP 200, both apps healthy. Do not retry blindly, restart services, or declare full visual acceptance. Resume remaining five PhotoMap tabs only after owner confirms Mac can reach the private-LAN panel. Owner interactive acceptance remains separate; no full live reimport after hints. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+
 ## Python data directory suggestions — 11 December
 
 DEPLOYED_SCOPED. Exact current LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`. Initial deployment prefills editable directory paths from reviewed environment bindings ending DIR or DIRECTORY, deduplicated and scoped to the selected release. Ambiguous paths and persistent-working-root paths are not guessed; SQLite parents are already prepared by the host. A8 frontend-only focused QA 5/5 PASS; guarded deployment and real release metadata checks PASS (PhotoMap db/storage, IleStoi none). Both running app process identities preserved. Remaining: browser observation of Python detail/Traffic under the approved Lab scope and owner acceptance. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).

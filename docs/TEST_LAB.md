@@ -185,3 +185,6 @@ and headings are verified; arbitrary caller queries remain refused. This
 lab-only addition requires separate A8 tooling qualification; record tool SHA
 and attested LIVE SHA independently, with no panel restart. Empty inventory
 observations do not establish populated project-detail or interactive acceptance.
+
+
+Python detail capture tooling `f95c13f59026c463f310cd4475cedd40a59d691e` adds fixed aliases `pythonoverview,pythonsource,pythondeployments,pythonlogs,pythontraffic,pythonbackups,pythonsettings`. Use only `--python-slot=1/2` or `--python-slot=2/2` with these aliases, exact trusted-LAN catalog containing two distinct valid Python IDs, sorted locally. No caller-supplied IDs, mixed route batches, detail-SPA, writes or public origins. A8 focused tooling QA 4/4 PASS; no panel deployment. Mac results 27/42 views qualified at LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`; remaining PhotoMap views HOLD on catalog reachability. Resume only after Mac LAN reachability is confirmed. Screenshots remain local.

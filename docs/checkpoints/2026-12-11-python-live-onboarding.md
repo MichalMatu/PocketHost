@@ -88,3 +88,14 @@ DEPLOYED_SCOPED. Exact LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`. Initial 
 - `pockethost-a8-python-data-directories-qa-20261211-v1`: HOLD before tests because approved scope included unmapped structure/boundaries categories for frontend-only changes.
 - `pockethost-a8-python-data-directories-qa-20261211-v2`: 14:13:10 UTC, exit 0, mapped 5/5 focused checks PASS (format, admin lint/types, code budget, two UI files). Unrelated mapped tests deferred.
 - `pockethost-a8-python-data-directories-deploy-20261211-v1`: 14:18:05 UTC, exit 0, UX-LOCK 204 paths PASS, guarded refresh, exact LIVE target and protected services attested unchanged. Both apps remained same release/port/PID/start ticks; root/health HTTP 200. Actual read-only release metadata confirms PhotoMap db/storage and IleStoi persistent-working-root no suggestions. No live reimport or new project mutation.
+
+## Populated Python detail observation — scoped closeout
+
+Tool source `f95c13f59026c463f310cd4475cedd40a59d691e`, independently attested LIVE `67db7d6bd89ac5d7f74e64cc534168ebbb476c91`. A8 `pockethost-a8-python-detail-lab-qa-20261211-v1` at 14:26:10 UTC: format, structure, lint, focused route tests 4/4 PASS; no deployment. Fixed seven Python detail aliases; explicit two-entry trusted-LAN inventory slot, no arbitrary IDs or writes.
+
+- Mac `pockethost-mac-python-detail-lab-20261211-slot1-v1`, 14:31:01 UTC: OBSERVED, IleStoi 21/21 views, API 200 and expected JSON shape, zero geometry/control/JS/console/failed or blocked request findings; one canceled request. Local capture run 1796999398371-67db7d6b.
+- Mac `pockethost-mac-python-detail-lab-20261211-slot2-v1`, 14:35:20 UTC: REVIEW, PhotoMap Overview/Source 6/6 views clean; other 15 unrendered, nine failed requests, final catalog API unavailable. Local run 1796999570086-67db7d6b.
+- A8 `pockethost-a8-python-final-lan-diagnostic-20261211-v1`, 14:39:54 UTC: PASS, exact LIVE, clean QA/DEV, protected services attested, both apps root and readiness HTTP 200, original release/port/PID/start ticks preserved; A8 LAN panel catalog HTTP 200, count 2.
+- Mac `pockethost-mac-python-detail-lab-20261211-slot2-v2`, 14:42:09 UTC: REVIEW, only remaining 15 views attempted, no catalog response, all unrendered, zero browser requests after unresolved inventory. Local run 1797000126759-67db7d6b. No repeated blind retry.
+
+Final status: DEPLOYED_SCOPED / VISUAL_ACCEPTANCE_HOLD. Total 27/42 views qualified. Mac LAN/API read failure root cause not established; not evidence of a layout defect. Owner must confirm Mac access to the private-LAN panel before remaining observation. Full interactive acceptance and reimport after latest hints not performed. Preserve both running apps. No service changes, image transfers or new project mutations.
