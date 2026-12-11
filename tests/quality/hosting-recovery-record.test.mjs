@@ -52,10 +52,7 @@ test('attempt is recorded before execution and survives a reload without replay'
   assert.equal(attempt.lastAttemptAtMs, observed.nowMs);
   const reloaded = readRecoveryRecord(JSON.parse(JSON.stringify(attempt)), 'running');
   assert.throws(() => start(reloaded), /not eligible/);
-  assert.throws(
-    () => finishRecoveryAttempt(reloaded, reloaded.revision, 'unknown'),
-    /unverified/,
-  );
+  assert.throws(() => finishRecoveryAttempt(reloaded, reloaded.revision, 'unknown'), /unverified/);
   const done = finishRecoveryAttempt(reloaded, reloaded.revision, 'running');
   assert.equal(done.pending, false);
   assert.equal(done.attempts, 1);
@@ -67,10 +64,7 @@ test('manual stop wins and late completion cannot overwrite a newer revision', (
   const stopped = recordStopIntent(attempt, attempt.revision);
   assert.equal(stopped.desired, 'stopped');
   assert.equal(stopped.pending, true);
-  assert.throws(
-    () => finishRecoveryAttempt(stopped, attempt.revision, 'running'),
-    /changed/,
-  );
+  assert.throws(() => finishRecoveryAttempt(stopped, attempt.revision, 'running'), /changed/);
   const settled = finishRecoveryAttempt(stopped, stopped.revision, 'stopped');
   assert.equal(settled.desired, 'stopped');
   assert.throws(() => start(settled, { ...observed, nowMs: 100000 }), /not eligible/);
@@ -83,8 +77,5 @@ test('successful automatic starts do not silently reset the bounded recovery bud
     r = finishRecoveryAttempt(r, r.revision, 'running');
   }
   assert.equal(r.attempts, 3);
-  assert.throws(
-    () => start(r, { ...observed, nowMs: 500000 }),
-    /not eligible/,
-  );
+  assert.throws(() => start(r, { ...observed, nowMs: 500000 }), /not eligible/);
 });

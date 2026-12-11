@@ -60,10 +60,7 @@ function next(record: RecoveryRecord, expectedRevision: number): RecoveryRecord 
 }
 
 /** Call under the runtime's existing lock, persisting before a manual stop signal. */
-export function recordStopIntent(
-  record: RecoveryRecord,
-  expectedRevision: number,
-): RecoveryRecord {
+export function recordStopIntent(record: RecoveryRecord, expectedRevision: number): RecoveryRecord {
   return { ...next(record, expectedRevision), desired: 'stopped' };
 }
 
