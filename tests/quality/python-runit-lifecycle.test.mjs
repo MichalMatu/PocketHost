@@ -258,7 +258,11 @@ test('automatic Python recovery is opt-in, persists the attempt and keeps its bu
     marker,
     JSON.stringify({ state: 'starting' }) +
       '\n' +
-      JSON.stringify({ state: 'running', pid: prior.proof.pid, startTicks: prior.proof.startTicks }) +
+      JSON.stringify({
+        state: 'running',
+        pid: prior.proof.pid,
+        startTicks: prior.proof.startTicks,
+      }) +
       '\n',
   );
   assert.equal(await host.recover(id, () => {}), false);
