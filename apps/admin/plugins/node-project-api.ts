@@ -19,33 +19,14 @@ import path from "path"
 import os from "node:os"
 import type { IncomingMessage } from "node:http"
 import type { Plugin } from "vite"
+import { readNodeProjectJson as readJson } from "../../../src/modules/host/node-project-http-body.ts"
+import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 
 /** Server-only Node hosting; LAN mutation requires an owner-held secret. */
 export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
-  async function readJson(request: IncomingMessage, limit: number): Promise<unknown> {
-    if (request.headers["content-encoding"]) throw new RangeError("Compressed payload refused")
-    const claimed = request.headers["content-length"]
-    if (claimed && (!/^\d+$/.test(claimed) || Number(claimed) > limit)) throw new RangeError("Payload too large")
-    request.setTimeout(20000, () => request.destroy())
-    const chunks: Buffer[] = []
-    let total = 0
-    try {
-      for await (const chunk of request) {
-        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
-        total += bytes.length
-        if (total > limit) throw new RangeError("Payload too large")
-        chunks.push(bytes)
-      }
-      return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown
-    } finally {
-      // Request-body inactivity is limited to 20s, but the same TCP socket
-      // must survive a separately approved, bounded npm/build operation.
-      request.setTimeout(0)
-    }
-  }
   return {
     name: "pockethost-owned-node-projects-dev",
     apply: "serve",
@@ -120,6 +101,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
           return
         }
         if (sqlite && await sqlite(request, response, ownerAuthorized(request))) return
+        if (await serveRecoverySettings(request, response, {
+          kind: "node", intent: "owned-node-project", authorized: ownerAuthorized(request), enabled: executionEnabled,
+          settings: (id, change) => change === undefined ? runtime!.recoverySettings(id) : serial(() => runtime!.recoverySettings(id, change)),
+        })) return
         const route = request.url?.split("?")[0] ?? ""
         const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|resolve-lock|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)
         const snap = /^\/(node-[a-f0-9]{32})\/data-snapshots\/(snapshot-[a-f0-9]{32})\/(verify|restore)$/.exec(route)

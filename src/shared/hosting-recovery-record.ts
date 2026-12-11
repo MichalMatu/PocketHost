@@ -153,14 +153,14 @@ export function updateRecoverySettings(record: RecoveryRecord, input: unknown): 
     Array.isArray(input) ||
     Object.keys(input).sort().join(',') !== 'expectedRevision,restartOnCrash,restoreOnBoot'
   )
-    throw new Error('Invalid recovery settings');
+    throw new RangeError('Invalid recovery settings');
   const value = input as Record<string, unknown>;
   if (
     typeof value.expectedRevision !== 'number' ||
     typeof value.restoreOnBoot !== 'boolean' ||
     typeof value.restartOnCrash !== 'boolean'
   )
-    throw new Error('Invalid recovery settings');
+    throw new RangeError('Invalid recovery settings');
   return {
     ...next(record, value.expectedRevision),
     restoreOnBoot: value.restoreOnBoot,

@@ -135,6 +135,20 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   const create = await call('/', { name: 'Python fixture' });
   assert.equal(create.status, 201);
   const id = create.body.project.id;
+  const recovery = '/' + id + '/recovery-settings';
+  assert.equal((await call(recovery)).status, 403);
+  const auth = { 'x-pockethost-node-owner': token };
+  assert.deepEqual((await call(recovery, undefined, auth)).body, { recovery: null });
+  assert.equal(
+    (
+      await call(recovery, {
+        expectedRevision: 0,
+        restoreOnBoot: true,
+        restartOnCrash: true,
+      })
+    ).status,
+    409,
+  );
   assert.equal((await call('/github/preview', selection)).status, 200);
   const input = {
     ...selection,

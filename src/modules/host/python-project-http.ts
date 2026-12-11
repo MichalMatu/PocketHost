@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { nodeOwnerAccess } from './node-owner-access.ts';
+import { serveRecoverySettings } from './hosting-recovery-http.ts';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';
 import { PythonProjectWorkflow } from './python-project-workflow.ts';
@@ -113,6 +114,16 @@ export function createPythonProjectHttpApi(
       return send(403, { error: 'forbidden' });
     if (!workflow) return send(404, { error: 'python-projects-disabled' });
     const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
+    if (
+      await serveRecoverySettings(request, response, {
+        kind: 'python',
+        intent: 'owned-python-project',
+        authorized,
+        enabled: true,
+        settings: (id, change) => workflow.recoverySettings(id, change),
+      })
+    )
+      return;
     const route = request.url ?? '';
     const match =
       /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start))?$/.exec(

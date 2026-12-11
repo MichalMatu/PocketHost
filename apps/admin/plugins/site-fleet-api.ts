@@ -1,5 +1,6 @@
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
+import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
@@ -75,6 +76,10 @@ export function ownedSiteFleetApi(
           response.end(JSON.stringify({ error: "static-fleet-disabled" }))
           return
         }
+        if (await serveRecoverySettings(request, response, {
+          kind: "site", intent: "owned-sites", authorized: true, enabled: true,
+          settings: (id, change) => change === undefined ? fleet.recoverySettings(id) : serialize(() => fleet.recoverySettings(id, change)),
+        })) return
         const route = request.url?.split("?")[0] ?? ""
         try {
           if (publication && route === "/publication" && request.method === "GET") {

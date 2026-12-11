@@ -135,6 +135,23 @@ test('static API creates, publishes, rolls back and removes only a temporary fix
     assert.equal(created.status, 201);
     const id = json(created).site.id;
     const target = '/' + id;
+    const recovery = target + '/recovery-settings';
+    const initial = json(await call(recovery)).recovery;
+    assert.equal(initial.desired, 'stopped');
+    assert.equal(initial.restoreOnBoot, false);
+    const change = JSON.stringify({
+      expectedRevision: initial.revision,
+      restoreOnBoot: true,
+      restartOnCrash: false,
+    });
+    assert.equal((await call(recovery, 'POST', {}, change)).status, 403);
+    const saved = await call(recovery, 'POST', intent, change);
+    assert.equal(saved.status, 200);
+    assert.equal(json(saved).recovery.desired, 'stopped');
+    assert.equal(json(saved).recovery.restoreOnBoot, true);
+    assert.equal((await call(recovery, 'POST', intent, change)).status, 409);
+    assert.deepEqual(json(await call(recovery)), json(saved));
+    assert.equal(fleet.inspect(id).state, 'stopped');
     const published = await call(target + '/deploy', 'PUT', intent, bundle('<h1>one</h1>'));
     assert.equal(published.status, 200);
     const first = json(published).site;
