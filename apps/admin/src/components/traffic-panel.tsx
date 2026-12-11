@@ -39,7 +39,7 @@ function HistoryChart({ summary, metric }: { summary: TrafficSummary; metric: "r
 }
 
 /** Dedicated tabs load on entry and master refresh; embedded disclosures remain explicit. No polling. */
-export function TrafficPanel({ projectId, kind, standalone = false, refreshVersion = 0 }: { projectId: string; kind: "static" | "node"; standalone?: boolean; refreshVersion?: number }) {
+export function TrafficPanel({ projectId, kind, standalone = false, refreshVersion = 0 }: { projectId: string; kind: "static" | "node" | "python"; standalone?: boolean; refreshVersion?: number }) {
   const [disclosed, setOpen] = useState(false)
   const open = standalone || disclosed
   const [range, setRange] = useState<TrafficRange>("24h")
@@ -50,7 +50,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
   useEffect(() => {
     if (!open) return
     const controller = new AbortController()
-    const api = kind === "static" ? "sites" : "node-projects"
+    const api = kind === "static" ? "sites" : kind === "python" ? "python-projects" : "node-projects"
     void (async () => {
       try {
         const response = await fetch("/api/v1/" + api + "/" + encodeURIComponent(projectId) + "/traffic?range=" + range,
@@ -78,7 +78,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
       <RefreshStatus pageRead={standalone} pending={!current}>
         {current && !data ? "Traffic data unavailable." :
           data?.state === "unavailable" ? "Traffic storage unavailable." :
-          data?.state === "missing" ? "No collector snapshot yet. Existing applications begin collecting on their next normal start." :
+          data?.state === "missing" ? (kind === "python" ? "No collector snapshot yet. Open the application using its LAN link to collect traffic." : "No collector snapshot yet. Existing applications begin collecting on their next normal start.") :
           !current ? (data ? "Previous snapshot; refreshing" : "Loading traffic…") : "Traffic snapshot checked."}
       </RefreshStatus>
       {!current && !previous && standalone && <HostingLoading panel rows={2} />}
@@ -97,7 +97,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
           </div>)}
         </dl>
         <p className="text-xs text-muted-foreground">
-          {data.current ? "Current process snapshot at last read" : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
+          {data.current ? (kind === "python" ? "Current LAN proxy snapshot at last read" : "Current process snapshot at last read") : "Historical snapshot; current process not verified"} · Saved {new Date(data.persistedAt).toLocaleString()}.
           {" "}Recent traffic may be delayed.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
@@ -120,7 +120,7 @@ export function TrafficPanel({ projectId, kind, standalone = false, refreshVersi
       </>}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">About traffic measurements</summary>
-        <p className="mt-2">Writes are batched. RPS is unavailable when the snapshot is older than 30 seconds. Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.</p>
+        <p className="mt-2">Writes are batched. RPS is unavailable when the snapshot is older than 30 seconds. Up to 7 days of hourly history; blank hours have no recorded responses. Payload excludes HTTP headers. Node readiness probes excluded; Static health and preview requests included. Query strings are not stored. Latency is measured server-side for completed responses, not browser round-trip time. Unmeasured responses are excluded from latency statistics.{kind === "python" && " Python measures completed responses through the LAN proxy only, after runtime admission; direct loopback requests are excluded."}</p>
       </details>
     </>}
   </>

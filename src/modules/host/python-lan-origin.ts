@@ -1,4 +1,7 @@
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { closePythonTrafficPool, observePythonTraffic } from './python-traffic.ts';
 import { createPythonApplicationOrigin } from './public-node-origin.mjs';
 import { startApplicationLanPool } from './application-lan-pool.ts';
 import { setPythonLanPort } from './python-lan-ports.ts';
@@ -29,13 +32,28 @@ export async function startPythonLanOrigins({
   allowRequest: (request: IncomingMessage, port: number) => number;
 }) {
   const runtime = new PythonProjectRuntime({ container });
-  return startApplicationLanPool({
+  const projectRoot = path.join(os.homedir(), 'PocketHost-PythonProjects');
+  const pool = await startApplicationLanPool({
     bind,
     firstPort: PYTHON_FIRST_PORT,
     portCount: PYTHON_PORT_COUNT,
     allowRequest,
     resolvePort: (port) => runtime.resolveApplicationPort(port),
-    createOrigin: createPythonApplicationOrigin,
+    createOrigin: (options) =>
+      createPythonApplicationOrigin({
+        ...options,
+        observeResponse: (
+          target: { projectId: string },
+          request: IncomingMessage,
+          response: ServerResponse,
+        ) => observePythonTraffic(path.join(projectRoot, target.projectId), request, response),
+      }),
     setListening: setPythonLanPort,
   });
+  return {
+    close: async () => {
+      await pool.close();
+      await closePythonTrafficPool(projectRoot);
+    },
+  };
 }

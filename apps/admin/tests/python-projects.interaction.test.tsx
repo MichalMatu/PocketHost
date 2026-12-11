@@ -172,6 +172,7 @@ it("prepares, provisions, starts and stops only the selected Python release", as
     lastGoodRelease: state === "running" ? release : null, previousGoodRelease: null,
     metrics: state === "running" ? { pid: 124, startTicks: "101", memoryBytes: 32 * 1024 * 1024, uptimeSeconds: 42 } : null })
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith("/traffic?range=24h")) return { ok: true, json: async () => ({ projectId: id, state: "missing" }) }
     if (url.endsWith("/logs")) return { ok: true, json: async () => ({ logs: {
       projectId: id, activeRelease: release, lines: ["Fixture log output"],
     } }) }
@@ -226,6 +227,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   fireEvent.click(screen.getByRole("tab", { name: "Logs" }))
   expect((await screen.findByLabelText("Python runit logs")).textContent).toBe("Fixture log output")
   expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/logs"))).toHaveLength(1)
+  fireEvent.click(screen.getByRole("tab", { name: "Traffic" }))
+  await screen.findByText(/Open the application using its LAN link/)
   fireEvent.click(await screen.findByRole("button", { name: "Stop", exact: true }))
   await waitFor(() => expect(screen.queryByRole("button", { name: "Start", exact: true })).toBeTruthy())
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url.split("/").pop())).toEqual([

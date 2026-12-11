@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  closePythonTraffic,
+  observePythonTraffic,
+  readPythonTraffic,
+} from '../../src/modules/host/python-traffic.ts';
 import test from 'node:test';
 import {
   createNodeApplicationOrigin,
@@ -117,4 +125,58 @@ test('Python LAN configuration and listener facts remain separate from Node', ()
     setPythonLanPort(19400, false);
   }
   assert.equal(pythonLanPort(19400), null);
+});
+
+test('Python LAN traffic measures only admitted completed responses and retains project history', async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'python-traffic-'));
+  const folder = path.join(root, id);
+  const other = path.join(root, 'python-' + 'b'.repeat(32));
+  mkdirSync(folder, { mode: 0o700 });
+  mkdirSync(other, { mode: 0o700 });
+  t.after(async () => {
+    await closePythonTraffic(folder);
+    await closePythonTraffic(other);
+    rmSync(root, { recursive: true, force: true });
+  });
+  const upstream = await listen(
+    t,
+    createServer((req, res) => {
+      res.writeHead(req.url.startsWith('/missing') ? 404 : 200);
+      res.end('hello');
+    }),
+  );
+  let target = { projectId: id, port: upstream };
+  const proxy = await listen(
+    t,
+    createPythonApplicationOrigin({
+      resolveTarget: () => target,
+      observeResponse: (resolved, req, res) =>
+        observePythonTraffic(path.join(root, resolved.projectId), req, res),
+    }),
+  );
+  assert.equal((await call(proxy, '/?private=secret')).status, 200);
+  assert.equal((await call(proxy, '/missing')).status, 404);
+  assert.equal((await call(proxy, '/', 'HEAD')).status, 200);
+  assert.equal((await call(proxy, '/__pockethost/ready')).status, 404);
+  target = { projectId: path.basename(other), port: upstream };
+  assert.equal((await call(proxy, '/other')).status, 200);
+  target = null;
+  assert.equal((await call(proxy)).status, 503);
+  await closePythonTraffic(folder);
+  await closePythonTraffic(other);
+  const a = readPythonTraffic(folder, '?range=7d', true);
+  assert.equal(a.current, true);
+  assert.equal(a.summary.requests, 3);
+  assert.equal(a.summary.bytes, 10);
+  assert.equal(a.summary.latency.samples, 3);
+  assert.deepEqual(a.summary.statuses, [
+    [200, 2],
+    [404, 1],
+  ]);
+  assert.ok(!JSON.stringify(a).includes('secret'));
+  assert.equal(readPythonTraffic(other, '', true).summary.requests, 1);
+  const historical = readPythonTraffic(folder, '', false);
+  assert.equal(historical.current, false);
+  assert.equal(historical.summary.rps, null);
+  assert.throws(() => readPythonTraffic(folder, '?range=bad', false), RangeError);
 });

@@ -8,12 +8,13 @@ import { PythonBackupPanel } from "./python-backup-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
 import { PythonRuntimeActions } from "./python-runtime-actions"
 import { PythonUnitLogs } from "./python-unit-logs"
+import { TrafficPanel } from "@/components/traffic-panel"
 import { SiteProcessSummary } from "@/app/sites/site-card-details"
 import { shortRelease } from "../node-project-display"
 import type { PythonCatalog, PythonProject, PythonSourceSelection } from "./python-project-client"
 
 const tabs = [
-  ["overview", "Overview"], ["source", "Source"], ["deployment", "Deployments"], ["logs", "Logs"], ["backups", "Backups"], ["settings", "Settings"],
+  ["overview", "Overview"], ["source", "Source"], ["deployment", "Deployments"], ["logs", "Logs"], ["traffic", "Traffic"], ["backups", "Backups"], ["settings", "Settings"],
 ] as const
 
 export function pythonProjectPath(id: string, tab: string) {
@@ -89,6 +90,9 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="logs">{tab === "logs" &&
       <PythonUnitLogs project={project} token={token} enabled={available} refreshVersion={refreshVersion} />}
+    </ProjectWorkspacePanel>
+    <ProjectWorkspacePanel value="traffic">{tab === "traffic" &&
+      <TrafficPanel projectId={project.id} kind="python" standalone refreshVersion={refreshVersion} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="backups">{tab === "backups" &&
       <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain && !runtimeBusy}

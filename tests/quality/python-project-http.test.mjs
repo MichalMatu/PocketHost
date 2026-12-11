@@ -324,3 +324,17 @@ test('archive removes only the exact empty project from the active catalog', asy
   assert.deepEqual(remaining, [b.id]);
   assert.equal((await call(route, body)).status, 409);
 });
+
+test('Python traffic exposes owned project aggregates and validates ranges without mutations', async (t) => {
+  const { call } = await fixture(t);
+  const id = (await call('/', { name: 'Python traffic' })).body.project.id;
+  const route = '/' + id + '/traffic';
+  assert.deepEqual(await call(route + '?range=7d'), {
+    status: 200,
+    body: { projectId: id, state: 'missing' },
+  });
+  assert.equal((await call(route + '?range=invalid')).status, 400);
+  assert.equal((await call(route + '?range=24h&range=7d')).status, 400);
+  assert.equal((await call(route, {})).status, 404);
+  assert.equal((await call('/python-' + 'f'.repeat(32) + '/traffic')).status, 409);
+});

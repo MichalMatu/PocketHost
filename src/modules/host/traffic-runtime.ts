@@ -4,7 +4,12 @@ import path from 'node:path';
 import { readTraffic, type TrafficSession } from './traffic-store.mjs';
 
 /** Invoked only after an existing hosting adapter has attested the project. */
-export function readOwnedTraffic(id: string, url: string, process: TrafficSession | null) {
+export function readOwnedTraffic(
+  id: string,
+  url: string,
+  process: TrafficSession | null,
+  root = path.join(os.homedir(), '.local', 'state', 'pockethost', 'traffic-v1'),
+) {
   const query = new URL(url, 'http://127.0.0.1').searchParams;
   const range = query.get('range') ?? '24h';
   if (
@@ -13,7 +18,6 @@ export function readOwnedTraffic(id: string, url: string, process: TrafficSessio
     [...query.keys()].some((key) => key !== 'range')
   )
     throw new RangeError('Invalid traffic range');
-  const root = path.join(os.homedir(), '.local', 'state', 'pockethost', 'traffic-v1');
   const result = readTraffic(root, id, range);
   if (result.state !== 'available') return { projectId: id, state: result.state };
   const current =

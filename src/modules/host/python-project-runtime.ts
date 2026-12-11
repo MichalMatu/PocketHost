@@ -10,6 +10,7 @@ import { absent, atomic, checkedDirectory, privateText } from './node-runit-stor
 import { readRunitRegistry } from './termux-runit-registry.ts';
 import { digest, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
 import { retireStoppedPython, verifyArchiveReleases } from './python-project-retirement.ts';
+import { closePythonTraffic, readPythonTraffic } from './python-traffic.ts';
 import type { Exec } from './termux-admin.ts';
 import { inspectPythonProjectData, preparePythonProjectData } from './python-project-data.ts';
 import { launchPythonRelease, type PythonReleaseLaunchSpec } from './python-release-launcher.ts';
@@ -260,6 +261,8 @@ export class PythonProjectRuntime {
         state.previousGood,
         expectedCandidate,
       ]);
+      // Flush and detach the owned collector before retaining the whole project tree.
+      await closePythonTraffic(folder);
       return await retireStoppedPython({
         root: this.root,
         id,
@@ -579,6 +582,16 @@ export class PythonProjectRuntime {
     } catch {
       return null;
     }
+  }
+
+  async traffic(id: string, url: string, listening: (port: number | null) => number | null) {
+    const folder = this.folder(id);
+    const project = await this.status(id);
+    return readPythonTraffic(
+      folder,
+      url,
+      project.state === 'running' && listening(project.port) !== null,
+    );
   }
 
   async status(id: string) {

@@ -157,3 +157,21 @@ it("rejects contradictory latency values and inconsistent hourly coverage", () =
   data.summary.history[0]!.latency = { samples: 2, meanMs: null, maxMs: null }
   expect(() => parseTrafficResult(data, id, "24h")).toThrow()
 })
+
+it("uses the same traffic panel for Python LAN snapshots and distinguishes missing history", async () => {
+  const python = "python-" + "c".repeat(32)
+  const fetcher = vi.fn(async (url: string) => ({
+    ok: true, json: async () => url.endsWith("7d") ? measuredResponse(python, "7d") : { projectId: python, state: "missing" },
+  }))
+  vi.stubGlobal("fetch", fetcher)
+  const user = userEvent.setup()
+  render(<TrafficPanel standalone projectId={python} kind="python" />)
+  await screen.findByText(/Open the application using its LAN link/)
+  await user.click(screen.getByRole("button", { name: "7d" }))
+  expect(await screen.findByText("12 ms")).toBeTruthy()
+  expect(screen.getByText(/Current LAN proxy snapshot/)).toBeTruthy()
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    "/api/v1/python-projects/" + python + "/traffic?range=24h",
+    "/api/v1/python-projects/" + python + "/traffic?range=7d",
+  ])
+})

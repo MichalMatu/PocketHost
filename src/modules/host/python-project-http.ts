@@ -127,6 +127,8 @@ export function createPythonProjectHttpApi(
         if (route === '/')
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
         if (id && !action) return send(200, { project: await workflow.status(id) });
+        const traffic = /^\/(python-[a-f0-9]{32})\/traffic(?:\?[^#]*)?$/.exec(route);
+        if (traffic?.[1]) return send(200, await workflow.traffic(traffic[1], route));
         const logs = /^\/(python-[a-f0-9]{32})\/logs$/.exec(route);
         if (logs?.[1]) {
           if (!authorized) return send(403, { error: 'owner-access-required' });

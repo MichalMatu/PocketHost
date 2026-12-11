@@ -63,8 +63,16 @@ function reject(response, status) {
   response.end();
 }
 
-/** Shared application HTTP transport; wrappers retain distinct identity admission. */
-function createApplicationOrigin({ resolveTarget, allowRequest = () => 200 }, identity) {
+/** Shared application HTTP transport; wrappers retain distinct identity admission.
+ * @param {{resolveTarget: () => any, allowRequest?: (request: http.IncomingMessage) => number}} options
+ * @param {RegExp} identity
+ * @param {((target: any, request: http.IncomingMessage, response: http.ServerResponse) => void) | null} [observeResponse]
+ */
+function createApplicationOrigin(
+  { resolveTarget, allowRequest = () => 200 },
+  identity,
+  observeResponse = null,
+) {
   const server = http.createServer(async (request, response) => {
     const allowed = allowRequest(request);
     if (allowed !== 200) return reject(response, allowed);
@@ -87,6 +95,12 @@ function createApplicationOrigin({ resolveTarget, allowRequest = () => 200 }, id
     )
       return reject(response, 503);
 
+    // Optional Python LAN instrumentation cannot affect application responses.
+    try {
+      observeResponse?.(target, request, response);
+    } catch {
+      // Analytics failure is not an application failure.
+    }
     const upstream = http.request(
       {
         host: '127.0.0.1',
@@ -124,7 +138,7 @@ export function createNodeApplicationOrigin(options) {
 
 /** Python uses the shared transport only on the owned LAN interface. */
 export function createPythonApplicationOrigin(options) {
-  return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/);
+  return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/, options.observeResponse);
 }
 
 /** One loopback-only public origin for one exact project, unchanged admission. */

@@ -60,6 +60,10 @@ export class PythonProjectWorkflow {
     return this.runtime.status(id);
   }
 
+  traffic(id: string, url: string) {
+    return this.runtime.traffic(id, url, pythonLanPort);
+  }
+
   logs(id: string) {
     return this.runtime.logs(id);
   }

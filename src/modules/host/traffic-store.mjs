@@ -15,8 +15,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TrafficHistory } from './traffic-history.mjs';
 
-const PROJECT = /^(?:site|node)-[a-f0-9]{32}$/;
-const FILE = /^(?:site|node)-[a-f0-9]{32}\.(?:json|tmp)$/;
+const PROJECT = /^(?:site|node|python)-[a-f0-9]{32}$/;
+const FILE = /^(?:site|node|python)-[a-f0-9]{32}\.(?:json|tmp)$/;
 export const TRAFFIC_FILE_LIMIT = 4 * 1024 * 1024;
 export const TRAFFIC_PROJECT_LIMIT = 24;
 export const TRAFFIC_FLUSH_MS = 15000;
