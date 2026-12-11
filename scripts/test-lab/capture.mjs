@@ -34,7 +34,7 @@ function options(argv) {
   const args = Object.create(null);
   for (const input of argv) {
     const match =
-      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation|composition|site-slot)=(.+)$/.exec(
+      /^--(base|sha|routes|api|mobile-menu|command-search|detail-spa|loading-observation|composition|site-slot|python-slot)=(.+)$/.exec(
         input,
       );
     if (!match || Object.hasOwn(args, match[1])) throw Error('Invalid argument');
@@ -97,11 +97,22 @@ function options(argv) {
       pages.some((alias) => detailRoutes[alias]?.[0] !== 'sites'))
   )
     throw Error('Static audit slot requires only fixed Static detail routes');
+  const pythonSlot = args['python-slot'] ?? null;
+  const pythonDetails = pages.some((alias) => detailRoutes[alias]?.[0] === 'python');
+  if (
+    (pythonDetails || pythonSlot !== null) &&
+    (!['1/2', '2/2'].includes(pythonSlot) ||
+      pages.some((alias) => detailRoutes[alias]?.[0] !== 'python') ||
+      args['detail-spa'] ||
+      siteSlot !== null)
+  )
+    throw Error('Python audit requires one explicit slot and fixed document detail routes');
   return {
     origin: base.origin,
     sha: args.sha,
     pages,
     siteSlot,
+    pythonSlot,
     probes: args.api ? select(args.api, apis) : [],
     mobileMenu: args['mobile-menu'] === 'true',
     commandSearch: args['command-search'] === 'true',
@@ -256,7 +267,12 @@ async function main() {
         const [kind] = detailRoutes[route];
         if (!catalogs.has(kind))
           catalogs.set(kind, await readDetailCatalog(ctx.request, config.origin, kind));
-        expectedRoute = resolveDetailRoute(route, catalogs.get(kind), config.siteSlot);
+        expectedRoute = resolveDetailRoute(
+          route,
+          catalogs.get(kind),
+          config.siteSlot,
+          config.pythonSlot,
+        );
         if (!expectedRoute) {
           previousDetail = null;
           for (const vp of screens)
@@ -534,6 +550,7 @@ async function main() {
     kind: 'PocketHostTestLab',
     sourceSha: config.sha,
     siteSlot: config.siteSlot,
+    pythonSlot: config.pythonSlot,
     origin: config.origin,
     mode: 'read-only',
     at: new Date().toISOString(),

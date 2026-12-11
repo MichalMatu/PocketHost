@@ -12,6 +12,7 @@ const node = { id: 'node-' + 'b'.repeat(32) };
 
 test('fixed detail aliases resolve only one owned valid project and a fixed tab', () => {
   for (const [alias, [kind, query, tab]] of Object.entries(detailRoutes)) {
+    if (kind === 'python') continue;
     const entry = kind === 'sites' ? site : node;
     const catalog = { [kind]: [entry] };
     assert.deepEqual(resolveDetailRoute(alias, catalog), {
@@ -79,4 +80,48 @@ test('explicit Static audit slot requires exact unique owned inventory and stabl
   assert.equal(resolveDetailRoute('nodeoverview', { projects: [node] }, '1/1'), null);
   assert.equal(resolveDetailRoute('siteoverview', { sites: [site, site] }, '1/2'), null);
   assert.equal(resolveDetailRoute('siteoverview', { sites: [site, node] }, '1/2'), null);
+});
+
+test('Python detail audit resolves only explicit slots of an exact trusted owned inventory', () => {
+  const first = { id: 'python-' + 'a'.repeat(32), kind: 'python' };
+  const second = { id: 'python-' + 'b'.repeat(32), kind: 'python' };
+  const catalog = { accessMode: 'trusted-lan', projects: [second, first] };
+  const aliases = Object.entries(detailRoutes).filter(([, [kind]]) => kind === 'python');
+  assert.equal(aliases.length, 7);
+  for (const [alias, [, query, tab]] of aliases) {
+    for (const [slot, entry] of [
+      ['1/2', first],
+      ['2/2', second],
+    ]) {
+      assert.deepEqual(resolveDetailRoute(alias, catalog, null, slot), {
+        path: '/projects',
+        search: '?runtime=python&project=' + entry.id + '&tab=' + query,
+        title: 'Application details',
+        tab,
+      });
+      assert.equal(isAllowedScreenshotName(screenshotName(alias, 'mobile')), true);
+    }
+    for (const slot of [null, '1/1', '3/2', first.id]) {
+      assert.equal(resolveDetailRoute(alias, catalog, null, slot), null);
+    }
+    for (const projects of [[], [first], [first, first], [first, node], [first, second, first]]) {
+      assert.equal(resolveDetailRoute(alias, { ...catalog, projects }, null, '1/2'), null);
+    }
+    assert.equal(
+      resolveDetailRoute(alias, { ...catalog, accessMode: 'protected' }, null, '1/2'),
+      null,
+    );
+    assert.equal(resolveDetailRoute(alias, catalog, '1/2', '1/2'), null);
+  }
+  assert.equal(resolveDetailRoute('pythontraffic?tab=settings', catalog, null, '1/2'), null);
+  assert.equal(resolveDetailRoute('siteoverview', { sites: [site] }, null, '1/2'), null);
+  // Python uses document navigation only; generic SPA tab matching must not
+  // confuse two project identities on the shared /projects pathname.
+  assert.equal(
+    canNavigateDetailTab(
+      resolveDetailRoute('pythonoverview', catalog, null, '1/2'),
+      resolveDetailRoute('pythontraffic', catalog, null, '2/2'),
+    ),
+    false,
+  );
 });

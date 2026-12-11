@@ -16,12 +16,47 @@ export const detailRoutes = Object.freeze({
   nodedata: ['projects', 'data', 'Data'],
   nodepublic: ['projects', 'public-access', 'Public access'],
   nodesettings: ['projects', 'settings', 'Settings'],
+  pythonoverview: ['python', 'overview', 'Overview'],
+  pythonsource: ['python', 'source', 'Source'],
+  pythondeployments: ['python', 'deployment', 'Deployments'],
+  pythonlogs: ['python', 'logs', 'Logs'],
+  pythontraffic: ['python', 'traffic', 'Traffic'],
+  pythonbackups: ['python', 'backups', 'Backups'],
+  pythonsettings: ['python', 'settings', 'Settings'],
 });
 
-export function resolveDetailRoute(alias, catalog, siteSlot = null) {
+export function resolveDetailRoute(alias, catalog, siteSlot = null, pythonSlot = null) {
   if (!Object.hasOwn(detailRoutes, alias) || !catalog || typeof catalog !== 'object') return null;
   const [kind, query, tab] = detailRoutes[alias];
   const entries = kind === 'sites' ? catalog.sites : catalog.projects;
+  // This read-only audit is limited to the exact two owned Python projects.
+  // Never accept a caller-supplied project ID, an implicit slot or a foreign entry.
+  if (kind === 'python') {
+    if (
+      siteSlot !== null ||
+      !['1/2', '2/2'].includes(pythonSlot) ||
+      catalog.accessMode !== 'trusted-lan' ||
+      !Array.isArray(entries) ||
+      entries.length !== 2 ||
+      entries.some(
+        (entry) =>
+          entry?.kind !== 'python' ||
+          typeof entry.id !== 'string' ||
+          !/^python-[a-f0-9]{32}$/.test(entry.id),
+      )
+    )
+      return null;
+    const ids = entries.map((entry) => entry.id).sort();
+    if (new Set(ids).size !== 2) return null;
+    const id = ids[pythonSlot === '1/2' ? 0 : 1];
+    return {
+      path: '/projects',
+      search: '?runtime=python&project=' + id + '&tab=' + query,
+      title: 'Application details',
+      tab,
+    };
+  }
+  if (pythonSlot !== null) return null;
   // Default remains single-project only. The explicit Static audit slot requires
   // a complete, bounded and unique owned inventory matching the declared count.
   const valid = kind === 'sites' ? /^site-[a-f0-9]{32}$/ : /^node-[a-f0-9]{32}$/;
