@@ -48,7 +48,10 @@ it("separates the catalog, creation and one owned site's controls", async () => 
         ? { ok: true, json: async () => ({ projectId: first.id, state: "missing" }) }
         : String(url) === "/api/v1/sites/" + first.id + "/publication"
           ? { ok: true, json: async () => ({ publication: { siteId: first.id, state: "stopped", url: null, reason: null } }) }
-          : { ok: false, status: 404 })
+          : String(url) === "/api/v1/sites/" + first.id + "/recovery-settings"
+            ? { ok: true, json: async () => ({ recovery: { desired: "stopped", revision: 0, restoreOnBoot: false,
+              restartOnCrash: false, pending: false, attempts: 0, lastAttemptAtMs: null } }) }
+            : { ok: false, status: 404 })
   vi.stubGlobal("fetch", fetcher)
   const router = mount("/sites")
   const firstLink = await screen.findByRole("link", { name: first.name }, { timeout: 5000 })
@@ -75,14 +78,19 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
   expect(screen.getByRole("tab", { name: "Deployments" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Delete site" })).toBeNull()
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual(["/api/v1/sites"])
   await user.click(await screen.findByRole("tab", { name: "Settings" }))
+  const bootSetting = await screen.findByRole("checkbox", { name: "Start after device restart" }) as HTMLInputElement
+  expect(bootSetting.checked).toBe(false)
   expect(await screen.findByRole("button", { name: "Delete site" })).toBeTruthy()
   expect(screen.getByRole("tab", { name: "Settings" }).getAttribute("aria-selected")).toBe("true")
   expect(screen.queryByRole("button", { name: "Edit starter HTML" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Files" }))
   expect(await screen.findByRole("button", { name: "Edit starter HTML" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Delete site" })).toBeNull()
-  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual(["/api/v1/sites"])
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toEqual([
+    "/api/v1/sites", "/api/v1/sites/" + first.id + "/recovery-settings",
+  ])
   expect(router.state.location.pathname).toBe("/sites/" + first.id)
   expect(screen.queryByText(second.name)).toBeNull()
   expect(screen.queryByLabelText("Site name")).toBeNull()
