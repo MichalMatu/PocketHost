@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { execFile, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   mkdirSync,
   openSync,
@@ -31,7 +31,12 @@ import {
   readRecoveryRecord,
   recordStopIntent,
 } from '../../shared/hosting-recovery-record.ts';
-import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
+import {
+  prepareVerifiedRecovery,
+  recordRecoveredRunning,
+  recordVerifiedRunning,
+} from './hosting-recovery-boot.ts';
+import { nodeToolVersions, readNodeToolVersions } from './node-runit-tools.ts';
 import {
   nodeHostingUnitName as unitName,
   projectNodeHostingDeclarations,
@@ -55,6 +60,7 @@ import {
   nodeLogRun,
   runScript,
   observedTicks,
+  nodePidAbsent,
   readOwnedNodeMetrics,
   readUnitStatusAsync,
   pollOwnedNode,
@@ -283,44 +289,17 @@ export class NodeRunitHost {
     state.history.push({ at: new Date().toISOString(), action, release });
     if (state.history.length > MAX_HISTORY) state.history.shift();
   }
-  /** Read-only, bounded fixed-binary probes. No package install or service actions. */
-  toolVersions(): { nodeVersion: string | null; npmVersion: string | null } {
-    const node = spawnSync(PREFIX + '/bin/node', ['--version'], {
-      encoding: 'utf8',
-      shell: false,
-      timeout: 1500,
-      maxBuffer: 128,
-    });
-    const npm = spawnSync(PREFIX + '/bin/npm', ['--version'], {
-      encoding: 'utf8',
-      shell: false,
-      timeout: 1500,
-      maxBuffer: 128,
-    });
-    return {
-      nodeVersion: node.status === 0 ? node.stdout.trim() : null,
-      npmVersion: npm.status === 0 ? npm.stdout.trim() : null,
-    };
+  toolVersions(): ReturnType<typeof nodeToolVersions> {
+    return nodeToolVersions();
   }
   private pendingToolVersions: Promise<ReturnType<NodeRunitHost['toolVersions']>> | null = null;
 
   /** Coalesce overlapping informational reads, never cache a completed probe. */
   readToolVersions(): Promise<ReturnType<NodeRunitHost['toolVersions']>> {
     if (this.pendingToolVersions) return this.pendingToolVersions;
-    const version = (tool: 'node' | 'npm') =>
-      new Promise<string | null>((resolve) => {
-        execFile(
-          PREFIX + '/bin/' + tool,
-          ['--version'],
-          { encoding: 'utf8', shell: false, timeout: 1500, maxBuffer: 128 },
-          (error, stdout) => resolve(error ? null : stdout.trim()),
-        );
-      });
-    this.pendingToolVersions = Promise.all([version('node'), version('npm')])
-      .then(([nodeVersion, npmVersion]) => ({ nodeVersion, npmVersion }))
-      .finally(() => {
-        this.pendingToolVersions = null;
-      });
+    this.pendingToolVersions = readNodeToolVersions().finally(() => {
+      this.pendingToolVersions = null;
+    });
     return this.pendingToolVersions;
   }
 
@@ -936,11 +915,37 @@ export class NodeRunitHost {
     if (approved !== true) throw new Error('Explicit owned start approval required');
     return this.withLifecycleLocks(id, () => this.startLocked(id));
   }
-  private async startLocked(id: string): Promise<ReturnType<NodeRunitHost['status']>> {
+  async recover(id: string): Promise<boolean> {
+    return this.withLifecycleLocks(id, async () => {
+      const state = this.record(id);
+      const recovery = readRecoveryRecord(state?.recovery, 'stopped');
+      if (
+        !state?.activeRelease ||
+        state.lastGoodRelease !== state.activeRelease ||
+        state.desired !== 'running' ||
+        recovery.desired !== 'running' ||
+        recovery.pending ||
+        (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
+        (state.process && !nodePidAbsent(state.process.pid)) ||
+        this.unitState(id) !== 'down'
+      )
+        return false;
+      return (await this.startLocked(id, true)) !== null;
+    });
+  }
+  private async startLocked(id: string): Promise<ReturnType<NodeRunitHost['status']>>;
+  private async startLocked(
+    id: string,
+    automatic: true,
+  ): Promise<ReturnType<NodeRunitHost['status']> | null>;
+  private async startLocked(id: string, automatic = false) {
     const state = this.record(id);
     if (!state?.activeRelease || state.lastGoodRelease !== state.activeRelease)
       throw new Error('No verified active Node release to resume');
-    if (state.desired !== 'stopped' || state.process !== null || this.unitState(id) !== 'down')
+    if (
+      (!automatic && (state.desired !== 'stopped' || state.process !== null)) ||
+      this.unitState(id) !== 'down'
+    )
       throw new Error('Owned Node service is not safely stopped');
     if (!(await portFree(state.port))) throw new Error('Owned Node port is occupied');
     const release = this.projects.release(id, state.activeRelease);
@@ -951,6 +956,13 @@ export class NodeRunitHost {
       throw new Error('Node release dependencies or toolchain no longer supported');
     if (this.checkReleaseSyntax(id, state.activeRelease).status !== 'syntax-valid')
       throw new Error('Node release source syntax invalid');
+    if (automatic) {
+      if (state.process && !nodePidAbsent(state.process.pid)) return null;
+      const attempt = prepareVerifiedRecovery(readRecoveryRecord(state.recovery, 'stopped'));
+      if (!attempt) return null;
+      state.recovery = attempt;
+      this.writeState(id, state);
+    }
     const nonce = randomBytes(24).toString('hex');
     this.script(id, state.activeRelease, state.port, nonce);
     state.readinessNonce = nonce;
@@ -960,11 +972,14 @@ export class NodeRunitHost {
       if (result.result?.exit !== 0) throw new Error('Runit one-shot start rejected');
       const proof = await this.settle(id, state.activeRelease, state.port, nonce);
       state.process = proof;
-      this.recoveryIntent(state, 'running');
+      if (automatic && state.recovery) state.recovery = recordRecoveredRunning(state.recovery);
+      else this.recoveryIntent(state, 'running');
       state.desired = 'running';
       this.history(state, 'start', state.activeRelease);
       this.writeState(id, state);
     } catch (error) {
+      // Uncertain automatic starts retain their durable attempt and prior proof.
+      if (automatic) throw error;
       state.process = null;
       state.desired = 'stopped';
       this.history(state, 'failed', state.activeRelease);

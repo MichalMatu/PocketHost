@@ -279,3 +279,14 @@ export function readBoundedNodePreview(port: number): Promise<string> {
     request.once('error', reject);
   });
 }
+
+/** A missing proc read alone is not proof of process absence. */
+export function nodePidAbsent(pid: number): boolean {
+  if (!Number.isSafeInteger(pid) || pid < 2) return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ESRCH';
+  }
+}

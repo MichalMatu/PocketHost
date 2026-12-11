@@ -7,6 +7,7 @@ import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { stored } from '../../src/modules/host/node-runit-records.ts';
+import { readHostingBootId } from '../../src/modules/host/hosting-recovery-boot.ts';
 
 function fixture(t) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'ph-runit-'));
@@ -113,4 +114,59 @@ test('Node manual stop persists intent before halt and settles only after verifi
   assert.equal(saved.recovery.revision, 6);
   assert.equal(saved.recovery.pending, false);
   assert.equal(saved.recovery.restartOnCrash, true);
+});
+
+test('Node automatic recovery admits only a verified stopped opted-in release', async (t) => {
+  const { project, projects, host } = fixture(t);
+  const release = 'r-' + 'a'.repeat(32);
+  let saved = {
+    desired: 'running',
+    activeRelease: release,
+    lastGoodRelease: release,
+    process: null,
+    port: 19300,
+    unit: nodeHostingUnitName(project.id),
+    history: [],
+    recovery: {
+      schema: 1,
+      desired: 'running',
+      restoreOnBoot: false,
+      restartOnCrash: false,
+      revision: 1,
+      attempts: 0,
+      lastAttemptAtMs: null,
+      pending: false,
+      bootId: readHostingBootId(),
+    },
+  };
+  host.record = () => structuredClone(saved);
+  host.writeState = (_, value) => {
+    saved = structuredClone(value);
+  };
+  host.unitState = () => 'down';
+  projects.release = () => ({ plan: {} });
+  host.projects.release = projects.release;
+  host.dependenciesReady = () => true;
+  host.toolchain = () => ({ status: 'review-required' });
+  host.checkReleaseSyntax = () => ({ status: 'syntax-valid' });
+  host.script = () => {
+    assert.equal(saved.recovery.pending, true);
+    assert.equal(saved.recovery.attempts, 1);
+  };
+  let starts = 0;
+  host.admin.apply = async (command) => {
+    assert.equal(command, 'once');
+    starts += 1;
+    return { result: { exit: 0 } };
+  };
+  host.settle = async () => ({ pid: process.pid, ticks: '123' });
+  host.status = () => ({ state: 'running' });
+  assert.equal(await host.recover(project.id), false);
+  saved.recovery.restartOnCrash = true;
+  assert.equal(await host.recover(project.id), true);
+  assert.equal(starts, 1);
+  assert.equal(saved.recovery.pending, false);
+  assert.equal(saved.recovery.attempts, 1);
+  assert.equal(await host.recover(project.id), false);
+  assert.equal(starts, 1);
 });
