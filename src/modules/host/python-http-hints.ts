@@ -20,10 +20,8 @@ export function pythonHttpHintPaths(entrypoint: string): string[] {
 
 const assignment =
   /^\s*[A-Za-z_]\w*\s*=\s*(?:int\(\s*)?os\.(?:getenv|environ\.get)\(\s*(['"])([A-Z][A-Z0-9_]{0,63})\1\s*[,)]/;
-const decorator =
-  /^\s*@[A-Za-z_]\w*\.get\(\s*(['"])(\/[A-Za-z0-9_/-]*)\1\s*[,)]/;
-const dispatch =
-  /^\s*(['"])(\/[A-Za-z0-9_/-]*)\1\s*:\s*lambda\b[^#]*\bhandle_readiness\(/;
+const decorator = /^\s*@[A-Za-z_]\w*\.get\(\s*(['"])(\/[A-Za-z0-9_/-]*)\1\s*[,)]/;
+const dispatch = /^\s*(['"])(\/[A-Za-z0-9_/-]*)\1\s*:\s*lambda\b[^#]*\bhandle_readiness\(/;
 const ready = /(?:^|\/)(?:ready|readiness)$/;
 const health = /(?:^|\/)(?:health|healthz)$/;
 
