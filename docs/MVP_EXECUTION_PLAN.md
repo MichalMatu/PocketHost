@@ -43,7 +43,6 @@ A1–A3 evaluations are closed within their recorded scopes. A3 terminal stop co
 
 Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. Owner confirmed manual public HTTPS reachability and subsequent real two-site panel restart continuity passed. Independent real stop, worker-crash recovery and endurance qualification remain separate evidence gaps. The final UX package is ACCEPTED / CLOSED_SCOPED as of 4 December 2026. CF3 account setup is deployed with focused QA and local readback; owner real-account read and save/reload acceptance passed; three CF3 follow-ups deployed and scoped QA/visual measurements passed. CF2, CF4–CF5 and remaining unimplemented S8–S12 scopes are separately gated; see [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md) and [roadmap](ROADMAP.md). A new owner-authorized scope is required before starting further work; all deferred scopes retain their approval gates.
 
-
 ## Hosting Recovery & Autostart
 
 Priority owner request, 11 December 2026. A real A8 reboot exposed a recovery gap; the panel came back but previously running Python apps did not. Node/Static appear stopped in owner screenshots; audit previous intent rather than assume they should all start. See [evidence](checkpoints/2026-12-11-python-live-onboarding.md).

@@ -9,7 +9,6 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import ProjectsPage from "@/app/projects/page"
-import { applyPythonDeployment, type PythonProject } from "@/app/projects/python/python-project-client"
 
 afterEach(() => vi.unstubAllGlobals())
 
