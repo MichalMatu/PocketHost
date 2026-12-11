@@ -101,8 +101,7 @@ function fixture(t, realSupervisor = false) {
     lifecycleEffects: {
       status: realSupervisor
         ? readUnitStatusAsync
-        : async (folder) =>
-            running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture',
+        : async (folder) => (running.has(path.basename(folder)) ? 'run: fixture' : 'down: fixture'),
       observe: (_status, marker) =>
         running.has(path.basename(path.dirname(marker))) ? proof : null,
       portFree: async () => true,
@@ -529,9 +528,15 @@ test('stopped Python archive retains project, SQLite sidecars, unit and logs; re
   assert.equal(readFileSync(path.join(retained, 'logs/current'), 'utf8'), 'retained log');
   assert.equal(existsSync(path.join(retained, 'project/releases', next, 'source/server.py')), true);
   assert.equal(existsSync(path.join(retained, 'unit/python-launch.json')), true);
-  assert.deepEqual(readRunitRegistry(registerFile).map((entry) => entry.name), [b.id]);
+  assert.deepEqual(
+    readRunitRegistry(registerFile).map((entry) => entry.name),
+    [b.id],
+  );
   assert.deepEqual(retirementCalls, [['-w', '20', 'exit', path.join(retained, 'unit')]]);
-  assert.deepEqual(commands, [['once', a.id], ['stop', a.id]]);
+  assert.deepEqual(commands, [
+    ['once', a.id],
+    ['stop', a.id],
+  ]);
   const c = projects.create('Reuse port fixture');
   const third = stage(c, null, 'd');
   assert.equal((await host.provision(c.id, third, [], true)).port, PYTHON_FIRST_PORT);
@@ -553,8 +558,7 @@ test('unverified Python supervisor exit retains project, reservation, registry a
   const a = projects.create('Incomplete retirement fixture');
   const release = stage(a, null, 'a');
   await host.provision(a.id, release, [], true);
-  const archive = () =>
-    host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release);
+  const archive = () => host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release);
   await assert.rejects(archive(), /supervise|ENOENT/);
   assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
   attachSupervisor(a.id);
@@ -563,7 +567,10 @@ test('unverified Python supervisor exit retains project, reservation, registry a
   assert.equal((await host.status(a.id)).state, 'unknown');
   assert.equal(existsSync(path.join(projectRoot, a.id)), true);
   assert.equal(existsSync(path.join(root, 'logs', a.id)), true);
-  assert.equal(readRunitRegistry(registerFile).some((entry) => entry.name === a.id), true);
+  assert.equal(
+    readRunitRegistry(registerFile).some((entry) => entry.name === a.id),
+    true,
+  );
   const retained = path.join(projectRoot, '.retired', a.id);
   assert.equal(existsSync(path.join(retained, 'retirement.json')), true);
   assert.equal(existsSync(path.join(retained, 'complete.json')), false);

@@ -254,14 +254,12 @@ export class PythonProjectRuntime {
         specDigest(this.spec(id, state.selected, state.port)) !== state.digest
       )
         throw new Error('Python archive requires exact verified stopped project');
-      verifyArchiveReleases(
-        this.projects,
-        folder,
-        id,
-        this.container,
-        state.port,
-        [state.selected, state.lastGood, state.previousGood, expectedCandidate],
-      );
+      verifyArchiveReleases(this.projects, folder, id, this.container, state.port, [
+        state.selected,
+        state.lastGood,
+        state.previousGood,
+        expectedCandidate,
+      ]);
       return await retireStoppedPython({
         root: this.root,
         id,
