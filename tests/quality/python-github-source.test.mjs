@@ -6,6 +6,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { GitHubAccountHost } from '../../src/modules/host/github-account.ts';
 import { suggestPythonFrontendCommands } from '../../src/modules/host/python-frontend-command-plan.ts';
+import { suggestPythonHttpSettings } from '../../src/modules/host/python-http-hints.ts';
 
 const commit = 'a'.repeat(40);
 const root = 'b'.repeat(40);
@@ -16,7 +17,8 @@ function fixture(t, options = {}) {
   const folder = mkdtempSync(path.join(os.tmpdir(), 'python-github-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   const files = {
-    'server.py': Buffer.from('print("fixture")'),
+    'server.py': Buffer.from('host = os.getenv("APP_HOST", "127.0.0.1")\nport = int(os.getenv("APP_PORT", "8000"))'),
+    'backend/app/main.py': Buffer.from('@app.get("/health")\ndef health(): pass'),
     'backend/requirements.txt': Buffer.from('fastapi==0.139.0'),
     'frontend/package.json': Buffer.from(
       JSON.stringify({
@@ -91,7 +93,12 @@ test('authenticated Python preview reviews pinned nested source without reading 
   assert.deepEqual(preview.plan.frontend, { directory: 'frontend', npmLock: true });
   assert.equal(preview.frontendBuild, 'vite build');
   assert.deepEqual(preview.frontendCommands, { vite: 'vite' });
-  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 2);
+  assert.deepEqual(preview.httpSuggestions, {
+    hostEnvironment: 'APP_HOST',
+    portEnvironment: 'APP_PORT',
+    readinessPath: '/health',
+  });
+  assert.equal(calls.filter((call) => call.includes('/git/blobs/')).length, 4);
   assert.equal(JSON.stringify(preview).includes(token), false);
 });
 
@@ -150,4 +157,25 @@ test('suggests only unambiguous locked build binaries including nested npm scrip
     null,
   );
   assert.equal(suggestPythonFrontendCommands(manifest, {}), null);
+});
+
+test('HTTP hints require a unique pair and literal route, preferring explicit readiness', () => {
+  const config = 'HOST = os.environ.get("APP_HOST", "127.0.0.1")\nPORT = int(os.environ.get("APP_PORT", "8000"))';
+  const route = '"/api/health/ready": lambda: health.handle_readiness(handler),';
+  assert.deepEqual(suggestPythonHttpSettings([config, route, '@app.get("/health")']), {
+    hostEnvironment: 'APP_HOST',
+    portEnvironment: 'APP_PORT',
+    readinessPath: '/api/health/ready',
+  });
+  for (const sources of [
+    [config],
+    [route],
+    [config, route, 'other = os.getenv("OTHER_HOST", "")'],
+    [config, '@app.get("/health")', '@app.get("/healthz")'],
+    [config.replace('APP_PORT', 'OTHER_PORT'), route],
+    ['"""' + config + '"""', route],
+    [config, '# @app.get("/health")'],
+  ]) {
+    assert.equal(suggestPythonHttpSettings(sources), null);
+  }
 });

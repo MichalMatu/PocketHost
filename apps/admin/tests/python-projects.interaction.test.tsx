@@ -109,6 +109,7 @@ it.each([false, true])("stages reviewed Python settings and confirms pinned cand
       ...selection, paths: frontend ? ["server.py", "frontend/package.json", "frontend/package-lock.json"] : ["server.py"], bytes: 42,
       frontendBuild: frontend ? "npm run typecheck && vite build" : null,
       frontendCommands: frontend ? { tsc: "typescript", vite: "vite" } : null,
+      httpSuggestions: frontend ? { hostEnvironment: "APP_HOST", portEnvironment: "APP_PORT", readinessPath: "/api/health/ready" } : null,
       plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: [],
         requirementsFile: null, frontend: frontend ? { directory: "frontend", npmLock: true } : null, issues: [] },
     } }) }
@@ -117,7 +118,7 @@ it.each([false, true])("stages reviewed Python settings and confirms pinned cand
         ...selection, expectedCandidate: null,
         runtime: { source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: frontend ? "frontend" : null },
           profile: "debian12-arm64", guestPackages: [], entrypointArgs: [], initializationArgs: null },
-        http: { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
+        http: frontend ? { hostEnvironment: "APP_HOST", portEnvironment: "APP_PORT", readinessPath: "/api/health/ready" } : { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
         data: { layout: "environment", bindings: [] }, frontend: frontend ? { reviewedBuildScript: "npm run typecheck && vite build", reviewedCommands: { tsc: "typescript", vite: "vite" } } : null, environment: {},
       })
       staged = true
@@ -141,6 +142,7 @@ it.each([false, true])("stages reviewed Python settings and confirms pinned cand
     state: selection }]}><ProjectsPage /></MemoryRouter>)
   const save = await screen.findByRole("button", { name: "Save configuration & continue" })
   if (frontend) {
+    expect((screen.getByRole("textbox", { name: "Host variable" }) as HTMLInputElement).value).toBe("APP_HOST")
     expect((screen.getByRole("textbox", { name: "Frontend build commands (command=package, one per line)" }) as HTMLTextAreaElement).value).toBe("tsc=typescript\nvite=vite")
     expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/stage") && options?.method === "POST")).toHaveLength(0)
   }

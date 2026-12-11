@@ -118,6 +118,11 @@ const previewSchema = sourceSelection.extend({
     issues: z.array(z.string()).max(4),
   }).nullable(),
   frontendBuild: z.string().max(4096).nullable(),
+  httpSuggestions: z.object({
+    hostEnvironment: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/),
+    portEnvironment: z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/),
+    readinessPath: z.string().max(256).regex(/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]*$/),
+  }).refine(value => value.hostEnvironment !== value.portEnvironment).nullable().default(null),
   frontendCommands: z.record(z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/),
     z.string().regex(/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/)).refine(value => Object.keys(value).length <= 32).nullable().default(null),
 })

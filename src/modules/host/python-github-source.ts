@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { suggestPythonSourcePlan } from '../../shared/python-source-plan.ts';
 import { validPythonSourcePath } from './python-project-host.ts';
 import { suggestPythonFrontendCommands } from './python-frontend-command-plan.ts';
+import { pythonHttpHintPaths, suggestPythonHttpSettings } from './python-http-hints.ts';
 
 const SHA = /^[a-f0-9]{40}$/;
 const MAX_FILE = 8 * 1024 * 1024;
@@ -134,6 +135,27 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
       // A malformed lock cannot supply suggestions; preparation still requires review.
     }
   }
+  let httpSuggestions: ReturnType<typeof suggestPythonHttpSettings> = null;
+  if (plan?.entrypoint) {
+    const wanted = new Set(pythonHttpHintPaths(plan.entrypoint));
+    const selected = entries.filter((entry) => wanted.has(entry.path));
+    if (
+      selected.every((entry) => entry.size <= 64 * 1024) &&
+      selected.reduce((sum, entry) => sum + entry.size, 0) <= 256 * 1024
+    ) {
+      const sources: string[] = [];
+      for (const entry of selected) {
+        const bytes = await blob(input, entry);
+        try {
+          sources.push(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+        } catch {
+          sources.length = 0;
+          break;
+        }
+      }
+      httpSuggestions = suggestPythonHttpSettings(sources);
+    }
+  }
   return {
     repository: input.repository,
     commit: input.commit,
@@ -143,6 +165,7 @@ export async function reviewPinnedPythonSource(input: PinnedReader) {
     plan,
     frontendBuild: typeof build === 'string' && build.length <= 4096 ? build : null,
     frontendCommands,
+    httpSuggestions,
   };
 }
 

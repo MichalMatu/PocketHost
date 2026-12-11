@@ -38,9 +38,10 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   const [packages, setPackages] = useState("")
   const [args, setArgs] = useState("")
   const [initialization, setInitialization] = useState("")
-  const [host, setHost] = useState("HOST")
-  const [port, setPort] = useState("PORT")
-  const [health, setHealth] = useState("/health")
+  const [host, setHost] = useState(preview.httpSuggestions?.hostEnvironment ?? "HOST")
+  const [port, setPort] = useState(preview.httpSuggestions?.portEnvironment ?? "PORT")
+  const [health, setHealth] = useState(preview.httpSuggestions?.readinessPath ?? "/health")
+  const [suggested, setSuggested] = useState(Boolean(preview.httpSuggestions))
   const [fixed, setFixed] = useState(false)
   const [data, setData] = useState("")
   const [environment, setEnvironment] = useState("")
@@ -50,6 +51,14 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   const [error, setError] = useState("")
   const flight = useRef(false)
   const disabled = !enabled || busy || uncertain
+  const changeEntrypoint = (value: string) => {
+    setEntrypoint(value)
+    if (!suggested || value === preview.plan?.entrypoint) return
+    if (host === preview.httpSuggestions?.hostEnvironment) setHost("HOST")
+    if (port === preview.httpSuggestions?.portEnvironment) setPort("PORT")
+    if (health === preview.httpSuggestions?.readinessPath) setHealth("/health")
+    setSuggested(false)
+  }
   const stage = async () => {
     if (disabled || flight.current) return
     setError("")
@@ -89,9 +98,9 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   }
   return <section aria-label="Python application configuration" className="space-y-3 border-t pt-3">
     <h3 className="font-semibold">Application configuration</h3>
-    <p className="text-sm text-muted-foreground">Review the detected entrypoint and HTTP settings. Staging saves the configuration without running the application.</p>
+    <p className="text-sm text-muted-foreground">{suggested ? "HTTP settings suggested from the pinned source. Review or edit them before saving." : "Review the entrypoint and HTTP settings; default values may need editing."} Staging saves the configuration without running the application.</p>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1 text-sm">Python entrypoint<Input value={entrypoint} disabled={disabled} onChange={event => setEntrypoint(event.target.value)} /></label>
+      <label className="grid gap-1 text-sm">Python entrypoint<Input value={entrypoint} disabled={disabled} onChange={event => changeEntrypoint(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Requirements file (optional)<Input value={requirements} disabled={disabled} onChange={event => setRequirements(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Host variable<Input value={host} disabled={disabled} onChange={event => setHost(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Port variable<Input value={port} disabled={disabled} onChange={event => setPort(event.target.value)} /></label>
