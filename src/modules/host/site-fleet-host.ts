@@ -40,6 +40,7 @@ import {
   SITE_SCRIPT,
   ticks,
   present,
+  pidAbsent,
   owned,
   state,
   portFree,
@@ -50,7 +51,11 @@ import {
   recordStopIntent,
   finishRecoveryAttempt,
 } from '../../shared/hosting-recovery-record.ts';
-import { recordVerifiedRunning } from './hosting-recovery-boot.ts';
+import {
+  prepareVerifiedRecovery,
+  recordRecoveredRunning,
+  recordVerifiedRunning,
+} from './hosting-recovery-boot.ts';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -596,7 +601,29 @@ export class SiteFleetHost {
   async start(id: string): Promise<FleetProject> {
     return this.lock(() => this.startInternal(id));
   }
-  private async startInternal(id: string): Promise<FleetProject> {
+  async recover(id: string): Promise<boolean> {
+    return this.lock(async () => {
+      const item = this.record(id);
+      const recovery = readRecoveryRecord(item.recovery, 'stopped');
+      if (
+        recovery.desired !== 'running' ||
+        recovery.pending ||
+        (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
+        !item.activeRelease ||
+        (item.process && !pidAbsent(item.process.pid)) ||
+        !(await portFree(item.port))
+      )
+        return false;
+      this.counts(id, item.activeRelease);
+      const attempt = prepareVerifiedRecovery(recovery);
+      if (!attempt) return false;
+      item.recovery = attempt;
+      this.save(id, item);
+      await this.startInternal(id, true);
+      return true;
+    });
+  }
+  private async startInternal(id: string, automatic = false): Promise<FleetProject> {
     const item = this.record(id);
     if (!item.activeRelease) throw new RangeError('Publish the site before Start');
     const folder = this.site(id);
@@ -638,14 +665,16 @@ export class SiteFleetHost {
       if (!owned(item, folder)) break;
       if (await this.health(id)) {
         const recovery = readRecoveryRecord(item.recovery, 'stopped');
-        item.recovery = recordVerifiedRunning(recovery);
+        item.recovery = automatic
+          ? recordRecoveredRunning(recovery)
+          : recordVerifiedRunning(recovery);
         this.save(id, item);
         return this.inspect(id);
       }
       await wait(120);
     }
     try {
-      await this.stopInternal(id);
+      await this.stopInternal(id, !automatic);
     } catch {
       /* Retain marker for investigation. */
     }
@@ -654,13 +683,15 @@ export class SiteFleetHost {
   async stop(id: string): Promise<FleetProject> {
     return this.lock(() => this.stopInternal(id));
   }
-  private async stopInternal(id: string): Promise<FleetProject> {
+  private async stopInternal(id: string, manual = true): Promise<FleetProject> {
     const item = this.record(id);
     const recovery = readRecoveryRecord(item.recovery, 'stopped');
-    item.recovery = recordStopIntent(recovery, recovery.revision);
-    this.save(id, item);
+    if (manual) {
+      item.recovery = recordStopIntent(recovery, recovery.revision);
+      this.save(id, item);
+    }
     if (!item.process) {
-      if (item.recovery.pending && (await portFree(item.port))) this.finishStop(id, item);
+      if (item.recovery?.pending && (await portFree(item.port))) this.finishStop(id, item);
       return this.inspect(id);
     }
     const folder = this.site(id);

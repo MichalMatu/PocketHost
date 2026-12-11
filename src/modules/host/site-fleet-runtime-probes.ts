@@ -18,6 +18,15 @@ export function ticks(pid: number): string | null {
     return null;
   }
 }
+/** Absence is proven only by ESRCH, not by an unreadable proc entry. */
+export function pidAbsent(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ESRCH';
+  }
+}
 export function present(pid: number): boolean {
   return existsSync('/proc/' + pid + '/stat');
 }

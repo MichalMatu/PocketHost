@@ -270,3 +270,40 @@ test('H2: invalid deploy and failed staging preserve active and rollback release
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('Static recovery requires opt-in and verified absence; preserves attempt budget', async () => {
+  const { tmp, root } = fixture();
+  const fleet = new SiteFleetHost(root, await freePort());
+  let id;
+  try {
+    const item = await fleet.create('Recovery fixture');
+    id = item.id;
+    await fleet.deploy(id, [file('index.html', '<h1>Recovery</h1>')]);
+    assert.equal(await fleet.recover(id), false);
+    await fleet.start(id);
+    const filename = path.join(root, id, '.pockethost-site.json');
+    const running = JSON.parse(readFileSync(filename, 'utf8'));
+    assert.equal(await fleet.recover(id), false);
+    await fleet.stop(id);
+    const stopped = JSON.parse(readFileSync(filename, 'utf8'));
+    stopped.recovery = {
+      ...running.recovery,
+      restoreOnBoot: true,
+      bootId: '00000000-0000-0000-0000-000000000000',
+    };
+    stopped.process = running.process;
+    writeFileSync(filename, JSON.stringify(stopped));
+    assert.equal(await fleet.recover(id), true);
+    const recovered = JSON.parse(readFileSync(filename, 'utf8'));
+    assert.equal(recovered.recovery.attempts, 1);
+    assert.equal(recovered.recovery.pending, false);
+    assert.equal(recovered.recovery.desired, 'running');
+    assert.equal(recovered.activeRelease, running.activeRelease);
+    assert.equal(await fleet.recover(id), false);
+    await fleet.stop(id);
+    assert.equal(await fleet.recover(id), false);
+  } finally {
+    if (id && fleet.inspect(id).state === 'running') await fleet.stop(id);
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
