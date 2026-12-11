@@ -54,3 +54,14 @@ Code `77646fb14cbbfad91f99aea1c30800e94e37189a`, formatting correction and quali
 ## Acceptance boundary
 
 Real API onboarding and LAN HTTP/asset checks passed; this is not a full end-to-end interactive browser acceptance of the live onboarding form or either application's features. Owner visual review is pending. Application-specific configuration remains explicitly reviewed; frontend command suggestions are now qualified, while custom HTTP settings, native packages, initialization, secrets and persistent data remain manually reviewed. No broader automatic configuration inference is certified. Keep both projects running for owner review. Archive only after explicit request and exact stopped ownership verification. No unrelated feature scope or repeated full regression.
+
+## Python Traffic refinement
+
+Owner confirmed both test apps work and requested Traffic parity and easier onboarding. Exact LIVE `1848fd5e683c8e23a5c0a5cb9c1b6090395e5f5e`; implementation `df47f5549f9d682efffb96129449dc1bb5630c10` followed by typed-boundary correction. Reuses existing shared Traffic panel and bounded recorder, per-project private snapshot retained with archive. Only admitted completed LAN proxy responses counted; no direct loopback traffic, retrospective reconstruction or Python application instrumentation. Latency begins after runtime admission. RPS refers to gateway session and is freshness-limited. No public routing changes.
+
+- `pockethost-a8-python-traffic-qa-20261211-v1`: invalid timeout, no tests.
+- `pockethost-a8-python-traffic-qa-20261211-v2`: six checks passed, admin typecheck failed on JS observer import; backend/UI tests skipped.
+- `pockethost-a8-python-traffic-qa-20261211-v3`: 9/9 focused gates PASS, eight backend files and two UI files including existing Node/Static collector/API regressions. Unrelated mapped tests deferred.
+- `pockethost-a8-python-traffic-deploy-20261211-v1`: 13:05:11 UTC, exit 0. UX-LOCK 201 paths PASS, guarded deployment and protected services unchanged. Both test apps' release, port, PID and start ticks preserved; root and health HTTP 200. Actual IleStoi traffic: 3 requests, 229565 bytes, 3 latency samples. Actual PhotoMap traffic: 3 requests, 6805 bytes, 3 latency samples. Both current=true, 7d LAN API 200 and same request count. Traffic history starts at collection, not before deployment.
+
+Status: DEPLOYED_SCOPED. Browser observation of the new Traffic tab is separate; further generic configuration improvements are requested. Preserve both running test applications.
