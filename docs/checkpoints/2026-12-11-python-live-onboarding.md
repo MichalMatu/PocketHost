@@ -47,6 +47,10 @@ Code `77646fb14cbbfad91f99aea1c30800e94e37189a`, formatting correction and quali
 - `pockethost-a8-python-frontend-command-suggestion-qa-20261211-v2`: 9/9 focused checks PASS, including backend preview tests and UI staging.
 - `pockethost-a8-python-frontend-command-suggestion-deploy-20261211-v1`: guarded deployment PASS at 12:27 UTC; both live application identities, PID/start ticks, LAN pages and health HTTP 200 unchanged. Actual pinned PhotoMap preview supplied `tsc=typescript` and `vite=vite`; IleStoi supplied null. Both preview operations preserved the catalog.
 
+## Read-only populated catalog observation
+
+`pockethost-mac-python-live-onboarding-catalog-20261211-v1` completed 12:34:34 UTC. Exact tool/live SHA `709a6d07843a367dee8555bd1e2e6350fb452629`; test-lab run `1796992450923-709a6d07`. Python catalog and add-Python route rendered and captured at mobile, tablet and desktop (6/6); catalog API 200, valid JSON and expected shape (1/1). Zero recorded overflow, tab overlap, unlabeled or undersized controls, JavaScript/console errors, failed/blocked/canceled requests. This is read-only browser observation, not an interactive live import or application feature test. Screenshots remain local to the Mac lab.
+
 ## Acceptance boundary
 
 Real API onboarding and LAN HTTP/asset checks passed; this is not a full end-to-end interactive browser acceptance of the live onboarding form or either application's features. Owner visual review is pending. Application-specific configuration remains explicitly reviewed; frontend command suggestions are now qualified, while custom HTTP settings, native packages, initialization, secrets and persistent data remain manually reviewed. No broader automatic configuration inference is certified. Keep both projects running for owner review. Archive only after explicit request and exact stopped ownership verification. No unrelated feature scope or repeated full regression.
