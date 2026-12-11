@@ -918,7 +918,8 @@ export class NodeRunitHost {
         recovery.desired !== 'running' ||
         recovery.pending ||
         (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
-        (state.process && !nodePidAbsent(state.process.pid)) ||
+        !state.process ||
+        !nodePidAbsent(state.process.pid) ||
         this.unitState(id) !== 'down'
       )
         return false;
@@ -949,7 +950,13 @@ export class NodeRunitHost {
     if (this.checkReleaseSyntax(id, state.activeRelease).status !== 'syntax-valid')
       throw new Error('Node release source syntax invalid');
     if (automatic) {
-      if (state.process && !nodePidAbsent(state.process.pid)) return null;
+      if (
+        !state.process ||
+        !nodePidAbsent(state.process.pid) ||
+        this.unitState(id) !== 'down' ||
+        !(await portFree(state.port))
+      )
+        return null;
       const attempt = prepareVerifiedRecovery(readRecoveryRecord(state.recovery, 'stopped'));
       if (!attempt) return null;
       state.recovery = attempt;

@@ -291,6 +291,8 @@ test('Static recovery requires opt-in and verified absence; preserves attempt bu
       restoreOnBoot: true,
       bootId: '00000000-0000-0000-0000-000000000000',
     };
+    writeFileSync(filename, JSON.stringify(stopped));
+    assert.equal(await fleet.recover(id), false);
     stopped.process = running.process;
     writeFileSync(filename, JSON.stringify(stopped));
     assert.equal(await fleet.recover(id), true);

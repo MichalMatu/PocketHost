@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readlinkSync } from 'node:fs';
+import { readFileSync, readlinkSync } from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 import type { FleetProject, RecordOnDisk } from './site-fleet-contract.ts';
@@ -27,9 +27,6 @@ export function pidAbsent(pid: number): boolean {
     return (error as NodeJS.ErrnoException).code === 'ESRCH';
   }
 }
-export function present(pid: number): boolean {
-  return existsSync('/proc/' + pid + '/stat');
-}
 export function owned(marker: RecordOnDisk, directoryPath: string): boolean {
   const child = marker.process;
   if (!child || ticks(child.pid) !== child.ticks) return false;
@@ -49,7 +46,7 @@ export function owned(marker: RecordOnDisk, directoryPath: string): boolean {
 export function state(marker: RecordOnDisk, dir: string): FleetProject['state'] {
   if (!marker.process) return 'stopped';
   if (owned(marker, dir)) return 'running';
-  return present(marker.process.pid) ? 'unknown' : 'stopped';
+  return pidAbsent(marker.process.pid) ? 'stopped' : 'unknown';
 }
 export function portFree(port: number): Promise<boolean> {
   return new Promise((resolve) => {

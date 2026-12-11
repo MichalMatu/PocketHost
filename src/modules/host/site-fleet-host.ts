@@ -40,7 +40,6 @@ import {
 import {
   SITE_SCRIPT,
   ticks,
-  present,
   pidAbsent,
   owned,
   state,
@@ -607,7 +606,8 @@ export class SiteFleetHost {
         recovery.pending ||
         (!recovery.restoreOnBoot && !recovery.restartOnCrash) ||
         !item.activeRelease ||
-        (item.process && !pidAbsent(item.process.pid)) ||
+        !item.process ||
+        !pidAbsent(item.process.pid) ||
         !(await portFree(item.port))
       )
         return false;
@@ -624,8 +624,11 @@ export class SiteFleetHost {
     const item = this.record(id);
     if (!item.activeRelease) throw new RangeError('Publish the site before Start');
     const folder = this.site(id);
-    if (state(item, folder) === 'running') return this.inspect(id);
-    if (item.process && present(item.process.pid))
+    if (state(item, folder) === 'running') {
+      if (automatic) throw new Error('Recovery process identity changed');
+      return this.inspect(id);
+    }
+    if (item.process && !pidAbsent(item.process.pid))
       throw new Error('Unverified process; Start denied');
     if (!(await portFree(item.port))) throw new Error('Owned port occupied by another listener');
     const logName = path.join(folder, 'activity.log');
@@ -688,11 +691,11 @@ export class SiteFleetHost {
       this.save(id, item);
     }
     if (!item.process) {
-      if (item.recovery?.pending && (await portFree(item.port))) this.finishStop(id, item);
+      if (item.recovery?.pending) throw new Error('Pending recovery lacks process proof');
       return this.inspect(id);
     }
     const folder = this.site(id);
-    if (!present(item.process.pid)) {
+    if (pidAbsent(item.process.pid)) {
       if (!(await portFree(item.port))) throw new Error('Owned port still occupied: manual review');
       this.finishStop(id, item);
       return this.inspect(id);
@@ -700,7 +703,7 @@ export class SiteFleetHost {
     if (!owned(item, folder)) throw new Error('Unverified process: signal denied');
     process.kill(item.process.pid, 'SIGTERM');
     for (let i = 0; i < 45; i++) {
-      if (!owned(item, folder) && (await portFree(item.port))) {
+      if (pidAbsent(item.process.pid) && (await portFree(item.port))) {
         this.finishStop(id, item);
         return this.inspect(id);
       }
