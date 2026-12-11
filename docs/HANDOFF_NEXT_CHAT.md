@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-11
 purpose: Current Python Hosting release checkpoint and accepted baseline
 ---
 
@@ -13,7 +13,7 @@ Accepted and CLOSED_SCOPED. Exact qualified LIVE `4d7ace037339b3d0c6a3c310565498
 
 ## Current S12 Python Hosting — 10 December, 16:20 CET
 
-DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. A8 LIVE `674f532937e5d07f47e069599e6c0808631e6be9`;
+DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. initial deployed `674f5329`;
 qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 [Final release evidence](checkpoints/2026-12-10-python-hosting-release.md) and
 [setup plan](PYTHON_HOSTING_PLAN.md).
@@ -26,18 +26,18 @@ qualified lab-only source `74329b5015c28d2cdbe083dd28daba428d15ec13`.
 
 ## FAST FLOW owner UX feedback — 10 December
 
-F01–F03 deployed: `f699cde3d28ec31b104d376945028e131e4cffc3`, A8 QA 11/11, Mac after 9/9 views + 1/1 GET. F04–F05 deployed: `709d960fd4e2a407394a55fa5c3dc7243f5777ca`, QA 7/7. Both guarded deploys PASS; protected services unchanged.
+F01–F05 deployed: `f699cde` / `709d960`, QA 11/11 and 7/7, guarded deploys PASS; protected services unchanged.
 
 - F01: equal 2×2 native cards; mobile one column.
 - F02: dedicated GitHub import at `/hosting/new?source=github`.
 - F03: Python Hosting link, exact query-aware navigation exception; baseline unchanged.
 - F04–F05: shared catalog rows and project workspace; verified creation opens details.
 - F06: remove redundant detail back button; shared overview and in-place loading.
-- F07: Settings / Danger zone archives only empty unprovisioned projects into `.retired`, retaining files. Source-bearing/provisioned retirement remains separate. No owner project archived by QA.
+- F07: Settings / Danger zone archives only empty unprovisioned projects into `.retired`, retaining files. Provisioned retirement remains separate. No owner project archived by QA.
 
 F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed `6e98726f1b2962ace31126e076d3fece4a4529fc`; QA 7/7. Draft resumes Source, automatic repository inventory and pinned preview, config leads to Deployments.
 
-F09 `60296d9`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 `983d45c`: header lifecycle/attested metrics; QA 11/11, Mac 9/9 + GET. F11 `02b846d`: Logs/backups, QA 7/7, Mac 9/9 + GET. F12 LIVE `bc25890cd64f7b87bf120b10b55187586111b909`: Source/Releases, QA 7/7, Mac 9/9 + GET.
+F09 `60296d9`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 `983d45c`: header lifecycle/attested metrics; QA 11/11, Mac 9/9 + GET. F11 `02b846d`: Logs/backups, QA 7/7, Mac 9/9 + GET. F12 `bc25890`: Source/Releases, QA 7/7, Mac 9/9 + GET. F13a LIVE `2988823e155d5a88bd83afa02e9bd5b2b8c6a8f3`: archive QA 11/11, Mac 9/9 + GET.
 
 ## Reconstructed stabilization map (owner approved, 9 December)
 
@@ -117,4 +117,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F12 closed; F13a source archive QA pending. No competing A8 task, replay of unknown results or unapproved data/public changes.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F13a closed; F13b not started. Read [checkpoint](checkpoints/2026-12-11-python-ux-handoff.md). No competing A8 task, replay of unknown results or unapproved data/public changes.
