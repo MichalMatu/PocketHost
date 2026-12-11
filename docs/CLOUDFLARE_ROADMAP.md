@@ -27,7 +27,7 @@ or QA.
 The owner requests temporary and permanent public publishing for **Static,
 Node.js and Python**, using the same existing UX and existing Cloudflare
 account. This authorizes source analysis, implementation and fixture QA after
-the current Hosting Recovery & Autostart scope, not real DNS changes, public
+the current Hosting Recovery & Autostart scope and its completed handoff, not real DNS changes, public
 publication, connector replacement or migration of existing domains. Earlier
 deferral is superseded for this development scope only.
 
