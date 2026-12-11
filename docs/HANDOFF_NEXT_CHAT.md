@@ -7,9 +7,13 @@ purpose: Current Python Hosting release checkpoint and accepted baseline
 
 # PocketHost — current handoff
 
+## Python guest dependency hints — 11 December
+
+DEPLOYED_SCOPED. Exact current LIVE `f2cb05035f33b7056ac938f5ea5101b1174af556`. Editable hints from pinned direct requirements, restricted to qualified Debian 12 ARM64 wheel prerequisites. IleStoi still uses OpenCV for live WMS/WMTS tile decoding, encoding and optional enhancement; no change to IleStoi source or dependencies. Both pinned previews matched (IleStoi three packages; PhotoMap none); focused QA 9/9 PASS, guarded deployment and unchanged process identities PASS. Remaining: simplify reviewed data directory selection, browser detail observation. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+
 ## Python HTTP hints — 11 December
 
-DEPLOYED_SCOPED. Exact current LIVE `68ffc47dc07c129a4dd4abb8f54230b5b70ebd96`. Read-only pinned source preview suggests an unambiguous host/port environment pair and literal readiness endpoint. Editable fields, no automatic execution or migration. A8 focused QA 9/9 PASS; actual IleStoi and PhotoMap source previews matched reviewed HTTP settings, frontend suggestions preserved, catalog unchanged. Both applications' process identities preserved. Further work: reviewed data configuration and dependency hints; visual detail observation still pending. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+DEPLOYED_SCOPED. HTTP hints release `68ffc47dc07c129a4dd4abb8f54230b5b70ebd96`. Read-only pinned source preview suggests an unambiguous host/port environment pair and literal readiness endpoint. Editable fields, no automatic execution or migration. A8 focused QA 9/9 PASS; actual IleStoi and PhotoMap source previews matched reviewed HTTP settings, frontend suggestions preserved, catalog unchanged. Both applications' process identities preserved. Further work: reviewed data configuration and dependency hints; visual detail observation still pending. [Evidence](checkpoints/2026-12-11-python-live-onboarding.md).
 
 ## Python Traffic — 11 December
 

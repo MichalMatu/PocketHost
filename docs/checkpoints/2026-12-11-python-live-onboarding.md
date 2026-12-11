@@ -72,3 +72,11 @@ DEPLOYED_SCOPED. Exact current LIVE `68ffc47dc07c129a4dd4abb8f54230b5b70ebd96`. 
 
 - `pockethost-a8-python-http-hints-qa-20261211-v1`: 13:18:59 UTC, exit 0, 9/9 focused gates PASS (code budgets, source fixture, Python interaction tests; unrelated mapped tests deferred).
 - `pockethost-a8-python-http-hints-deploy-20261211-v1`: 13:22:51 UTC, exit 0. UX-LOCK 201 paths PASS. Protected services unchanged; both existing app releases, ports, PID/start ticks unchanged, root/health HTTP 200. Exact pinned IleStoi preview returned WRECKSCANNER_HOST, WRECKSCANNER_PORT, /api/health/ready; PhotoMap returned PHOTOMAP_SERVER_HOST, PHOTOMAP_SERVER_PORT, /health plus tsc/typescript and vite/vite. Catalog before/after identical, no mutation. No full interactive live import rerun. Keep both apps running.
+
+## Guest package suggestions
+
+DEPLOYED_SCOPED. Current LIVE `f2cb05035f33b7056ac938f5ea5101b1174af556`. Bounded verified requirements blob read, exact unconditional OpenCV 5.0.0.93 pin only, editable Debian 12 ARM64 hints libxcb1/libgl1/libglib2.0-0. No generalized dependency resolver or install during preview. User queried whether OpenCV is stale; exact IleStoi main `ea1b300351d6519ba387d08cb22d6aea2b204d2c` still uses it in app/http/wms_proxy.py (decode/PNG encode even with enhancement disabled) and core/enhancement.py (optional CLAHE/levels/color filter), with UI controls in web/app/settings.js. Keep dependencies unchanged; headless replacement is unqualified.
+
+- QA v1 and v2 failed the single-file format gate; tests not executed. Read-only formatter diagnostic v1 rejected timeout, v2/v3 failed shell wrapper invocation, v4 printed exact pinned Node Prettier output. No live mutation in diagnostics.
+- `pockethost-a8-python-guest-package-hints-qa-20261211-v3`: 13:53:32 UTC, exit 0, 9/9 focused gates PASS (code budgets, source fixture, two Python UI files). Unrelated mapped tests deferred.
+- `pockethost-a8-python-guest-package-hints-deploy-20261211-v1`: 13:58:53 UTC, exit 0, UX-LOCK 202 paths PASS, exact LIVE target confirmed, protected services unchanged. Both apps remained same release/port/PID/start ticks and root/health HTTP 200. Actual IleStoi preview gave all three guest libraries; PhotoMap gave none. Prior HTTP and frontend hints still correct; catalog unchanged. Preserve both running apps.
