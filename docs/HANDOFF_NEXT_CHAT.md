@@ -7,6 +7,10 @@ purpose: Current Python Hosting release checkpoint and accepted baseline
 
 # PocketHost — current handoff
 
+## Real Python onboarding — 11 December
+
+DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact LIVE `49ccf4d7e9167a3dcde37bc0b0d8dfee8f29d82f`. Actual GitHub import and fresh-data deployment of IleStoi.pl (`http://192.168.0.16:19400/`) and PhotoMap.pl (`http://192.168.0.16:19401/`) passed. Dry run 20/20 negative cases; delayed runit attachment corrected with bounded identity-checked readback (no replay), focused QA 5/5, guarded deployment PASS. Both app PIDs unchanged and both LAN health/page GETs 200 after deploy. Two earlier catalog rows became absent during the work; cause unconfirmed, no restoration attempted. Keep both test applications running for owner review; interactive live browser acceptance and later archive remain separate. [Exact evidence and limits](checkpoints/2026-12-11-python-live-onboarding.md).
+
 ## Current checkpoint — scoped audit repairs (7–9 December)
 
 Accepted and CLOSED_SCOPED. Exact qualified LIVE `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`; 237/237 test files, 1465 PASS, 3 SKIP. [Baseline evidence](QUALITY_GATES.md#final-existing-code-hardening--9-december). Protected services unchanged; one existing mobile Dashboard console error unclassified.
