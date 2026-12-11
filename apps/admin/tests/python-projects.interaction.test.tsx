@@ -461,7 +461,7 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=settings"]}><ProjectsPage /></MemoryRouter>)
   const button = await screen.findByRole("button", { name: "Archive project" })
   if (state !== "stopped") {
-    expect(button).toBeDisabled()
+    expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(archived).toBe(false)
     return
   }
