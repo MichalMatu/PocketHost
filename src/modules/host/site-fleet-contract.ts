@@ -1,3 +1,5 @@
+import type { RecoveryRecord } from '../../shared/hosting-recovery-record.ts';
+
 export interface SiteDeployment {
   at: string;
   action: 'publish' | 'rollback' | 'restore' | 'prune';
@@ -14,6 +16,7 @@ export interface RecordOnDisk {
   activeRelease: string | null;
   previousRelease: string | null;
   process: { pid: number; ticks: string; startedAt: string } | null;
+  recovery?: RecoveryRecord;
   createdAt: string;
   history: SiteDeployment[];
 }

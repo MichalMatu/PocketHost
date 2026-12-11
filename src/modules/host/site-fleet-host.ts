@@ -8,13 +8,11 @@ import {
   openSync,
   readFileSync,
   readdirSync,
-  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
   statSync,
 } from 'node:fs';
-import { createServer } from 'node:net';
 import { assetName, assertNoStaticPathConflicts } from './site-asset-validation.ts';
 import {
   validateName,
@@ -38,6 +36,21 @@ import {
   removeStaticSiteTree,
   stageStaticRelease,
 } from './site-fleet-storage.ts';
+import {
+  SITE_SCRIPT,
+  ticks,
+  present,
+  owned,
+  state,
+  portFree,
+  wait,
+} from './site-fleet-runtime-probes.ts';
+import {
+  readRecoveryRecord,
+  recordManualRunning,
+  recordStopIntent,
+  finishRecoveryAttempt,
+} from '../../shared/hosting-recovery-record.ts';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -46,7 +59,6 @@ export const SITE_PORT_FIRST = 19080;
 const SITE_PORT_COUNT = 16;
 const ROOT_NAME = 'PocketHost-UserSites';
 const MARKER_NAME = '.pockethost-site.json';
-const SITE_SCRIPT = path.resolve(import.meta.dirname, 'site-fleet-server.mjs');
 const ID = /^site-[a-f0-9]{32}$/;
 const RELEASE = /^r-[a-f0-9]{32}$/;
 const MAX_FILE = 2 * 1024 * 1024;
@@ -67,59 +79,12 @@ function atomic(folder: string, name: string, contents: string): void {
   const temporary = path.join(folder, '.' + randomUUID() + '.tmp');
   writeAtomicReplacement(temporary, path.join(folder, name), contents);
 }
-function ticks(pid: number): string | null {
-  if (!Number.isSafeInteger(pid) || pid < 2) return null;
-  try {
-    const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
-    const value = stat
-      .slice(stat.lastIndexOf(')') + 2)
-      .trim()
-      .split(/\s+/)[19];
-    return value && /^\d+$/.test(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-function present(pid: number): boolean {
-  return existsSync('/proc/' + pid + '/stat');
-}
-function owned(marker: RecordOnDisk, directoryPath: string): boolean {
-  const child = marker.process;
-  if (!child || ticks(child.pid) !== child.ticks) return false;
-  try {
-    const argv = readFileSync('/proc/' + child.pid + '/cmdline', 'utf8').split('\0');
-    return (
-      readlinkSync('/proc/' + child.pid + '/cwd') === directoryPath &&
-      argv.includes(SITE_SCRIPT) &&
-      argv.includes(marker.id) &&
-      argv.includes(marker.instance) &&
-      argv.includes(String(marker.port))
-    );
-  } catch {
-    return false;
-  }
-}
-function state(marker: RecordOnDisk, dir: string): FleetProject['state'] {
-  if (!marker.process) return 'stopped';
-  if (owned(marker, dir)) return 'running';
-  return present(marker.process.pid) ? 'unknown' : 'stopped';
-}
 function requireRelease(root: string, release: string): string {
   if (!RELEASE.test(release)) throw new Error('Invalid owned release identity');
   const folder = path.join(root, 'releases', release);
   directory(folder);
   if (!fileAt(folder, 'index.html').length) throw new Error('Missing owned homepage');
   return folder;
-}
-function portFree(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
-    const server = createServer();
-    server.once('error', () => resolve(false));
-    server.listen(port, '127.0.0.1', () => server.close(() => resolve(true)));
-  });
-}
-function wait(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export class SiteFleetHost {
@@ -206,6 +171,7 @@ export class SiteFleetHost {
           v.process.startedAt.length > 40))
     )
       throw new Error('Invalid owned site marker');
+    if (v.recovery !== undefined) readRecoveryRecord(v.recovery, 'stopped');
     directory(path.join(folder, 'releases'));
     if (v.activeRelease) requireRelease(folder, v.activeRelease);
     if (v.previousRelease) requireRelease(folder, v.previousRelease);
@@ -628,88 +594,105 @@ export class SiteFleetHost {
     }
   }
   async start(id: string): Promise<FleetProject> {
-    return this.lock(async () => {
-      const item = this.record(id);
-      if (!item.activeRelease) throw new RangeError('Publish the site before Start');
-      const folder = this.site(id);
-      if (state(item, folder) === 'running') return this.inspect(id);
-      if (item.process && present(item.process.pid))
-        throw new Error('Unverified process; Start denied');
-      if (!(await portFree(item.port))) throw new Error('Owned port occupied by another listener');
-      const logName = path.join(folder, 'activity.log');
-      if (existsSync(logName)) {
-        const stat = lstatSync(logName);
-        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Unsafe owned log');
+    return this.lock(() => this.startInternal(id));
+  }
+  private async startInternal(id: string): Promise<FleetProject> {
+    const item = this.record(id);
+    if (!item.activeRelease) throw new RangeError('Publish the site before Start');
+    const folder = this.site(id);
+    if (state(item, folder) === 'running') return this.inspect(id);
+    if (item.process && present(item.process.pid))
+      throw new Error('Unverified process; Start denied');
+    if (!(await portFree(item.port))) throw new Error('Owned port occupied by another listener');
+    const logName = path.join(folder, 'activity.log');
+    if (existsSync(logName)) {
+      const stat = lstatSync(logName);
+      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('Unsafe owned log');
+    }
+    const log = openSync(logName, 'a', 0o600);
+    let child;
+    try {
+      child = spawn(process.execPath, [SITE_SCRIPT, String(item.port), item.instance, item.id], {
+        cwd: folder,
+        detached: true,
+        shell: false,
+        env: { PATH: process.env.PATH ?? '', HOME: os.homedir() },
+        stdio: ['ignore', log, log],
+      });
+    } finally {
+      closeSync(log);
+    }
+    child.on('error', () => undefined);
+    if (!child.pid) throw new Error('Owned site launch failed');
+    let found: string | null = null;
+    for (let i = 0; i < 30; i++) {
+      found = ticks(child.pid);
+      if (found) break;
+      await wait(35);
+    }
+    if (!found) throw new Error('Unverified owned site spawn; manual recovery required');
+    item.process = { pid: child.pid, ticks: found, startedAt: new Date().toISOString() };
+    this.save(id, item);
+    child.unref();
+    for (let i = 0; i < 35; i++) {
+      if (!owned(item, folder)) break;
+      if (await this.health(id)) {
+        const recovery = readRecoveryRecord(item.recovery, 'stopped');
+        item.recovery = recordManualRunning(recovery, recovery.revision);
+        this.save(id, item);
+        return this.inspect(id);
       }
-      const log = openSync(logName, 'a', 0o600);
-      let child;
-      try {
-        child = spawn(process.execPath, [SITE_SCRIPT, String(item.port), item.instance, item.id], {
-          cwd: folder,
-          detached: true,
-          shell: false,
-          env: { PATH: process.env.PATH ?? '', HOME: os.homedir() },
-          stdio: ['ignore', log, log],
-        });
-      } finally {
-        closeSync(log);
-      }
-      child.on('error', () => undefined);
-      if (!child.pid) throw new Error('Owned site launch failed');
-      let found: string | null = null;
-      for (let i = 0; i < 30; i++) {
-        found = ticks(child.pid);
-        if (found) break;
-        await wait(35);
-      }
-      if (!found) throw new Error('Unverified owned site spawn; manual recovery required');
-      item.process = { pid: child.pid, ticks: found, startedAt: new Date().toISOString() };
-      this.save(id, item);
-      child.unref();
-      for (let i = 0; i < 35; i++) {
-        if (!owned(item, folder)) break;
-        if (await this.health(id)) return this.inspect(id);
-        await wait(120);
-      }
-      try {
-        await this.stopInternal(id);
-      } catch {
-        /* Retain marker for investigation. */
-      }
-      throw new Error('Owned site readiness failed');
-    });
+      await wait(120);
+    }
+    try {
+      await this.stopInternal(id);
+    } catch {
+      /* Retain marker for investigation. */
+    }
+    throw new Error('Owned site readiness failed');
   }
   async stop(id: string): Promise<FleetProject> {
     return this.lock(() => this.stopInternal(id));
   }
   private async stopInternal(id: string): Promise<FleetProject> {
     const item = this.record(id);
-    if (!item.process) return this.inspect(id);
+    const recovery = readRecoveryRecord(item.recovery, 'stopped');
+    item.recovery = recordStopIntent(recovery, recovery.revision);
+    this.save(id, item);
+    if (!item.process) {
+      if (item.recovery.pending && (await portFree(item.port))) this.finishStop(id, item);
+      return this.inspect(id);
+    }
     const folder = this.site(id);
     if (!present(item.process.pid)) {
       if (!(await portFree(item.port))) throw new Error('Owned port still occupied: manual review');
-      item.process = null;
-      this.save(id, item);
+      this.finishStop(id, item);
       return this.inspect(id);
     }
     if (!owned(item, folder)) throw new Error('Unverified process: signal denied');
     process.kill(item.process.pid, 'SIGTERM');
     for (let i = 0; i < 45; i++) {
       if (!owned(item, folder) && (await portFree(item.port))) {
-        item.process = null;
-        this.save(id, item);
+        this.finishStop(id, item);
         return this.inspect(id);
       }
       await wait(100);
     }
     throw new Error('Graceful stop not verified; no forced kill');
   }
+  private finishStop(id: string, item: RecordOnDisk): void {
+    if (item.recovery?.pending)
+      item.recovery = finishRecoveryAttempt(item.recovery, item.recovery.revision, 'stopped');
+    item.process = null;
+    this.save(id, item);
+  }
   async restart(id: string): Promise<FleetProject> {
-    const current = this.inspect(id);
-    if (current.state !== 'running')
-      throw new RangeError('Only a verified running site can restart');
-    await this.stop(id);
-    return this.start(id);
+    return this.lock(async () => {
+      if (this.inspect(id).state !== 'running')
+        throw new RangeError('Only a verified running site can restart');
+      await this.stopInternal(id);
+      return this.startInternal(id);
+    });
   }
   logs(id: string): string[] {
     this.record(id);

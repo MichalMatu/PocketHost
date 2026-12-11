@@ -64,6 +64,11 @@ test('H2: two real isolated sites, live asset release, HTTP health and one-step 
     assert.equal(published.canRollback, false);
     assert.equal((await fleet.start(firstId)).state, 'running');
     assert.equal(await fleet.health(firstId), true);
+    const markerFile = path.join(root, firstId, '.pockethost-site.json');
+    const recovery = () => JSON.parse(readFileSync(markerFile, 'utf8')).recovery;
+    assert.equal(recovery().desired, 'running');
+    assert.equal(recovery().restoreOnBoot, false);
+    assert.equal(recovery().restartOnCrash, false);
     const original = fleet.inspect(firstId);
     assert.ok(original.pid >= 2);
     assert.match(original.startTicks, /^\d+$/);
@@ -106,6 +111,8 @@ test('H2: two real isolated sites, live asset release, HTTP health and one-step 
     assert.equal(await fleet.health(firstId), true);
     assert.ok(fleet.logs(firstId).some((line) => /PocketHost owned H2 site listening/.test(line)));
     assert.equal((await fleet.stop(firstId)).state, 'stopped');
+    assert.equal(recovery().desired, 'stopped');
+    assert.equal(recovery().pending, false);
     assert.equal(await fleet.health(firstId), false);
 
     await fleet.deploy(secondId, [file('index.html', '<h1>Second project</h1>')]);
@@ -203,6 +210,7 @@ test('H2: forged own marker PID cannot signal another process', async () => {
     assert.equal(fleet.inspect(owned.id).state, 'unknown');
     assert.equal(fleet.inspect(owned.id).pid, null);
     await assert.rejects(fleet.stop(owned.id), /signal denied/);
+    assert.equal(JSON.parse(readFileSync(filename, 'utf8')).recovery.desired, 'stopped');
     await assert.rejects(fleet.start(owned.id), /Publish|Unverified/);
     assert.equal(process.kill(process.pid, 0), true);
   } finally {
