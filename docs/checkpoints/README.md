@@ -9,7 +9,8 @@ purpose: Essential evidence index with permanent Git history archive
 
 High-value reference checkpoints:
 
-- [11 December Python UX handoff](2026-12-11-python-ux-handoff.md) — F13a exact QA/deployment evidence and F13b continuation.
+- [11 December F13b closeout](2026-12-11-python-f13b-closeout.md) — stopped Python project archival, scoped QA and deployed evidence.
+- [11 December Python UX handoff](2026-12-11-python-ux-handoff.md) — historical F13a exact QA/deployment evidence and F13b starting scope.
 - [10 December Python Hosting release](2026-12-10-python-hosting-release.md) — scoped A8 deployment and LAN observations.
 
 - [7 December U1–U5 and Demo closeout](2026-12-07-u1-u5-demo-closeout.md).

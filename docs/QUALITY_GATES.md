@@ -7,7 +7,7 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** S12 Python Hosting and F01–F13a UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `2988823e155d5a88bd83afa02e9bd5b2b8c6a8f3`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** S12 Python Hosting and F01–F13b UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `12c7638f5024303f215029f2224765a03f12d5d3`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 10 December Python onboarding release
 
@@ -20,7 +20,9 @@ F10 header lifecycle and measured foreground-leader metrics (not total guest): Q
 
 F12 verified staged source and release inventory: [QA](https://github.com/MichalMatu/local-agent/commit/ad481bf06dcafffdb6f5bb485772dcc46602070d) 7/7 checks, two selected files, nine mapped deferred; [deployment](https://github.com/MichalMatu/local-agent/commit/248daf6d08f5824278681e6cc7decb75dcb4fb65) exact LIVE, clean, UX-LOCK 201 paths PASS, protected services unchanged, HTTP reachable. [Mac observation](https://github.com/MichalMatu/local-agent/commit/761572f16a074772086b71ff43de9f7489240d30): 9/9 catalog/create views and 1/1 API GET; zero measured errors. No new whole-repo regression, populated live detail or actual app retirement/metrics acceptance. No owner project altered.
 
-F13a source archive: 11/11 scoped checks, five test files (16 mapped deferred), guarded deployment and Mac 9/9 + GET PASS. See [dated checkpoint and exact receipts](checkpoints/2026-12-11-python-ux-handoff.md). Prepared/partial or provisioned retirement remains unsupported. No owner files archived by QA.
+F13a source archive: 11/11 scoped checks, five test files (16 mapped deferred), guarded deployment and Mac 9/9 + GET PASS. See [dated checkpoint and exact receipts](checkpoints/2026-12-11-python-ux-handoff.md). At F13a, prepared/partial and provisioned retirement were unsupported. No owner files archived by QA.
+
+F13b stopped-project archive: v2 10/11 checks PASS on `051ae3da`, with only UI test matcher failures; v3 test-only delta `12c7638f` format/lint/UI 3/3 PASS. Eight focused files selected across v2; 24 mapped files deferred. Guarded deploy and Mac catalog 3/3 + GET PASS. [Exact receipts and scope](checkpoints/2026-12-11-python-f13b-closeout.md). No new full release regression or owner archive performed.
 
 ## 9 December final release qualification
 

@@ -39,6 +39,8 @@ F06–F07 deployed `aa6a24c`; QA 11/11, Mac 9/9 + 1/1 GET. F08 deployed `6e98726
 
 F09 `60296d9`: Deploy & Start, verified phases, automatic HTTP check. QA 254/254 files, 827 backend PASS / 3 SKIP, build PASS. [Evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Mac after 9/9 + GET PASS. F10 `983d45c`: header lifecycle/attested metrics; QA 11/11, Mac 9/9 + GET. F11 `02b846d`: Logs/backups, QA 7/7, Mac 9/9 + GET. F12 `bc25890`: Source/Releases, QA 7/7, Mac 9/9 + GET. F13a LIVE `2988823e155d5a88bd83afa02e9bd5b2b8c6a8f3`: archive QA 11/11, Mac 9/9 + GET.
 
+F13b CLOSED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact LIVE `12c7638f5024303f215029f2224765a03f12d5d3`: verified stopped Python projects can be archived with retained project tree, data, releases, unit and logs; port released only after detachment and readback. QA v2 10/11, test-only UI correction v3 3/3 PASS; guarded deployment and catalog read-only observation PASS (3/3 viewports + GET). [Closeout evidence and limits](checkpoints/2026-12-11-python-f13b-closeout.md).
+
 ## Reconstructed stabilization map (owner approved, 9 December)
 
 ST-01–04 closed scoped; ST-02R deferred. Original AUD-04/05 D41–54, R01A/B recovered; original audit map incomplete.
@@ -117,4 +119,4 @@ Historical anchors retained; [prior handoff](https://github.com/MichalMatu/Pocke
 
 ## Next-session prompt
 
-Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F13a closed; F13b not started. Read [checkpoint](checkpoints/2026-12-11-python-ux-handoff.md). No competing A8 task, replay of unknown results or unapproved data/public changes.
+Read [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md), [MVP](MVP_EXECUTION_PLAN.md), [UX](UX_EXECUTION_PLAN.md), [FAST FLOW](DEV_ITERATION.md), [transport](LOCAL_AGENT_TERMUX.md) and [Python plan](PYTHON_HOSTING_PLAN.md). Verify fresh main, A8 LIVE/ownership/queue and terminal receipts. F01–F13b closed scoped. Read [F13b closeout](checkpoints/2026-12-11-python-f13b-closeout.md). Owner interactive acceptance remains separate; no further autonomous feature or full release regression without a new scoped request. No competing A8 task, replay of unknown results or unapproved data/public changes.
