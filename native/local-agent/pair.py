@@ -47,10 +47,10 @@ def prepare_remote(state, config, git):
         return checked(git, args, cwd=cwd, env=env, timeout=90)
     remote = config['repository']
     refs = run('ls-remote', '--refs', remote)
-    # First pairing uses an empty dedicated private repository. A README-only
-    # default branch is accepted, but no existing agent-control is adopted.
-    if any(line.endswith('\trefs/heads/agent-control') for line in refs.splitlines()):
-        raise ValueError('existing-control-branch-refused')
+    # A new dedicated, empty private repository is sufficient for MVP.
+    # Never adopt an existing repository's task history or unrelated branches.
+    if refs:
+        raise ValueError('nonempty-repository-refused')
     with tempfile.TemporaryDirectory(prefix='pair-', dir=state) as folder:
         run('init', '-b', 'agent-control', cwd=folder)
         run('remote', 'add', 'origin', remote, cwd=folder)
@@ -127,6 +127,10 @@ def pair(home, prefix, request):
         active = checked(sv, ['status', service])
         if not active.startswith('run: ' + str(service) + ': '):
             raise ValueError('service-start-unconfirmed')
+        private_file(state / 'paired.json', json.dumps({
+            'version': 1, 'repository': repo, 'host_id': config['host_id'],
+            'installation_id': config['installation_id'], 'branch': 'agent-control',
+        }, sort_keys=True) + '\n')
         (service / 'down').unlink()
         (state / 'INTAKE_PAUSED').unlink()
     except Exception:

@@ -1,5 +1,6 @@
 import { namedAccountInUse } from "../../../src/modules/host/named-publication-runtime.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
+import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
 import { applyPackageAction, previewPackageAction } from "../../../src/modules/host/termux-admin.ts"
 import type { AgentAction } from "../../../src/modules/host/local-agent-operations.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
@@ -56,6 +57,12 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
       input.name as "refresh" | "install" | "remove" | "upgrade" | "upgrade-all",
       input.path,
     ) }
+  }
+  if (input.action === "local-agent-setup") {
+    if (input.name !== "pair" || typeof input.path !== "string" ||
+        Object.keys(input).some(key => !["action", "name", "path", "content"].includes(key)))
+      throw new RangeError("Invalid Local Agent setup")
+    return managedAgent.pair(input.path, input.content || undefined)
   }
   if (input.action === "local-agent-operations") {
     const actions = ["agent-start","agent-stop","agent-pause","agent-resume",
