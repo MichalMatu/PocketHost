@@ -98,6 +98,7 @@ export function createPythonProjectHttpApi(
     process.env.POCKETHOST_NODE_ACCESS_MODE,
     process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '',
   ),
+  readNamed: typeof namedSnapshot = namedSnapshot,
 ) {
   return async (request: IncomingMessage, response: ServerResponse) => {
     response.setHeader('Cache-Control', 'no-store');
@@ -163,7 +164,7 @@ export function createPythonProjectHttpApi(
         if (route === '/publication' || (id && action === 'publication')) {
           if (!authorized) return send(403, { error: 'owner-access-required' });
           const result = await workflow.publication(id);
-          return send(200, { ...result, named: await namedSnapshot('python', result.enabled) });
+          return send(200, { ...result, named: await readNamed('python', result.enabled) });
         }
         if (id && !action) return send(200, { project: await workflow.status(id) });
         const traffic = /^\/(python-[a-f0-9]{32})\/traffic(?:\?[^#]*)?$/.exec(route);

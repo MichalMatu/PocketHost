@@ -78,6 +78,13 @@ function json(result) {
   return JSON.parse(result.bytes.toString('utf8'));
 }
 
+const emptyNamed = { publications: [], enabled: true, tunnel: null };
+const readNamedFixture = async (kind, enabled) => {
+  assert.equal(kind, 'site');
+  assert.equal(enabled, true);
+  return emptyNamed;
+};
+
 function flags(t, enabled) {
   for (const key of ['POCKETHOST_ENABLE_OWNED_SITE_DEV', 'POCKETHOST_ENABLE_USER_SITES_DEV']) {
     const old = process.env[key];
@@ -266,6 +273,7 @@ test('public static publication requires separate intent and verified running si
     () => fleet,
     () => {},
     () => publication,
+    readNamedFixture,
   );
   const intent = {
     origin: 'http://127.0.0.1:8787',
@@ -274,7 +282,10 @@ test('public static publication requires separate intent and verified running si
   await withApi(plugin, '/api/v1/sites', async (call) => {
     const route = '/' + id;
     assert.deepEqual(json(await call('/publication')), { publication: stopped() });
-    assert.deepEqual(json(await call(route + '/publication')), { publication: stopped(id) });
+    assert.deepEqual(json(await call(route + '/publication')), {
+      publication: stopped(id),
+      named: emptyNamed,
+    });
     assert.equal((await call(route + '/publish-public', 'POST')).status, 403);
     assert.equal((await call(route + '/publish-public?port=8787', 'POST', intent)).status, 403);
     assert.equal((await call(route + '/publish-public', 'POST', intent, '{}')).status, 403);
@@ -294,6 +305,7 @@ test('public static publication requires separate intent and verified running si
     );
     const overview = json(await call('/publications'));
     assert.equal(overview.limit, 8);
+    assert.deepEqual(overview.named, emptyNamed);
     assert.deepEqual(
       overview.publications.map((item) => item.siteName),
       ['First', 'Second'],
@@ -342,13 +354,18 @@ test('closing and reopening the panel does not stop or recreate an active public
       () => ({ inspect: () => ({ name: 'Fixture' }) }),
       () => {},
       () => publication,
+      readNamedFixture,
     );
   for (let i = 0; i < 2; i++) {
     await withApi(plugin(), '/api/v1/sites', async (call) => {
-      assert.deepEqual(json(await call('/' + id + '/publication')), { publication: active });
+      assert.deepEqual(json(await call('/' + id + '/publication')), {
+        publication: active,
+        named: emptyNamed,
+      });
       assert.deepEqual(json(await call('/publications')), {
         publications: [{ ...active, siteName: 'Fixture' }],
         limit: 8,
+        named: emptyNamed,
       });
     });
   }

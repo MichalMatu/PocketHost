@@ -22,6 +22,7 @@ export function ownedSiteFleetApi(
   createFleet: () => SiteFleetHost = () => new SiteFleetHost(),
   reportEvent: typeof reportDashboardOwnedEvent = reportDashboardOwnedEvent,
   createPublication: () => QuickTunnelRegistryController = () => new DetachedQuickTunnelRegistry(),
+  readNamed: typeof namedSnapshot = namedSnapshot,
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -93,7 +94,7 @@ export function ownedSiteFleetApi(
           }
           const publicRead = /^\/(site-[a-f0-9]{32})\/publication$/.exec(route)
           if (publication && request.method === "GET" && publicRead && request.url === route) {
-            response.end(JSON.stringify({ publication: await publication.status(publicRead[1]!), named: await namedSnapshot("site", enabled) }))
+            response.end(JSON.stringify({ publication: await publication.status(publicRead[1]!), named: await readNamed("site", enabled) }))
             return
           }
           if (publication && request.method === "GET" && route === "/publications" && request.url === route) {
@@ -106,7 +107,7 @@ export function ownedSiteFleetApi(
               }
               return { ...item, siteName }
             })
-            response.end(JSON.stringify({ publications, limit: SITE_LIMIT, named: await namedSnapshot("site", enabled) }))
+            response.end(JSON.stringify({ publications, limit: SITE_LIMIT, named: await readNamed("site", enabled) }))
             return
           }
         } catch {

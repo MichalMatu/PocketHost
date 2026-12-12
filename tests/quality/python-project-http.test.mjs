@@ -51,6 +51,10 @@ async function fixture(t, enabled = true, mode = 'protected', publications = nul
   const handler = createPythonProjectHttpApi(
     enabled ? workflow : null,
     nodeOwnerAccess(mode, token),
+    async (kind, available) => {
+      assert.equal(kind, 'python');
+      return { publications: [], enabled: available, tunnel: null };
+    },
   );
   const server = createServer(handler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -388,6 +392,7 @@ test('Python publication requires owned access, approval and ready target, with 
   assert.deepEqual((await call(route + '/publication', undefined, access)).body, {
     publication: stopped(id),
     enabled: true,
+    named: { publications: [], enabled: true, tunnel: null },
   });
   assert.equal((await call(route + '/publish-public', { approved: false })).status, 400);
   assert.equal((await call(route + '/publish-public', { approved: true })).status, 409);
