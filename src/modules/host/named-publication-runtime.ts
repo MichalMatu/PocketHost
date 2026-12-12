@@ -92,7 +92,10 @@ export function namedPublicationHost(): NamedPublicationHost {
         return target?.projectId === id;
       },
       quickActive: async (kind, id) => {
-        const registry = new DetachedQuickTunnelRegistry({ kind, container });
+        const registry = new DetachedQuickTunnelRegistry({
+          kind,
+          ...(container === undefined ? {} : { container }),
+        });
         return !['stopped', 'failed'].includes((await registry.status(id)).state);
       },
     },
