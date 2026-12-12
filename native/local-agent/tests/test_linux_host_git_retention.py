@@ -14,6 +14,7 @@ from linux_agent.agent import Agent, daemon_lock
 from linux_agent.git_transport import GitError
 from linux_agent.host_git_retention import (
     plan_remote_host_retention, retention_plan_digest, compact_remote_host_retention,
+    maintain_remote_host_retention_locked,
 )
 from linux_agent.runtime.task_contract import task_digest
 
@@ -134,3 +135,23 @@ class LinuxHostGitRetentionTests(unittest.TestCase):
                 self.apply(plan)
         self.assertEqual(self.git("ls-remote", "origin", "refs/heads/agent-control").split()[0],
                          plan["snapshot"])
+
+
+    def test_idle_maintenance_is_opt_in_bounded_and_preserves_protected_tasks(self):
+        with daemon_lock(self.state):
+            self.assertEqual(maintain_remote_host_retention_locked(self.agent, batch=1)["status"], "disabled")
+        self.config["host_git_retention_enabled"] = True
+        with daemon_lock(self.state):
+            self.assertEqual(maintain_remote_host_retention_locked(self.agent, batch=10)["status"], "below_batch")
+            result = maintain_remote_host_retention_locked(self.agent, batch=1)
+        self.assertEqual(result["status"], "published")
+        self.assertEqual(result["retired"], 1)
+        self.git("pull", "--ff-only")
+        self.assertFalse((self.namespace / "tasks/old.json").exists())
+        self.assertEqual(json.loads((self.namespace / "task-results/old.json").read_bytes())["version"], 2)
+        for tid in ("keep", "unknown", "changed", "partial"):
+            self.assertTrue((self.namespace / "tasks" / f"{tid}.json").exists())
+        self.agent.transport.refresh()
+        with daemon_lock(self.state):
+            self.assertEqual(maintain_remote_host_retention_locked(self.agent, batch=1)["status"], "no_candidates")
+        self.assertEqual(self.agent.recover(), 0)

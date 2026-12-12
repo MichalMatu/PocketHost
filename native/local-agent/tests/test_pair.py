@@ -43,6 +43,7 @@ class PairTests(unittest.TestCase):
         config = json.loads((self.state / 'config.json').read_text())
         self.assertEqual(config['host_result_retention'], 50)
         self.assertTrue(config['host_result_compaction_enabled'])
+        self.assertTrue(config['host_git_retention_enabled'])
         self.assertEqual(config['repository'], 'https://github.com/fixture/private.git')
         self.assertNotIn(self.request['token'], json.dumps(config))
         self.assertEqual((self.state / 'github-token').stat().st_mode & 0o777, 0o600)

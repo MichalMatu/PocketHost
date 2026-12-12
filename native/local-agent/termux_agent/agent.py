@@ -9,6 +9,8 @@ import time
 from typing import Any, Mapping
 
 from linux_agent.agent import Agent as LinuxAgent
+from linux_agent.git_transport import GitError
+from linux_agent.host_git_retention import maintain_remote_host_retention_locked
 from linux_agent.runtime.core import Core
 from linux_agent.runtime.executor import RuntimeExecutor
 from linux_agent.runtime.task_contract import task_digest
@@ -117,6 +119,7 @@ class TermuxAgent(LinuxAgent):
         install_shell_adapter(prefix)
         super().__init__(config, state)
         self.transport = TermuxGitTransport(config, state)
+        self._retention_dirty = config.get("host_git_retention_enabled") is True
 
     def intake_paused(self) -> bool:
         """Keep the running task intact; only block the NEXT durable claim."""
@@ -194,6 +197,12 @@ class TermuxAgent(LinuxAgent):
             print(f"[termux-agent] TASK RESULT id={task['id']} status={status}", flush=True)
         return result
 
+    def _compact_published_results(self, paths, remote) -> int:
+        removed = super()._compact_published_results(paths, remote)
+        if removed and self.config.get("host_git_retention_enabled") is True:
+            self._retention_dirty = True
+        return removed
+
     def _once_locked(self) -> dict[str, Any]:
         """Publish receipt only after the inherited verified Git push returns."""
         outcome = super()._once_locked()
@@ -201,6 +210,22 @@ class TermuxAgent(LinuxAgent):
             ident = outcome.get('id')
             if isinstance(ident, str):
                 print(f'[termux-agent] GIT VERIFIED id={ident}', flush=True)
+        if (outcome.get("status") == "idle" and self._retention_dirty
+                and not self.stop_requested.is_set() and not self.disabled()
+                and not self.intake_paused()):
+            self._retention_dirty = False
+            try:
+                maintenance = maintain_remote_host_retention_locked(self)
+                if maintenance["status"] == "published":
+                    # At most one batch per idle turn. The next fresh snapshot
+                    # determines whether any additional batch remains.
+                    self._retention_dirty = True
+                    print(f"[termux-agent] RETENTION compacted={maintenance['retired']}", flush=True)
+            except (GitError, ValueError, OSError):
+                # Never replay an unconfirmed write; leave original evidence.
+                # A later local retirement or explicit operator review uses a
+                # fresh remote snapshot, not the failed plan.
+                print("[termux-agent] RETENTION deferred; inspect remote", flush=True)
         return outcome
 
     def serve(self, poll_seconds: float = 10.0) -> None:

@@ -13,7 +13,8 @@ from package import package
 SERVICE_NAME = 'pockethost-local-agent'
 UPSTREAM_SHA = '5575f66ecf001450b099a0b5df0577a8a0e55169'
 UPSTREAM_VERSION = '4.20.16'
-RETENTION = {'host_result_compaction_enabled': True, 'host_result_retention': 50}
+RETENTION = {'host_result_compaction_enabled': True, 'host_result_retention': 50,
+             'host_git_retention_enabled': True}
 
 
 def owned_directory(folder: Path) -> None:
@@ -72,7 +73,7 @@ def prepare(home: Path, prefix: Path, source_sha: str) -> dict:
                  'exec ' + q(prefix / 'bin/svlogd') + ' -tt ' + q(logs) + '\n', 0o700)
     receipt = {'version': 1, 'source_sha': source_sha, 'upstream_sha': UPSTREAM_SHA,
                'upstream_version': UPSTREAM_VERSION, 'service': SERVICE_NAME,
-               'capabilities': ['pause', 'result_compaction'], 'retention': RETENTION}
+               'capabilities': ['pause', 'result_compaction', 'remote_retention'], 'retention': RETENTION}
     private_file(state / 'prepared.json', json.dumps(receipt, sort_keys=True) + '\n')
     registered.symlink_to(service, target_is_directory=True)
     return {'status': 'prepared-disabled', 'source_sha': source_sha, 'service': SERVICE_NAME}

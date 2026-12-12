@@ -91,6 +91,9 @@ def validate_config(config: dict[str, Any], state: Path) -> None:
         raise ValueError("host_result_retention must be an integer in 1..1000")
     if type(config.get("host_result_compaction_enabled", False)) is not bool:
         raise ValueError("host_result_compaction_enabled must be boolean")
+    automatic_retention = config.get("host_git_retention_enabled", False)
+    if type(automatic_retention) is not bool or (automatic_retention and not config.get("host_result_compaction_enabled", False)):
+        raise ValueError("remote retention requires local result compaction")
     if config.get("enabled") is not True:
         raise ValueError("Linux Agent disabled")
     if not state.is_absolute() or state.is_symlink():

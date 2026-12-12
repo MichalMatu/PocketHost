@@ -1,7 +1,7 @@
-"""Explicit Linux-core remote retention; never called by the scheduler.
+"""Linux-core remote retention with an explicit quiesced CLI and a bounded idle hook.
 
-Run from an independently controlled, quiesced installation. The daemon lock
-covers local evidence and transport; every Git write is pinned and non-force.
+The daemon lock covers local evidence and transport; every Git write is pinned
+and non-force. The idle hook runs only for opted-in new installations.
 """
 from __future__ import annotations
 
@@ -99,7 +99,8 @@ def _request(agent: Agent, tasks: dict[str, str], tid: str, digest: str) -> byte
     return raw
 
 
-def _plan_locked(agent: Agent, keep: int, batch: int) -> dict[str, Any]:
+def _plan_locked(agent: Agent, keep: int, batch: int,
+                 candidate_ids: set[str] | None = None) -> dict[str, Any]:
     if (type(keep) is not int or not 1 <= keep <= 1000
             or type(batch) is not int or not 1 <= batch <= 500):
         raise ValueError("invalid remote retention bounds")
@@ -143,6 +144,8 @@ def _plan_locked(agent: Agent, keep: int, batch: int) -> dict[str, Any]:
         if len(report["candidates"]) >= batch:
             break
         tid = path.stem
+        if candidate_ids is not None and tid not in candidate_ids:
+            continue
         try:
             _private(path)
             _private(agent._claim_path(tid))
@@ -222,48 +225,84 @@ def compact_remote_host_retention(agent: Agent, *, expected_snapshot: str,
         plan = _plan_locked(agent, keep, batch)
         if plan["snapshot"] != expected_snapshot or retention_plan_digest(plan) != expected_plan_digest:
             raise ValueError("retention preview changed; inspect again")
+        return _apply_locked(agent, plan)
+
+
+def _apply_locked(agent: Agent, plan: dict[str, Any]) -> dict[str, Any]:
+    expected_snapshot = plan["snapshot"]
+    _require_remote_head(agent, expected_snapshot)
+    if not plan["candidates"]:
+        return {"status": "no_candidates", "snapshot": expected_snapshot, "retired": 0}
+    expected = {}
+    with tempfile.TemporaryDirectory(prefix="linux-retention-index-") as folder:
+        index = Path(folder) / "index"
+        _git(agent, "read-tree", expected_snapshot, index=index)
+        changes = []
+        for item in plan["candidates"]:
+            tid = item["id"]
+            request = f"{agent.transport.prefix}/tasks/{tid}.json"
+            result = f"{agent.transport.prefix}/task-results/{tid}.json"
+            data = _encode(item["compact"])
+            oid = _git(agent, "hash-object", "-w", "--stdin", data=data).decode("ascii").strip()
+            if not _OID.fullmatch(oid) or agent.transport.git_blob_oid(data, oid) != oid:
+                raise GitError("retention compact blob mismatch")
+            zero = "0" * len(oid)
+            changes.extend((f"0 {zero}\t{request}\0", f"100644 {oid}\t{result}\0"))
+            expected[request] = (":100644", "000000", item["task_oid"], zero, "D")
+            expected[result] = (":100644", "100644", item["result_oid"], oid, "M")
+        _git(agent, "update-index", "-z", "--index-info", index=index,
+             data="".join(changes).encode("utf-8"))
+        tree = _git(agent, "write-tree", index=index).decode("ascii").strip()
+        if not _OID.fullmatch(tree):
+            raise GitError("invalid retention tree")
+        commit = _git(agent, "-c", "user.name=Linux Agent", "-c",
+                      "user.email=linux-agent@local.invalid", "commit-tree", tree,
+                      "-p", expected_snapshot, "-m", "Compact confirmed host task payloads").decode("ascii").strip()
+        if not _OID.fullmatch(commit):
+            raise GitError("invalid retention commit")
+        raw = _git(agent, "diff-tree", "--no-commit-id", "-r", "--raw", "--no-abbrev",
+                   "--no-renames", "-z", expected_snapshot, commit).decode("utf-8")
+        parts = raw.rstrip("\0").split("\0")
+        actual = dict(zip(parts[1::2], (tuple(h.split()) for h in parts[::2])))
+        if len(parts) != 2 * len(expected) or actual != expected:
+            raise GitError("retention commit differs from approved objects")
         _require_remote_head(agent, expected_snapshot)
-        if not plan["candidates"]:
-            return {"status": "no_candidates", "snapshot": expected_snapshot, "retired": 0}
-        expected = {}
-        with tempfile.TemporaryDirectory(prefix="linux-retention-index-") as folder:
-            index = Path(folder) / "index"
-            _git(agent, "read-tree", expected_snapshot, index=index)
-            changes = []
-            for item in plan["candidates"]:
-                tid = item["id"]
-                request = f"{agent.transport.prefix}/tasks/{tid}.json"
-                result = f"{agent.transport.prefix}/task-results/{tid}.json"
-                data = _encode(item["compact"])
-                oid = _git(agent, "hash-object", "-w", "--stdin", data=data).decode("ascii").strip()
-                if not _OID.fullmatch(oid) or agent.transport.git_blob_oid(data, oid) != oid:
-                    raise GitError("retention compact blob mismatch")
-                zero = "0" * len(oid)
-                changes.extend((f"0 {zero}\t{request}\0", f"100644 {oid}\t{result}\0"))
-                expected[request] = (":100644", "000000", item["task_oid"], zero, "D")
-                expected[result] = (":100644", "100644", item["result_oid"], oid, "M")
-            _git(agent, "update-index", "-z", "--index-info", index=index,
-                 data="".join(changes).encode("utf-8"))
-            tree = _git(agent, "write-tree", index=index).decode("ascii").strip()
-            if not _OID.fullmatch(tree):
-                raise GitError("invalid retention tree")
-            commit = _git(agent, "-c", "user.name=Linux Agent", "-c",
-                          "user.email=linux-agent@local.invalid", "commit-tree", tree,
-                          "-p", expected_snapshot, "-m", "Compact confirmed host task payloads").decode("ascii").strip()
-            if not _OID.fullmatch(commit):
-                raise GitError("invalid retention commit")
-            raw = _git(agent, "diff-tree", "--no-commit-id", "-r", "--raw", "--no-abbrev",
-                       "--no-renames", "-z", expected_snapshot, commit).decode("utf-8")
-            parts = raw.rstrip("\0").split("\0")
-            actual = dict(zip(parts[1::2], (tuple(h.split()) for h in parts[::2])))
-            if len(parts) != 2 * len(expected) or actual != expected:
-                raise GitError("retention commit differs from approved objects")
-            _require_remote_head(agent, expected_snapshot)
-            _git(agent, "push", "origin", f"{commit}:{_REF}", timeout=90)
-            try:
-                _require_remote_head(agent, commit)
-            except GitError as exc:
-                raise GitError(f"retention publication unconfirmed: candidate {commit}; inspect remote") from exc
-        return {"status": "published", "snapshot": expected_snapshot, "commit": commit,
-                "retired": len(plan["candidates"]),
-                "estimated_payload_bytes_removed": plan["estimated_payload_bytes_removed"]}
+        _git(agent, "push", "origin", f"{commit}:{_REF}", timeout=90)
+        try:
+            _require_remote_head(agent, commit)
+        except GitError as exc:
+            raise GitError(f"retention publication unconfirmed: candidate {commit}; inspect remote") from exc
+    return {"status": "published", "snapshot": expected_snapshot, "commit": commit,
+            "retired": len(plan["candidates"]),
+            "estimated_payload_bytes_removed": plan["estimated_payload_bytes_removed"]}
+
+
+def maintain_remote_host_retention_locked(agent: Agent, *, batch: int = 10) -> dict[str, Any]:
+    """One bounded batch on an idle, freshly observed branch; caller owns daemon lock.
+
+    No remote write when fewer than a batch of retired request payloads exists.
+    Ignore already compacted entries without rereading their historical payloads.
+    Retain at least the configured number of verified full terminal pairs.
+    """
+    if agent.config.get("host_git_retention_enabled") is not True:
+        return {"status": "disabled", "retired": 0}
+    if type(batch) is not int or not 1 <= batch <= 100:
+        raise ValueError("invalid automatic retention batch")
+    directory = agent.state / "retired-results"
+    if not directory.exists() and not directory.is_symlink():
+        return {"status": "no_candidates", "retired": 0}
+    _private(directory, directory=True)
+    snapshot = _git(agent, "rev-parse", "--verify", _TRACKING).decode("ascii").strip()
+    if not _OID.fullmatch(snapshot):
+        raise GitError("invalid retention snapshot")
+    tasks = _snapshot_entries(agent, snapshot, "tasks")
+    candidates = {p.stem for p in directory.glob("*.json") if p.stem in tasks}
+    if len(candidates) < batch:
+        return {"status": "below_batch", "retired": 0}
+    keep = agent.config.get("host_result_retention", HOST_RESULT_RETENTION)
+    plan = _plan_locked(agent, keep, batch, candidates)
+    if plan["snapshot"] != snapshot:
+        raise GitError("retention snapshot changed")
+    if not plan["candidates"]:
+        return {"status": "no_candidates", "retired": 0}
+    return _apply_locked(agent, plan)
