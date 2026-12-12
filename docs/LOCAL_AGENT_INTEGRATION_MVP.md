@@ -1,11 +1,13 @@
 ---
-status: planned-owner-selected
+status: active
 owner: product
 last_reviewed: 2026-12-12
 purpose: Bounded Local Agent integration MVP and acceptance
 ---
 
 # Local Agent Integration MVP
+
+**Current: READY_FOR_OWNER_ACCEPTANCE / DEPLOYED_SCOPED (12 December 2026).** Implementation and scoped QA deployed at `9b0f9aea05f02fc1360a6530fd5ae90a567e48f0`; see [qualification](QUALITY_GATES.md#12-december--local-agent-integration-mvp) and [handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped). The following is the approved implementation/acceptance scope, not a claim that the fresh physical install and real pairing have been performed.
 
 ## Goal and architecture
 

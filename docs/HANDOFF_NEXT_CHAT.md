@@ -2,14 +2,18 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: Local Agent Integration MVP development entry and preserved CF-P03 closeout
+purpose: Local Agent Integration MVP owner acceptance and preserved CF-P03 closeout
 ---
 
 # PocketHost — current handoff
 
-## Next assigned development direction — Local Agent Integration MVP
+## Local Agent Integration MVP — deployed scoped
 
-Owner approved repository preparation for [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md), a single bounded development packet: public Termux source reuse inside PocketHost, common diagnostics, generic private task/result repository setup. Implementation not yet started; no installed Agent change, repository creation, history migration or switch performed. Existing A8 Agent remains the protected development transport until separately approved external cutover. CF-P04/05 remain deferred independently.
+**READY_FOR_OWNER_ACCEPTANCE / DEPLOYED_SCOPED — 12 December 2026.** Exact A8 LIVE `9b0f9aea05f02fc1360a6530fd5ae90a567e48f0`. Code on main, standard installer preparation, native/host/API/UI targeted QA and guarded deployment complete. Existing independent A8 agent remains the development transport, verified running and unchanged; current A8 is intentionally not a fresh managed installation. No new private repository, real managed service activation, credential transfer, history migration or cutover performed. [Qualification and receipts](QUALITY_GATES.md#12-december--local-agent-integration-mvp).
+
+Owner acceptance: use a fresh separately approved Termux/PocketHost installation prepared by the standard installer, or separately approve an independently operated isolated staging procedure (never rerun the fresh installer or replace the active transport on A8). Create an empty private GitHub repository without README/license initialization, authorize the selected repository for Contents read/write with a fine-grained token if the existing account credential is insufficient, and separately authorize GitHub Connector. In Local Agent select the repository, Save & Start, copy the pairing instructions. Publish a unique exact-target harmless v1 task and confirm one execution and authoritative local/remote receipt. Never share credentials in chat or task files. Production cutover and old-ledger cleanup are separate owner decisions. Do not start Remote Panel Access or other roadmap work without assignment.
+
+CF-P04/05 remain deferred independently.
 
 ## CF-P03 — production readiness (closed scoped)
 
