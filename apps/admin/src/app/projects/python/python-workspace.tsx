@@ -6,6 +6,7 @@ import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { PythonBackupPanel } from "./python-backup-panel"
 import { HostingRecoveryPanel } from "../../hosting/hosting-recovery-panel"
+import { StaticPublicAccessPanel } from "../../sites/static-public-access-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
 import { PythonRuntimeActions } from "./python-runtime-actions"
 import { PythonUnitLogs } from "./python-unit-logs"
@@ -15,7 +16,7 @@ import { shortRelease } from "../node-project-display"
 import type { PythonCatalog, PythonProject, PythonSourceSelection } from "./python-project-client"
 
 const tabs = [
-  ["overview", "Overview"], ["source", "Source"], ["deployment", "Deployments"], ["logs", "Logs"], ["traffic", "Traffic"], ["backups", "Backups"], ["settings", "Settings"],
+  ["overview", "Overview"], ["source", "Source"], ["deployment", "Deployments"], ["logs", "Logs"], ["traffic", "Traffic"], ["public-access", "Public access"], ["backups", "Backups"], ["settings", "Settings"],
 ] as const
 
 export function pythonProjectPath(id: string, tab: string) {
@@ -94,6 +95,10 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="traffic">{tab === "traffic" &&
       <TrafficPanel projectId={project.id} kind="python" standalone refreshVersion={refreshVersion} />}
+    </ProjectWorkspacePanel>
+    <ProjectWorkspacePanel value="public-access">{tab === "public-access" &&
+      <StaticPublicAccessPanel kind="python" siteId={project.id} siteName={project.name} running={project.state === "running"}
+        disabled={!available || runtimeBusy} refreshToken={refreshVersion} pythonToken={token} />}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="backups">{tab === "backups" &&
       <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain && !runtimeBusy}

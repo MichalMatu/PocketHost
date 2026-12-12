@@ -12,9 +12,9 @@ export async function startPublicationWorker(registry, control, kind = 'site') {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.length && (args.length !== 1 || args[0] !== '--node'))
+  if (args.length && (args.length !== 1 || !['--node', '--python'].includes(args[0])))
     throw new Error('Invalid publication worker mode');
-  const kind = args.length ? 'node' : 'site';
+  const kind = args[0] === '--python' ? 'python' : args[0] === '--node' ? 'node' : 'site';
   let registry;
   if (kind === 'node') {
     const { NodeRunitHost } = await import('./node-runit-host.ts');
@@ -23,6 +23,14 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       kind,
       createSession: () =>
         new QuickTunnelSession({ kind, resolveOwnedNode: (id) => runtime.publicationTarget(id) }),
+    });
+  } else if (kind === 'python') {
+    const { PythonProjectRuntime } = await import('./python-project-runtime.ts');
+    const runtime = new PythonProjectRuntime({ container: process.env.POCKETHOST_PYTHON_CONTAINER });
+    registry = new QuickTunnelRegistry({
+      kind,
+      createSession: () =>
+        new QuickTunnelSession({ kind, resolveOwnedPython: (id) => runtime.applicationTarget(id) }),
     });
   } else {
     registry = new QuickTunnelRegistry();

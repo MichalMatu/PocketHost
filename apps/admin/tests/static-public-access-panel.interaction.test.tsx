@@ -318,3 +318,34 @@ it("reads Node inventory independently and navigates to the matching project", a
   fireEvent.click(screen.getByRole("button", { name: "Manage publication for " + nodeId }))
   expect(screen.getByLabelText("Current location").textContent).toBe("/projects/" + nodeId + "?tab=public-access")
 })
+
+it("uses the same Public access panel for owner-approved Python publish and unpublish", async () => {
+  const pythonId = "python-" + "a".repeat(32)
+  let publication = { ...stopped, siteId: pythonId }
+  const fetcher = vi.fn(async (path: string, init: RequestInit) => {
+    if (init.method === "POST") {
+      expect(init.headers).toMatchObject({ "X-PocketHost-Intent": "owned-python-project", "X-PocketHost-Node-Owner": "fixture-token" })
+      expect(JSON.parse(String(init.body))).toEqual({ approved: true })
+      publication = path.endsWith("/unpublish-public") ? { ...stopped, siteId: pythonId }
+        : { ...assigned, siteId: pythonId, reason: "public-https-verified" }
+    }
+    return { ok: true, json: async () => ({ publication, enabled: true }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><StaticPublicAccessPanel kind="python" siteId={pythonId} siteName="Python fixture"
+    pythonToken="fixture-token" running /></MemoryRouter>)
+  const button = screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement
+  await waitFor(() => expect(button.disabled).toBe(false))
+  fireEvent.click(button)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publish", exact: true }))
+  await screen.findByText("Public HTTPS verified")
+  expect(screen.getByRole("link", { name: "Open public site" }).getAttribute("href")).toBe(url)
+  fireEvent.click(screen.getByRole("button", { name: "Unpublish" }))
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Open public site" })).toBeNull())
+  expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+    "/api/v1/python-projects/" + pythonId + "/publication",
+    "/api/v1/python-projects/" + pythonId + "/publish-public",
+    "/api/v1/python-projects/" + pythonId + "/unpublish-public",
+  ])
+})

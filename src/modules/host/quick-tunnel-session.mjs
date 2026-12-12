@@ -3,18 +3,20 @@ import { lookup, Resolver } from 'node:dns';
 import { request } from 'node:https';
 import { lstatSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { startPublicNodeOrigin } from './public-node-origin.mjs';
+import { startPublicNodeOrigin, startPublicPythonOrigin } from './public-node-origin.mjs';
 import { startPublicStaticOrigin } from './public-static-origin.mjs';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 
 const SITE_ID = /^site-[a-f0-9]{32}$/;
 const NODE_ID = /^node-[a-f0-9]{32}$/;
+const PYTHON_ID = /^python-[a-f0-9]{32}$/;
 const URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/;
 const BINARY = '/data/data/com.termux/files/usr/bin/cloudflared';
 
 function identityPattern(kind) {
   if (kind === 'site') return SITE_ID;
   if (kind === 'node') return NODE_ID;
+  if (kind === 'python') return PYTHON_ID;
   throw new RangeError('Invalid publication kind');
 }
 
@@ -163,7 +165,12 @@ export class QuickTunnelSession {
     kind = 'site',
     resolveSite = lookupHostedSite,
     resolveOwnedNode,
-    openOrigin = kind === 'node' ? startPublicNodeOrigin : startPublicStaticOrigin,
+    resolveOwnedPython,
+    openOrigin = kind === 'node'
+      ? startPublicNodeOrigin
+      : kind === 'python'
+        ? startPublicPythonOrigin
+        : startPublicStaticOrigin,
     launch = launchConnector,
     probeHttps = probePublicHttps,
     startupMs = 20000,
@@ -189,8 +196,11 @@ export class QuickTunnelSession {
     this.identity = identityPattern(kind);
     if (kind === 'node' && typeof resolveOwnedNode !== 'function')
       throw new TypeError('Node publication requires an owned target resolver');
+    if (kind === 'python' && typeof resolveOwnedPython !== 'function')
+      throw new TypeError('Python publication requires an owned target resolver');
     this.kind = kind;
     this.resolveOwnedNode = resolveOwnedNode;
+    this.resolveOwnedPython = resolveOwnedPython;
     this.resolveSite = resolveSite;
     this.openOrigin = openOrigin;
     this.launch = launch;
@@ -316,8 +326,9 @@ export class QuickTunnelSession {
     this.#session = session;
     this.#state(session, 'starting', 'starting-tunnel');
     try {
-      if (this.kind === 'node') {
-        const target = await this.resolveOwnedNode(siteId);
+      if (this.kind !== 'site') {
+        const resolveOwned = this.kind === 'node' ? this.resolveOwnedNode : this.resolveOwnedPython;
+        const target = await resolveOwned(siteId);
         if (session.stopping) {
           this.#finish(session, 'stopped', null);
           return this.status();
@@ -328,12 +339,14 @@ export class QuickTunnelSession {
           target.port < 1024 ||
           target.port > 65535
         ) {
-          this.#finish(session, 'failed', 'owned-node-not-running');
+          this.#finish(session, 'failed', 'owned-' + this.kind + '-not-running');
           return this.status();
         }
         session.origin = await this.openOrigin({
           projectId: siteId,
-          resolveOwnedNode: this.resolveOwnedNode,
+          ...(this.kind === 'node'
+            ? { resolveOwnedNode: resolveOwned }
+            : { resolveOwnedPython: resolveOwned }),
         });
       } else {
         session.origin = await this.openOrigin({ siteId, resolveSite: this.resolveSite });
@@ -406,8 +419,8 @@ export class QuickTunnelRegistry {
     this.identity = identityPattern(kind);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 8)
       throw new RangeError('Invalid static publication limit');
-    if (kind === 'node' && typeof createSession !== 'function')
-      throw new TypeError('Node publication requires a session factory');
+    if (kind !== 'site' && typeof createSession !== 'function')
+      throw new TypeError('Application publication requires a session factory');
     this.limit = limit;
     this.createSession = createSession ?? (() => new QuickTunnelSession());
   }

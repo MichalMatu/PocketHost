@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 function identityPattern(kind) {
   if (kind === 'site') return /^site-[a-f0-9]{32}$/;
   if (kind === 'node') return /^node-[a-f0-9]{32}$/;
+  if (kind === 'python') return /^python-[a-f0-9]{32}$/;
   throw new RangeError('Invalid publication kind');
 }
 const URL = /^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/;
@@ -24,7 +25,7 @@ export function publicationControl(create = false, kind = 'site') {
   const folder = path.join(
     os.homedir(),
     '.local/state/pockethost',
-    kind === 'site' ? 'publication-control' : 'node-publication-control',
+    kind === 'site' ? 'publication-control' : kind + '-publication-control',
   );
   const key = path.join(folder, 'key');
   if (create) mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -71,19 +72,25 @@ export function publicationControl(create = false, kind = 'site') {
   if (!/^[a-f0-9]{64}$/.test(secret)) throw new Error('Invalid publication control key');
   return {
     socketPath:
-      (kind === 'site' ? '\0pockethost-public-' : '\0pockethost-node-public-') +
+      (kind === 'site' ? '\0pockethost-public-' : '\0pockethost-' + kind + '-public-') +
       createHash('sha256').update(secret).digest('hex'),
     secret,
   };
 }
 
-function launchWorker(kind) {
-  const args = kind === 'node' ? [WORKER, '--node'] : [WORKER];
+function launchWorker(kind, container) {
+  if (kind === 'python' && !/^[a-z][a-z0-9-]{0,62}$/.test(container ?? ''))
+    throw new Error('Expected qualified Python profile');
+  const args = kind === 'site' ? [WORKER] : [WORKER, '--' + kind];
   const child = spawn(process.execPath, args, {
     cwd: os.homedir(),
     detached: true,
     stdio: 'ignore',
-    env: { HOME: os.homedir(), PATH: process.env.PATH ?? '' },
+    env: {
+      HOME: os.homedir(),
+      PATH: process.env.PATH ?? '',
+      ...(kind === 'python' ? { POCKETHOST_PYTHON_CONTAINER: container } : {}),
+    },
   });
   child.on('error', () => undefined);
   child.unref();
@@ -156,10 +163,10 @@ function checked(value, identity, siteId) {
 
 /** Panel-side client. Only explicit Publish may launch the independent worker. */
 export class DetachedQuickTunnelRegistry {
-  constructor({ kind = 'site', control, launch } = {}) {
+  constructor({ kind = 'site', container, control, launch } = {}) {
     this.identity = identityPattern(kind);
     this.control = control ?? ((create) => publicationControl(create, kind));
-    this.launch = launch ?? (() => launchWorker(kind));
+    this.launch = launch ?? (() => launchWorker(kind, container));
   }
 
   async status(siteId) {

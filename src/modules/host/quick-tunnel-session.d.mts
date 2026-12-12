@@ -1,4 +1,4 @@
-type OwnedNodeTarget = { projectId: string; port: number } | null;
+type OwnedApplicationTarget = { projectId: string; port: number } | null;
 
 export interface QuickTunnelStatus {
   siteId: string | null;
@@ -19,7 +19,11 @@ export class QuickTunnelSession implements QuickTunnelController {
       | { kind?: 'site' }
       | {
           kind: 'node';
-          resolveOwnedNode: (projectId: string) => OwnedNodeTarget | Promise<OwnedNodeTarget>;
+          resolveOwnedNode: (projectId: string) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
+        }
+      | {
+          kind: 'python';
+          resolveOwnedPython: (projectId: string) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
         },
   );
   status(): QuickTunnelStatus;
@@ -38,7 +42,7 @@ export interface QuickTunnelRegistryController {
 
 export class QuickTunnelRegistry implements QuickTunnelRegistryController {
   constructor(options?: {
-    kind?: 'site' | 'node';
+    kind?: 'site' | 'node' | 'python';
     limit?: number;
     createSession?: () => QuickTunnelController;
   });
@@ -49,7 +53,7 @@ export class QuickTunnelRegistry implements QuickTunnelRegistryController {
 }
 
 export class DetachedQuickTunnelRegistry implements QuickTunnelRegistryController {
-  constructor(options?: { kind?: 'site' | 'node' });
+  constructor(options?: { kind?: 'site' | 'node' | 'python'; container?: string });
   status(siteId?: string): Promise<QuickTunnelStatus>;
   statuses(): Promise<QuickTunnelStatus[]>;
   start(siteId: string): Promise<QuickTunnelStatus>;

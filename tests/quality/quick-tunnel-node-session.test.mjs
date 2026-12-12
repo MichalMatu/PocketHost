@@ -9,6 +9,7 @@ import {
 
 const nodeId = (index) => 'node-' + index.toString(16).padStart(32, '0');
 const siteId = (index) => 'site-' + index.toString(16).padStart(32, '0');
+const pythonId = (index) => 'python-' + index.toString(16).padStart(32, '0');
 
 function fixture(kind, resolveOwnedNode = (projectId) => ({ projectId, port: 19300 })) {
   const calls = [];
@@ -17,6 +18,7 @@ function fixture(kind, resolveOwnedNode = (projectId) => ({ projectId, port: 193
     new QuickTunnelSession({
       kind,
       resolveOwnedNode,
+      resolveOwnedPython: resolveOwnedNode,
       resolveSite: () => ({ port: 19080, path: '/' }),
       openOrigin: async (options) => {
         calls.push(['origin', options.projectId ?? options.siteId]);
@@ -109,4 +111,24 @@ test('stop during pending Node admission never launches a late connector', async
   assert.equal((await stopped).state, 'stopped');
   assert.deepEqual(calls, []);
   assert.deepEqual(children, []);
+});
+
+test('Python shares session lifecycle, rejects foreign targets and isolates siblings', async () => {
+  const python = fixture('python', (projectId) => ({ projectId, port: 19400 }));
+  const first = pythonId(0);
+  const second = pythonId(1);
+  await python.registry.start(first);
+  await python.registry.start(second);
+  python.children[0].stdout.write('https://python-fixture.trycloudflare.com\n');
+  await Promise.resolve();
+  assert.equal(python.registry.status(first).url, 'https://python-fixture.trycloudflare.com');
+  assert.equal(python.registry.status(second).state, 'starting');
+  await assert.rejects(python.registry.start(nodeId(0)), RangeError);
+  assert.equal((await python.registry.stop(first)).state, 'stopped');
+  assert.equal(python.registry.status(second).state, 'starting');
+  python.children[1].emit('close');
+  assert.equal(python.registry.status(second).state, 'failed');
+  const foreign = fixture('python', () => ({ projectId: second, port: 19400 }));
+  assert.equal((await foreign.registry.start(first)).reason, 'owned-python-not-running');
+  assert.deepEqual(foreign.children, []);
 });

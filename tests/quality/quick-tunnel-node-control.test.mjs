@@ -32,6 +32,7 @@ async function fixture(t, kind) {
         kind,
         resolveSite: () => ({ port: 19080, path: '/' }),
         resolveOwnedNode: (projectId) => ({ projectId, port: 19300 }),
+        resolveOwnedPython: (projectId) => ({ projectId, port: 19400 }),
         openOrigin: async () => ({
           address: () => ({ address: '127.0.0.1', port: 32123 }),
           close: () => undefined,
@@ -154,4 +155,21 @@ test('production Node worker can start empty and serve private IPC without launc
     await delay(100);
   }
   assert.deepEqual(observed, { status: 200, body: '[]' });
+});
+
+test('Python worker IPC reconnects independently of Static and Node', async (t) => {
+  const python = await fixture(t, 'python');
+  const sites = await fixture(t, 'site');
+  const nodes = await fixture(t, 'node');
+  const id = 'python-' + 'a'.repeat(32);
+  await sites.client().start(siteId);
+  await nodes.client().start(nodeId);
+  await python.client().start(id);
+  python.children[0].stdout.write('https://python-ipc.trycloudflare.com\n');
+  const reopened = python.client();
+  assert.equal((await reopened.status(id)).url, 'https://python-ipc.trycloudflare.com');
+  await assert.rejects(reopened.stop(nodeId), RangeError);
+  assert.equal((await reopened.stop(id)).state, 'stopped');
+  assert.equal((await sites.client().status(siteId)).state, 'starting');
+  assert.equal((await nodes.client().status(nodeId)).state, 'starting');
 });

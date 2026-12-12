@@ -5,6 +5,7 @@ import { PythonProjectHost } from './python-project-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';
 import { PythonProjectWorkflow } from './python-project-workflow.ts';
 import { registerPanelHostingRecovery } from './hosting-recovery-sweep.ts';
+import { DetachedQuickTunnelRegistry } from './quick-tunnel-session.mjs';
 
 const hosts = new Set(['127.0.0.1:8787', 'localhost:8787']);
 const origins = new Set(['http://127.0.0.1:8787', 'http://localhost:8787']);
@@ -74,6 +75,8 @@ function configuredWorkflow(): PythonProjectWorkflow | null {
     new PythonProjectHost(),
     new PythonProjectRuntime({ container }),
     container,
+    undefined,
+    new DetachedQuickTunnelRegistry({ kind: 'python', container }),
   );
   const token = process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '';
   if (nodeOwnerAccess(process.env.POCKETHOST_NODE_ACCESS_MODE, token).authorized(token))
@@ -126,7 +129,7 @@ export function createPythonProjectHttpApi(
       return;
     const route = request.url ?? '';
     const match =
-      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start))?$/.exec(
+      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(
         route,
       );
     const id = match?.[1];
@@ -145,6 +148,10 @@ export function createPythonProjectHttpApi(
           });
         if (route === '/')
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
+        if (route === '/publication' || (id && action === 'publication')) {
+          if (!authorized) return send(403, { error: 'owner-access-required' });
+          return send(200, await workflow.publication(id));
+        }
         if (id && !action) return send(200, { project: await workflow.status(id) });
         const traffic = /^\/(python-[a-f0-9]{32})\/traffic(?:\?[^#]*)?$/.exec(route);
         if (traffic?.[1]) return send(200, await workflow.traffic(traffic[1], route));
@@ -211,6 +218,10 @@ export function createPythonProjectHttpApi(
         });
       }
       if (!id) throw new RangeError('Missing Python project');
+      if (action === 'publish-public' || action === 'unpublish-public') {
+        approved(object(value, ['approved']).approved);
+        return send(200, await workflow.publicationAction(id, action === 'publish-public'));
+      }
       if (action === 'archive') {
         const hasActive =
           value !== null &&

@@ -138,18 +138,18 @@ export function createNodeApplicationOrigin(options) {
   return createApplicationOrigin(options, ID);
 }
 
-/** Python uses the shared transport only on the owned LAN interface. */
+/** Python uses the same owned application HTTP transport for LAN and public origins. */
 export function createPythonApplicationOrigin(options) {
   return createApplicationOrigin(options, /^python-[a-f0-9]{32}$/, options.resolveRecorder);
 }
 
-/** One loopback-only public origin for one exact project, unchanged admission. */
-export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
-  if (!ID.test(projectId) || typeof resolveOwnedNode !== 'function')
-    throw new RangeError('Invalid public Node origin');
-  const server = createNodeApplicationOrigin({
+/** One loopback-only public origin for one exact, repeatedly attested project. */
+async function startPublicApplicationOrigin(projectId, resolveOwned, identity, createOrigin) {
+  if (!identity.test(projectId) || typeof resolveOwned !== 'function')
+    throw new RangeError('Invalid public application origin');
+  const server = createOrigin({
     resolveTarget: async () => {
-      const target = await resolveOwnedNode(projectId);
+      const target = await resolveOwned(projectId);
       return target?.projectId === projectId ? target : null;
     },
   });
@@ -161,4 +161,17 @@ export async function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
     });
   });
   return server;
+}
+
+export function startPublicNodeOrigin({ projectId, resolveOwnedNode }) {
+  return startPublicApplicationOrigin(projectId, resolveOwnedNode, ID, createNodeApplicationOrigin);
+}
+
+export function startPublicPythonOrigin({ projectId, resolveOwnedPython }) {
+  return startPublicApplicationOrigin(
+    projectId,
+    resolveOwnedPython,
+    /^python-[a-f0-9]{32}$/,
+    createPythonApplicationOrigin,
+  );
 }

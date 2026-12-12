@@ -1,6 +1,9 @@
 import * as React from "react"
 import { z } from "zod"
 import { api, requestJson } from "../projects/node-project-client"
+import { request as pythonRequest } from "../projects/python/python-project-client"
+
+export type PublicationKind = "site" | "node" | "python"
 
 const fields = z.object({
   siteId: z.string().regex(/^site-[a-f0-9]{32}$/),
@@ -14,6 +17,11 @@ const validUrlState = (item: PublicationFields) =>
 const siteSchema = z.object({ publication: fields.refine(validUrlState) }).strict()
 const nodeFields = fields.extend({ siteId: z.string().regex(/^node-[a-f0-9]{32}$/) })
 const nodeSchema = z.object({ publication: nodeFields.refine(validUrlState), enabled: z.boolean() }).strict()
+const pythonFields = fields.extend({ siteId: z.string().regex(/^python-[a-f0-9]{32}$/) })
+const pythonSchema = z.object({ publication: pythonFields.refine(validUrlState), enabled: z.boolean() }).strict()
+const pythonOverviewSchema = z.object({ publications: z.array(pythonFields.refine(validUrlState)).max(8),
+  limit: z.literal(8), enabled: z.boolean(),
+}).strict().refine(value => new Set(value.publications.map(item => item.siteId)).size === value.publications.length)
 const nodeOverviewSchema = z.object({ publications: z.array(nodeFields.refine(validUrlState)).max(8),
   limit: z.literal(8), enabled: z.boolean(),
 }).strict().refine(value => new Set(value.publications.map(item => item.siteId)).size === value.publications.length)
@@ -38,7 +46,7 @@ const isTransition = (item: StaticPublication) =>
   (item.state === "url-assigned" && item.reason === "public-https-checking")
 
 export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean,
-  kind: "site" | "node" = "site", nodeRead: NodePublicationRead = requestJson) {
+  kind: PublicationKind = "site", nodeRead: NodePublicationRead = requestJson, pythonToken = "") {
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [foregroundPending, setForegroundPending] = React.useState(false)
@@ -63,15 +71,18 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     if (!polling) setError(null)
     try {
       const route = siteId ? siteId + "/" + (nextAction ?? "publication") : "publications"
-      if (kind === "node") {
-        const data = await nodeRead(api + "/" + (siteId ? route : "publication"),
-          nextAction ? "POST" : undefined, nextAction ? { approved: true } : undefined)
+      if (kind !== "site") {
+        const endpoint = "/" + (siteId ? route : "publication")
+        const body = nextAction ? { approved: true } : undefined
+        const data = kind === "node"
+          ? await nodeRead(api + endpoint, nextAction ? "POST" : undefined, body)
+          : await pythonRequest(endpoint, pythonToken, body)
         if (!current()) return
         if (siteId) {
-          const parsed = nodeSchema.parse(data)
+          const parsed = (kind === "node" ? nodeSchema : pythonSchema).parse(data)
           if (parsed.publication.siteId !== siteId) throw new Error("mismatched publication")
           setSnapshot({ publications: [parsed.publication], limit: 8, enabled: parsed.enabled })
-        } else setSnapshot(nodeOverviewSchema.parse(data))
+        } else setSnapshot((kind === "node" ? nodeOverviewSchema : pythonOverviewSchema).parse(data))
         return
       }
       const response = await fetch("/api/v1/sites/" + route, {
@@ -92,8 +103,8 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setSnapshot(overviewSchema.parse(data))
       }
     } catch {
-      if (current()) setError(kind === "node" && !siteId ?
-        "Node publication inventory unavailable. Check owner access in Applications." :
+      if (current()) setError(kind !== "site" && !siteId ?
+        (kind === "node" ? "Node" : "Python") + " publication inventory unavailable. Check owner access in Applications." :
         "Publication state unavailable. Refresh before another action.")
     } finally {
       if (current()) {
@@ -103,7 +114,7 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setAction(null)
       }
     }
-  }, [siteId, kind, nodeRead])
+  }, [siteId, kind, nodeRead, pythonToken])
 
   React.useEffect(() => {
     let current = true

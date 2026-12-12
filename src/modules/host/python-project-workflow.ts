@@ -3,6 +3,7 @@ import { createMutationQueue } from './mutation-queue.ts';
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';
 import { pythonLanPort } from './python-lan-ports.ts';
+import type { QuickTunnelRegistryController } from './quick-tunnel-session.mjs';
 
 type SourceSelection = {
   repository: string;
@@ -45,6 +46,7 @@ export class PythonProjectWorkflow {
     runtime: PythonProjectRuntime,
     container: string,
     account: Account = githubAccount,
+    private readonly publications: QuickTunnelRegistryController | null = null,
   ) {
     this.projects = projects;
     this.runtime = runtime;
@@ -58,6 +60,37 @@ export class PythonProjectWorkflow {
 
   status(id: string) {
     return this.runtime.status(id);
+  }
+
+  async publication(id?: string) {
+    if (id !== undefined) this.projects.inspect(id);
+    const enabled = this.publications !== null;
+    if (id !== undefined)
+      return {
+        publication: this.publications
+          ? await this.publications.status(id)
+          : { siteId: id, state: 'stopped', url: null, reason: null },
+        enabled,
+      };
+    return { publications: this.publications ? await this.publications.statuses() : [], limit: 8, enabled };
+  }
+
+  publicationAction(id: string, publish: boolean) {
+    return this.serial(async () => {
+      this.projects.inspect(id);
+      if (!this.publications) throw new Error('Python publication disabled');
+      if (publish && (await this.runtime.applicationTarget(id))?.projectId !== id)
+        throw new Error('Python runtime unverified');
+      return {
+        publication: await (publish ? this.publications.start(id) : this.publications.stop(id)),
+        enabled: true,
+      };
+    });
+  }
+
+  private async requireUnpublished(id: string) {
+    if (this.publications && !['stopped', 'failed'].includes((await this.publications.status(id)).state))
+      throw new Error('Unpublish Python project before changing runtime');
   }
 
   traffic(id: string, url: string) {
@@ -127,8 +160,9 @@ export class PythonProjectWorkflow {
     expectedCandidate: string | null,
     expectedActiveRelease: string | null = null,
   ) {
-    return this.serial(async () =>
-      expectedActiveRelease === null
+    return this.serial(async () => {
+      await this.requireUnpublished(id);
+      return expectedActiveRelease === null
         ? this.runtime.archiveUnprovisioned(
             id,
             expectedName,
@@ -143,8 +177,8 @@ export class PythonProjectWorkflow {
             approved,
             expectedCandidate,
             expectedActiveRelease,
-          ),
-    );
+          );
+    });
   }
 
   preview(input: SourceSelection) {
@@ -185,13 +219,17 @@ export class PythonProjectWorkflow {
   }
 
   provision(id: string, release: string, directories: readonly string[], approved: boolean) {
-    return this.serial(() => this.runtime.provision(id, releaseId(release), directories, approved));
+    return this.serial(async () => {
+      await this.requireUnpublished(id);
+      return this.runtime.provision(id, releaseId(release), directories, approved);
+    });
   }
 
   select(id: string, release: string, compatibleData: boolean, initialize: boolean) {
-    return this.serial(() =>
-      this.runtime.select(id, releaseId(release), compatibleData, initialize === true),
-    );
+    return this.serial(async () => {
+      await this.requireUnpublished(id);
+      return this.runtime.select(id, releaseId(release), compatibleData, initialize === true);
+    });
   }
 
   recoverySettings(id: string, change?: unknown) {
@@ -223,6 +261,7 @@ export class PythonProjectWorkflow {
       )
         throw new Error('Python runtime selection changed or is unverified');
       if (approved !== true) throw new RangeError('Expected reviewed Python operation');
+      await this.requireUnpublished(id);
       switch (action) {
         case 'recover-start':
           return this.runtime.recoverAndStart(id, expectedRelease, true);
