@@ -54,6 +54,7 @@ export async function serveNamedPublications(
   request: IncomingMessage,
   response: ServerResponse,
   options: Options,
+  createHost: typeof namedPublicationHost = namedPublicationHost,
 ): Promise<boolean> {
   const route = request.url;
   if (route !== '/named-publications' && route !== '/named-zones') return false;
@@ -66,7 +67,7 @@ export async function serveNamedPublications(
     return true;
   }
   try {
-    const host = namedPublicationHost();
+    const host = createHost();
     const enabled = options.enabled && namedEnabled(options.kind);
     if (request.method === 'GET') {
       if (route === '/named-zones') {
