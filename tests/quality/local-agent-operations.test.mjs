@@ -115,7 +115,14 @@ test('task projections retain stable limits and avoid completed claim stats only
     completed.push(id);
     for (const folder of [claims, results]) {
       const file = path.join(folder, id + '.json');
-      writeFileSync(file, JSON.stringify({ id, status: 'done' }));
+      const digest = 'a'.repeat(64);
+      const claim = { version: 1, id, status: 'execution_may_have_started', task_digest: digest };
+      const spool = {
+        version: 1, id, status: 'done', task_digest: digest,
+        target_host_id: 'fixture-host', target_installation_id: 'fixture-installation',
+        result: { id, status: 'done' },
+      };
+      writeFileSync(file, JSON.stringify(folder === claims ? claim : spool));
       fs.utimesSync(file, time, time);
     }
   }
@@ -132,10 +139,10 @@ test('task projections retain stable limits and avoid completed claim stats only
   const expectedRecent = names(results)
     .slice(0, 24)
     .map((name) => name.slice(0, -5));
-  const original = fs.statSync;
+  const original = fs.lstatSync;
   const observed = [];
-  const mock = t.mock.method(fs, 'statSync', (file, ...args) => {
-    observed.push(file);
+  const mock = t.mock.method(fs, 'lstatSync', (file, ...args) => {
+    if (typeof file === 'string' && file.endsWith('.json')) observed.push(file);
     return original(file, ...args);
   });
   syncBuiltinESMExports();
@@ -195,4 +202,44 @@ test('read-only agent status awaits async probes and preserves strict synchronou
   const failed = host.statusAsync('termux-agent');
   complete({ status: null, stdout: '', error: new Error('timeout') });
   assert.equal((await failed).state, 'unavailable');
+});
+
+
+test('Agent ledger remains consistent above 2048 entries', async (t) => {
+  const f = fixture();
+  t.after(() => rmSync(f.home, { recursive: true, force: true }));
+  const claims = path.join(f.root, 'claims');
+  const results = path.join(f.root, 'results');
+  mkdirSync(claims);
+  mkdirSync(results);
+  const old = new Date('2026-01-01T00:00:00Z');
+  for (let i = 0; i < 2306; i++) {
+    const id = 'task-' + String(i);
+    const digest = 'b'.repeat(64);
+    const claim = path.join(claims, id + '.json');
+    const result = path.join(results, id + '.json');
+    writeFileSync(claim, JSON.stringify({
+      version: 1, id, status: 'execution_may_have_started', task_digest: digest,
+    }));
+    writeFileSync(result, JSON.stringify({
+      version: 1, id, status: 'done', task_digest: digest,
+      target_host_id: 'fixture-host', target_installation_id: 'fixture-installation',
+      result: { id, status: 'done' },
+    }));
+    fs.utimesSync(claim, old, old);
+    fs.utimesSync(result, old, old);
+  }
+  writeFileSync(path.join(claims, 'unresolved.json'), '{}');
+  const { readAgentLedger } = await import('../../src/modules/host/local-agent-ledger.ts');
+  const ledger = readAgentLedger(f.home, f.root);
+  const operations = new LocalAgentOperationsHost(f.home).tasks();
+  assert.equal(ledger.claims, 2307);
+  assert.equal(ledger.results, 2306);
+  assert.equal(ledger.unresolved, 1);
+  assert.equal(ledger.orphan, 0);
+  assert.equal(ledger.latest?.status, 'done');
+  assert.equal(operations.claims, ledger.claims);
+  assert.equal(operations.results, ledger.results);
+  assert.equal(operations.current[0]?.id, 'unresolved');
+  assert.equal(operations.recent.length, 24);
 });

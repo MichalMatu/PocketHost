@@ -1,8 +1,9 @@
 import { execFile, spawnSync } from 'node:child_process';
-import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
+import { lstatSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { readAgentLedger } from './local-agent-ledger.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const HOST_ID = 'android-termux-a8';
@@ -44,7 +45,6 @@ export type AgentOperationsSnapshot = {
   remoteQueue: 'not-checked';
 };
 const empty = (): ProcessStatus => ({ state: 'unavailable', pid: null, uptimeSeconds: null });
-const id = /^[A-Za-z0-9._-]{1,200}\.json$/;
 function portCheck(): Promise<'open' | 'closed' | 'unverified'> {
   return new Promise((resolve) => {
     const socket = createConnection({ host: '192.168.0.16', port: 8022 });
@@ -173,61 +173,13 @@ export class LocalAgentOperationsHost {
   private tasks(
     strict = false,
   ): Pick<AgentOperationsSnapshot, 'current' | 'recent' | 'claims' | 'results'> {
-    const fallback = { current: [], recent: [], claims: null, results: null };
-    try {
-      const entries = (kind: 'claims' | 'results') =>
-        readdirSync(path.join(this.root, kind), { withFileTypes: true })
-          .filter((x) => x.isFile() && id.test(x.name))
-          .map((x) => x.name);
-      const claims = entries('claims'),
-        results = entries('results');
-      const done = new Set(results);
-      // Keep directory order for equal timestamps, matching the prior stable sort.
-      type Entry = { name: string; stat: { mtimeMs: number; size: number } };
-      const newest = (kind: 'claims' | 'results', names: string[], limit: number) => {
-        const selected: Entry[] = [];
-        for (const name of names) {
-          const completed = kind === 'claims' && done.has(name);
-          if (completed && !strict) continue;
-          const stat = statSync(path.join(this.root, kind, name));
-          if (completed) continue;
-          const position = selected.findIndex((entry) => entry.stat.mtimeMs < stat.mtimeMs);
-          if (position >= 0) selected.splice(position, 0, { name, stat });
-          else if (selected.length < limit) selected.push({ name, stat });
-          if (selected.length > limit) selected.pop();
-        }
-        return selected;
-      };
-      const current = newest('claims', claims, 12).map((x) => ({
-        id: x.name.slice(0, -5),
-        since: new Date(x.stat.mtimeMs).toISOString(),
-      }));
-      const recent = newest('results', results, 24).flatMap((x) => {
-        try {
-          if (x.stat.size > 4 * 1024 * 1024) return [];
-          const parsed = JSON.parse(
-            readFileSync(path.join(this.root, 'results', x.name), 'utf8'),
-          ) as Record<string, unknown>;
-          if (
-            parsed.id !== x.name.slice(0, -5) ||
-            !['done', 'failed', 'unknown'].includes(String(parsed.status))
-          )
-            return [];
-          return [
-            {
-              id: x.name.slice(0, -5),
-              status: parsed.status as 'done' | 'failed' | 'unknown',
-              at: new Date(x.stat.mtimeMs).toISOString(),
-            },
-          ];
-        } catch {
-          return [];
-        }
-      });
-      return { current, recent, claims: claims.length, results: results.length };
-    } catch {
-      return fallback;
-    }
+    const ledger = readAgentLedger(this.home, this.root, undefined, strict);
+    return {
+      current: ledger.current,
+      recent: ledger.recent,
+      claims: ledger.claims,
+      results: ledger.results,
+    };
   }
   async inspect(): Promise<AgentOperationsSnapshot> {
     try {
