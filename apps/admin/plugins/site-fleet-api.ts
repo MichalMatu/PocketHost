@@ -1,3 +1,5 @@
+import { serveNamedPublications } from "../../../src/modules/host/named-publication-http.ts"
+import { hasNamedPublication } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
@@ -76,6 +78,9 @@ export function ownedSiteFleetApi(
           response.end(JSON.stringify({ error: "static-fleet-disabled" }))
           return
         }
+        if (await serveNamedPublications(request, response, {
+          kind: "site", authorized: true, enabled, intent: "public-static", serialize,
+        })) return
         if (await serveRecoverySettings(request, response, {
           kind: "site", intent: "owned-sites", authorized: true, enabled: true,
           settings: (id, change) => change === undefined ? fleet.recoverySettings(id) : serialize(() => fleet.recoverySettings(id, change)),
@@ -122,6 +127,7 @@ export function ownedSiteFleetApi(
             const siteId = publicAction[1]!
             const state = await serialize(async () => {
               if (publicAction[2] === "unpublish-public") return publication.stop(siteId)
+              if (hasNamedPublication(siteId)) throw new ActivePublicationConflict("Named publication is active")
               if (fleet.inspect(siteId).state !== "running" || !(await fleet.health(siteId)))
                 throw new Error("Owned site is not ready")
               return publication.start(siteId)

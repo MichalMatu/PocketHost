@@ -1,3 +1,4 @@
+import { namedAccountInUse } from "../../../src/modules/host/named-publication-runtime.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { applyPackageAction, previewPackageAction } from "../../../src/modules/host/termux-admin.ts"
 import type { AgentAction } from "../../../src/modules/host/local-agent-operations.ts"
@@ -33,6 +34,9 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (Object.keys(input).some(key => !allowed.includes(key)))
       throw new RangeError("Invalid Cloudflare account input")
     if (input.name === "test") return context.cloudflare.account.test(input.content, input.path)
+    const lockedAccount = namedAccountInUse()
+    if (lockedAccount && (input.name === "remove" || (input.name === "save" && input.path !== lockedAccount)))
+      throw new Error("Named tunnel account is in use")
     if (input.name === "save") return context.cloudflare.account.save(input.content, input.path ?? "", input.destination ?? "")
     if (input.name === "remove") return context.cloudflare.account.remove()
     throw new RangeError("Unknown Cloudflare account operation")

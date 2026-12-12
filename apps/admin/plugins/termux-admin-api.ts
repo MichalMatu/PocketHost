@@ -1,3 +1,4 @@
+import { restoreNamedOrigin, closeNamedOrigin } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { admitsAgentCommand } from "../../../src/modules/host/termux-agent-contract.ts"
@@ -21,6 +22,8 @@ export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminCo
     name: "pockethost-h3-typed-admin",
     apply: "serve",
     configureServer(server) {
+      void restoreNamedOrigin().catch(() => console.warn("Named publication origin unavailable"))
+      server.httpServer?.once("close", closeNamedOrigin)
       server.middlewares.use("/api/v1/termux-admin", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

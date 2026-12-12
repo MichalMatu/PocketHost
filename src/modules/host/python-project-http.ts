@@ -1,3 +1,4 @@
+import { serveNamedPublications } from './named-publication-http.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { nodeOwnerAccess } from './node-owner-access.ts';
 import { serveRecoverySettings } from './hosting-recovery-http.ts';
@@ -117,6 +118,10 @@ export function createPythonProjectHttpApi(
       return send(403, { error: 'forbidden' });
     if (!workflow) return send(404, { error: 'python-projects-disabled' });
     const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
+    if (await serveNamedPublications(request, response, {
+      kind: 'python', authorized, enabled: true, intent: 'owned-python-project',
+      serialize: (job) => workflow.serializePublication(job),
+    })) return;
     if (
       await serveRecoverySettings(request, response, {
         kind: 'python',

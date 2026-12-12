@@ -107,6 +107,10 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   if (route === '/api/v1/termux-admin') {
     return method === 'POST' ? 610000 : method === 'GET' ? 30000 : 5000;
   }
+  if (/^\/api\/v1\/(?:sites|node-projects|python-projects)\/named-publications$/.test(route ?? ''))
+    return method === 'POST' ? 240000 : 30000;
+  if (/^\/api\/v1\/(?:sites|node-projects|python-projects)\/named-zones$/.test(route ?? ''))
+    return 30000;
   if (requestPath?.startsWith('/api/v1/sites')) return 30000;
   // Owner-approved Node installs, builds and runit lifecycle are longer than
   // the generic LAN 5s budget. No other API inherits these deadlines.

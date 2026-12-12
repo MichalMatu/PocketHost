@@ -91,6 +91,10 @@ export class NamedPublicationHost {
     },
   ) {}
 
+  restoreOrigin(): Promise<void> {
+    return this.origins.ensureDispatcher();
+  }
+
   async zones() {
     const account = this.account.status().account;
     if (!account) return [];

@@ -1,3 +1,4 @@
+import { hasNamedPublication } from './named-publication-runtime.ts';
 import { githubAccount, type GitHubAccountHost } from './github-account.ts';
 import { createMutationQueue } from './mutation-queue.ts';
 import { PythonProjectHost } from './python-project-host.ts';
@@ -81,10 +82,15 @@ export class PythonProjectWorkflow {
     };
   }
 
+  serializePublication<T>(job: () => Promise<T>): Promise<T> {
+    return this.serial(job);
+  }
+
   publicationAction(id: string, publish: boolean) {
     return this.serial(async () => {
       this.projects.inspect(id);
       if (!this.publications) throw new Error('Python publication disabled');
+      if (publish && hasNamedPublication(id)) throw Error('Named publication is active');
       if (publish && (await this.runtime.applicationTarget(id))?.projectId !== id)
         throw new Error('Python runtime unverified');
       return {

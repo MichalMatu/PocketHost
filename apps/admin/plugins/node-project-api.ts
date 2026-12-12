@@ -1,3 +1,5 @@
+import { serveNamedPublications } from "../../../src/modules/host/named-publication-http.ts"
+import { hasNamedPublication } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import { nodeReleaseReviews } from "./node-release-reviews.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
@@ -100,6 +102,9 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
           response.end('{"error":"node-projects-disabled"}')
           return
         }
+        if (await serveNamedPublications(request, response, {
+          kind: "node", authorized: ownerAuthorized(request), enabled: publicEnabled, intent: "owned-node-project", serialize: serial,
+        })) return
         if (sqlite && await sqlite(request, response, ownerAuthorized(request))) return
         if (await serveRecoverySettings(request, response, {
           kind: "node", intent: "owned-node-project", authorized: ownerAuthorized(request), enabled: executionEnabled,
@@ -226,6 +231,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                   Object.keys(body).join(",") !== "approved" || (body as { approved: unknown }).approved !== true)
                 throw new RangeError("Explicit publication approval required")
               host.inspect(id!)
+              if (publish && hasNamedPublication(id!)) throw new Error("Named publication is active")
               if (publish && (!publicEnabled || !await runtime!.publicationTarget(id!)))
                 throw new Error("Node publication disabled or runtime unverified")
               return { publication: await (publish ? publications.start(id!) : publications.stop(id!)), enabled: publicEnabled }
