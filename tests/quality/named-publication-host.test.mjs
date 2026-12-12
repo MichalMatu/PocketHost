@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { NamedPublicationStore } from '../../src/modules/host/named-publication-store.ts';
 import { NamedPublicationHost } from '../../src/modules/host/named-publication-host.ts';
-import { CloudflareNamedApi, NAMED_ORIGIN_SERVICE } from '../../src/modules/host/cloudflare-named-api.ts';
+import {
+  CloudflareNamedApi,
+  NAMED_ORIGIN_SERVICE,
+} from '../../src/modules/host/cloudflare-named-api.ts';
 
 const accountId = 'a'.repeat(32);
 const zoneId = 'b'.repeat(32);
@@ -75,14 +78,29 @@ function fixture(t) {
     quickActive: async () => activeQuick,
     ensureDispatcher: async () => {},
   };
-  const makeHost = () => new NamedPublicationHost(account, new NamedPublicationStore(directory), connector, origins, async () => true);
+  const makeHost = () =>
+    new NamedPublicationHost(
+      account,
+      new NamedPublicationStore(directory),
+      connector,
+      origins,
+      async () => true,
+    );
   return {
-    store, records, makeHost,
+    store,
+    records,
+    makeHost,
     getConfig: () => config,
     getCreates: () => creates,
-    failDns: () => { failDns = true; },
-    setQuick: () => { activeQuick = true; },
-    setOffline: () => { online = false; },
+    failDns: () => {
+      failDns = true;
+    },
+    setQuick: () => {
+      activeQuick = true;
+    },
+    setOffline: () => {
+      online = false;
+    },
   };
 }
 
@@ -102,11 +120,16 @@ test('one tunnel serves all three runtimes; persisted state and independent remo
   f.setOffline();
   const states = await reopened.statuses();
   assert.equal(states.length, 3);
-  assert.ok(states.every((item) => item.application === 'unavailable' && item.https === 'unverified'));
+  assert.ok(
+    states.every((item) => item.application === 'unavailable' && item.https === 'unverified'),
+  );
   assert.equal(f.records.size, 3);
   await reopened.unpublish('node', node);
   assert.equal(f.records.size, 2);
-  assert.deepEqual((await reopened.statuses()).map((item) => item.siteId), [site, python]);
+  assert.deepEqual(
+    (await reopened.statuses()).map((item) => item.siteId),
+    [site, python],
+  );
   assert.equal(f.getConfig().ingress.length, 3);
   await reopened.unpublish('site', site);
   await reopened.unpublish('python', python);
@@ -117,7 +140,13 @@ test('one tunnel serves all three runtimes; persisted state and independent remo
 test('reject active Quick Tunnel and foreign DNS before creating named tunnel', async (t) => {
   const f = fixture(t);
   const host = f.makeHost();
-  f.records.set('c'.repeat(32), { id: 'c'.repeat(32), name: 'existing.example.test', type: 'A', content: '192.0.2.1', proxied: false });
+  f.records.set('c'.repeat(32), {
+    id: 'c'.repeat(32),
+    name: 'existing.example.test',
+    type: 'A',
+    content: '192.0.2.1',
+    proxied: false,
+  });
   await assert.rejects(host.publish('site', site, zoneId, 'existing'), /hostname-conflict/);
   f.setQuick();
   await assert.rejects(host.publish('site', site, zoneId, 'new'), /active-quick-publication/);
@@ -134,6 +163,12 @@ test('unknown DNS creation response is read back and only own changes rolled bac
   await assert.rejects(host.publish('node', node, zoneId, 'rollback'), /cloudflare-write-unknown/);
   assert.equal(f.records.size, 1);
   assert.equal([...f.records.values()][0].name, 'keep.example.test');
-  assert.deepEqual((await host.statuses()).map((item) => item.siteId), [site]);
-  assert.deepEqual(f.getConfig().ingress.map((item) => item.hostname ?? item.service), ['keep.example.test', 'http_status:404']);
+  assert.deepEqual(
+    (await host.statuses()).map((item) => item.siteId),
+    [site],
+  );
+  assert.deepEqual(
+    f.getConfig().ingress.map((item) => item.hostname ?? item.service),
+    ['keep.example.test', 'http_status:404'],
+  );
 });

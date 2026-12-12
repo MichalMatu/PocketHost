@@ -11,15 +11,25 @@ type Options = {
 };
 
 const errors = new Set([
-  'cloudflare-permission-denied', 'cloudflare-hostname-conflict', 'active-quick-publication',
-  'named-publication-conflict', 'named-publication-reconciliation-required',
-  'cloudflare-account-unavailable', 'named-application-unavailable', 'named-account-changed',
-  'cloudflare-zone-mismatch', 'invalid-publication-subdomain', 'named-connector-not-running',
+  'cloudflare-permission-denied',
+  'cloudflare-hostname-conflict',
+  'active-quick-publication',
+  'named-publication-conflict',
+  'named-publication-reconciliation-required',
+  'cloudflare-account-unavailable',
+  'named-application-unavailable',
+  'named-account-changed',
+  'cloudflare-zone-mismatch',
+  'invalid-publication-subdomain',
+  'named-connector-not-running',
 ]);
 
 async function body(request: IncomingMessage): Promise<Record<string, unknown>> {
-  if (request.headers['content-type']?.split(';')[0]?.trim() !== 'application/json' ||
-    request.headers['content-encoding']) throw Error('invalid-input');
+  if (
+    request.headers['content-type']?.split(';')[0]?.trim() !== 'application/json' ||
+    request.headers['content-encoding']
+  )
+    throw Error('invalid-input');
   let length = 0;
   const chunks: Buffer[] = [];
   request.setTimeout(10000, () => request.destroy());
@@ -62,12 +72,20 @@ export async function serveNamedPublications(
       if (route === '/named-zones') {
         send(200, { zones: enabled ? await host.zones() : [] });
       } else {
-        send(200, { publications: await host.statuses(options.kind), enabled, tunnel: host.tunnelStatus() });
+        send(200, {
+          publications: await host.statuses(options.kind),
+          enabled,
+          tunnel: host.tunnelStatus(),
+        });
       }
       return true;
     }
-    if (route !== '/named-publications' || request.method !== 'POST' ||
-      !request.headers.origin || request.headers['x-pockethost-intent'] !== options.intent) {
+    if (
+      route !== '/named-publications' ||
+      request.method !== 'POST' ||
+      !request.headers.origin ||
+      request.headers['x-pockethost-intent'] !== options.intent
+    ) {
       send(403, { error: 'publication-not-authorized' });
       return true;
     }
@@ -76,17 +94,28 @@ export async function serveNamedPublications(
       throw Error('invalid-input');
     const siteId = input.siteId;
     await options.serialize(async () => {
-      if (input.action === 'publish' && enabled &&
+      if (
+        input.action === 'publish' &&
+        enabled &&
         Object.keys(input).sort().join(',') === 'action,approved,siteId,subdomain,zoneId' &&
-        typeof input.zoneId === 'string' && /^[a-f0-9]{32}$/.test(input.zoneId) &&
-        typeof input.subdomain === 'string' && input.subdomain.length <= 63) {
+        typeof input.zoneId === 'string' &&
+        /^[a-f0-9]{32}$/.test(input.zoneId) &&
+        typeof input.subdomain === 'string' &&
+        input.subdomain.length <= 63
+      ) {
         await host.publish(options.kind, siteId, input.zoneId, input.subdomain);
-      } else if (input.action === 'unpublish' &&
-        Object.keys(input).sort().join(',') === 'action,approved,siteId') {
+      } else if (
+        input.action === 'unpublish' &&
+        Object.keys(input).sort().join(',') === 'action,approved,siteId'
+      ) {
         await host.unpublish(options.kind, siteId);
       } else throw Error('invalid-input');
     });
-    send(200, { publications: await host.statuses(options.kind), enabled, tunnel: host.tunnelStatus() });
+    send(200, {
+      publications: await host.statuses(options.kind),
+      enabled,
+      tunnel: host.tunnelStatus(),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     send(message === 'invalid-input' ? 400 : 409, {

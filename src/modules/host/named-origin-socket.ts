@@ -16,7 +16,10 @@ function identity(file: string) {
 function refused(file: string): Promise<boolean> {
   return new Promise((resolve) => {
     const client = createConnection(file);
-    const finish = (value: boolean) => { client.destroy(); resolve(value); };
+    const finish = (value: boolean) => {
+      client.destroy();
+      resolve(value);
+    };
     client.once('connect', () => finish(false));
     client.once('error', (error: NodeJS.ErrnoException) => finish(error.code === 'ECONNREFUSED'));
     client.setTimeout(1000, () => finish(false));

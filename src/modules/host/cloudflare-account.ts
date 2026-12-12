@@ -171,9 +171,11 @@ export class CloudflareAccountHost {
       // Never forward response bodies, credentials or arbitrary upstream error messages.
       if (
         error instanceof Error &&
-        ['cloudflare-permission-denied', 'cloudflare-conflict', 'cloudflare-response-limit'].includes(
-          error.message,
-        )
+        [
+          'cloudflare-permission-denied',
+          'cloudflare-conflict',
+          'cloudflare-response-limit',
+        ].includes(error.message)
       )
         throw error;
       throw Error(method === 'GET' ? 'cloudflare-read-failed' : 'cloudflare-write-unknown');
@@ -183,25 +185,29 @@ export class CloudflareAccountHost {
   /** Internal backend capability, bound to the selected saved account. */
   namedApi(accountId: string): CloudflareNamedApi {
     const current = this.load();
-    if (!current || current.account.id !== accountId)
-      throw Error('cloudflare-account-unavailable');
+    if (!current || current.account.id !== accountId) throw Error('cloudflare-account-unavailable');
     return new CloudflareNamedApi(
       accountId,
       async (route, method, query, body) => {
         const saved = this.load();
-        if (!saved || saved.account.id !== accountId)
-          throw Error('cloudflare-account-unavailable');
+        if (!saved || saved.account.id !== accountId) throw Error('cloudflare-account-unavailable');
         const url = new URL(API + route);
         url.search = new URLSearchParams(query).toString();
         return this.apiRequest(url, saved.token, AbortSignal.timeout(15000), method, body);
       },
       async () => {
         const saved = this.load();
-        if (!saved || saved.account.id !== accountId)
-          throw Error('cloudflare-account-unavailable');
-        return this.list('/zones', saved.token, AbortSignal.timeout(15000), {
-          'account.id': accountId,
-        }, ID, accountId);
+        if (!saved || saved.account.id !== accountId) throw Error('cloudflare-account-unavailable');
+        return this.list(
+          '/zones',
+          saved.token,
+          AbortSignal.timeout(15000),
+          {
+            'account.id': accountId,
+          },
+          ID,
+          accountId,
+        );
       },
     );
   }

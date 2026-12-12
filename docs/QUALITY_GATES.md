@@ -23,12 +23,12 @@ purpose: Current scoped qualification and historical evidence boundaries
 - [Lab QA](https://github.com/MichalMatu/local-agent/commit/1413e79f44d8f2c026d4210e2fa3478a24cf60eb): first task rejected before execution for transport budget; corrected task 4/4 PASS, no deploy. [Python Public access](https://github.com/MichalMatu/local-agent/commit/e0f09c0c626fec6bd6bb501f1de54d4fa369cf6b): 3/3 views, no measured geometry/control/request/JS/console errors. Total 27 observed views, not interactive live publish/unpublish acceptance. Screenshots remain local.
 
 Real HTTPS acceptance (owner-authorized disposable fixtures):
+
 - [Static first attempt](https://github.com/MichalMatu/local-agent/commit/03f40bcc8a4cd1c28a60f37e8e906f02a75d6d20): local HTTP PASS, external probe timed out, fixture cleanup PASS. [Read-only diagnostic](https://github.com/MichalMatu/local-agent/commit/b45588df691d0527bd9a0acf0758a382187bf23e): zero active sessions, prior fixture stopped, general DNS/TLS reachable.
 - [Static discriminating test](https://github.com/MichalMatu/local-agent/commit/0b5ef6b3d190e1e184bb04298ba8c56795bc334a): system DNS ENOTFOUND for newly assigned address; verified TLS with DNS IPv4 fallback returned HTTP 200 and exact synthetic marker match. Overview identity correct, unpublish HTTP 530 without marker, fixture removed, catalog/inventory restored, pre/post protected service preflight PASS. No product change required.
 - Node.js and Python: owner confirmed successful manual acceptance on 12 December ("wszystko dziala prawidlowo") following the requested publish/HTTPS/unpublish checklist. Automated Node task submission blocked by connector; no automated Node/Python external HTTPS receipts or measured marker/status codes claimed.
 
 [Final read-only inventory/protected-service check](https://github.com/MichalMatu/local-agent/commit/817eac5cf31f76a81bc563d8862e5639604d660c) PASS: three active publications intentionally retained by owner. CF-P02 preflight additionally recorded their individual identities and URLs. This is not a new real-session continuity qualification across a CF-P02 deployment.
-
 
 Historical evidence and full receipts: [immutable 12 December register](https://github.com/MichalMatu/PocketHost/blob/0a16f1f7176e51b1c51ad545d85ca0cdc7ec972d/docs/QUALITY_GATES.md).
 

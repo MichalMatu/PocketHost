@@ -65,7 +65,8 @@ function checkedState(value: NamedState): NamedState {
       (item.dnsRecordId !== null && !ID.test(item.dnsRecordId)) ||
       !['published', 'stopped'].includes(item.desired) ||
       !['preparing', 'published', 'removing', 'unknown'].includes(item.phase) ||
-      (item.phase === 'published' && (!item.dnsRecordId || item.desired !== 'published' || !value.tunnel.id)) ||
+      (item.phase === 'published' &&
+        (!item.dnsRecordId || item.desired !== 'published' || !value.tunnel.id)) ||
       (item.phase === 'removing' && item.desired !== 'stopped') ||
       hosts.has(item.hostname) ||
       projects.has(item.siteId) ||

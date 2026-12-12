@@ -37,7 +37,10 @@ function remoteRoutes(config: Record<string, unknown>, state: NamedState): Named
   const warp = config['warp-routing'] ?? config.warp_routing;
   if (warp && (typeof warp !== 'object' || (warp as Record<string, unknown>).enabled !== false))
     throw Error('named-ingress-foreign-route');
-  if (config.originRequest && (typeof config.originRequest !== 'object' || Object.keys(config.originRequest).length > 0))
+  if (
+    config.originRequest &&
+    (typeof config.originRequest !== 'object' || Object.keys(config.originRequest).length > 0)
+  )
     throw Error('named-ingress-foreign-route');
   const ingress = config.ingress ?? [];
   if (!Array.isArray(ingress)) throw Error('named-ingress-unverified');
@@ -117,16 +120,18 @@ export class NamedPublicationHost {
     if (!state) return [];
     const connector = state.tunnel.id ? this.connector.status(state.tunnel.id) : 'unknown';
     return Promise.all(
-      state.publications.filter((item) => !kind || item.kind === kind).map(async (item) => ({
-        ...item,
-        url: 'https://' + item.hostname,
-        connector,
-        application: await this.origins.ready(item.kind, item.siteId).then(
-          (ready) => ready ? 'ready' as const : 'unavailable' as const,
-          () => 'unverified' as const,
-        ),
-        https: this.https.get(item.id) ?? 'unverified',
-      })),
+      state.publications
+        .filter((item) => !kind || item.kind === kind)
+        .map(async (item) => ({
+          ...item,
+          url: 'https://' + item.hostname,
+          connector,
+          application: await this.origins.ready(item.kind, item.siteId).then(
+            (ready) => (ready ? ('ready' as const) : ('unavailable' as const)),
+            () => 'unverified' as const,
+          ),
+          https: this.https.get(item.id) ?? 'unverified',
+        })),
     );
   }
 
@@ -135,7 +140,7 @@ export class NamedPublicationHost {
       await api.readTunnel(state.tunnel.id, state.tunnel.name);
     } else {
       const existing = await api.findTunnel(state.tunnel.name);
-      const created = existing ?? await api.createTunnel(state.tunnel.name);
+      const created = existing ?? (await api.createTunnel(state.tunnel.name));
       state.tunnel.id = created.id;
       this.store.write(state);
     }
@@ -217,8 +222,15 @@ export class NamedPublicationHost {
       if (records.some((record) => ['A', 'AAAA', 'CNAME', 'NS'].includes(record.type)))
         throw Error('cloudflare-hostname-conflict');
       const item: NamedPublication = {
-        id: randomUUID(), kind, siteId, mode: 'named', hostname, zoneId,
-        dnsRecordId: null, desired: 'published', phase: 'preparing',
+        id: randomUUID(),
+        kind,
+        siteId,
+        mode: 'named',
+        hostname,
+        zoneId,
+        dnsRecordId: null,
+        desired: 'published',
+        phase: 'preparing',
       };
       state.publications.push(item);
       this.store.write(state);
@@ -226,7 +238,9 @@ export class NamedPublicationHost {
         // Dispatcher is admitted before creating an external route.
         await this.origins.ensureDispatcher();
         const tunnelId = await this.tunnel(state, api);
-        await this.connector.ensure(tunnelId, () => api.connectorToken(tunnelId, state.tunnel.name));
+        await this.connector.ensure(tunnelId, () =>
+          api.connectorToken(tunnelId, state.tunnel.name),
+        );
         if (!(await this.origins.ready(kind, siteId))) throw Error('named-application-unavailable');
         await this.changeRoute(api, state, item, true);
         const record = await api.createDns(zoneId, hostname, tunnelId, item.id);
@@ -242,7 +256,7 @@ export class NamedPublicationHost {
         }
         throw error;
       }
-      this.https.set(item.id, await this.probe(hostname) ? 'reachable' : 'unconfirmed');
+      this.https.set(item.id, (await this.probe(hostname)) ? 'reachable' : 'unconfirmed');
       return (await this.statuses(kind)).find((current) => current.id === item.id)!;
     });
   }
@@ -251,7 +265,9 @@ export class NamedPublicationHost {
     return this.serial(async () => {
       if (!projectIdentity(kind, siteId)) throw Error('invalid-publication-project');
       const state = this.store.read();
-      const item = state?.publications.find((current) => current.kind === kind && current.siteId === siteId);
+      const item = state?.publications.find(
+        (current) => current.kind === kind && current.siteId === siteId,
+      );
       if (!state || !item) return;
       await this.retire(state, item, this.account.namedApi(state.accountId));
     });

@@ -12,7 +12,8 @@ const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const NAME = /^pockethost-a8-[a-f0-9-]{36}$/;
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const CATCH_ALL = 'http_status:404';
-export const NAMED_ORIGIN_SOCKET = '/data/data/com.termux/files/pockethost-private/named-origin.sock';
+export const NAMED_ORIGIN_SOCKET =
+  '/data/data/com.termux/files/pockethost-private/named-origin.sock';
 export const NAMED_ORIGIN_SERVICE = 'unix:' + NAMED_ORIGIN_SOCKET;
 
 function object(value: unknown): Record<string, unknown> {
@@ -22,8 +23,7 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 function id(value: unknown, pattern: RegExp): string {
-  if (typeof value !== 'string' || !pattern.test(value))
-    throw Error('invalid-cloudflare-identity');
+  if (typeof value !== 'string' || !pattern.test(value)) throw Error('invalid-cloudflare-identity');
   return value;
 }
 
@@ -60,7 +60,11 @@ function tunnel(value: unknown, expectedName: string): NamedTunnel {
 
 function dnsRecord(value: unknown, hostname: string): NamedDnsRecord {
   const raw = object(value);
-  if (typeof raw.name !== 'string' || raw.name.toLowerCase() !== hostname || typeof raw.type !== 'string')
+  if (
+    typeof raw.name !== 'string' ||
+    raw.name.toLowerCase() !== hostname ||
+    typeof raw.type !== 'string'
+  )
     throw Error('invalid-cloudflare-dns-response');
   return {
     id: id(raw.id, ID),
@@ -97,7 +101,9 @@ export class CloudflareNamedApi {
   }
 
   private tunnelPath(tunnelId?: string): string {
-    return '/accounts/' + this.accountId + '/cfd_tunnel' + (tunnelId ? '/' + id(tunnelId, UUID) : '');
+    return (
+      '/accounts/' + this.accountId + '/cfd_tunnel' + (tunnelId ? '/' + id(tunnelId, UUID) : '')
+    );
   }
 
   async createTunnel(name: string): Promise<NamedTunnel> {
@@ -134,7 +140,9 @@ export class CloudflareNamedApi {
   }
 
   async configuration(tunnelId: string): Promise<Record<string, unknown>> {
-    const raw = object((await this.call(this.tunnelPath(tunnelId) + '/configurations', 'GET')).result);
+    const raw = object(
+      (await this.call(this.tunnelPath(tunnelId) + '/configurations', 'GET')).result,
+    );
     if (raw.tunnel_id !== tunnelId) throw Error('cloudflare-tunnel-identity-mismatch');
     return object(raw.config ?? {});
   }
@@ -156,9 +164,14 @@ export class CloudflareNamedApi {
         throw Error('invalid-cloudflare-ingress');
       names.add(route.hostname);
     }
-    await this.call(this.tunnelPath(tunnelId) + '/configurations', 'PUT', {}, {
-      config: { ...config, ingress: [...routes, { service: CATCH_ALL }] },
-    });
+    await this.call(
+      this.tunnelPath(tunnelId) + '/configurations',
+      'PUT',
+      {},
+      {
+        config: { ...config, ingress: [...routes, { service: CATCH_ALL }] },
+      },
+    );
   }
 
   private dnsPath(zoneId: string): string {
@@ -204,14 +217,19 @@ export class CloudflareNamedApi {
     const existing = await this.records(zoneId, hostname);
     if (existing.some((item) => ['A', 'AAAA', 'CNAME', 'NS'].includes(item.type)))
       throw Error('cloudflare-hostname-conflict');
-    const raw = await this.call(this.dnsPath(zoneId), 'POST', {}, {
-      type: 'CNAME',
-      name: hostname,
-      content,
-      comment,
-      proxied: true,
-      ttl: 1,
-    });
+    const raw = await this.call(
+      this.dnsPath(zoneId),
+      'POST',
+      {},
+      {
+        type: 'CNAME',
+        name: hostname,
+        content,
+        comment,
+        proxied: true,
+        ttl: 1,
+      },
+    );
     const created = dnsRecord(raw.result, hostname);
     if (!ownsDns(created, tunnelId, publicationId)) throw Error('cloudflare-dns-identity-mismatch');
     return created;

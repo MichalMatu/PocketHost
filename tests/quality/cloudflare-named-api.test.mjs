@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CloudflareNamedApi, NAMED_ORIGIN_SERVICE, publicationHostname } from '../../src/modules/host/cloudflare-named-api.ts';
+import {
+  CloudflareNamedApi,
+  NAMED_ORIGIN_SERVICE,
+  publicationHostname,
+} from '../../src/modules/host/cloudflare-named-api.ts';
 
 const accountId = 'a'.repeat(32);
 const zoneId = 'b'.repeat(32);
@@ -67,7 +71,9 @@ test('Named tunnel API projects identity and sends remote configuration with cat
       { service: 'http_status:404' },
     ],
   });
-  await assert.rejects(api.setIngress(tunnelId, config, [{ hostname, service: 'ssh://127.0.0.1:8022' }]));
+  await assert.rejects(
+    api.setIngress(tunnelId, config, [{ hostname, service: 'ssh://127.0.0.1:8022' }]),
+  );
   await assert.rejects(api.createTunnel('foreign-tunnel'));
 });
 
@@ -77,16 +83,25 @@ test('DNS creates a proxied owned CNAME and deletes only an exact identity', asy
   assert.equal(created.id, recordId);
   assert.equal(created.proxied, true);
   assert.equal(calls.at(-1).body.comment, owned.comment);
-  await assert.rejects(api.createDns(zoneId, hostname, tunnelId, publicationId), /hostname-conflict/);
+  await assert.rejects(
+    api.createDns(zoneId, hostname, tunnelId, publicationId),
+    /hostname-conflict/,
+  );
   setRecords([{ ...owned, comment: 'foreign' }]);
-  await assert.rejects(api.removeDns(zoneId, hostname, recordId, tunnelId, publicationId), /identity-mismatch/);
+  await assert.rejects(
+    api.removeDns(zoneId, hostname, recordId, tunnelId, publicationId),
+    /identity-mismatch/,
+  );
   assert.equal(calls.at(-1).method, 'GET');
   setRecords([owned]);
   await api.removeDns(zoneId, hostname, recordId, tunnelId, publicationId);
   assert.equal(calls.at(-1).method, 'DELETE');
   await api.removeDns(zoneId, hostname, recordId, tunnelId, publicationId);
   assert.equal(calls.at(-1).method, 'GET');
-  await assert.rejects(api.createDns(zoneId, 'foreign.test', tunnelId, publicationId), /zone-mismatch/);
+  await assert.rejects(
+    api.createDns(zoneId, 'foreign.test', tunnelId, publicationId),
+    /zone-mismatch/,
+  );
 });
 
 test('hostname supports apex and subdomain, refuses wildcard and malformed labels', () => {

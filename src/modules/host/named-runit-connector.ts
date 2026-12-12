@@ -29,20 +29,38 @@ export class NamedRunitConnector implements NamedConnector {
     // Paths are fixed internal values, not user input. Do not inherit admin tokens.
     const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
     this.run =
-      '#!' + PREFIX + '/bin/sh\nexec ' + quote(PREFIX + '/bin/env') +
-      ' -i PATH=' + quote(PREFIX + '/bin') +
-      ' HOME=' + quote(directory) +
-      ' TMPDIR=' + quote(PREFIX + '/tmp') + ' ' +
+      '#!' +
+      PREFIX +
+      '/bin/sh\nexec ' +
+      quote(PREFIX + '/bin/env') +
+      ' -i PATH=' +
+      quote(PREFIX + '/bin') +
+      ' HOME=' +
+      quote(directory) +
+      ' TMPDIR=' +
+      quote(PREFIX + '/tmp') +
+      ' ' +
       quote(PREFIX + '/bin/cloudflared') +
-      ' tunnel --no-autoupdate run --token-file ' + quote(this.tokenFile) + '\n';
+      ' tunnel --no-autoupdate run --token-file ' +
+      quote(this.tokenFile) +
+      '\n';
   }
 
   private verify(tunnelId: string): void {
     if (!UUID.test(tunnelId)) throw Error('named-connector-identity-unverified');
-    for (const dir of [this.directory, this.serviceRoot, this.logRoot, this.folder, this.logs, path.join(this.folder, 'log')]) {
+    for (const dir of [
+      this.directory,
+      this.serviceRoot,
+      this.logRoot,
+      this.folder,
+      this.logs,
+      path.join(this.folder, 'log'),
+    ]) {
       checkedDirectory(dir);
     }
-    const identity = JSON.parse(privateText(path.join(this.folder, '.pockethost-named-tunnel.json')));
+    const identity = JSON.parse(
+      privateText(path.join(this.folder, '.pockethost-named-tunnel.json')),
+    );
     if (
       identity.owner !== 'pockethost-a8-named-tunnel' ||
       identity.tunnelId !== tunnelId ||
@@ -72,7 +90,11 @@ export class NamedRunitConnector implements NamedConnector {
     if (!UUID.test(tunnelId)) throw Error('named-connector-identity-unverified');
     if (absent(this.folder)) {
       for (const dir of [this.directory, this.serviceRoot, this.logRoot]) checkedDirectory(dir);
-      if ((lstatSync(this.directory).mode & 0o077) !== 0 || !absent(this.logs) || !absent(this.tokenFile))
+      if (
+        (lstatSync(this.directory).mode & 0o077) !== 0 ||
+        !absent(this.logs) ||
+        !absent(this.tokenFile)
+      )
         throw Error('named-connector-existing-artifact');
       const credential = await token();
       if (!/^[A-Za-z0-9+/_=-]{20,4096}$/.test(credential))
@@ -87,11 +109,14 @@ export class NamedRunitConnector implements NamedConnector {
       write('down', '');
       write('run', this.run, 0o700);
       write('log/run', nodeLogRun(this.logs), 0o700);
-      write('.pockethost-named-tunnel.json', JSON.stringify({
-        owner: 'pockethost-a8-named-tunnel',
-        tunnelId,
-        tokenDigest: digest(credential),
-      }) + '\n');
+      write(
+        '.pockethost-named-tunnel.json',
+        JSON.stringify({
+          owner: 'pockethost-a8-named-tunnel',
+          tunnelId,
+          tokenDigest: digest(credential),
+        }) + '\n',
+      );
       if (!absent(this.folder)) throw Error('named-connector-existing-artifact');
       renameSync(stage, this.folder);
       this.admin.registerProvisioned(NAME, { target: this.folder, runSha256: digest(this.run) });

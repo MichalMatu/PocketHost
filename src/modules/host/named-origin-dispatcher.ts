@@ -1,7 +1,10 @@
 import http from 'node:http';
 import type { NamedState } from './named-publication-store.ts';
 import { createPublicStaticOrigin } from './public-static-origin.mjs';
-import { createNodeApplicationOrigin, createPythonApplicationOrigin } from './public-node-origin.mjs';
+import {
+  createNodeApplicationOrigin,
+  createPythonApplicationOrigin,
+} from './public-node-origin.mjs';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 
 function reject(response: http.ServerResponse, status: number) {
@@ -43,7 +46,8 @@ export function createNamedOriginDispatcher({
           origin = createPublicStaticOrigin({ siteId, resolveSite });
         } else if (kind === 'node' || kind === 'python') {
           const resolveOwned = kind === 'node' ? resolveOwnedNode : resolveOwnedPython;
-          const createOrigin = kind === 'node' ? createNodeApplicationOrigin : createPythonApplicationOrigin;
+          const createOrigin =
+            kind === 'node' ? createNodeApplicationOrigin : createPythonApplicationOrigin;
           origin = createOrigin({
             publicHostname: item.hostname,
             resolveTarget: async () => {

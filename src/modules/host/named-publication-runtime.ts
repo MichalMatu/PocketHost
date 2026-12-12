@@ -17,8 +17,12 @@ export function namedEnabled(kind: NamedKind): boolean {
   const env = process.env;
   if (env.POCKETHOST_ENABLE_OWNED_SITE_DEV !== '1') return false;
   if (kind === 'site') return env.POCKETHOST_ENABLE_USER_SITES_DEV === '1';
-  if (kind === 'node') return env.POCKETHOST_ENABLE_NODE_HOSTING_DEV === '1' &&
-    env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV === '1' && env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV === '1';
+  if (kind === 'node')
+    return (
+      env.POCKETHOST_ENABLE_NODE_HOSTING_DEV === '1' &&
+      env.POCKETHOST_ENABLE_NODE_RUNTIME_DEV === '1' &&
+      env.POCKETHOST_ENABLE_NODE_PUBLIC_DEV === '1'
+    );
   return /^[a-z][a-z0-9-]{0,62}$/.test(env.POCKETHOST_PYTHON_CONTAINER ?? '');
 }
 
@@ -27,7 +31,11 @@ export async function namedSnapshot(kind: NamedKind, enabled: boolean) {
   const state = store.read();
   if (!state) return { publications: [], enabled: available, tunnel: null };
   const host = namedPublicationHost();
-  return { publications: await host.statuses(kind), enabled: available, tunnel: host.tunnelStatus() };
+  return {
+    publications: await host.statuses(kind),
+    enabled: available,
+    tunnel: host.tunnelStatus(),
+  };
 }
 
 export function hasNamedPublication(siteId: string): boolean {
@@ -48,9 +56,11 @@ export function namedPublicationHost(): NamedPublicationHost {
   const node = new NodeRunitHost();
   const container = process.env.POCKETHOST_PYTHON_CONTAINER;
   const python = container ? new PythonProjectRuntime({ container }) : null;
-  const resolveNode = async (id: string) => namedEnabled('node') ? node.publicationTarget(id) : null;
-  const resolvePython = async (id: string) => namedEnabled('python') ? python?.applicationTarget(id) ?? null : null;
-  const resolveSite = (route: string) => namedEnabled('site') ? lookupHostedSite(route) : null;
+  const resolveNode = async (id: string) =>
+    namedEnabled('node') ? node.publicationTarget(id) : null;
+  const resolvePython = async (id: string) =>
+    namedEnabled('python') ? (python?.applicationTarget(id) ?? null) : null;
+  const resolveSite = (route: string) => (namedEnabled('site') ? lookupHostedSite(route) : null);
   const ensureDispatcher = () => {
     if (dispatcher?.listening) return Promise.resolve();
     if (starting) return starting;
@@ -60,9 +70,13 @@ export function namedPublicationHost(): NamedPublicationHost {
       resolveOwnedNode: resolveNode,
       resolveOwnedPython: resolvePython,
     });
-    starting = listenNamedOrigin(candidate, NAMED_ORIGIN_SOCKET).then(() => {
-      dispatcher = candidate;
-    }).finally(() => { starting = null; });
+    starting = listenNamedOrigin(candidate, NAMED_ORIGIN_SOCKET)
+      .then(() => {
+        dispatcher = candidate;
+      })
+      .finally(() => {
+        starting = null;
+      });
     return starting;
   };
   singleton = new NamedPublicationHost(
@@ -90,7 +104,10 @@ export function namedPublicationHost(): NamedPublicationHost {
  * connector's existing runit autostart owns its lifecycle. No remote writes. */
 export async function restoreNamedOrigin(): Promise<void> {
   const state = store.read();
-  if (!state?.publications.some((item) => item.desired === 'published' && item.phase === 'published')) return;
+  if (
+    !state?.publications.some((item) => item.desired === 'published' && item.phase === 'published')
+  )
+    return;
   namedPublicationHost();
   // Same dispatcher factory as the explicit publish path.
   await singleton!.restoreOrigin();
