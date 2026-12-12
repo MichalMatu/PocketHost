@@ -15,9 +15,9 @@ owner real-account read and save/reload acceptance passed. CF2 and CF4–CF5 dev
 | Stage | Scope                                                              | Estimated difficulty | State                                             |
 | ----- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------- |
 | CF1   | Quick Tunnel without account, one static site, temporary HTTPS URL | Low                  | Closed — scoped implementation and DEV acceptance |
-| CF2   | Owned runit enrollment, lifecycle and reconnect/readback           | Low–medium           | Named implementation deployed; real test pending   |
+| CF2   | Owned runit enrollment, lifecycle and reconnect/readback           | Low–medium           | Named implementation deployed; real test pending  |
 | CF3   | Cloudflare account setup and scoped API integration                | Medium               | Accepted — scoped; UX follow-ups deployed         |
-| CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Named implementation deployed; real test pending   |
+| CF4   | Named tunnel, domains/subdomains, routing and Node hosting         | Medium               | Named implementation deployed; real test pending  |
 | CF5   | Diagnostics, recovery and endurance qualification                  | Medium               | Deferred                                          |
 
 ## 11 December — owner-requested publication expansion (next after Recovery R01–R05)
