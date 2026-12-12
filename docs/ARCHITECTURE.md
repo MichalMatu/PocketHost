@@ -25,7 +25,12 @@ deployments, not an alternative host execution engine. Existing SSH and Local
 Agent infrastructure is **observed/protected by default**; control transfer
 requires an explicit, independently attested ownership/enrollment record and
 a recoverable access path. Local Agent remains a separate trusted task
-transport even when the PocketHost panel is unavailable.
+transport even when the PocketHost panel is unavailable. The owner-selected
+[Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md) will include the
+Termux executor source in PocketHost as a bounded product module, while retaining
+an independent runit process and owner-private Git task/result repository.
+Existing external Agent ownership and update restrictions remain until an
+explicit independently verified switch; no embedded execution in the web process.
 
 The A8 bootstrap established owned panel/watch services, global Termux runit
 and a Termux:Boot supervisor hook. Boot-time autostart has not yet been

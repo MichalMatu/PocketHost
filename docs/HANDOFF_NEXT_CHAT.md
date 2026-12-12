@@ -2,10 +2,14 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: CF-P03 scoped production readiness closeout
+purpose: Local Agent Integration MVP development entry and preserved CF-P03 closeout
 ---
 
 # PocketHost — current handoff
+
+## Next assigned development direction — Local Agent Integration MVP
+
+Owner approved repository preparation for [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md), a single bounded development packet: public Termux source reuse inside PocketHost, common diagnostics, generic private task/result repository setup. Implementation not yet started; no installed Agent change, repository creation, history migration or switch performed. Existing A8 Agent remains the protected development transport until separately approved external cutover. CF-P04/05 remain deferred independently.
 
 ## CF-P03 — production readiness (closed scoped)
 
@@ -13,7 +17,7 @@ purpose: CF-P03 scoped production readiness closeout
 
 Current inventory differs from historical CF-P02 receipt: Static/Python Quick URLs unchanged, Node Quick now stopped (no URL); one Named Node ready/running, Static/Python Named remain off. Owner explicitly confirmed on 12 December that Node Quick was intentionally disabled; the inventory difference is resolved, not a regression. No CF-P03 action changed it. BizPage detail reports source-staged, desired running, both recovery options on; Named Node fixture detail reports source-staged, desired running, both recovery options off, despite working dispatcher. Do not equate detail state with verified process state. Do not republish, stop or alter fixtures without explicit scope. Preserve the current publication inventory; no additional tunnels need activation. Physical device reboot/crash and actual apex cutover not certified; no boot permission proof. No source blocker found for planned Python services. Scoped readiness is closed on the existing evidence and owner confirmation of the intentional Quick state; this is not owner acceptance of a physical reboot, crash recovery or live apex test. [Quality evidence](QUALITY_GATES.md#12-december--cf-p03-production-readiness).
 
-Owner deferred CF-P04 (one-time migration) and CF-P05 (production acceptance) as a separate optional operational assignment, not a gate for further product development. No data transfer, DNS changes or tunnel removal until separately approved. Next development scope requires owner selection; see [roadmap](ROADMAP.md).
+Owner deferred CF-P04 (one-time migration) and CF-P05 (production acceptance) as a separate optional operational assignment, not a gate for further product development. No data transfer, DNS changes or tunnel removal until separately approved. Next development direction is Local Agent Integration MVP; see [roadmap](ROADMAP.md).
 
 ## CF-P02 — named publication (closed scoped)
 

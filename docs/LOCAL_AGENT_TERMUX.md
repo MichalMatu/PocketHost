@@ -7,6 +7,8 @@ purpose: Exclusive Samsung host executor and private Git task/result runbook
 
 # Samsung Termux Local Agent
 
+This is the existing development transport runbook, not the new product installer. The owner selected [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md) on 12 December: reuse the public Termux source inside PocketHost, configure a fresh private task repository, no history migration. Keep this existing installation and transport unchanged until an independently approved switch. Do not copy private source/config/history into public code.
+
 Only the **explicitly selected, verified Samsung Termux installation** runs PocketHost builds, guarded panel updates, read-only verification and tests authorized by the owner. Never route to Mac, sandbox, Codex, Work or GitHub Actions.
 
 ## GitHub Connector: actual task transport
