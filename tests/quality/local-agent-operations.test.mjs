@@ -118,8 +118,12 @@ test('task projections retain stable limits and avoid completed claim stats only
       const digest = 'a'.repeat(64);
       const claim = { version: 1, id, status: 'execution_may_have_started', task_digest: digest };
       const spool = {
-        version: 1, id, status: 'done', task_digest: digest,
-        target_host_id: 'fixture-host', target_installation_id: 'fixture-installation',
+        version: 1,
+        id,
+        status: 'done',
+        task_digest: digest,
+        target_host_id: 'fixture-host',
+        target_installation_id: 'fixture-installation',
         result: { id, status: 'done' },
       };
       writeFileSync(file, JSON.stringify(folder === claims ? claim : spool));
@@ -204,7 +208,6 @@ test('read-only agent status awaits async probes and preserves strict synchronou
   assert.equal((await failed).state, 'unavailable');
 });
 
-
 test('Agent ledger remains consistent above 2048 entries', async (t) => {
   const f = fixture();
   t.after(() => rmSync(f.home, { recursive: true, force: true }));
@@ -218,14 +221,27 @@ test('Agent ledger remains consistent above 2048 entries', async (t) => {
     const digest = 'b'.repeat(64);
     const claim = path.join(claims, id + '.json');
     const result = path.join(results, id + '.json');
-    writeFileSync(claim, JSON.stringify({
-      version: 1, id, status: 'execution_may_have_started', task_digest: digest,
-    }));
-    writeFileSync(result, JSON.stringify({
-      version: 1, id, status: 'done', task_digest: digest,
-      target_host_id: 'fixture-host', target_installation_id: 'fixture-installation',
-      result: { id, status: 'done' },
-    }));
+    writeFileSync(
+      claim,
+      JSON.stringify({
+        version: 1,
+        id,
+        status: 'execution_may_have_started',
+        task_digest: digest,
+      }),
+    );
+    writeFileSync(
+      result,
+      JSON.stringify({
+        version: 1,
+        id,
+        status: 'done',
+        task_digest: digest,
+        target_host_id: 'fixture-host',
+        target_installation_id: 'fixture-installation',
+        result: { id, status: 'done' },
+      }),
+    );
     fs.utimesSync(claim, old, old);
     fs.utimesSync(result, old, old);
   }
@@ -244,23 +260,34 @@ test('Agent ledger remains consistent above 2048 entries', async (t) => {
   assert.equal(operations.recent.length, 24);
 });
 
-
 test('retired result receipts resolve claims without counting as full local spools', async (t) => {
   const f = fixture();
   t.after(() => rmSync(f.home, { recursive: true, force: true }));
-  for (const name of ['claims', 'results', 'retired-results'])
-    mkdirSync(path.join(f.root, name));
+  for (const name of ['claims', 'results', 'retired-results']) mkdirSync(path.join(f.root, name));
   const digest = 'a'.repeat(64);
   const id = 'retired';
-  writeFileSync(path.join(f.root, 'claims', id + '.json'), JSON.stringify({
-    version: 1, id, status: 'execution_may_have_started', task_digest: digest,
-  }));
+  writeFileSync(
+    path.join(f.root, 'claims', id + '.json'),
+    JSON.stringify({
+      version: 1,
+      id,
+      status: 'execution_may_have_started',
+      task_digest: digest,
+    }),
+  );
   const file = path.join(f.root, 'retired-results', id + '.json');
-  writeFileSync(file, JSON.stringify({
-    version: 1, id, status: 'done', task_digest: digest,
-    target_host_id: 'fixture-host', target_installation_id: 'fixture-installation',
-    result_oid: 'b'.repeat(40),
-  }));
+  writeFileSync(
+    file,
+    JSON.stringify({
+      version: 1,
+      id,
+      status: 'done',
+      task_digest: digest,
+      target_host_id: 'fixture-host',
+      target_installation_id: 'fixture-installation',
+      result_oid: 'b'.repeat(40),
+    }),
+  );
   const { readAgentLedger } = await import('../../src/modules/host/local-agent-ledger.ts');
   const ledger = readAgentLedger(f.home, f.root);
   assert.equal(ledger.claims, 1);

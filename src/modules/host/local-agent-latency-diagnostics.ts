@@ -76,10 +76,7 @@ export class LocalAgentLatencyHost {
     const file = path.join(folder, 'task-latency-v1.json');
     let fd: number | null = null;
     try {
-      for (const dir of [
-        ...agentPathParents(this.home, root),
-        folder,
-      ]) {
+      for (const dir of [...agentPathParents(this.home, root), folder]) {
         let stat;
         try {
           stat = lstatSync(dir);

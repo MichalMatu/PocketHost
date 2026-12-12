@@ -38,8 +38,7 @@ function readBounded(file: string, maxBytes: number): unknown {
   const fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stats = fstatSync(fd);
-    if (!stats.isFile() || stats.size < 2 || stats.size > maxBytes)
-      throw Error('untrusted-spool');
+    if (!stats.isFile() || stats.size < 2 || stats.size > maxBytes) throw Error('untrusted-spool');
     const bytes = Buffer.alloc(stats.size + 1);
     const actual = readSync(fd, bytes, 0, bytes.length, 0);
     if (actual !== stats.size) throw Error('changed-spool');
@@ -67,8 +66,7 @@ export function readAgentLedger(
     for (const part of ['', ...relative.split(path.sep)]) {
       if (part) parent = path.join(parent, part);
       const entry = lstatSync(parent);
-      if (!entry.isDirectory() || entry.isSymbolicLink() || resolve(parent) !== parent)
-        return out;
+      if (!entry.isDirectory() || entry.isSymbolicLink() || resolve(parent) !== parent) return out;
     }
     const entries = (kind: 'claims' | 'results' | 'retired-results'): Set<string> | null => {
       try {

@@ -346,7 +346,6 @@ test('Node workspace edits require budgets and shared test helpers map to consum
   assert.ok(lint.argv.includes('tests/helpers/node-project-workflow-harness.tsx'));
 });
 
-
 test('bundled Local Agent and its exact installer paths require native qualification', () => {
   const plan = planChangedChecks([
     'native/local-agent/linux_agent/agent.py',

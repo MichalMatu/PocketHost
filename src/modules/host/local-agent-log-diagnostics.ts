@@ -265,10 +265,7 @@ export class LocalAgentLogHost {
         path.join(base, 'services/termux-agent/log/main/current'),
         path.join(base, 'services/termux-agent/log/current'),
       ];
-      const stableParents = [
-        ...agentPathParents(this.home, root),
-        base,
-      ];
+      const stableParents = [...agentPathParents(this.home, root), base];
       for (const directory of stableParents) {
         const stat = lstatSync(directory);
         if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(directory) !== directory) {

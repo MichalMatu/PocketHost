@@ -27,17 +27,26 @@ function fixture(t) {
       return Response.json([{ full_name: 'fixture/private', private: true, secret: token }]);
     if (url.pathname === '/repos/fixture/private')
       return Response.json({
-        full_name: 'fixture/private', private: true, archived: false, disabled: false,
+        full_name: 'fixture/private',
+        private: true,
+        archived: false,
+        disabled: false,
         permissions: { push: true },
       });
     if (url.pathname === '/repos/fixture/public')
       return Response.json({
-        full_name: 'fixture/public', private: false, archived: false, disabled: false,
+        full_name: 'fixture/public',
+        private: false,
+        archived: false,
+        disabled: false,
         permissions: { push: true },
       });
     if (url.pathname === '/repos/fixture/readonly')
       return Response.json({
-        full_name: 'fixture/readonly', private: true, archived: false, disabled: false,
+        full_name: 'fixture/readonly',
+        private: true,
+        archived: false,
+        disabled: false,
         permissions: { push: false },
       });
     if (url.pathname === '/repos/fixture/private/branches')
@@ -202,7 +211,6 @@ test('GitHub account save preserves an existing staging collision', async (t) =>
     syncBuiltinESMExports();
   }
 });
-
 
 test('Agent repository selection rejects public, read-only and unverified repositories', async (t) => {
   const { host, refuse } = fixture(t);

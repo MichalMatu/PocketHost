@@ -53,10 +53,7 @@ export class LocalAgentRawLogHost {
     let fd: number | null = null;
     try {
       // Fixed, already-known runit layouts. Reject redirected file paths.
-      const fixed = [
-        ...agentPathParents(this.home, root),
-        base,
-      ];
+      const fixed = [...agentPathParents(this.home, root), base];
       for (const directory of fixed) {
         const info = lstatSync(directory);
         if (!info.isDirectory() || info.isSymbolicLink() || realpathSync(directory) !== directory)

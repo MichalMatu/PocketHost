@@ -3,7 +3,12 @@ import { lstatSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { ManagedAgentHost, legacyAgentRoot, managedAgentRoot, selectedAgentRoot } from './managed-agent.ts';
+import {
+  ManagedAgentHost,
+  legacyAgentRoot,
+  managedAgentRoot,
+  selectedAgentRoot,
+} from './managed-agent.ts';
 import { readAgentLedger } from './local-agent-ledger.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -63,8 +68,12 @@ function portCheck(): Promise<'open' | 'closed' | 'unverified'> {
 }
 export class LocalAgentOperationsHost {
   private readonly home: string;
-  private get root() { return selectedAgentRoot(this.home); }
-  private get managed() { return this.root === managedAgentRoot(this.home); }
+  private get root() {
+    return selectedAgentRoot(this.home);
+  }
+  private get managed() {
+    return this.root === managedAgentRoot(this.home);
+  }
   private readonly run: Run;
   private readonly readStatus: AsyncRun;
   constructor(home = os.homedir(), run?: Run, readStatus?: AsyncRun) {
@@ -96,7 +105,11 @@ export class LocalAgentOperationsHost {
             }));
   }
   private service(name: Service): string {
-    return path.join(name === 'a8-operator-sshd' ? legacyAgentRoot(this.home) : this.root, 'runit/services', name);
+    return path.join(
+      name === 'a8-operator-sshd' ? legacyAgentRoot(this.home) : this.root,
+      'runit/services',
+      name,
+    );
   }
   private assertLegacyIdentity(): void {
     const c = JSON.parse(
@@ -113,8 +126,13 @@ export class LocalAgentOperationsHost {
     }
   }
   private managedStatus() {
-    return new ManagedAgentHost(this.home, PREFIX, undefined, undefined,
-      (service) => this.run(['status', service], 2200).stdout).inspect();
+    return new ManagedAgentHost(
+      this.home,
+      PREFIX,
+      undefined,
+      undefined,
+      (service) => this.run(['status', service], 2200).stdout,
+    ).inspect();
   }
   private assertIdentity(): void {
     if (!this.managed) return this.assertLegacyIdentity();
@@ -176,11 +194,24 @@ export class LocalAgentOperationsHost {
     if (this.managed) {
       if (!source || !s.pid || this.managedStatus().state !== 'configured') return false;
       try {
-        const argv = readFileSync('/proc/' + s.pid + '/cmdline', 'utf8').split('\0').filter(Boolean);
-        const expected = [PREFIX + '/bin/python3', '-B', '-m', 'termux_agent', '--config',
-          path.join(this.root, 'config.json'), '--state', this.root, 'serve'];
+        const argv = readFileSync('/proc/' + s.pid + '/cmdline', 'utf8')
+          .split('\0')
+          .filter(Boolean);
+        const expected = [
+          PREFIX + '/bin/python3',
+          '-B',
+          '-m',
+          'termux_agent',
+          '--config',
+          path.join(this.root, 'config.json'),
+          '--state',
+          this.root,
+          'serve',
+        ];
         return argv.length === expected.length && argv.every((arg, i) => arg === expected[i]);
-      } catch { return false; }
+      } catch {
+        return false;
+      }
     }
     if (source !== PAUSE_RUNTIME || !s.pid) return false;
     try {
@@ -222,7 +253,9 @@ export class LocalAgentOperationsHost {
       this.assertLegacyIdentity();
       ssh = await this.statusAsync('a8-operator-sshd');
       listen = await portCheck();
-    } catch { /* No legacy SSH ownership on fresh devices. */ }
+    } catch {
+      /* No legacy SSH ownership on fresh devices. */
+    }
     return {
       version: 1,
       observedAt: new Date().toISOString(),

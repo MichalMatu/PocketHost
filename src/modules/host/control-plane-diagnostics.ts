@@ -1,9 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import {
-  lstatSync,
-  readFileSync,
-  realpathSync,
-} from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { agentPathParents, selectedAgentRoot } from './managed-agent.ts';
