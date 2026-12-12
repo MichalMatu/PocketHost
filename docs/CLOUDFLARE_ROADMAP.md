@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 purpose: Incremental public publishing for owned hosting projects
 ---
 
@@ -31,57 +31,29 @@ the current Hosting Recovery & Autostart scope and its completed handoff, not re
 publication, connector replacement or migration of existing domains. Earlier
 deferral is superseded for this development scope only.
 
-Current source inspection at `3ebd246`:
-Static Quick Tunnels are deployed and accepted scoped. Node has a public origin,
-detached worker/session, API and shared feature-local panel, but publishing
-requires `POCKETHOST_ENABLE_NODE_PUBLIC_DEV=1` and verified execution/runtime;
-real live enablement and public qualification have not been established here.
-Python has no equivalent public publication adapter. Account inventory is GET
-only; no named tunnel creation, DNS writes or persistent mapping implementation.
-The earlier Pi Zero shared-tunnel design remains historical/design-only.
+### 12 December — source audit and unified product direction
 
-### Target architecture and implementation order
+Audited exact source `bbe9e66ddc202411ea6201cd8146225ece00cc39`. Recovery R01–R05 is deployed scoped; owner now requests Cloudflare development. Reuse rather than replace:
 
-- CF2A / CF4A: reuse existing account setup; inventory zones and tunnels,
-  verify required scoped Cloudflare Tunnel Edit and DNS Edit permissions for
-  selected zones, and design one new PocketHost-owned remotely managed named
-  tunnel on the A8. Do not adopt or modify existing Pi/S20 connectors or their
-  DNS. Retain the independent Quick Tunnel workers and their current addresses.
-- CF4B: common publication contract keyed by project kind and immutable ID.
-  Reuse verified Static/Node public-origin adapters; add Python with exact
-  owned release and runtime readiness. Temporary mode remains available for
-  all three kinds after qualification. Dynamic application methods, bodies,
-  streaming, redirects and WebSocket behavior need explicit compatibility
-  tests; never expose admin, SSH, MQTT, arbitrary origins or release previews.
-- CF4C: remotely managed named-tunnel routing and proxied DNS CNAME per
-  selected hostname, via official API. One connector can route multiple
-  projects and zones in the selected account. Read/validate collisions and
-  existing ingress before mutation, preserve unrelated entries and DNS,
-  record owned route/DNS identity, verify readback, rollback only owned
-  changes on failure. No implicit overwrite or deletion of existing records.
-- CF2B / CF4D: persistent connector and per-publication desired state using
-  the existing runit supervisor and the completed recovery contract.
-  Preserve stable hostname across panel/app/phone restarts, distinguish
-  connector health, origin health and external HTTPS; no new scheduler.
-  Stopping an app does not silently delete DNS or publish a different release.
-- CF4E: identical existing Public access UX for all three runtimes:
-  temporary address or own domain, selected Cloudflare zone, editable
-  subdomain, full hostname preview, Publish/Unpublish, copy/open, observed
-  state and error. Use Services → Cloudflare for account/connector overview.
-  No additional menu or custom CSS; comply with immutable UX-LOCK.
-- CF5: targeted fixture tests and guarded A8 rollout; real named-tunnel/DNS
-  qualification only after approval of a disposable hostname and project.
-  Test concurrent independent Static/Node/Python routes, public HTTPS,
-  failure/rollback, stop/unpublish, restart and stable hostname; preserve
-  unrelated public traffic. Physical reboot and migration of production
-  domains retain separate approval gates.
+- `cloudflare-account.ts`: persisted local account token, explicit GET inventory of accounts/zones/tunnels, selected account; no named tunnel/route/DNS writes.
+- `quick-tunnel-session.mjs`, `quick-tunnel-control.mjs`, `quick-tunnel-worker.mjs`, and declarations: Static/Node identity-specific bounded sessions and independent workers; keep existing IPC paths and status compatibility. Python kind is absent. Static live public acceptance is scoped; Node code is gated by existing runtime/public DEV flags.
+- `public-static-origin.mjs`: verified Static GET/HEAD origin. `public-node-origin.mjs`: shared Node/Python dynamic HTTP transport, exact Node loopback wrapper. Python already uses `createPythonApplicationOrigin` through `python-lan-origin.ts`; `PythonProjectRuntime.applicationTarget(id)` attests selected release/readiness and stable digest/port. Extend this existing transport with a Python loopback publication adapter, not another proxy.
+- Transport currently rewrites Host to loopback, strips forwarded/hop headers, destroys WebSocket upgrades and uses bounded timeouts. Qualify redirects, cookies, uploads, application-generated public URLs, streaming and forwarded HTTPS/host behavior against actual applications before public cutover. Add WebSockets only if required; do not claim support now.
+- `site-fleet-api.ts`, `node-project-api.ts`, `python-project-http.ts`: first two have Quick publication routes; Python has none. Reuse `static-public-access-panel.tsx` and `use-static-publications.ts` (currently Static/Node, Quick-only schema). Services → Cloudflare remains canonical. Preserve UX-LOCK; no shared-component or theme rewrite.
+- `cloudflare-tunnel-diagnostics.ts` is read-only and explicitly treats existing external runit connector as not owned. Never adopt it. The historical Pi shared-tunnel proposal is superseded for the new A8 design.
 
-Example only: `demo.example.com` (Static), `api.example.com` (Node),
-`maps.example.com` (Python). No existing domain is selected or altered by
-this design. A dedicated A8 connector avoids the extra Pi dependency and
-does not reuse credentials from existing tunnels. Confirm its resource
-cost during qualification. See [Cloudflare Tunnel API setup](https://developers.cloudflare.com/tunnel/get-started/)
-and [routing](https://developers.cloudflare.com/tunnel/concepts/routing/).
+### Implementation order — FAST FLOW
+
+1. **CF4B temporary publishing parity.** Extend the existing kind-aware publication/session contract and owned-origin resolver to Python; keep Static/Node compatibility and current URLs. Wire Python API and feature-local Public access, exact project identity/owner admission, lifecycle and archive behavior; qualify focused fixtures and guarded A8 rollout. Confirm configured Node availability, not merely mocked enablement.
+2. **CF2A/CF4A account and named connector.** Reuse the saved account and bounded client. Add scoped API operations for a new remotely managed PocketHost-owned named tunnel, configuration and proxied DNS CNAME. Read collisions, prove ownership, serialize edits to the tunnel configuration, record exact DNS IDs and rollback only owned changes. One independent named connector on A8 can serve multiple hostnames across selected account zones. Existing Quick Tunnel workers remain independent.
+3. **CF2B/CF4C–D durable publication.** Persist project kind/ID, mode, hostname, tunnel/zone/DNS record IDs and desired state; retain one existing runit supervisor. Stable loopback origin bindings or a single owned hostname dispatcher must resolve only the selected attested projects; deny unmatched hosts. Never target panel, SSH, MQTT, arbitrary ports or release previews. Restore owned named connector/origins on restart without changing hostname or starting explicitly stopped projects. Distinguish application, connector and external HTTPS readiness; no new scheduler. Keep public hostname fixed even when the app is unavailable.
+4. **CF4E UX and CF5 verification.** Use existing Public access layout for Temporary URL / Own domain, zone selection, hostname preview, Publish/Unpublish and honest status. One Services → Cloudflare overview. Run focused A8 QA and guarded rollout; use a disposable hostname and fixture only after owner approves exact real public operation. Verify three runtimes, HTTPS, isolation, reconnect, failure/rollback, app stop and stable hostname. No unrequested public writes.
+5. **Migration acceptance — IleStoi.pl (S22), PhotoMap.pl (Pi Zero) → A8.** Existing A8 copies have test data; do not treat them as production. Each host has its own Local Agent per owner. Inventory source commit, runtime/dependencies, database engine/schema, uploads/storage, secrets (names only), jobs, disk/RAM and current public routes. Use application-consistent backup and isolated restore, verify integrity/counts/assets and representative workflows, then test on disposable subdomain. Separate explicit approval for real data transfer and per-domain DNS cutover. Freeze writes for final sync where required, keep source service and backup available for rollback, prevent split-brain writers; if A8 receives writes, rollback requires reconciliation, not merely DNS reversal. Retire old origin only after owner acceptance. No copying old tunnel credentials or switching existing connectors prematurely.
+6. **Premium publication, later product layer.** Free PocketHost local hosting and optional own-account publishing; proposed premium managed subdomain on an owner-approved zone. Assume customer apps run on their own devices, not arbitrary customer code on A8; centralized hosting would need a separate isolation/capacity decision. Later small provider-side service handles entitlement, unique hostname reservation, per-device tunnel/route lifecycle, scoped credentials, billing status, abuse response and revocation. Never ship provider Cloudflare account token to customer installations; only device-specific connector credentials. Same publication model/UX, not another hosting engine. Do not implement billing or a provider platform before the three-runtime MVP and real migrations pass.
+
+Historical CF3 owner account evidence: four zones, two named tunnels, read/save accepted. `wreckscanner.pl` and `dlugostoi.pl` were identified as possible future reuse; current ownership/DNS/availability and final premium domain choice are unverified. A first-level test subdomain on a specifically approved zone is preferable to a production apex. No real API mutation, domain migration, data transfer, physical reboot or new billing consent is implied.
+
+Official reference: [remote tunnel API](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel-api/), [Quick Tunnel limits](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/), [Tunnels for Platforms](https://developers.cloudflare.com/tunnel/features/tunnels-for-platforms/). Own-zone subdomains use ordinary tunnel routes/DNS; customer-owned vanity domains may later need Cloudflare for SaaS. Recheck account limits, service terms and pricing before commercial release.
 
 ## CF3 — accepted scoped, UX follow-ups deployed
 

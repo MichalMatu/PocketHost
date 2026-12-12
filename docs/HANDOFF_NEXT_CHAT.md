@@ -2,7 +2,7 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: Current private-LAN MVP recovery closeout and explicit stop boundary
+purpose: Current MVP recovery closeout and Cloudflare development entry
 ---
 
 # PocketHost — current handoff
@@ -13,7 +13,7 @@ purpose: Current private-LAN MVP recovery closeout and explicit stop boundary
 
 ## Next sprint after handoff — Cloudflare publishing
 
-Owner direction 12 December: stop at the current private-LAN MVP foundation; **do not start Cloudflare expansion until a new explicit request**. Next planned sprint: [Cloudflare expansion](CLOUDFLARE_ROADMAP.md#11-december--owner-requested-publication-expansion-next-after-recovery-r01r05). Existing tunnels/DNS protected; public writes separately approved.
+Owner direction 12 December: Cloudflare development now requested. [Audited roadmap and unified product direction](CLOUDFLARE_ROADMAP.md#12-december--source-audit-and-unified-product-direction). Next implementation packet: CF4B temporary publication parity using the existing Python HTTP transport and Static/Node workers. Then named A8 connector, stable domains and recovery. Final real acceptance will migrate IleStoi.pl from S22 and PhotoMap.pl from Pi Zero, including data, under separate transfer/cutover approval. Later optional premium subdomains on owner-approved domains; no billing/platform expansion in current MVP. No real DNS/public mutations or production migration authorized yet.
 
 ## Recovery R01 audit / R02 implementation order
 
