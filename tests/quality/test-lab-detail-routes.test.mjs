@@ -87,7 +87,8 @@ test('Python detail audit resolves only explicit slots of an exact trusted owned
   const second = { id: 'python-' + 'b'.repeat(32), kind: 'python' };
   const catalog = { accessMode: 'trusted-lan', projects: [second, first] };
   const aliases = Object.entries(detailRoutes).filter(([, [kind]]) => kind === 'python');
-  assert.equal(aliases.length, 7);
+  assert.equal(aliases.length, 8);
+  assert.deepEqual(detailRoutes.pythonpublic, ['python', 'public-access', 'Public access']);
   for (const [alias, [, query, tab]] of aliases) {
     for (const [slot, entry] of [
       ['1/2', first],

@@ -21,6 +21,7 @@ export const detailRoutes = Object.freeze({
   pythondeployments: ['python', 'deployment', 'Deployments'],
   pythonlogs: ['python', 'logs', 'Logs'],
   pythontraffic: ['python', 'traffic', 'Traffic'],
+  pythonpublic: ['python', 'public-access', 'Public access'],
   pythonbackups: ['python', 'backups', 'Backups'],
   pythonsettings: ['python', 'settings', 'Settings'],
 });
