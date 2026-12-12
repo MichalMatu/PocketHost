@@ -84,7 +84,7 @@ export class NamedPublicationHost {
           signal: AbortSignal.timeout(6000),
         });
         await response.body?.cancel();
-        return response.status >= 200 && response.status < 500 && response.headers.has('cf-ray');
+        return response.status >= 200 && response.status < 400 && response.headers.has('cf-ray');
       } catch {
         return false;
       }

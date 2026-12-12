@@ -207,6 +207,8 @@ export function ownedSiteFleetApi(
         }
         try {
           const result = await serialize(async () => {
+            if (id && remove && hasNamedPublication(id))
+              throw new ActivePublicationConflict("Unpublish named domain before removing the site")
             const current = id && (remove || action === "stop" || action === "restart")
               ? await publication?.status(id) : null
             if (current?.siteId === id && current && !["stopped", "failed"].includes(current.state) &&

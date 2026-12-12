@@ -177,6 +177,7 @@ export class PythonProjectWorkflow {
   ) {
     return this.serial(async () => {
       await this.requireUnpublished(id);
+      if (hasNamedPublication(id)) throw new Error('Unpublish named domain before archiving');
       return expectedActiveRelease === null
         ? this.runtime.archiveUnprovisioned(
             id,

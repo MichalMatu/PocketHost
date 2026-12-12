@@ -160,7 +160,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
         onClick={() => void read("unpublish-public", false, item?.named ? "named" : undefined)}>Unpublish</Button>}
     </div>
     {kind !== "site" && snapshot?.enabled === false && !active && <p className="text-xs text-muted-foreground">Public {kind === "node" ? "Node.js" : "Python"} hosting is not enabled on this panel.</p>}
-    {active && <p className="text-xs text-muted-foreground">{kind !== "site" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}
+    {active && <p className="text-xs text-muted-foreground">{item?.named ? "The domain remains reserved while the application is unavailable. Unpublish before removing the project." : kind !== "site" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}
     {confirmation.dialog}
   </WorkspaceCard>
 }

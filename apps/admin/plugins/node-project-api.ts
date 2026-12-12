@@ -236,6 +236,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 throw new Error("Node publication disabled or runtime unverified")
               return { publication: await (publish ? publications.start(id!) : publications.stop(id!)), enabled: publicEnabled }
             }
+            if (remove && hasNamedPublication(id!)) throw new Error("Unpublish named domain before removing the project")
             if (remove || deploy || start || stop || restart || rollback) {
               const publication = await publications.status(id!)
               if (!["stopped", "failed"].includes(publication.state))
