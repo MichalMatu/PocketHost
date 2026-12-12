@@ -13,6 +13,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { CloudflareNamedApi } from './cloudflare-named-api.ts';
 
 type Entry = { id: string; name: string };
 type Config = { token: string; account: Entry; zone: Entry | null };
@@ -122,31 +123,31 @@ export class CloudflareAccountHost {
     };
   }
 
-  private async list(
-    route: string,
+  private async apiRequest(
+    url: URL,
     token: string,
     signal: AbortSignal,
-    query: Record<string, string> = {},
-    pattern = ID,
-    accountId?: string,
-  ): Promise<Entry[]> {
-    const items: Entry[] = [];
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      const url = new URL(API + route);
-      url.search = new URLSearchParams({
-        ...query,
-        page: String(page),
-        per_page: String(PAGE_SIZE),
-      }).toString();
+    method = 'GET',
+    body?: unknown,
+  ): Promise<Record<string, unknown>> {
+    try {
       const response = await this.request(url, {
-        method: 'GET',
-        headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+        method,
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/json',
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         redirect: 'error',
         signal,
       });
       if (!response.ok || !response.body) {
         await response.body?.cancel();
-        throw Error('cloudflare-read-failed');
+        if (response.status === 401 || response.status === 403)
+          throw Error('cloudflare-permission-denied');
+        if (response.status === 409) throw Error('cloudflare-conflict');
+        throw Error(method === 'GET' ? 'cloudflare-read-failed' : 'cloudflare-write-unknown');
       }
       const reader = response.body.getReader();
       const chunks: Uint8Array[] = [];
@@ -163,6 +164,65 @@ export class CloudflareAccountHost {
         await reader.cancel();
       }
       const raw = record(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      if (raw.success !== true)
+        throw Error(method === 'GET' ? 'cloudflare-read-failed' : 'cloudflare-write-unknown');
+      return raw;
+    } catch (error) {
+      // Never forward response bodies, credentials or arbitrary upstream error messages.
+      if (
+        error instanceof Error &&
+        ['cloudflare-permission-denied', 'cloudflare-conflict', 'cloudflare-response-limit'].includes(
+          error.message,
+        )
+      )
+        throw error;
+      throw Error(method === 'GET' ? 'cloudflare-read-failed' : 'cloudflare-write-unknown');
+    }
+  }
+
+  /** Internal backend capability, bound to the selected saved account. */
+  namedApi(accountId: string): CloudflareNamedApi {
+    const current = this.load();
+    if (!current || current.account.id !== accountId)
+      throw Error('cloudflare-account-unavailable');
+    return new CloudflareNamedApi(
+      accountId,
+      async (route, method, query, body) => {
+        const saved = this.load();
+        if (!saved || saved.account.id !== accountId)
+          throw Error('cloudflare-account-unavailable');
+        const url = new URL(API + route);
+        url.search = new URLSearchParams(query).toString();
+        return this.apiRequest(url, saved.token, AbortSignal.timeout(15000), method, body);
+      },
+      async () => {
+        const saved = this.load();
+        if (!saved || saved.account.id !== accountId)
+          throw Error('cloudflare-account-unavailable');
+        return this.list('/zones', saved.token, AbortSignal.timeout(15000), {
+          'account.id': accountId,
+        }, ID, accountId);
+      },
+    );
+  }
+
+  private async list(
+    route: string,
+    token: string,
+    signal: AbortSignal,
+    query: Record<string, string> = {},
+    pattern = ID,
+    accountId?: string,
+  ): Promise<Entry[]> {
+    const items: Entry[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const url = new URL(API + route);
+      url.search = new URLSearchParams({
+        ...query,
+        page: String(page),
+        per_page: String(PAGE_SIZE),
+      }).toString();
+      const raw = await this.apiRequest(url, token, signal);
       if (raw.success !== true || !Array.isArray(raw.result) || raw.result.length > PAGE_SIZE)
         throw Error('cloudflare-read-failed');
       for (const value of raw.result) {
