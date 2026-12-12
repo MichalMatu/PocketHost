@@ -1,13 +1,22 @@
 ---
 status: accepted
 owner: core
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 purpose: Current scoped qualification and historical evidence boundaries
 ---
 
 # Quality gates
 
-**Current:** S12 Python Hosting and F01–F13b UX DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE. Exact qualified LIVE `12c7638f5024303f215029f2224765a03f12d5d3`. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** private-LAN Recovery R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED. Exact qualified and read-back A8 LIVE `d62dc05bacee878a6f6bc940969738b91b84fbd3`. Prior Python Hosting and F01–F13b UX evidence retained; owner interactive acceptance separate. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+
+## 12 December — Recovery MVP closeout
+
+- R05B v3 at `c40b4c9`: format, structure, docs, boundaries, root lint, Markdown, root/admin types and 14 selected backend files PASS. UI 51/52 PASS; one Static navigation expectation failed. Exact test-only delta `d62dc05` fixed the expectation for lazy recovery settings; the affected UI file and code budgets PASS. No production delta between those two SHAs. Admin lint and 48 additional mapped files were deferred by the regression selection; no claim of a new whole-repo qualification.
+- Guarded deployment `d62dc05` PASS: UX-LOCK 208 paths, protected services unchanged, both Python releases/ports/PIDs/start ticks preserved during panel refresh, HTTP/health 200 before and after. [Deployment receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-guarded-deploy-20261211-v1.json).
+- Owner reboot after deployment occurred before new recovery opt-ins were established. Both Python apps were restored and opted in via checked operations; Orbit and Between opted in and started; source-staged BizPage stayed stopped. [Reboot observation](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-owner-reboot-readonly-20261211-v1.json), [Python settings/start](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-enable-python-recovery-20261211-v2.json), [Static/Node settings](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-enable-node-static-recovery-20261211-v1.json).
+- Fresh A8 verification 12 December 09:34 UTC: exact clean DEV/QA and LIVE, owned panel reachable, protected baseline attested; IleStoi, PhotoMap, Orbit and Between running with HTTP 200; both Static health checks true. BizPage remains source-staged/desired stopped. All five boot/crash settings true, pending false, attempts zero. No test replay, deployment, restart or mutation in this verification. Physical reboot/crash after opt-in not exercised; new recovery UI visual/interactive acceptance and full regression remain separate. No Cloudflare work authorized.
+
+Receipts: [R05B regression](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-final-regression-20261211-v3.json) · [test-only correction](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-static-navigation-qa-20261211-v1.json) · [guarded deploy](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-guarded-deploy-20261211-v1.json) · [12 December live readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-mvp-recovery-closeout-readonly-20261212-v1.json).
 
 ## 10 December Python onboarding release
 

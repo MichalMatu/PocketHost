@@ -1,23 +1,23 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-11
-purpose: Current Python Hosting release checkpoint and accepted baseline
+last_reviewed: 2026-12-12
+purpose: Current private-LAN MVP recovery closeout and explicit stop boundary
 ---
 
 # PocketHost — current handoff
 
 ## Next-chat entry — Hosting Recovery & Autostart (priority)
 
-R01 manual Python recovery LIVE `70d277c`; both owned apps HTTP 200 after one checked start each. R02–R04 and R05A focused A8 QA PASS. R05B candidate `907a9fd`: final regression blocked by formatting and context budget; fixes in this commit. No deployment. Legacy opt-ins off; verified manual Start or Restart required to establish running intent. Preserve healthy processes, data, ports, release and protected services. No physical reboot/crash without explicit owner approval.
+**R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED.** Exact A8 LIVE `d62dc05bacee878a6f6bc940969738b91b84fbd3`. R05B regression and test-only correction qualified, guarded deploy PASS, UX-LOCK 208 paths. Fresh 12 December readback PASS: clean DEV/QA, panel reachable, four owned workloads running HTTP 200 (IleStoi, PhotoMap, Orbit, Between); Node BizPage synthetic project remains source-staged, desired stopped. All five have boot/crash opt-ins, no pending attempt. Physical reboot/crash after opt-in not certified; no such operation authorized here. See [quality evidence](QUALITY_GATES.md#12-december--recovery-mvp-closeout).
 
 ## Next sprint after handoff — Cloudflare publishing
 
-Owner: finish R01–R05 and handoff first. Then [Cloudflare expansion](CLOUDFLARE_ROADMAP.md#11-december--owner-requested-publication-expansion-next-after-recovery-r01r05): temporary publishing all three runtimes; permanent domains/subdomains; owned A8 connector recovery; shared UX and QA. Existing tunnels/DNS protected; public writes separately approved.
+Owner direction 12 December: stop at the current private-LAN MVP foundation; **do not start Cloudflare expansion until a new explicit request**. Next planned sprint: [Cloudflare expansion](CLOUDFLARE_ROADMAP.md#11-december--owner-requested-publication-expansion-next-after-recovery-r01r05). Existing tunnels/DNS protected; public writes separately approved.
 
 ## Recovery R01 audit / R02 implementation order
 
-[Recovery plan](MVP_EXECUTION_PLAN.md#hosting-recovery--autostart). Common policy, durable intent, verified process absence, bounded attempts, independent boot/crash opt-ins; no GET effects or new supervisor. Existing runit/Static runtime and UX only. R05 grouped QA and guarded rollout pending.
+[Recovery plan](MVP_EXECUTION_PLAN.md#hosting-recovery--autostart). Common policy, durable intent, verified process absence, bounded attempts, independent boot/crash opt-ins; no GET effects or new supervisor. Existing runit/Static runtime and UX only. R05 grouped QA and guarded rollout completed within the recorded scope.
 
 ## Python onboarding and Traffic — final scoped status, 11 December
 

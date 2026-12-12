@@ -1,13 +1,13 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-11
+last_reviewed: 2026-12-12
 purpose: Short entrypoint for the scoped PocketHost MVP
 ---
 
 # Start here
 
-**Current stage: S12 Python Hosting DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE, 10 December 2026.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Exact deployed A8 LIVE: `67db7d6bd89ac5d7f74e64cc534168ebbb476c91` (reviewed directory hints); tooling/docs-only descendants do not require deployment. Onboarding hints and Traffic deployed scoped; populated detail observation 27/42 qualified, remaining 15 HOLD on Mac catalog reachability. [Current evidence](checkpoints/2026-12-11-python-live-onboarding.md). [Python release evidence](checkpoints/2026-12-10-python-hosting-release.md). Resolve fresh remote and actual live ownership before later operations.
+**Current stage: private-LAN MVP Recovery R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED, 12 December 2026.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md#12-december--recovery-mvp-closeout), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Exact A8 LIVE `d62dc05bacee878a6f6bc940969738b91b84fbd3`; documentation-only descendants need no redeploy. Fresh readback: four running workloads HTTP 200, Node source-staged/desired stopped, clean DEV/QA. Python onboarding visual 42/42 across two earlier LIVE SHAs. Physical reboot/crash after opt-in and owner interactive acceptance remain separate. Stop before Cloudflare until explicitly requested.
 
 F10–F13a focused QA: 11/11, 7/7, 7/7, 11/11 PASS; Mac after each 9/9 + GET PASS. F13b scoped QA complete across v2 and UI-only v3; guarded deployment and Mac catalog 3/3 + GET PASS. [F13b closeout](checkpoints/2026-12-11-python-f13b-closeout.md). F09 full regression (10 December): 254/254 files, 827 backend PASS / 3 SKIP, 110/110 UI files, coverage and build PASS. [F09 evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Prior baseline (9 December): 237/237 files, 1465 PASS / 3 SKIP, static/type/build PASS, zero ESLint warnings; owner accepted. ST-02R deferred; one existing mobile Dashboard console error unclassified. See [acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 

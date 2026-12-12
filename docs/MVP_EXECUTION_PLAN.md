@@ -1,7 +1,7 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-12
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
@@ -53,4 +53,4 @@ Priority owner request, 11 December 2026. A real A8 reboot exposed a recovery ga
 - R04 — feature-local project settings using existing components: simple Auto restart/restore option(s), meaningful observed state and recovery reason, manual retry where safe. No extra global menu, new styles or redesign. Verify policy UX before implementation where ambiguity remains.
 - R05 — grouped targeted tests for each runtime and common policy: stale PID/reused PID, occupied port, stale marker, failed readiness, explicit stop across reboot, crash budget, delayed network, panel-only restart preserves PID, repeated reconciliations idempotent, protected services unchanged, data/release preserved. A8 guarded QA/deploy; real synthetic crash/reboot qualification only with scoped approval. Record exact outcomes; finish remaining 15 PhotoMap visual observations when apps healthy. Full owner acceptance separate.
 
-Owner requires identical existing UX patterns for all three runtimes: same placement, components, action wording and state presentation; no new CSS/styles/layouts. R01 Python manual recovery DEPLOYED_SCOPED at `70d277c`, QA 9/9 and both real owned apps restored (same releases/ports, HTTP 200). Cross-runtime source audit complete; R02A pure policy contract next, followed by persistence and adapters. Automatic recovery not implemented. Visual observations 42/42 across two deployed SHAs. See [R01 audit](HANDOFF_NEXT_CHAT.md#recovery-r01-audit--r02-implementation-order). Prior scoped onboarding implementation evidence unchanged. After R01 closeout, continue the next recovery scope autonomously under standing consent; do not repeat already-passed unrelated tests.
+**12 December closeout: R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED** at `d62dc05bacee878a6f6bc940969738b91b84fbd3`. R01 manual Python recovery and 42/42 earlier Python visual observations complete. R02–R05 focused QA, guarded deployment and current read-only verification complete; see [quality evidence](QUALITY_GATES.md#12-december--recovery-mvp-closeout). Four running workloads return HTTP 200; the source-staged Node project remains intentionally stopped. Actual physical reboot/crash after opt-in, owner interactive acceptance and unrelated deferred suites are not certified. Owner requires existing shared UX patterns, no new styles or supervisor. Stop here before Cloudflare; a new explicit owner request is required for the next sprint.
