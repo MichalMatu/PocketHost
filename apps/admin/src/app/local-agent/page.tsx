@@ -34,7 +34,7 @@ const warnings: Record<string, string> = {
 function Metric({ label, value, detail, embedded = false, pending = false }: { label: string; value: string; detail?: string; embedded?: boolean; pending?: boolean }) {
   if (embedded) return <div className="min-w-0 space-y-1">
     <p className="text-xs text-muted-foreground">{label}</p>
-    <p className="min-h-[1lh] break-words text-base font-medium" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-[1lh] w-20 max-w-full animate-none" /> : value}</p>
+    <p className="min-h-6 break-words text-base font-medium" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-6 w-20 max-w-full animate-none" /> : value}</p>
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>
   return <Card className="min-w-0">
