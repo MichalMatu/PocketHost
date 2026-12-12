@@ -18,6 +18,7 @@ from typing import Any
 from linux_agent.agent import Agent, HOST_RESULT_RETENTION, MAX_RESULT_BYTES, daemon_lock
 from linux_agent.git_transport import BRANCH, GitError, _strict_object, valid_task_id
 from linux_agent.runtime.task_contract import task_digest
+from linux_agent.git_credentials import git_environment
 
 _OID = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
 _FIELDS = ("id", "status", "target_host_id", "target_installation_id", "task_digest")
@@ -27,12 +28,10 @@ _TRACKING = "refs/remotes/origin/" + BRANCH
 
 def _git(agent: Agent, *args: str, index: Path | None = None,
          data: bytes | None = None, timeout: int = 30) -> bytes:
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    env = git_environment(agent.config, agent.state)
     for name in ("GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE",
                  "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"):
         env.pop(name, None)
-    if agent.config.get("ssh_command"):
-        env["GIT_SSH_COMMAND"] = agent.config["ssh_command"]
     if index is not None:
         env["GIT_INDEX_FILE"] = str(index)
     try:

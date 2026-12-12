@@ -19,7 +19,7 @@ PRODUCT_LICENSE = ROOT / 'LICENSE'
 LINUX = ROOT / 'linux_agent'
 FILES = (
     '__init__.py', 'agent.py', 'config.py', 'execution_recovery.py',
-    'git_transport.py', 'resources.py', 'host_git_retention.py',
+    'git_transport.py', 'git_credentials.py', 'resources.py', 'host_git_retention.py',
     'foundation/__init__.py', 'foundation/core.py', 'foundation/process.py',
     'foundation/state_io.py', 'foundation/buffers.py',
     'runtime/__init__.py', 'runtime/core.py', 'runtime/executor.py',

@@ -11,6 +11,7 @@ import subprocess
 from typing import Any, Iterator
 
 from linux_agent.foundation.process import atomic_write_text
+from linux_agent.git_credentials import git_environment
 
 BRANCH = "agent-control"
 TASK_ID_CHARS = frozenset(
@@ -54,9 +55,7 @@ class GitTransport:
         self.remote = config["repository"]
 
     def git(self, *args: str, cwd: Path | None = None, timeout: int = 30) -> str:
-        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-        if self.config.get("ssh_command"):
-            env["GIT_SSH_COMMAND"] = self.config["ssh_command"]
+        env = git_environment(self.config, self.state)
         cmd = ["git", *(["-C", str(cwd)] if cwd else []), *args]
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, env=env,
