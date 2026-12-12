@@ -83,7 +83,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
   const pendingContent = <ContentLoading label="Loading service status" rows={2} />
   const feedback = error && <p role="alert" className="text-sm text-destructive">{error}</p>
 
-  return <div className="space-y-4">
+  return <div className={scope === "agent" ? "grid items-start gap-4 xl:grid-cols-2" : "space-y-4"}>
       <div className="grid gap-4">
         {scope === "agent" && <Card>
           <CardHeader><CardTitle className="text-base">Local Agent</CardTitle></CardHeader>
@@ -147,24 +147,19 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
         </Card>}
       </div>
       {scope === "agent" && <Card>
-        <CardHeader><CardTitle className="text-base">Task activity</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Task results</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm">
           {!data && !error && <ContentLoading label="Loading task activity" rows={2} />}
           {!data && error && <p className="text-muted-foreground">Task activity unavailable.</p>}
           {data && <>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <p>Local claims: <strong>{data.claims ?? "unknown"}</strong></p>
-            <p>Local results: <strong>{data.results ?? "unknown"}</strong></p>
-            <p>Without a result: <strong>{data.current.length}</strong></p>
-          </div>
-          <h3 className="font-medium">Current / unresolved</h3>
-          {data.current.length === 0 ? <p className="text-muted-foreground">
-            No local claim is waiting for a result. Remote GitHub queue not checked.
-          </p> : <ul className="space-y-1">
-            {data.current.map(item => <li key={item.id} className="break-all">
-              <code>{item.id}</code> · {item.since ? formatAgentTime(item.since) : "time unavailable"}
-            </li>)}
-          </ul>}
+          {data.current.length > 0 && <>
+            <h3 className="font-medium">Unresolved claims ({data.current.length})</h3>
+            <ul className="space-y-1">
+              {data.current.map(item => <li key={item.id} className="break-all">
+                <code>{item.id}</code> · {item.since ? formatAgentTime(item.since) : "time unavailable"}
+              </li>)}
+            </ul>
+          </>}
           <h3 className="font-medium">Latest local results</h3>
           <ol className="max-h-72 divide-y overflow-auto rounded-md border">
             {data.recent.map(item => <li key={item.id}
@@ -175,16 +170,12 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
                 {formatAgentTime(item.at)}</span>
             </li>)}
           </ol>
-          <p className="text-xs text-muted-foreground">
-            Local file results do not independently prove GitHub publication.
-            Task/result transport: <a className="underline" href="https://github.com/MichalMatu/local-agent/tree/agent-control"
-              target="_blank" rel="noreferrer">agent-control</a>.
-          </p>
+          {data.recent.length === 0 && <p className="text-muted-foreground">No local results.</p>}
           </>}
         </CardContent>
       </Card>}
-      {data && <p className="text-xs text-muted-foreground">
-        Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected Galaxy A8 {scope === "ssh" ? "dedicated SSH service" : "Local Agent service"}.
+      {data && scope === "ssh" && <p className="text-xs text-muted-foreground">
+        Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected Galaxy A8 dedicated SSH service.
       </p>}
     {confirmation.dialog}
   </div>

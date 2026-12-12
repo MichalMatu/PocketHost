@@ -34,7 +34,7 @@ const warnings: Record<string, string> = {
 function Metric({ label, value, detail, embedded = false, pending = false }: { label: string; value: string; detail?: string; embedded?: boolean; pending?: boolean }) {
   if (embedded) return <div className="min-w-0 space-y-1">
     <p className="text-xs text-muted-foreground">{label}</p>
-    <p className="break-words text-base font-medium">{value}</p>
+    <p className="min-h-[1lh] break-words text-base font-medium" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-[1lh] w-20 max-w-full animate-none" /> : value}</p>
     {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
   </div>
   return <Card className="min-w-0">
@@ -52,8 +52,8 @@ export default function LocalAgentPage() {
     setParams(query)
   }
   const apiView = view === "api"
-  const summaryView = view === "overview" || view === "tasks"
-  const planeView = summaryView || view === "diagnostics"
+  const summaryView = view === "tasks"
+  const planeView = view === "overview" || summaryView || view === "diagnostics"
   const [apiRefreshToken, setApiRefreshToken] = React.useState(0)
   const [refreshToken, setRefreshToken] = React.useState(0)
   const [live, setLive] = React.useState(true)
@@ -125,16 +125,16 @@ export default function LocalAgentPage() {
       }
     }
     void readLogs()
-    const timer = live ? window.setInterval(() => {
-      // This updates browser-visible event summaries only, not the Agent itself.
+    const timer = window.setInterval(() => {
+      // Task metrics update independently of the raw console pause.
       if (document.visibilityState === "visible") void readLogs()
-    }, 5000) : null
+    }, 5000)
     return () => {
       disposed = true
       if (timer !== null) window.clearInterval(timer)
       active?.abort()
     }
-  }, [refreshToken, live, summaryView])
+  }, [refreshToken, summaryView])
 
   React.useEffect(() => {
     if (view !== "console") return
@@ -282,7 +282,6 @@ export default function LocalAgentPage() {
   }
 
   const logUpdates = <Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button>
-  const logUpdateStatus = live ? "Log updates · 5s" : "Log updates paused"
 
   return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={(planeView && planeLoading) || (summaryView && logsLoading)}>
       <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
@@ -293,84 +292,67 @@ export default function LocalAgentPage() {
         {planeError && <p role="status" className="text-sm text-muted-foreground">
           Local Agent status unavailable.{plane ? " Last sample shown." : ""}
         </p>}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Metric pending={firstPlaneRead} label="Agent service" value={agentStatus}
-            detail={agent?.runit.uptimeSeconds != null
-              ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : "Uptime not available"} />
-          <Metric pending={firstPlaneRead} label="Task intake" value={intake}
-            detail="Marker status is not proof that Git intake is healthy" />
-          <Metric pending={firstPlaneRead} label="Local results" value={agent?.spooled == null ? "Not verified" : String(agent.spooled)}
-            detail={currentClaim == null ? "No claim comparison" : currentClaim + " claims without a local result"} />
-        </div>
-        <div className="space-y-4">
-          <Card>
-            <CardHeader><CardTitle>Latest activity</CardTitle>
-              <CardDescription>{logUpdateStatus}</CardDescription>
-              <CardAction>{logUpdates}</CardAction>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p>Last local task result: <strong>{agent?.lastResult ?? "Not verified"}</strong></p>
-              <p>Result recorded: <strong>{formatAgentTime(agent?.lastResultAt)}</strong></p>
-              <p>Current task: <span className="text-muted-foreground">Not reported by this API</span></p>
-              <p>Latest execution: <strong>{latency?.state === "ok" ? formatAgentExecutionDuration(latency.latestSeconds) : logsLoading ? "—" : "Unavailable"}</strong></p>
-              <p className="text-xs text-muted-foreground">
-                Results here come from the phone's local spool, not GitHub acknowledgments.
-              </p>
-            </CardContent>
-          </Card>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <Metric pending={firstPlaneRead} label="Agent service" value={agentStatus}
+              detail={agent?.runit.uptimeSeconds != null ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : undefined} />
+            <Card>
+              <CardHeader><CardTitle>Latest activity</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Metric embedded pending={firstPlaneRead} label="Last local result" value={agent?.lastResult ?? "Not verified"} />
+                  <Metric embedded pending={firstPlaneRead} label="Task intake marker" value={intake} />
+                </div>
+                {agent?.lastResultAt && <p className="text-xs text-muted-foreground">{formatAgentTime(agent.lastResultAt)}</p>}
+              </CardContent>
+            </Card>
+          </div>
           <AgentTransportPanel refreshToken={refreshToken} onPaired={refreshAgent} copyText={copyText} />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Control-plane status read {formatAgentTime(plane?.observedAt)}. Service running does not guarantee successful task delivery.
-        </p>
       </section>}
 
       {view === "tasks" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-tasks" className="space-y-4 md:space-y-6">
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Metric pending={firstPlaneRead} label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
-          <Metric pending={firstPlaneRead} label="Local result files" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
-          <Metric pending={firstPlaneRead} label="Claims without local result"
-            value={currentClaim == null ? "Unknown" : String(currentClaim)}
-            detail="May include ongoing or interrupted tasks" />
-        </div>
-        {(agent?.orphanSpools ?? 0) > 0 && <p role="alert" className="rounded-md border p-3 text-sm">
-          Orphaned local results: {agent?.orphanSpools}. Investigate before any manual retry.
-        </p>}
         <Card>
-          <CardHeader><CardTitle>Task execution performance</CardTitle>
-            <CardDescription>{logUpdateStatus}</CardDescription>
-            <CardAction>{logUpdates}</CardAction>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
+          <CardHeader><CardTitle>Task activity & performance</CardTitle></CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            {planeError && <p role="status" className="text-muted-foreground">Task counts unavailable.{plane ? " Last sample shown." : ""}</p>}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Metric embedded pending={firstPlaneRead} label="Local claims" value={agent?.claims == null ? "Unknown" : String(agent.claims)} />
+              <Metric embedded pending={firstPlaneRead} label="Local results" value={agent?.spooled == null ? "Unknown" : String(agent.spooled)} />
+              <Metric embedded pending={firstPlaneRead} label="Unresolved claims" value={currentClaim == null ? "Unknown" : String(currentClaim)} />
+            </div>
+            {(agent?.orphanSpools ?? 0) > 0 && <p role="alert" className="rounded-md border p-3 text-sm">
+              Orphaned local results: {agent?.orphanSpools}. Investigate before any manual retry.
+            </p>}
             {logsLoading && !logs ? <ContentLoading label="Reading task execution history" rows={3} /> : !latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
               Task timing history unavailable.
-            </p> : <>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Metric embedded label="Median execution" value={formatAgentExecutionDuration(latency.medianSeconds)} />
-                <Metric embedded label="95th percentile" value={formatAgentExecutionDuration(latency.p95Seconds)} />
-                <Metric embedded label="Latest execution" value={formatAgentExecutionDuration(latency.latestSeconds)} />
+            </p> : <div className="grid items-start gap-4 border-t pt-4 xl:grid-cols-2">
+              <div className="space-y-3">
+                <h3 className="font-medium">Execution time</h3>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Metric embedded label="Median" value={formatAgentExecutionDuration(latency.medianSeconds)} />
+                  <Metric embedded label="95th percentile" value={formatAgentExecutionDuration(latency.p95Seconds)} />
+                  <Metric embedded label="Latest" value={formatAgentExecutionDuration(latency.latestSeconds)} />
+                </div>
+                <p className="text-xs text-muted-foreground">{latency.sampleCount} samples · {formatAgentTime(latency.observedAt)}</p>
+                {latency.alerts.length > 0 && <div role="alert" className="space-y-2 rounded-md border p-3">
+                  <strong>Performance attention required</strong>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {latency.alerts.map(code => <li key={code}>{warnings[code]}</li>)}
+                  </ul>
+                </div>}
               </div>
-              <p className="text-xs text-muted-foreground">
-                {latency.sampleCount} of 40 possible samples · last recorded {formatAgentTime(latency.observedAt)}
-              </p>
-              {latency.alerts.length > 0 && <div role="alert" className="space-y-2 rounded-md border p-3">
-                <strong>Performance attention required</strong>
-                <ul className="list-disc space-y-1 pl-5">
-                  {latency.alerts.map(code => <li key={code}>{warnings[code]}</li>)}
-                </ul>
-              </div>}
-              <h3 className="font-medium">Recent completions</h3>
-              <ol className="max-h-56 divide-y overflow-auto rounded-md border px-3">
-                {latency.recent.map((item, i) => <li key={i}
-                  className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2">
-                  <span className="font-medium">{item.status} · {formatAgentExecutionDuration(item.seconds)}</span>
-                  <span className="text-xs text-muted-foreground">{formatAgentTime(item.at)}</span>
-                </li>)}
-              </ol>
-            </>}
-            <p className="text-xs text-muted-foreground">
-              Durations cover task execution only; GitHub queue and result publication delays are not measured.
-            </p>
+              <div className="space-y-2">
+                <h3 className="font-medium">Recent completions</h3>
+                <ol className="max-h-56 divide-y overflow-auto rounded-md border px-3">
+                  {latency.recent.map((item, i) => <li key={i}
+                    className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-2">
+                    <span className="font-medium">{item.status} · {formatAgentExecutionDuration(item.seconds)}</span>
+                    <span className="text-xs text-muted-foreground">{formatAgentTime(item.at)}</span>
+                  </li>)}
+                </ol>
+              </div>
+            </div>}
           </CardContent>
         </Card>
       </section>}
@@ -380,7 +362,7 @@ export default function LocalAgentPage() {
           <CardHeader className="max-sm:flex max-sm:flex-wrap max-sm:items-start max-sm:justify-between">
             <CardTitle className="flex min-w-0 flex-wrap items-center gap-2"><TerminalSquare className="size-4 shrink-0" aria-hidden="true" />
               Raw Agent log
-              {logState && <span role="status" className="text-xs font-normal text-muted-foreground">{logState}</span>}
+              <span role="status" className="text-xs font-normal text-muted-foreground">{logState ?? "Log updates · 5s"}</span>
             </CardTitle>
             <CardAction className="flex flex-wrap items-center justify-end gap-2">
               {logUpdates}
@@ -428,9 +410,8 @@ export default function LocalAgentPage() {
 
       {view === "diagnostics" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-diagnostics" className="space-y-4 md:space-y-6">
         <Card>
-          <CardHeader><CardTitle>Advanced diagnostics & control boundaries</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Diagnostics</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <p className="text-xs text-muted-foreground">Read-only ownership and revision evidence. Missing evidence does not mean a service is stopped.</p>
             <p>Local snapshot: {formatAgentTime(plane?.observedAt)}
               {planeError ? " · unable to refresh" : ""}</p>
             <Button variant="outline" onClick={() => setAdvanced(open => !open)}>

@@ -130,10 +130,9 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         {setup.version && <p>Bundled Agent: <strong>{setup.version}</strong> · {setup.service}</p>}
         {setup.retention && <p>Retained full results: <strong>{setup.retention}</strong></p>}
         {setup.state === "configured" && <Button variant="outline" disabled={error} onClick={() => void copyPairing()}>Copy ChatGPT pairing instructions</Button>}
-        <p>Publication: <strong>Not checked by panel</strong></p>
       </> : setup?.state === "prepared-disabled" ? <>
         <p>PocketHost Agent {setup.version} · ready to configure</p>
-        <p className="text-muted-foreground">Use an empty private repository (no README). GitHub writers can execute commands on this device.</p>
+        <p className="text-muted-foreground">Empty private repository required (no README). GitHub writers can execute commands on this device.</p>
         <GitHubAccountPanel refreshToken={refreshToken} onboarding onSelectAgent={setRepo} />
         <label className="grid gap-1">Write token (optional)
           <Input type="password" autoComplete="off" disabled={busy || error} value={token} onChange={event => setToken(event.target.value)} />
