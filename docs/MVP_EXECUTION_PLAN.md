@@ -27,6 +27,10 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 CLOSED_SCOPED / ACCEPTED: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Static real public HTTPS automated PASS; Node/Python manual owner acceptance PASS. Final read-only inventory found one active session per runtime; owner confirmed intentional retention; further Cloudflare packets remain separately gated.
 
+## Cloudflare CF-P02 — 12 December
+
+CLOSED_SCOPED / ACCEPTED: common Named publication for Static, Node and Python on one owned tunnel. Owner accepted three real HTTPS fixture markers, independent Static unpublish/republish and final shared UX. A8 LIVE `5c2c0d47bbdda9f4518bd0d0cc24ae4ad75fdfca`; focused QA, guarded deployment, Node HTTPS before/after, DNS/routing continuity and Static 3/3 visual checks PASS. Final inventory: three Quick sessions and one Node Named; Static/Python Named intentionally disabled. [Handoff](HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-closed-scoped), [evidence](QUALITY_GATES.md#12-december--cf-p02-named-publication-preflight). Ongoing HTTPS status refresh and expanded Lab recapture deferred; no production migration, full regression or recovery/endurance qualification implied.
+
 ## Python Hosting scoped release — 10 December
 
 Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest. Generic runtime, PhotoMap and IleStoi with synthetic data, mapped QA, protected-service readback and 15/15 post-deploy views passed. See [release evidence](checkpoints/2026-12-10-python-hosting-release.md). Owner hands-on acceptance and populated live project workflows are separate. No real data imported or public routing enabled.
