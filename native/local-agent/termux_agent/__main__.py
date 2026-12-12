@@ -11,6 +11,9 @@ import signal
 import subprocess
 
 from linux_agent.agent import config_from_file, daemon_lock
+from linux_agent.host_git_retention import (
+    plan_remote_host_retention, retention_plan_digest, compact_remote_host_retention,
+)
 from linux_agent.foundation.process import atomic_write_text
 from .agent import TermuxAgent, validate_termux_environment, validate_private_path
 from .diagnostics import diagnose
@@ -49,8 +52,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument('--wake-lock', action='store_true',
                    help='hold a Termux:API wake lock only during serve')
     p.add_argument('--poll-seconds', type=float, default=10.0)
+    p.add_argument('--retention-snapshot')
+    p.add_argument('--retention-plan-digest')
+    p.add_argument('--retention-batch', type=int, default=100)
     p.add_argument('action', choices=('preflight', 'status', 'diagnose', 'once', 'serve',
-                                      'publish', 'recover', 'stop'))
+                                      'publish', 'recover', 'stop', 'retention-preview',
+                                      'retention-apply'))
     args = p.parse_args(argv)
     _, home = validate_termux_environment(os.environ)
     validate_private_path(args.config, home)
@@ -59,6 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         p.error('--wake-lock is only supported with serve')
     if not 2 <= args.poll_seconds <= 3600:
         p.error('poll interval must be between 2 and 3600 seconds')
+    if args.action == 'retention-apply':
+        if not args.retention_snapshot or not args.retention_plan_digest:
+            p.error('retention apply requires the exact preview snapshot and digest')
+    elif args.retention_snapshot or args.retention_plan_digest:
+        p.error('retention pins are only supported with retention-apply')
     config = config_from_file(args.config)
     agent = TermuxAgent(config, args.state)
     if args.action == 'preflight':
@@ -83,6 +95,13 @@ def main(argv: list[str] | None = None) -> int:
         with optional_wakelock(args.wake_lock):
             agent.serve(poll_seconds=args.poll_seconds)
         out = {'status': 'stopped'}
+    elif args.action == 'retention-preview':
+        plan = plan_remote_host_retention(agent, batch=args.retention_batch)
+        out = {**plan, 'plan_digest': retention_plan_digest(plan)}
+    elif args.action == 'retention-apply':
+        out = compact_remote_host_retention(
+            agent, expected_snapshot=args.retention_snapshot,
+            expected_plan_digest=args.retention_plan_digest, batch=args.retention_batch)
     elif args.action == 'once':
         out = agent.once()
     else:

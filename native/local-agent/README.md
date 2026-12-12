@@ -3,3 +3,5 @@
 Source: https://github.com/MichalMatu/local-agent-public/tree/5575f66ecf001450b099a0b5df0577a8a0e55169 (v4.20.16), Apache-2.0; see LICENSE.
 
 The Termux package and exact Linux dependency list in upstream package.py are vendored here. Runtime Python files are copied unchanged. Packaging and test fixture paths are adapted to this module layout. No private task history, credentials, deployment-specific updater or installed state is included. This module is not a standalone installer. Use PocketHost's standard installation/configuration flow.
+
+The owner-selected retention refinement also vendors upstream `platforms/linux/core/linux_agent/host_git_retention.py` (blob `4e0cb3a991770766c75692ad1c453cccd4af4a70`) and its real-Git test (blob `5cc9b71bab493f955f80e7d7e04c03136d2fc32b`). Remote retirement is an explicit quiesced maintenance operation, not a second scheduler. A compact v2 completion remains at the result path to prevent replay; original payloads remain in Git commit history.
