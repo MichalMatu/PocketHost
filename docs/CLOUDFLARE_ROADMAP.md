@@ -10,9 +10,7 @@ purpose: Incremental public publishing for owned hosting projects
 The initial single-site CF1 was accepted within its recorded scope. The owner
 has approved a static-only CF1 extension with independent publications and
 compact status polling. CF3 is deployed with scoped mock QA and local readback;
-owner real-account read and save/reload acceptance passed. CF2, CF4–CF5 and S8–S12 remain deferred. No real application
-publication, package change or existing tunnel shutdown is implied by coding
-or QA.
+owner real-account read and save/reload acceptance passed. CF2 and CF4–CF5 development is now approved in the scoped order below; historical states describe prior acceptance, not a current development stop. No real application publication, package change or existing tunnel shutdown is implied by coding or QA.
 
 | Stage | Scope                                                              | Estimated difficulty | State                                             |
 | ----- | ------------------------------------------------------------------ | -------------------- | ------------------------------------------------- |
@@ -43,6 +41,8 @@ Audited exact source `bbe9e66ddc202411ea6201cd8146225ece00cc39`. Recovery R01–
 - `cloudflare-tunnel-diagnostics.ts` is read-only and explicitly treats existing external runit connector as not owned. Never adopt it. The historical Pi shared-tunnel proposal is superseded for the new A8 design.
 
 ### Implementation order — FAST FLOW
+
+Execution is delegated by the supervisory chat in bounded packets. First packet CF4B = C0/C1 (temporary HTTPS parity); stop at the documented handoff after its focused qualification and guarded deployment, or a specific blocker. Subsequent packets are assigned separately. Do not silently include named-tunnel or migration implementation. An owner-approved real disposable public smoke is required for external HTTPS acceptance; without it record READY_FOR_OWNER_ACCEPTANCE, not ACCEPTED. Existing worker IPC and active URLs must survive panel updates.
 
 **Owner refinement (12 December): approved FAST FLOW, 80/20, working end-to-end MVP first.** Keep a small common publication contract (runtime kind/ID, mode, desired state, assigned address and observed readiness) and reuse existing adapters, workers, UI and supervisor. No new manager process, generic migration framework, provider SDK, billing, extra infrastructure or speculative abstractions. Each packet must deliver an observable working capability, not just another layer or mock. Group coherent changes; one focused exact-SHA QA and guarded rollout per packet, do not repeat passed checks. Fix actual blockers to the end-to-end flow first. Defer nonblocking polish, rare edge cases and broad regression to a separately scoped release checkpoint. Preserve mandatory ownership, UX-LOCK, rollback and protected-service gates; do not waive failed relevant checks. Report incomplete work as such. Once a packet is deployed, qualify the real configured behavior with the smallest safe fixture; actual public/DNS operations retain separate explicit approval.
 
