@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { termuxAdminApi } from '../../apps/admin/plugins/termux-admin-api.ts';
+import test, { after } from 'node:test';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// The runtime captures its private named-publication store at module load.
+// Keep the entire fixture process away from the real device's account state.
+const fixtureRoot = mkdtempSync(path.join(os.tmpdir(), 'termux-admin-api-'));
+const previousHome = process.env.HOME;
+process.env.HOME = path.join(fixtureRoot, 'home');
+mkdirSync(process.env.HOME, { mode: 0o700 });
+after(() => {
+  if (previousHome === undefined) delete process.env.HOME;
+  else process.env.HOME = previousHome;
+  rmSync(fixtureRoot, { recursive: true, force: true });
+});
+const { termuxAdminApi } = await import('../../apps/admin/plugins/termux-admin-api.ts');
 
 function fixture(context) {
   let handler;
