@@ -102,18 +102,30 @@ function runPair(input: string): Promise<void> {
   });
 }
 export class ManagedAgentHost {
+  private readonly home: string;
+  private readonly prefix: string;
+  private readonly account: Pick<GitHubAccountHost, 'agentRepositoryCredential'>;
+  private readonly run: PairRun;
+  private readonly statusRun: (service: string) => string;
+
   constructor(
-    private readonly home = os.homedir(),
-    private readonly prefix = PREFIX,
-    private readonly account: Pick<GitHubAccountHost, 'agentRepositoryCredential'> = githubAccount,
-    private readonly run: PairRun = runPair,
-    private readonly statusRun = (service: string) => {
+    home = os.homedir(),
+    prefix = PREFIX,
+    account: Pick<GitHubAccountHost, 'agentRepositoryCredential'> = githubAccount,
+    run: PairRun = runPair,
+    statusRun = (service: string) => {
       const r = spawnSync(prefix + '/bin/sv', ['status', service], {
         encoding: 'utf8', timeout: 1500, maxBuffer: 4096,
       });
       return r.status === 0 ? r.stdout ?? '' : '';
     },
-  ) {}
+  ) {
+    this.home = home;
+    this.prefix = prefix;
+    this.account = account;
+    this.run = run;
+    this.statusRun = statusRun;
+  }
   inspect(): SetupStatus {
     const empty: SetupStatus = { state: 'unverified', version: null, sourceSha: null,
       service: 'unverified', binding: null, retention: null };

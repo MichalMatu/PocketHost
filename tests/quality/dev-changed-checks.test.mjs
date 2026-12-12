@@ -345,3 +345,21 @@ test('Node workspace edits require budgets and shared test helpers map to consum
   const lint = command(result, 'admin changed-file lint');
   assert.ok(lint.argv.includes('tests/helpers/node-project-workflow-harness.tsx'));
 });
+
+
+test('bundled Local Agent and its exact installer paths require native qualification', () => {
+  const plan = planChangedChecks([
+    'native/local-agent/linux_agent/agent.py',
+    'native/local-agent/pair.py',
+    'native/local-agent/LICENSE',
+    'install.sh',
+    'ops/termux/cold-bootstrap-standalone.mjs',
+  ]);
+  assert.deepEqual(plan.review, []);
+  const checks = command(plan, 'node tests').argv;
+  assert.ok(checks.includes('tests/quality/local-agent-native.test.mjs'));
+  assert.ok(checks.includes('tests/quality/standalone-installer.test.mjs'));
+  assert.ok(command(plan, 'structure'));
+  const unknown = planChangedChecks(['native/local-agent/unknown-executable.sh']);
+  assert.ok(unknown.review.length);
+});

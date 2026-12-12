@@ -20,6 +20,53 @@ const reviewedAdapters = new Map([
   ['termux-tools-api.ts', 'termux-shizuku-api.test.mjs'],
 ]);
 
+// Reviewed bundled Termux module and standard installation entrypoints.
+// Each exact path maps to the isolated native and installer contracts.
+// Other native/ops changes retain the conservative review policy.
+const localAgentNativePaths = new Set([
+  'native/local-agent/LICENSE',
+  'native/local-agent/linux_agent/__init__.py',
+  'native/local-agent/linux_agent/agent.py',
+  'native/local-agent/linux_agent/config.py',
+  'native/local-agent/linux_agent/execution_recovery.py',
+  'native/local-agent/linux_agent/foundation/__init__.py',
+  'native/local-agent/linux_agent/foundation/buffers.py',
+  'native/local-agent/linux_agent/foundation/core.py',
+  'native/local-agent/linux_agent/foundation/process.py',
+  'native/local-agent/linux_agent/foundation/state_io.py',
+  'native/local-agent/linux_agent/git_credentials.py',
+  'native/local-agent/linux_agent/git_transport.py',
+  'native/local-agent/linux_agent/host_git_retention.py',
+  'native/local-agent/linux_agent/repository/__init__.py',
+  'native/local-agent/linux_agent/repository/binding.py',
+  'native/local-agent/linux_agent/resources.py',
+  'native/local-agent/linux_agent/runtime/__init__.py',
+  'native/local-agent/linux_agent/runtime/core.py',
+  'native/local-agent/linux_agent/runtime/executor.py',
+  'native/local-agent/linux_agent/runtime/output.py',
+  'native/local-agent/linux_agent/runtime/progress.py',
+  'native/local-agent/linux_agent/runtime/task_contract.py',
+  'native/local-agent/linux_agent/runtime/telemetry.py',
+  'native/local-agent/package.py',
+  'native/local-agent/pair.py',
+  'native/local-agent/prepare.py',
+  'native/local-agent/termux_agent/__init__.py',
+  'native/local-agent/termux_agent/__main__.py',
+  'native/local-agent/termux_agent/agent.py',
+  'native/local-agent/termux_agent/diagnostics.py',
+  'native/local-agent/termux_agent/latency_watch.py',
+  'native/local-agent/termux_agent/runtime.py',
+  'native/local-agent/termux_agent/transport.py',
+  'native/local-agent/tests/test_git_credentials.py',
+  'native/local-agent/tests/test_linux_host_git_retention.py',
+  'native/local-agent/tests/test_prepare.py',
+  'native/local-agent/tests/test_termux_agent.py',
+  'native/local-agent/tests/test_termux_latency_watch.py',
+  'native/local-agent/tests/test_pair.py',
+  'install.sh',
+  'ops/termux/cold-bootstrap-standalone.mjs',
+]);
+
 /** Dependency imports are relevant only to changed source modules.
  * A docs/test/script-only diff has direct conservative check mappings.
  */
@@ -106,6 +153,14 @@ export function planChangedChecks(
       !file.endsWith('pnpm-lock.yaml')
     ) {
       format.push(file);
+    }
+
+    if (localAgentNativePaths.has(file)) {
+      structure = true;
+      node.add('tests/quality/local-agent-native.test.mjs');
+      node.add('tests/quality/standalone-installer.test.mjs');
+      if (file.endsWith('.mjs')) rootLint.push(file);
+      continue;
     }
 
     if (file.startsWith('tests/quality/') && file.endsWith('.test.mjs')) {
