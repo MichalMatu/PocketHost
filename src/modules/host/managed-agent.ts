@@ -195,8 +195,7 @@ export class ManagedAgentHost {
     };
     try {
       const root = managedAgentRoot(this.home);
-      if (!exists(root))
-        return { ...empty, state: 'not-prepared' };
+      if (!exists(root)) return { ...empty, state: 'not-prepared' };
       for (const folder of [
         ...agentPathParents(this.home, root),
         path.join(root, 'runit'),
