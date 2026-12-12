@@ -281,18 +281,14 @@ export default function LocalAgentPage() {
     setRefreshToken(value => value + 1)
   }
 
+  const logUpdates = <Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button>
+  const logUpdateStatus = live ? "Log updates · 5s" : "Log updates paused"
+
   return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={(planeView && planeLoading) || (summaryView && logsLoading)}>
       <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
         onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
 
 
-      {!apiView && <Card size="sm">
-        <CardHeader>
-          <CardTitle>Agent monitoring</CardTitle>
-          <CardDescription><span>Read-only monitoring</span> · <span>{agentStatus}</span> · <span>{live ? "Log updates · 5s" : "Log updates paused"}</span></CardDescription>
-          <CardAction><Button variant="outline" onClick={() => setLive(value => !value)}>{live ? "Pause log updates" : "Resume log updates"}</Button></CardAction>
-        </CardHeader>
-      </Card>}
       {view === "overview" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-overview" className="space-y-4 md:space-y-6">
         {planeError && <p role="status" className="text-sm text-muted-foreground">
           Local Agent status unavailable.{plane ? " Last sample shown." : ""}
@@ -306,9 +302,12 @@ export default function LocalAgentPage() {
           <Metric pending={firstPlaneRead} label="Local results" value={agent?.spooled == null ? "Not verified" : String(agent.spooled)}
             detail={currentClaim == null ? "No claim comparison" : currentClaim + " claims without a local result"} />
         </div>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-4">
           <Card>
-            <CardHeader><CardTitle>Latest activity</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Latest activity</CardTitle>
+              <CardDescription>{logUpdateStatus}</CardDescription>
+              <CardAction>{logUpdates}</CardAction>
+            </CardHeader>
             <CardContent className="space-y-2 text-sm">
               <p>Last local task result: <strong>{agent?.lastResult ?? "Not verified"}</strong></p>
               <p>Result recorded: <strong>{formatAgentTime(agent?.lastResultAt)}</strong></p>
@@ -338,7 +337,10 @@ export default function LocalAgentPage() {
           Orphaned local results: {agent?.orphanSpools}. Investigate before any manual retry.
         </p>}
         <Card>
-          <CardHeader><CardTitle>Task execution performance</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Task execution performance</CardTitle>
+            <CardDescription>{logUpdateStatus}</CardDescription>
+            <CardAction>{logUpdates}</CardAction>
+          </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {logsLoading && !logs ? <ContentLoading label="Reading task execution history" rows={3} /> : !latency || latency.state !== "ok" ? <p role="status" className="text-muted-foreground">
               Task timing history unavailable.
@@ -381,6 +383,7 @@ export default function LocalAgentPage() {
               {logState && <span role="status" className="text-xs font-normal text-muted-foreground">{logState}</span>}
             </CardTitle>
             <CardAction className="flex flex-wrap items-center justify-end gap-2">
+              {logUpdates}
               <Button variant="outline" className={pageActionClass} disabled={!rawText}
                 onClick={() => void copyRawLog()}>Copy loaded log</Button>
               <Button variant="outline" className={pageActionClass}

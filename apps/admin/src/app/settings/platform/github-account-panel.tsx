@@ -130,10 +130,10 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         <span>{failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
           status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" :
             reading ? "Reading GitHub status…" : "GitHub status unavailable"}</span>
-        {!onboarding && status?.login && <> · <span>Account: {status.login}</span></>}
+        {(!onboarding || onSelectAgent) && status?.login && <> · <span>Account: {status.login}</span></>}
       </span>
     </RefreshStatus>
-    {onboarding && status?.login && <p className="text-sm">Account: {status.login}</p>}
+    {onboarding && !onSelectAgent && status?.login && <p className="text-sm">Account: {status.login}</p>}
     {onboarding ? <div className="flex flex-wrap gap-2">
       <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
       {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
@@ -154,16 +154,17 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
     </div>
     </>}
     {inventory && <div className="space-y-3">
-      <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>
+      {!onSelectAgent && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
       <label className="grid gap-1 text-sm">Filter repositories
         <Input value={filter} disabled={disabled} onChange={event => setFilter(event.target.value)} />
       </label>
       <Select value={repo || null} disabled={disabled || !repos.length} onValueChange={value => chooseRepository(value ?? "")}>
-        <SelectTrigger aria-label="Repository" className="w-full"><SelectValue placeholder="Select repository">{repo}</SelectValue></SelectTrigger>
+        <SelectTrigger aria-label="Repository" className="w-full"><SelectValue placeholder="Select repository">{repo || (onSelectAgent ? "Select private repository" : "Select repository")}</SelectValue></SelectTrigger>
         <SelectContent>{repos.map(item => <SelectItem key={item.name} value={item.name}>
           {item.name} · {item.private ? "Private" : "Public"}
         </SelectItem>)}</SelectContent>
       </Select>
+      {onSelectAgent && repos.length === 0 && <p className="text-xs text-muted-foreground">No matching private repositories. Refresh the list after creating one.</p>}
       {!onSelectAgent && repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
       {branches && <>
         <Select value={branch || null} disabled={disabled || !branches.branches.length} onValueChange={value => {

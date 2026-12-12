@@ -113,7 +113,7 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
   }
 
   return <Card>
-    <CardHeader><CardTitle>GitHub transport</CardTitle></CardHeader>
+    <CardHeader><CardTitle>Local Agent setup</CardTitle></CardHeader>
     <CardContent className="space-y-2 text-sm">
       {error && <p role="status" className="text-muted-foreground">Configuration not verified. Refresh before retrying.</p>}
       {setup?.legacyBinding && <p className="text-muted-foreground">
@@ -126,24 +126,21 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         <p className="flex items-center gap-2"><GitBranch className="size-4" aria-hidden="true" />
           <a className={buttonVariants({ variant: "link", className: "underline" })} href={"https://github.com/" + setup.binding.repository}
             target="_blank" rel="noreferrer">{setup.binding.repository}</a></p>
-        <p>Task / result branch: <strong>{setup.binding.branch}</strong></p>
-        <p>Device: <strong>{setup.binding.hostId}</strong></p>
+        <p>Branch: <strong>{setup.binding.branch}</strong> · Device: <strong>{setup.binding.hostId}</strong></p>
         {setup.version && <p>Bundled Agent: <strong>{setup.version}</strong> · {setup.service}</p>}
         {setup.retention && <p>Retained full results: <strong>{setup.retention}</strong></p>}
         {setup.state === "configured" && <Button variant="outline" disabled={error} onClick={() => void copyPairing()}>Copy ChatGPT pairing instructions</Button>}
+        <p>Publication: <strong>Not checked by panel</strong></p>
       </> : setup?.state === "prepared-disabled" ? <>
         <p>PocketHost Agent {setup.version} · ready to configure</p>
-        <p className="text-muted-foreground">Monitoring and Control remain on the existing transport until pairing succeeds.</p>
-        <p className="text-muted-foreground">Select an empty private repository dedicated to task transport. GitHub writers can execute commands as the device owner.</p>
-        <GitHubAccountPanel refreshToken={refreshToken} onboarding onSelectAgent={setRepo} autoLoadRepositories />
-        <p className="text-xs text-muted-foreground">Create an empty private repository on GitHub (no README), then refresh repositories. Connect GitHub in Settings → Platform if needed.</p>
-        <label className="grid gap-1">Repository-scoped write token (if needed)
+        <p className="text-muted-foreground">Use an empty private repository (no README). GitHub writers can execute commands on this device.</p>
+        <GitHubAccountPanel refreshToken={refreshToken} onboarding onSelectAgent={setRepo} />
+        <label className="grid gap-1">Write token (optional)
           <Input type="password" autoComplete="off" disabled={busy || error} value={token} onChange={event => setToken(event.target.value)} />
         </label>
-        <p className="text-xs text-muted-foreground">Grant Contents: Read and write for this repository only. Leave empty to use the existing account credential.</p>
+        <p className="text-xs text-muted-foreground">Contents: Read and write for the selected repository only. Leave empty to reuse the existing credential.</p>
         <Button disabled={busy || error || !repo} onClick={() => void pair()}>{busy ? "Verifying and starting…" : "Save & Start"}</Button>
       </> : <p>{setup?.state === "not-prepared" ? "Bundled Agent not prepared on this installation." : "Repository configuration not verified."}</p>}
-      <p>Publication: <strong>Not checked by panel</strong></p>
     </CardContent>
   </Card>
 }
