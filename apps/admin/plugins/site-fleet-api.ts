@@ -1,5 +1,5 @@
 import { serveNamedPublications } from "../../../src/modules/host/named-publication-http.ts"
-import { hasNamedPublication } from "../../../src/modules/host/named-publication-runtime.ts"
+import { hasNamedPublication, namedSnapshot } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
@@ -93,7 +93,7 @@ export function ownedSiteFleetApi(
           }
           const publicRead = /^\/(site-[a-f0-9]{32})\/publication$/.exec(route)
           if (publication && request.method === "GET" && publicRead && request.url === route) {
-            response.end(JSON.stringify({ publication: await publication.status(publicRead[1]!) }))
+            response.end(JSON.stringify({ publication: await publication.status(publicRead[1]!), named: await namedSnapshot("site", enabled) }))
             return
           }
           if (publication && request.method === "GET" && route === "/publications" && request.url === route) {
@@ -106,7 +106,7 @@ export function ownedSiteFleetApi(
               }
               return { ...item, siteName }
             })
-            response.end(JSON.stringify({ publications, limit: SITE_LIMIT }))
+            response.end(JSON.stringify({ publications, limit: SITE_LIMIT, named: await namedSnapshot("site", enabled) }))
             return
           }
         } catch {

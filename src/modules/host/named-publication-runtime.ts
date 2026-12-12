@@ -22,6 +22,14 @@ export function namedEnabled(kind: NamedKind): boolean {
   return /^[a-z][a-z0-9-]{0,62}$/.test(env.POCKETHOST_PYTHON_CONTAINER ?? '');
 }
 
+export async function namedSnapshot(kind: NamedKind, enabled: boolean) {
+  const available = enabled && namedEnabled(kind);
+  const state = store.read();
+  if (!state) return { publications: [], enabled: available, tunnel: null };
+  const host = namedPublicationHost();
+  return { publications: await host.statuses(kind), enabled: available, tunnel: host.tunnelStatus() };
+}
+
 export function hasNamedPublication(siteId: string): boolean {
   return store.read()?.publications.some((item) => item.siteId === siteId) ?? false;
 }

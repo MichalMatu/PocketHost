@@ -1,3 +1,4 @@
+import { namedSnapshot } from './named-publication-runtime.ts';
 import { serveNamedPublications } from './named-publication-http.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { nodeOwnerAccess } from './node-owner-access.ts';
@@ -155,7 +156,8 @@ export function createPythonProjectHttpApi(
           return send(200, { projects: await workflow.list(), accessMode: access.mode });
         if (route === '/publication' || (id && action === 'publication')) {
           if (!authorized) return send(403, { error: 'owner-access-required' });
-          return send(200, await workflow.publication(id));
+          const result = await workflow.publication(id);
+          return send(200, { ...result, named: await namedSnapshot('python', result.enabled) });
         }
         if (id && !action) return send(200, { project: await workflow.status(id) });
         const traffic = /^\/(python-[a-f0-9]{32})\/traffic(?:\?[^#]*)?$/.exec(route);

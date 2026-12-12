@@ -2,6 +2,8 @@ import { useHostingToast } from "../use-hosting-toast"
 import * as React from "react"
 import { Copy, ExternalLink } from "lucide-react"
 import { useNavigate } from "react-router-dom"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -12,6 +14,7 @@ import { nodeDetailPath } from "../projects/node-route"
 import { isActivePublication, useStaticPublications, type StaticPublication, type NodePublicationRead, type PublicationKind } from "./use-static-publications"
 
 function statusLabel(item: StaticPublication): string {
+  if (item.named) return "Own domain · " + (item.named.phase === "published" ? "URL assigned" : "State unconfirmed") + " · App " + item.named.application + " · Connector " + item.named.connector + " · HTTPS " + item.named.https
   switch (item.state) {
     case "starting": return item.reason === "waiting-public-url" ? "Waiting for public URL…" : "Starting tunnel…"
     case "stopping": return "Stopping…"
@@ -32,15 +35,22 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   refreshToken?: number; visible?: boolean; kind?: PublicationKind; nodeRead?: NodePublicationRead; pythonToken?: string
 }) {
   const navigate = useNavigate()
-  const { snapshot, foregroundPending, action, error, read } = useStaticPublications(siteId, refreshToken, visible, kind, nodeRead, pythonToken)
+  const { snapshot, foregroundPending, action, error, read, zones, zonesPending, zonesError, readZones } = useStaticPublications(siteId, refreshToken, visible, kind, nodeRead, pythonToken)
   usePageReadPending(visible && foregroundPending)
   const blocked = foregroundPending || action !== null
   const item = snapshot?.publications[0]
   const active = item ? isActivePublication(item) : false
   const url = error ? null : item?.url
-  const publishDisabled = kind !== "site" && snapshot?.enabled !== true
+  const [mode, setMode] = React.useState<"quick" | "named">("quick")
+  const [zoneId, setZoneId] = React.useState("")
+  const [subdomain, setSubdomain] = React.useState("")
+  const selectedMode = active ? (item?.named ? "named" : "quick") : mode
+  const selectedZone = zones?.find(zone => zone.id === zoneId)
+  const validSubdomain = subdomain === "" || /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)
+  const preview = selectedZone && validSubdomain ? "https://" + (subdomain ? subdomain.toLowerCase() + "." : "") + selectedZone.name : null
+  const publishDisabled = selectedMode === "named" ? !snapshot?.named?.enabled || !preview : kind !== "site" && snapshot?.enabled !== true
   const canPublish = Boolean(siteId && visible && running && !disabled && !publishDisabled && item && !active && !blocked && !error)
-  const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state]), canPublish)
+  const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state, selectedMode, preview]), canPublish)
   const addressRef = React.useRef<HTMLSpanElement>(null)
   const setCopyMessage = useHostingToast("info")
   React.useEffect(() => { setCopyMessage(null) }, [url, setCopyMessage])
@@ -82,7 +92,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
     const count = snapshot?.publications.filter(isActivePublication).length ?? 0
     return <WorkspaceCard title={kind === "node" ? "Public access · Node.js" : kind === "python" ? "Public access · Python" : "Public access"}>
       <RefreshStatus pageRead pending={false} error={Boolean(error)}>
-        {error ?? (snapshot ? count + " of " + snapshot.limit + " active publications" : "Checking publication…")}
+        {error ?? (snapshot ? snapshot.named ? count + " active publications" : count + " of " + snapshot.limit + " active publications" : "Checking publication…")}
       </RefreshStatus>
       {!error && snapshot && snapshot.publications.length > 0 && <div className="divide-y">
         {snapshot.publications.map(publication => <div key={publication.siteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -98,7 +108,28 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
     </WorkspaceCard>
   }
 
-  return <WorkspaceCard title="Public access · Quick Tunnel" description="Temporary public HTTPS address.">
+  return <WorkspaceCard title={snapshot?.named ? "Public access" : "Public access · Quick Tunnel"} description={selectedMode === "named" ? "Permanent public HTTPS address on your domain." : "Temporary public HTTPS address."}>
+    {snapshot?.named && !active && <div className="space-y-2">
+      <Select value={mode} onValueChange={value => {
+        if (value !== "quick" && value !== "named") return
+        setMode(value)
+        if (value === "named" && !zones && !zonesPending) void readZones()
+      }} disabled={blocked || Boolean(error)}>
+        <SelectTrigger aria-label="Publication mode"><SelectValue /></SelectTrigger>
+        <SelectContent><SelectItem value="quick">Temporary HTTPS</SelectItem><SelectItem value="named" disabled={!snapshot.named.enabled}>Own domain</SelectItem></SelectContent>
+      </Select>
+      {selectedMode === "named" && <>
+        <Select value={zoneId} onValueChange={value => setZoneId(value ?? "")} disabled={blocked || zonesPending || !zones?.length}>
+          <SelectTrigger aria-label="Cloudflare domain"><SelectValue placeholder="Choose domain" /></SelectTrigger>
+          <SelectContent>{zones?.map(zone => <SelectItem value={zone.id} key={zone.id}>{zone.name}</SelectItem>)}</SelectContent>
+        </Select>
+        <Input aria-label="Subdomain (optional)" placeholder="Subdomain (leave empty for root domain)" value={subdomain} onChange={event => setSubdomain(event.target.value)} maxLength={63} disabled={blocked} aria-invalid={!validSubdomain} />
+        {preview && <p className="break-all text-sm">{preview}</p>}
+        {zonesPending && <RefreshStatus pageRead pending>Reading domains…</RefreshStatus>}
+        {zonesError && <p className="text-sm text-muted-foreground">Domain inventory unavailable. Check Services → Cloudflare.</p>}
+        {zones && !zones.length && <p className="text-sm text-muted-foreground">Configure an account with domains in Services → Cloudflare.</p>}
+      </>}
+    </div>}
     {(error || action || (item && item.state !== "stopped")) && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
       {error ?? (action === "publish-public" ? "Starting tunnel…" : action === "unpublish-public" ? "Stopping…" :
         item ? statusLabel(item) : "Checking publication…")}
@@ -120,13 +151,13 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
           if (await confirmation.confirm({
             title: "Publish to Internet",
             description: "Publish the active release of " + (siteName ?? "this site") +
-              " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public.",
+              (selectedMode === "named" ? " to the public Internet at " + preview + "? PocketHost will configure this hostname and its DNS record. Active release updates are public." : " to the public Internet? This is a temporary demo address; the address can change when republished. Active release updates are public."),
             confirmLabel: "Publish",
-          })) void read("publish-public")
+          })) void read("publish-public", false, selectedMode === "named" ? { zoneId, subdomain } : undefined)
         }}>Publish to Internet</Button>}
       {(active || action === "publish-public") && <Button variant="outline"
-        disabled={blocked || (kind !== "site" && disabled) || Boolean(error) || !item || item.state === "stopping" || item.state === "unknown"}
-        onClick={() => void read("unpublish-public")}>Unpublish</Button>}
+        disabled={blocked || (kind !== "site" && disabled) || Boolean(error) || !item || item.state === "stopping" || (item.state === "unknown" && !item.named)}
+        onClick={() => void read("unpublish-public", false, item?.named ? "named" : undefined)}>Unpublish</Button>}
     </div>
     {kind !== "site" && snapshot?.enabled === false && !active && <p className="text-xs text-muted-foreground">Public {kind === "node" ? "Node.js" : "Python"} hosting is not enabled on this panel.</p>}
     {active && <p className="text-xs text-muted-foreground">{kind !== "site" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}

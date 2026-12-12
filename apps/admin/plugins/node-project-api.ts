@@ -1,5 +1,5 @@
 import { serveNamedPublications } from "../../../src/modules/host/named-publication-http.ts"
-import { hasNamedPublication } from "../../../src/modules/host/named-publication-runtime.ts"
+import { hasNamedPublication, namedSnapshot } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import { nodeReleaseReviews } from "./node-release-reviews.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
@@ -131,8 +131,8 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
             const data = route === "/owner-session" ?
               { configured: access.configured, authorized: ownerAuthorized(request), mode: access.mode } :
               route === "/" ? { projects: host.list(), accessMode: access.mode } :
-              route === "/publication" ? { publications: await publications.statuses(), limit: 8, enabled: publicEnabled } :
-              id && op === "publication" ? { publication: await publications.status(host.inspect(id).id), enabled: publicEnabled } :
+              route === "/publication" ? { publications: await publications.statuses(), limit: 8, enabled: publicEnabled, named: await namedSnapshot("node", publicEnabled) } :
+              id && op === "publication" ? { publication: await publications.status(host.inspect(id).id), enabled: publicEnabled, named: await namedSnapshot("node", publicEnabled) } :
               route === "/toolchain" ? { toolchain: await runtime!.readToolVersions() } :
               route === "/registry" ? { registries: runtime!.registryProjection() } :
               route === "/backup" ? { backup: nodeBackup!.status(), backupsEnabled: backupEnabled } :

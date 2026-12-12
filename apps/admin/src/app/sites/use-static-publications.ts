@@ -14,26 +14,43 @@ const fields = z.object({
 type PublicationFields = z.infer<typeof fields>
 const validUrlState = (item: PublicationFields) =>
   (item.state === "url-assigned") === (item.url !== null) && item.url !== "https://api.trycloudflare.com"
-const siteSchema = z.object({ publication: fields.refine(validUrlState) }).strict()
+const namedFields = z.object({
+  id: z.string().uuid(), kind: z.enum(["site", "node", "python"]),
+  siteId: z.string().regex(/^(?:site|node|python)-[a-f0-9]{32}$/),
+  mode: z.literal("named"), hostname: z.string().max(253).regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/),
+  zoneId: z.string().regex(/^[a-f0-9]{32}$/), dnsRecordId: z.string().regex(/^[a-f0-9]{32}$/).nullable(),
+  desired: z.enum(["published", "stopped"]), phase: z.enum(["preparing", "published", "removing", "unknown"]),
+  url: z.string(), application: z.enum(["ready", "unavailable", "unverified"]),
+  connector: z.enum(["running", "stopped", "unknown"]), https: z.enum(["unverified", "reachable", "unconfirmed"]),
+}).strict().refine(value => value.url === "https://" + value.hostname && value.siteId.startsWith(value.kind + "-"))
+const namedSchema = z.object({
+  publications: z.array(namedFields).max(24), enabled: z.boolean(),
+  tunnel: z.object({ id: z.string().uuid(), name: z.string().max(64), connector: z.enum(["running", "stopped", "unknown"]) }).strict().nullable(),
+}).strict()
+type NamedSnapshot = z.infer<typeof namedSchema>
+const zonesSchema = z.object({ zones: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{32}$/), name: z.string().max(253).regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/) }).strict()).max(400) }).strict()
+type Zone = z.infer<typeof zonesSchema>["zones"][number]
+const siteSchema = z.object({ publication: fields.refine(validUrlState), named: namedSchema.optional() }).strict()
 const nodeFields = fields.extend({ siteId: z.string().regex(/^node-[a-f0-9]{32}$/) })
-const nodeSchema = z.object({ publication: nodeFields.refine(validUrlState), enabled: z.boolean() }).strict()
+const nodeSchema = z.object({ publication: nodeFields.refine(validUrlState), enabled: z.boolean(), named: namedSchema.optional() }).strict()
 const pythonFields = fields.extend({ siteId: z.string().regex(/^python-[a-f0-9]{32}$/) })
-const pythonSchema = z.object({ publication: pythonFields.refine(validUrlState), enabled: z.boolean() }).strict()
+const pythonSchema = z.object({ publication: pythonFields.refine(validUrlState), enabled: z.boolean(), named: namedSchema.optional() }).strict()
 const pythonOverviewSchema = z.object({ publications: z.array(pythonFields.refine(validUrlState)).max(8),
-  limit: z.literal(8), enabled: z.boolean(),
+  limit: z.literal(8), enabled: z.boolean(), named: namedSchema.optional(),
 }).strict().refine(value => new Set(value.publications.map(item => item.siteId)).size === value.publications.length)
 const nodeOverviewSchema = z.object({ publications: z.array(nodeFields.refine(validUrlState)).max(8),
-  limit: z.literal(8), enabled: z.boolean(),
+  limit: z.literal(8), enabled: z.boolean(), named: namedSchema.optional(),
 }).strict().refine(value => new Set(value.publications.map(item => item.siteId)).size === value.publications.length)
 const overviewSchema = z.object({
   publications: z.array(fields.extend({ siteName: z.string().max(60).nullable() }).refine(validUrlState)).max(8),
-  limit: z.literal(8),
+  limit: z.literal(8), named: namedSchema.optional(),
 }).strict().refine(value =>
   new Set(value.publications.map(item => item.siteId)).size === value.publications.length,
 )
 
-export type StaticPublication = PublicationFields & { siteName?: string | null }
-type Snapshot = { publications: StaticPublication[]; limit: number; enabled?: boolean }
+export type StaticPublication = PublicationFields & { siteName?: string | null; named?: z.infer<typeof namedFields> }
+type Snapshot = { publications: StaticPublication[]; limit: number; enabled?: boolean; named?: NamedSnapshot }
+type Selection = { zoneId: string; subdomain: string }
 export type NodePublicationRead = (url: string, method?: "POST", body?: unknown) => Promise<Record<string, unknown>>
 type Action = "publish-public" | "unpublish-public"
 const intervalMs = 1000
@@ -48,6 +65,10 @@ const isTransition = (item: StaticPublication) =>
 export function useStaticPublications(siteId: string | undefined, refreshToken: number, visible: boolean,
   kind: PublicationKind = "site", nodeRead: NodePublicationRead = requestJson, pythonToken = "") {
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null)
+  const [named, setNamed] = React.useState<NamedSnapshot | null>(null)
+  const [zones, setZones] = React.useState<Zone[] | null>(null)
+  const [zonesPending, setZonesPending] = React.useState(false)
+  const [zonesError, setZonesError] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
   const [foregroundPending, setForegroundPending] = React.useState(false)
   const [action, setAction] = React.useState<Action | null>(null)
@@ -55,7 +76,26 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
   const inFlight = React.useRef<{ controller: AbortController; polling: boolean } | null>(null)
   const deadline = React.useRef<number | null>(null)
 
-  const read = React.useCallback(async (nextAction?: Action, polling = false) => {
+  const namedRequest = React.useCallback(async (route: string, body?: unknown) => {
+    if (kind === "node") return nodeRead(api + route, body ? "POST" : undefined, body)
+    if (kind === "python") return pythonRequest(route, pythonToken, body)
+    const response = await fetch("/api/v1/sites" + route, {
+      method: body ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
+      ...(body ? { headers: { "X-PocketHost-Intent": "public-static", "Content-Type": "application/json" }, body: JSON.stringify(body) } : { signal: AbortSignal.timeout(30000) }),
+    })
+    if (!response.ok) throw Error("Named publication unavailable")
+    return response.json() as Promise<unknown>
+  }, [kind, nodeRead, pythonToken])
+
+  const readZones = React.useCallback(async () => {
+    setZonesPending(true)
+    setZonesError(false)
+    try { setZones(zonesSchema.parse(await namedRequest("/named-zones")).zones) }
+    catch { setZones(null); setZonesError(true) }
+    finally { setZonesPending(false) }
+  }, [namedRequest])
+
+  const read = React.useCallback(async (nextAction?: Action, polling = false, selection?: Selection | "named") => {
     if (nextAction && !siteId) return
     if (inFlight.current) {
       // A foreground request may supersede a silent GET, never another write.
@@ -70,6 +110,14 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     setAction(nextAction ?? null)
     if (!polling) setError(null)
     try {
+      if (nextAction && selection && siteId) {
+        const body = nextAction === "publish-public" && selection !== "named"
+          ? { action: "publish", approved: true, siteId, ...selection }
+          : { action: "unpublish", approved: true, siteId }
+        const parsed = namedSchema.parse(await namedRequest("/named-publications", body))
+        if (current()) setNamed(parsed)
+        return
+      }
       const route = siteId ? siteId + "/" + (nextAction ?? "publication") : "publications"
       if (kind !== "site") {
         const endpoint = "/" + (siteId ? route : "publication")
@@ -82,7 +130,12 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
           const parsed = (kind === "node" ? nodeSchema : pythonSchema).parse(data)
           if (parsed.publication.siteId !== siteId) throw new Error("mismatched publication")
           setSnapshot({ publications: [parsed.publication], limit: 8, enabled: parsed.enabled })
-        } else setSnapshot((kind === "node" ? nodeOverviewSchema : pythonOverviewSchema).parse(data))
+          if (parsed.named) setNamed(parsed.named)
+        } else {
+          const parsed = (kind === "node" ? nodeOverviewSchema : pythonOverviewSchema).parse(data)
+          setSnapshot(parsed)
+          if (parsed.named) setNamed(parsed.named)
+        }
         return
       }
       const response = await fetch("/api/v1/sites/" + route, {
@@ -96,11 +149,15 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
       const data: unknown = await response.json()
       if (!current()) return
       if (siteId) {
-        const item = siteSchema.parse(data).publication
+        const parsed = siteSchema.parse(data)
+        const item = parsed.publication
+        if (parsed.named) setNamed(parsed.named)
         if (item.siteId !== siteId) throw new Error("mismatched publication")
         setSnapshot({ publications: [item], limit: 8 })
       } else {
-        setSnapshot(overviewSchema.parse(data))
+        const parsed = overviewSchema.parse(data)
+        setSnapshot(parsed)
+        if (parsed.named) setNamed(parsed.named)
       }
     } catch {
       if (current()) setError(kind !== "site" && !siteId ?
@@ -114,7 +171,7 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setAction(null)
       }
     }
-  }, [siteId, kind, nodeRead, pythonToken])
+  }, [siteId, kind, nodeRead, pythonToken, namedRequest])
 
   React.useEffect(() => {
     let current = true
@@ -147,5 +204,13 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     return () => window.clearTimeout(timer)
   }, [snapshot, transitioning, visible, busy, error, read])
 
-  return { snapshot, foregroundPending, action, error, read }
+  const merged = React.useMemo(() => {
+    if (!snapshot || !named) return snapshot
+    const namedRows: StaticPublication[] = named.publications.filter(item => item.kind === kind && (!siteId || item.siteId === siteId)).map(item => ({
+      siteId: item.siteId, state: item.phase === "published" ? "url-assigned" : "unknown",
+      url: item.phase === "published" ? item.url : null, reason: null, named: item,
+    }))
+    return { ...snapshot, named, publications: [...snapshot.publications.filter(item => !namedRows.some(row => row.siteId === item.siteId)), ...namedRows] }
+  }, [snapshot, named, kind, siteId])
+  return { snapshot: merged, foregroundPending, action, error, read, zones, zonesPending, zonesError, readZones }
 }
