@@ -22,6 +22,8 @@ esac
 [ ! -e "$ROOT" ] && [ ! -L "$ROOT" ] || fail "checkout exists; refusing to overwrite or upgrade"
 [ ! -e "$SVDIR/pockethost-panel" ] && [ ! -L "$SVDIR/pockethost-panel" ] || fail "PocketHost panel service already registered"
 [ ! -e "$SVDIR/pockethost-panel-watch" ] && [ ! -L "$SVDIR/pockethost-panel-watch" ] || fail "PocketHost watchdog already registered"
+[ ! -e "$SVDIR/pockethost-local-agent" ] && [ ! -L "$SVDIR/pockethost-local-agent" ] || fail "PocketHost Agent already registered"
+[ ! -e "$STATE/local-agent" ] && [ ! -L "$STATE/local-agent" ] || fail "PocketHost Agent state already exists"
 [ ! -e "$STATE/panel-owner.json" ] && [ ! -L "$STATE/panel-owner.json" ] || fail "PocketHost owner state already exists"
 [ ! -e "$STATE/lan-gateway.json" ] && [ ! -L "$STATE/lan-gateway.json" ] || fail "PocketHost LAN state already exists"
 [ ! -e "$STATE/stage-pockethost-panel" ] && [ ! -L "$STATE/stage-pockethost-panel" ] || fail "stale panel stage requires inspection"
@@ -43,7 +45,7 @@ case "$SHA" in *[!a-f0-9]* | "") fail "invalid source commit" ;; esac
 printf "Installing pinned npm dependencies...\n"
 (cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
 (cd "$ROOT/apps/admin" && npm ci --ignore-scripts --no-audit --no-fund)
-# Install only the two PocketHost-owned runit services. Never restart other services.
+# Bootstrap the two panel services and prepare the disabled bundled Agent. Never restart other services.
 export PREFIX="$EXPECTED_PREFIX" HOME="$EXPECTED_HOME" SVDIR
 [ -d "$SVDIR" ] && [ ! -L "$SVDIR" ] || fail "runit service directory unavailable"
 DAEMON_PID="$EXPECTED_PREFIX/var/run/service-daemon.pid"

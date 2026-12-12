@@ -90,7 +90,7 @@ function service(name) {
 function externalStates() {
   return Object.fromEntries(
     readdirSync(svdir)
-      .filter((n) => n !== 'pockethost-panel' && n !== 'pockethost-panel-watch')
+      .filter((n) => !['pockethost-panel', 'pockethost-panel-watch', 'pockethost-local-agent'].includes(n))
       .map((n) => [n, service(n)]),
   );
 }
@@ -159,7 +159,9 @@ async function main() {
   demand(
     fixedDir(svdir) &&
       !exists(svdir + '/pockethost-panel') &&
-      !exists(svdir + '/pockethost-panel-watch'),
+      !exists(svdir + '/pockethost-panel-watch') &&
+      !exists(svdir + '/pockethost-local-agent') &&
+      !exists(state + '/local-agent'),
     'runit-service-already-exists',
   );
   demand(!exists(owner) && !exists(gateway), 'bootstrap-markers-already-exist');
@@ -168,6 +170,18 @@ async function main() {
   const before = externalStates();
   const admin = root + '/apps/admin';
   createOwnedState();
+  report.stage = 'agent-prepare';
+  const agent = JSON.parse(
+    invoke(P + '/bin/python3', ['-B', root + '/native/local-agent/prepare.py', '--source-sha', expected]),
+  );
+  demand(agent.status === 'prepared-disabled' && agent.source_sha === expected, 'agent-prepare-unverified');
+  demand(
+    realpathSync(svdir + '/pockethost-local-agent') === state + '/local-agent/runit/services/termux-agent' &&
+      exists(state + '/local-agent/runit/services/termux-agent/down') &&
+      !exists(state + '/local-agent/config.json'),
+    'agent-not-disabled',
+  );
+  report.agent = agent.status;
   report.stage = 'cold-stage';
   const common = {
     cwd: admin,

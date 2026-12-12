@@ -17,6 +17,7 @@ test('clean install checks Termux identity and existing ownership before modifyi
   for (const item of [
     'pockethost-panel',
     'pockethost-panel-watch',
+    'pockethost-local-agent',
     'panel-owner.json',
     'lan-gateway.json',
   ]) {
@@ -37,6 +38,9 @@ test('clean install pins repo origin, npm lockfiles and only PocketHost runit se
   assert.match(bootstrap, /PocketHost-Standalone/);
   assert.match(bootstrap, /standalone-cold-staged/);
   assert.match(bootstrap, /protected-services-changed/);
+  assert.match(bootstrap, /native\/local-agent\/prepare\.py/);
+  assert.match(bootstrap, /prepared-disabled/);
+  assert.match(bootstrap, /agent-not-disabled/);
   assert.match(owner, /standalone-cold-staged/);
   assert.match(owner, /a8-cold-staged/);
 });

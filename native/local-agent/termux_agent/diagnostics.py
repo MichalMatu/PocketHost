@@ -111,12 +111,27 @@ def diagnose(agent: Agent, *, bundle_root: Path) -> dict[str, Any]:
             agent._verified_spool_bytes(path)
         except (OSError, UnicodeError, ValueError, RuntimeError):
             invalid_spools.append(path.stem)
-    unspooled = sorted(claim_ids - result_ids)
+    retired_ids: set[str] = set()
+    invalid_retired: list[str] = []
+    retired_dir = state / "retired-results"
+    if retired_dir.is_symlink():
+        invalid_retired.append("unsafe-retired-directory")
+    elif retired_dir.exists() and not retired_dir.is_dir():
+        invalid_retired.append("unsafe-retired-directory")
+    else:
+        for path in retired_dir.glob("*.json"):
+            try:
+                if agent._retired_receipt(path.stem) is None:
+                    raise ValueError("missing retired receipt")
+                retired_ids.add(path.stem)
+            except (OSError, UnicodeError, ValueError, RuntimeError):
+                invalid_retired.append(path.stem)
+    unspooled = sorted(claim_ids - result_ids - retired_ids)
     orphan_spools = sorted(result_ids - claim_ids)
     bundle, source = _bundle_state(bundle_root)
     service = _runit_state(state)
     intake = "disabled" if agent.disabled() else "enabled"
-    problem = bool(invalid_claims or invalid_spools or orphan_spools or bundle == "invalid"
+    problem = bool(invalid_claims or invalid_spools or invalid_retired or orphan_spools or bundle == "invalid"
                    or service == "invalid")
     status = ("degraded" if problem
               else "attention" if unspooled or service == "down"
@@ -134,6 +149,8 @@ def diagnose(agent: Agent, *, bundle_root: Path) -> dict[str, Any]:
         "source_sha": source,
         "claims": len(claims),
         "spooled": len(results),
+        "retired": len(retired_ids),
+        "invalid_retired_ids": sorted(invalid_retired),
         "unspooled_claim_ids": unspooled,
         "orphan_spool_ids": orphan_spools,
         "invalid_claim_ids": sorted(invalid_claims),
