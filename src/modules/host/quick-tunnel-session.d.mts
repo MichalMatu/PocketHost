@@ -19,11 +19,15 @@ export class QuickTunnelSession implements QuickTunnelController {
       | { kind?: 'site' }
       | {
           kind: 'node';
-          resolveOwnedNode: (projectId: string) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
+          resolveOwnedNode: (
+            projectId: string,
+          ) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
         }
       | {
           kind: 'python';
-          resolveOwnedPython: (projectId: string) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
+          resolveOwnedPython: (
+            projectId: string,
+          ) => OwnedApplicationTarget | Promise<OwnedApplicationTarget>;
         },
   );
   status(): QuickTunnelStatus;

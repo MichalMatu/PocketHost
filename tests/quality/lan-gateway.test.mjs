@@ -115,7 +115,9 @@ test('Python LAN deadlines match the reviewed API operations without broadening 
     root,
     root + '/',
     root + '/owner-session',
+    root + '/publication',
     project,
+    project + '/publication',
     project + '/releases',
     release,
   ])
@@ -130,6 +132,8 @@ test('Python LAN deadlines match the reviewed API operations without broadening 
     ['restart', 180000],
     ['stop', 60000],
     ['rollback', 60000],
+    ['publish-public', 30000],
+    ['unpublish-public', 30000],
   ]) {
     const uri = project + '/' + action;
     assert.equal(upstreamTimeoutMs(uri, 'POST'), deadline, uri);

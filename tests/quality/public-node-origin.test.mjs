@@ -160,9 +160,15 @@ test('Python public origin reuses transport and reattests exact project before f
   const origin = await startPublicPythonOrigin({ projectId, resolveOwnedPython: () => target });
   t.after(() => close(origin));
   assert.equal(origin.address().address, '127.0.0.1');
-  assert.equal(JSON.parse((await request(origin, '/api/items', 'POST', {}, '{}')).body).name, 'python');
+  assert.equal(
+    JSON.parse((await request(origin, '/api/items', 'POST', {}, '{}')).body).name,
+    'python',
+  );
   assert.equal((await request(origin, '/__pockethost/ready')).status, 404);
   target = { projectId: id, port };
   assert.equal((await request(origin, '/')).status, 503);
-  await assert.rejects(startPublicPythonOrigin({ projectId: id, resolveOwnedPython: () => target }), RangeError);
+  await assert.rejects(
+    startPublicPythonOrigin({ projectId: id, resolveOwnedPython: () => target }),
+    RangeError,
+  );
 });

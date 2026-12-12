@@ -72,7 +72,11 @@ export class PythonProjectWorkflow {
           : { siteId: id, state: 'stopped', url: null, reason: null },
         enabled,
       };
-    return { publications: this.publications ? await this.publications.statuses() : [], limit: 8, enabled };
+    return {
+      publications: this.publications ? await this.publications.statuses() : [],
+      limit: 8,
+      enabled,
+    };
   }
 
   publicationAction(id: string, publish: boolean) {
@@ -89,7 +93,10 @@ export class PythonProjectWorkflow {
   }
 
   private async requireUnpublished(id: string) {
-    if (this.publications && !['stopped', 'failed'].includes((await this.publications.status(id)).state))
+    if (
+      this.publications &&
+      !['stopped', 'failed'].includes((await this.publications.status(id)).state)
+    )
       throw new Error('Unpublish Python project before changing runtime');
   }
 

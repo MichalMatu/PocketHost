@@ -41,7 +41,13 @@ async function fixture(t, enabled = true, mode = 'protected', publications = nul
       return { repository, commit, directory, files: { 'server.py': Buffer.from('print(1)') } };
     },
   };
-  const workflow = new PythonProjectWorkflow(projects, runtime, 'pockethost-python-qa', account, publications);
+  const workflow = new PythonProjectWorkflow(
+    projects,
+    runtime,
+    'pockethost-python-qa',
+    account,
+    publications,
+  );
   const handler = createPythonProjectHttpApi(
     enabled ? workflow : null,
     nodeOwnerAccess(mode, token),
@@ -360,7 +366,12 @@ test('Python publication requires owned access, approval and ready target, with 
     status: (id) => state.get(id) ?? stopped(id),
     statuses: () => [...state.values()],
     async start(id) {
-      const item = { siteId: id, state: 'url-assigned', url: 'https://python-http.trycloudflare.com', reason: null };
+      const item = {
+        siteId: id,
+        state: 'url-assigned',
+        url: 'https://python-http.trycloudflare.com',
+        reason: null,
+      };
       state.set(id, item);
       return item;
     },
@@ -374,12 +385,18 @@ test('Python publication requires owned access, approval and ready target, with 
   const route = '/' + id;
   assert.equal((await call(route + '/publication')).status, 403);
   const access = { 'x-pockethost-node-owner': token };
-  assert.deepEqual((await call(route + '/publication', undefined, access)).body, { publication: stopped(id), enabled: true });
+  assert.deepEqual((await call(route + '/publication', undefined, access)).body, {
+    publication: stopped(id),
+    enabled: true,
+  });
   assert.equal((await call(route + '/publish-public', { approved: false })).status, 400);
   assert.equal((await call(route + '/publish-public', { approved: true })).status, 409);
   runtime.applicationTarget = async (projectId) => ({ projectId, port: 19400 });
   assert.equal((await call(route + '/publish-public', { approved: true })).status, 200);
   assert.equal((await call('/publication', undefined, access)).body.publications.length, 1);
-  assert.equal((await call(route + '/unpublish-public', { approved: true })).body.publication.state, 'stopped');
+  assert.equal(
+    (await call(route + '/unpublish-public', { approved: true })).body.publication.state,
+    'stopped',
+  );
   assert.equal((await call('/publication', undefined, access)).body.publications.length, 0);
 });

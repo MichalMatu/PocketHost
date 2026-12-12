@@ -129,7 +129,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   if (requestPath === route && typeof route === 'string') {
     const root = '/api/v1/python-projects';
     const project =
-      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases|health|logs)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
+      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases|health|logs|publication|publish-public|unpublish-public)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
         route,
       );
     const action = project?.[1];
@@ -144,10 +144,11 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         route === root ||
         route === root + '/' ||
         route === root + '/owner-session' ||
+        route === root + '/publication' ||
         (project &&
           (!action ||
             action === 'releases' ||
-            (['health', 'logs'].includes(action) && !project[2])))
+            (['health', 'logs', 'publication'].includes(action) && !project[2])))
       )
         return 30000;
     }
@@ -161,6 +162,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         if (action === 'provision' || action === 'select') return 180000;
         if (action === 'start' || action === 'restart') return 180000;
         if (action === 'stop' || action === 'rollback') return 60000;
+        if (action === 'publish-public' || action === 'unpublish-public') return 30000;
       }
     }
   }

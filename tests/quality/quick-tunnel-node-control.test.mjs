@@ -103,23 +103,27 @@ test('Node IPC reconnects independently without changing legacy static sessions'
   assert.equal(nodes.children.length, 1);
 });
 
-test('production Node worker can start empty and serve private IPC without launching a connector', async (t) => {
-  const home = mkdtempSync(path.join(os.tmpdir(), 'ph-node-worker-'));
+async function assertProductionWorker(t, kind) {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'ph-' + kind + '-worker-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const env = { HOME: home, PATH: process.env.PATH ?? '' };
+  const env = {
+    HOME: home,
+    PATH: process.env.PATH ?? '',
+    ...(kind === 'python' ? { POCKETHOST_PYTHON_CONTAINER: 'pockethost-python-qa' } : {}),
+  };
   const moduleUrl = new URL('../../src/modules/host/quick-tunnel-control.mjs', import.meta.url)
     .href;
   const workerUrl = new URL('../../src/modules/host/quick-tunnel-worker.mjs', import.meta.url);
   const worker = fileURLToPath(workerUrl);
   const setup = [
     'import { publicationControl } from ' + JSON.stringify(moduleUrl) + ';',
-    'console.log(JSON.stringify(publicationControl(true, "node")));',
+    'console.log(JSON.stringify(publicationControl(true, ' + JSON.stringify(kind) + ')));',
   ].join('\n');
   const args = ['--input-type=module', '-e', setup];
   const options = { cwd: home, env, timeout: 5000 };
   const { stdout } = await promisify(execFile)(process.execPath, args, options);
   const control = JSON.parse(stdout);
-  const child = spawn(process.execPath, [worker, '--node'], {
+  const child = spawn(process.execPath, [worker, '--' + kind], {
     cwd: home,
     env,
     stdio: 'ignore',
@@ -155,6 +159,14 @@ test('production Node worker can start empty and serve private IPC without launc
     await delay(100);
   }
   assert.deepEqual(observed, { status: 200, body: '[]' });
+}
+
+test('production Node worker can start empty and serve private IPC without launching a connector', async (t) => {
+  await assertProductionWorker(t, 'node');
+});
+
+test('production Python worker can start empty and serve private IPC without launching a connector', async (t) => {
+  await assertProductionWorker(t, 'python');
 });
 
 test('Python worker IPC reconnects independently of Static and Node', async (t) => {

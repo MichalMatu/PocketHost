@@ -26,7 +26,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     });
   } else if (kind === 'python') {
     const { PythonProjectRuntime } = await import('./python-project-runtime.ts');
-    const runtime = new PythonProjectRuntime({ container: process.env.POCKETHOST_PYTHON_CONTAINER });
+    const runtime = new PythonProjectRuntime({
+      container: process.env.POCKETHOST_PYTHON_CONTAINER,
+    });
     registry = new QuickTunnelRegistry({
       kind,
       createSession: () =>
