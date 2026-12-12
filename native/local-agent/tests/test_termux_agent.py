@@ -204,6 +204,24 @@ class TermuxWireTests(TermuxSourceTests):
                   'supervisor' / self.cfg['installation_id'] / 'task-results')
         self.assertTrue((remote / 'old-task.json').is_file())
 
+    def test_remote_retention_hook_runs_only_after_idle_and_retirement(self):
+        self.cfg.update(host_result_compaction_enabled=True, host_result_retention=1,
+                        host_git_retention_enabled=True)
+        self.agent = TermuxAgent(self.cfg, self.state, environ=self.env, require_device=False)
+        with patch('termux_agent.agent.maintain_remote_host_retention_locked',
+                   return_value={'status': 'below_batch', 'retired': 0}) as maintenance:
+            with patch('linux_agent.agent.Agent._once_locked', return_value={'status': 'paused'}):
+                self.agent._once_locked()
+                maintenance.assert_not_called()
+            with patch('linux_agent.agent.Agent._once_locked', return_value={'status': 'idle'}):
+                self.agent._once_locked()
+                self.agent._once_locked()
+                maintenance.assert_called_once_with(self.agent)
+                with patch('linux_agent.agent.Agent._compact_published_results', return_value=1):
+                    self.agent._compact_published_results([], {})
+                self.agent._once_locked()
+                self.assertEqual(maintenance.call_count, 2)
+
     def test_stop_between_stages_fences_termux_command_before_spawn(self):
         """A STOP watcher observation prevents the next Termux shell effect."""
         import threading

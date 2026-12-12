@@ -26,7 +26,8 @@ class PreparationTests(unittest.TestCase):
             self.assertFalse((state / 'config.json').exists())
             receipt = json.loads((state / 'prepared.json').read_text())
             self.assertEqual(receipt['retention'], {
-                'host_result_compaction_enabled': True, 'host_result_retention': 50})
+                'host_result_compaction_enabled': True, 'host_result_retention': 50,
+                'host_git_retention_enabled': True})
             self.assertTrue((state / 'bundle/manifest.json').is_file())
             self.assertTrue((state / 'bundle/LICENSE').is_file())
             self.assertIn('test -f', (service / 'run').read_text())
