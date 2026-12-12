@@ -247,6 +247,29 @@ export class GitHubAccountHost {
     return this.status();
   }
 
+  /** Host-only credential selection for Agent setup. Metadata is not proof of
+   * Contents write authorization; the setup flow must verify a real branch write.
+   * Do not return this object through the HTTP adapter or log it.
+   */
+  async agentRepositoryCredential(repository: unknown, scopedToken?: unknown) {
+    const current = this.credential();
+    const token = scopedToken === undefined ? current.token : tokenValue(scopedToken);
+    const route = repositoryPath(repository);
+    const signal = AbortSignal.timeout(20000);
+    const user = record((await this.json('/user', token, signal)).value);
+    if (loginValue(user.login) !== current.login) throw Error('github-account-changed');
+    const remote = record((await this.json(route, token, signal)).value);
+    if (
+      remote.full_name !== repository ||
+      remote.private !== true ||
+      remote.archived !== false ||
+      remote.disabled !== false
+    )
+      throw Error('agent-repository-not-verified-private');
+    if (record(remote.permissions).push !== true) throw Error('agent-repository-write-unverified');
+    return { repository: repository as string, token, login: current.login };
+  }
+
   async branches(repository: unknown) {
     const { token } = this.credential();
     const route = repositoryPath(repository);

@@ -178,6 +178,32 @@ class TermuxWireTests(TermuxSourceTests):
                        'termux-canary.json')
         self.assertEqual(json.loads(result_path.read_text())['status'], 'done')
 
+    def test_compaction_retires_confirmed_payloads_without_replay(self):
+        self.cfg.update(host_result_compaction_enabled=True, host_result_retention=1)
+        self.agent = TermuxAgent(self.cfg, self.state, environ=self.env, require_device=False)
+        marker = self.home / 'retention-canary'
+        self.send('old-task', [f"printf x >> '{marker}'"])
+        self.assertEqual(self.agent.once()['status'], 'done')
+        git('pull', '--ff-only', cwd=self.writer)
+        self.send('new-task', [f"printf y >> '{marker}'"])
+        self.assertEqual(self.agent.once()['status'], 'done')
+        self.assertEqual(self.agent.once()['status'], 'idle')
+        self.assertFalse(self.agent._spool_path('old-task').exists())
+        self.assertTrue(self.agent._claim_path('old-task').is_file())
+        self.assertTrue(self.agent._retired_path('old-task').is_file())
+        self.assertTrue(self.agent._spool_path('new-task').is_file())
+        restarted = TermuxAgent(self.cfg, self.state, environ=self.env, require_device=False)
+        self.assertEqual(restarted.once()['status'], 'idle')
+        self.assertEqual(marker.read_text(), 'xy')
+        snapshot = diagnose(restarted, bundle_root=ROOT)
+        self.assertEqual(snapshot['retired'], 1)
+        self.assertEqual(snapshot['unspooled_claim_ids'], [])
+        self.assertEqual(snapshot['invalid_retired_ids'], [])
+        git('pull', '--ff-only', cwd=self.writer)
+        remote = (self.writer / '.agent' / 'hosts' / self.cfg['host_id'] /
+                  'supervisor' / self.cfg['installation_id'] / 'task-results')
+        self.assertTrue((remote / 'old-task.json').is_file())
+
     def test_stop_between_stages_fences_termux_command_before_spawn(self):
         """A STOP watcher observation prevents the next Termux shell effect."""
         import threading

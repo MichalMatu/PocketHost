@@ -25,6 +25,21 @@ function fixture(t) {
     if (url.pathname === '/user') return Response.json({ login: 'fixture' });
     if (url.pathname === '/user/repos')
       return Response.json([{ full_name: 'fixture/private', private: true, secret: token }]);
+    if (url.pathname === '/repos/fixture/private')
+      return Response.json({
+        full_name: 'fixture/private', private: true, archived: false, disabled: false,
+        permissions: { push: true },
+      });
+    if (url.pathname === '/repos/fixture/public')
+      return Response.json({
+        full_name: 'fixture/public', private: false, archived: false, disabled: false,
+        permissions: { push: true },
+      });
+    if (url.pathname === '/repos/fixture/readonly')
+      return Response.json({
+        full_name: 'fixture/readonly', private: true, archived: false, disabled: false,
+        permissions: { push: false },
+      });
     if (url.pathname === '/repos/fixture/private/branches')
       return Response.json([{ name: 'feature/ops', commit: { sha: commit } }]);
     if (url.pathname === '/repos/fixture/private/contents/ops/package.json') {
@@ -186,4 +201,20 @@ test('GitHub account save preserves an existing staging collision', async (t) =>
     random.mock.restore();
     syncBuiltinESMExports();
   }
+});
+
+
+test('Agent repository selection rejects public, read-only and unverified repositories', async (t) => {
+  const { host, refuse } = fixture(t);
+  await host.connect(token);
+  const selected = await host.agentRepositoryCredential('fixture/private');
+  assert.equal(selected.repository, 'fixture/private');
+  assert.equal(selected.login, 'fixture');
+  assert.equal(selected.token, token);
+  await assert.rejects(host.agentRepositoryCredential('fixture/public'), /not-verified-private/);
+  await assert.rejects(host.agentRepositoryCredential('fixture/readonly'), /write-unverified/);
+  await assert.rejects(host.agentRepositoryCredential('fixture/private', 'bad'));
+  refuse();
+  await assert.rejects(host.agentRepositoryCredential('fixture/private'));
+  assert.deepEqual(host.status(), { configured: true, login: 'fixture' });
 });
