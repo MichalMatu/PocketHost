@@ -9,6 +9,10 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 **Current:** CF-P01 CLOSED_SCOPED / ACCEPTED. Exact qualified A8 LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`. Private-LAN Recovery R01–R05 remains CLOSED_SCOPED at prior LIVE `d62dc05b`. Prior Python Hosting and F01–F13b UX evidence retained; owner interactive acceptance separate. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
+## 12 December — CF-P02 named publication preflight
+
+**IN PROGRESS / NOT QUALIFIED.** Source candidate `9b52d6f037169c37e04bb58d4c74347729bcf1fd`. [Fresh A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-preflight-20261212-v1.json) PASS: exact live SHA unchanged, clean QA/DEV, protected-service baseline and all three existing Quick publication identities/URLs observed. [Read-only connector capability](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-connector-capability-20261212-v2.json) PASS (v1 rejected before execution for transport budget). No source QA, named live HTTPS, UX-LOCK qualification or deployment PASS claimed for CF-P02. See [handoff](HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-in-progress).
+
 ## 12 December — CF-P01 temporary HTTPS parity
 
 **CLOSED_SCOPED / ACCEPTED.** Exact production LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`; Test Lab only descendant `536bcf09b16a0cd6aac6d191744f3dd019b2e609`. Static/Node/Python share the existing Quick Tunnel worker, kind-aware admission and Public access panel/hook; Python uses the existing HTTP origin transport. Services → Cloudflare includes all three. No new supervisor, persistence migration, Named Tunnel or DNS changes.
@@ -23,7 +27,7 @@ Real HTTPS acceptance (owner-authorized disposable fixtures):
 - [Static discriminating test](https://github.com/MichalMatu/local-agent/commit/0b5ef6b3d190e1e184bb04298ba8c56795bc334a): system DNS ENOTFOUND for newly assigned address; verified TLS with DNS IPv4 fallback returned HTTP 200 and exact synthetic marker match. Overview identity correct, unpublish HTTP 530 without marker, fixture removed, catalog/inventory restored, pre/post protected service preflight PASS. No product change required.
 - Node.js and Python: owner confirmed successful manual acceptance on 12 December ("wszystko dziala prawidlowo") following the requested publish/HTTPS/unpublish checklist. Automated Node task submission blocked by connector; no automated Node/Python external HTTPS receipts or measured marker/status codes claimed.
 
-Final read-only inventory/protected-service check pending. Owner fixture retirement, simultaneous cross-runtime publication and real-session worker continuity are not independently certified. No CF-P02 work.
+[Final read-only inventory/protected-service check](https://github.com/MichalMatu/local-agent/commit/817eac5cf31f76a81bc563d8862e5639604d660c) PASS: three active publications intentionally retained by owner. CF-P02 preflight additionally recorded their individual identities and URLs. This is not a new real-session continuity qualification across a CF-P02 deployment.
 
 ## 12 December — Recovery MVP closeout
 
