@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { agentPathParents, selectedAgentRoot } from './managed-agent.ts';
 
 /**
  * Binary-exact reader of the installed Termux Agent's svlogd current file.
@@ -47,16 +48,13 @@ export class LocalAgentRawLogHost {
       reset: false,
       more: false,
     };
-    const base = path.join(this.home, '.local/state/local-agent/termux/runit');
+    const root = selectedAgentRoot(this.home);
+    const base = path.join(root, 'runit');
     let fd: number | null = null;
     try {
       // Fixed, already-known runit layouts. Reject redirected file paths.
       const fixed = [
-        this.home,
-        path.join(this.home, '.local'),
-        path.join(this.home, '.local/state'),
-        path.join(this.home, '.local/state/local-agent'),
-        path.join(this.home, '.local/state/local-agent/termux'),
+        ...agentPathParents(this.home, root),
         base,
       ];
       for (const directory of fixed) {

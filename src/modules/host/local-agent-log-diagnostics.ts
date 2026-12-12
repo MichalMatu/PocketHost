@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { agentPathParents, selectedAgentRoot } from './managed-agent.ts';
 import {
   LocalAgentLatencyHost,
   type LocalAgentLatencyDiagnostics,
@@ -249,7 +250,7 @@ export class LocalAgentLogHost {
       notice: 'sanitized-log-tail-no-lifecycle-authority',
       latency: new LocalAgentLatencyHost(this.home).inspect(),
     };
-    const root = path.join(this.home, '.local/state/local-agent/termux');
+    const root = selectedAgentRoot(this.home);
     let fd: number | null = null;
     try {
       // Installed services differ in their private svlogd layout. Inspect
@@ -265,11 +266,7 @@ export class LocalAgentLogHost {
         path.join(base, 'services/termux-agent/log/current'),
       ];
       const stableParents = [
-        this.home,
-        path.join(this.home, '.local'),
-        path.join(this.home, '.local/state'),
-        path.join(this.home, '.local/state/local-agent'),
-        root,
+        ...agentPathParents(this.home, root),
         base,
       ];
       for (const directory of stableParents) {

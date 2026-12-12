@@ -94,7 +94,7 @@ export function readAgentLedger(
     out.claims = claims?.size ?? null;
     out.results = results?.size ?? null;
     const retired = entries('retired-results');
-    if (!claims || !results || !retired) return out;
+    if (!claims || !results || !retired) return strict ? unavailable() : out;
     // A compact receipt is not a full result spool. A directory inventory is
     // local evidence only; strict lifecycle checks also validate each receipt.
     if (strict) {

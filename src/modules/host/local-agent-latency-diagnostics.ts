@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { agentPathParents, selectedAgentRoot } from './managed-agent.ts';
 
 /** Bounded, read-only Termux task timing. Not a Git result or a service heartbeat. */
 export type LatencyAlert =
@@ -70,17 +71,13 @@ export class LocalAgentLatencyHost {
   }
 
   inspect(): LocalAgentLatencyDiagnostics {
-    const root = path.join(this.home, '.local/state/local-agent/termux');
+    const root = selectedAgentRoot(this.home);
     const folder = path.join(root, 'observability');
     const file = path.join(folder, 'task-latency-v1.json');
     let fd: number | null = null;
     try {
       for (const dir of [
-        this.home,
-        path.join(this.home, '.local'),
-        path.join(this.home, '.local/state'),
-        path.join(this.home, '.local/state/local-agent'),
-        root,
+        ...agentPathParents(this.home, root),
         folder,
       ]) {
         let stat;

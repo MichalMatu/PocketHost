@@ -51,7 +51,11 @@ export function managedAgentRoot(home: string) {
 }
 /** Never fall back to another installation once managed state exists. */
 export function selectedAgentRoot(home: string) {
-  return exists(managedAgentRoot(home)) ? managedAgentRoot(home) : legacyAgentRoot(home);
+  try {
+    return exists(managedAgentRoot(home)) ? managedAgentRoot(home) : legacyAgentRoot(home);
+  } catch {
+    return managedAgentRoot(home); // Unreadable managed state is not permission to adopt legacy.
+  }
 }
 export function agentPathParents(home: string, root: string) {
   const relative = path.relative(home, root);

@@ -6,6 +6,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { agentPathParents, selectedAgentRoot } from './managed-agent.ts';
 import { parseProcessStat } from './observability-probes.ts';
 import { readAgentLedger } from './local-agent-ledger.ts';
 
@@ -165,16 +166,12 @@ export class ControlPlaneDiagnosticHost {
    * An unrelated service named "termux-agent" must never stand in for it.
    */
   private agentRunit(): ServiceState {
-    const root = path.join(this.home, '.local/state/local-agent/termux');
+    const root = selectedAgentRoot(this.home);
     const folder = path.join(root, 'runit/services');
     const service = path.join(folder, 'termux-agent');
     try {
       for (const dir of [
-        this.home,
-        path.join(this.home, '.local'),
-        path.join(this.home, '.local/state'),
-        path.join(this.home, '.local/state/local-agent'),
-        root,
+        ...agentPathParents(this.home, root),
         path.join(root, 'runit'),
         folder,
         service,
@@ -212,13 +209,11 @@ export class ControlPlaneDiagnosticHost {
 
   /** Read the same locally correlated ledger as Control, never task contents in the API. */
   private localAgentState(): Omit<ControlPlaneDiagnostics['localAgent'], 'runit'> {
-    const state = path.join(this.home, '.local/state/local-agent/termux');
+    const state = selectedAgentRoot(this.home);
     const ledger = readAgentLedger(this.home, state, this.resolve);
     let intake: ControlPlaneDiagnostics['localAgent']['intake'] = 'unverified';
     try {
-      let parent = this.home;
-      for (const part of ['', '.local', 'state', 'local-agent', 'termux']) {
-        if (part) parent = path.join(parent, part);
+      for (const parent of agentPathParents(this.home, state)) {
         const entry = lstatSync(parent);
         if (!entry.isDirectory() || entry.isSymbolicLink() || this.resolve(parent) !== parent)
           throw Error('untrusted-agent-state');

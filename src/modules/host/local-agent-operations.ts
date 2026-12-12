@@ -3,6 +3,7 @@ import { lstatSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import { ManagedAgentHost, legacyAgentRoot, managedAgentRoot, selectedAgentRoot } from './managed-agent.ts';
 import { readAgentLedger } from './local-agent-ledger.ts';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -62,12 +63,12 @@ function portCheck(): Promise<'open' | 'closed' | 'unverified'> {
 }
 export class LocalAgentOperationsHost {
   private readonly home: string;
-  private readonly root: string;
+  private get root() { return selectedAgentRoot(this.home); }
+  private get managed() { return this.root === managedAgentRoot(this.home); }
   private readonly run: Run;
   private readonly readStatus: AsyncRun;
   constructor(home = os.homedir(), run?: Run, readStatus?: AsyncRun) {
     this.home = home;
-    this.root = path.join(home, '.local/state/local-agent/termux');
     this.run =
       run ??
       ((args, timeout) => {
@@ -95,21 +96,29 @@ export class LocalAgentOperationsHost {
             }));
   }
   private service(name: Service): string {
-    return path.join(this.root, 'runit/services', name);
+    return path.join(name === 'a8-operator-sshd' ? legacyAgentRoot(this.home) : this.root, 'runit/services', name);
   }
-  private assertIdentity(): void {
+  private assertLegacyIdentity(): void {
     const c = JSON.parse(
       readFileSync(path.join(this.home, '.config/local-agent/termux.json'), 'utf8'),
     ) as Record<string, unknown>;
     if (c.host_id !== HOST_ID || c.installation_id !== INSTALL_ID)
       throw Error('wrong-agent-installation');
     for (const name of ['termux-agent', 'a8-operator-sshd'] as const) {
-      const folder = this.service(name);
+      const folder = path.join(legacyAgentRoot(this.home), 'runit/services', name);
       const stat = lstatSync(folder),
         run = lstatSync(path.join(folder, 'run'));
       if (!stat.isDirectory() || stat.isSymbolicLink() || !run.isFile() || run.isSymbolicLink())
         throw Error('runit-service-unavailable');
     }
+  }
+  private managedStatus() {
+    return new ManagedAgentHost(this.home, PREFIX, undefined, undefined,
+      (service) => this.run(['status', service], 2200).stdout).inspect();
+  }
+  private assertIdentity(): void {
+    if (!this.managed) return this.assertLegacyIdentity();
+    if (this.managedStatus().state !== 'configured') throw Error('agent-binding-unverified');
   }
   private parseStatus(folder: string, r: ReturnType<Run>): ProcessStatus {
     if (r.error || r.status !== 0) return empty();
@@ -154,6 +163,7 @@ export class LocalAgentOperationsHost {
     }
   }
   private source(): string | null {
+    if (this.managed) return this.managedStatus().sourceSha;
     try {
       const text = readFileSync(path.join(this.service('termux-agent'), 'run'), 'utf8');
       const shas = [...new Set([...text.matchAll(/[a-f0-9]{40}/g)].map((m) => m[0]))];
@@ -163,6 +173,15 @@ export class LocalAgentOperationsHost {
     }
   }
   private pauseCapable(s: ProcessStatus, source: string | null): boolean {
+    if (this.managed) {
+      if (!source || !s.pid || this.managedStatus().state !== 'configured') return false;
+      try {
+        const argv = readFileSync('/proc/' + s.pid + '/cmdline', 'utf8').split('\0').filter(Boolean);
+        const expected = [PREFIX + '/bin/python3', '-B', '-m', 'termux_agent', '--config',
+          path.join(this.root, 'config.json'), '--state', this.root, 'serve'];
+        return argv.length === expected.length && argv.every((arg, i) => arg === expected[i]);
+      } catch { return false; }
+    }
     if (source !== PAUSE_RUNTIME || !s.pid) return false;
     try {
       return readFileSync('/proc/' + s.pid + '/environ').includes(Buffer.from(PAUSE_RUNTIME));
@@ -197,19 +216,26 @@ export class LocalAgentOperationsHost {
     }
     const agent = await this.statusAsync('termux-agent'),
       sourceSha = this.source();
-    const ssh = await this.statusAsync('a8-operator-sshd');
+    let ssh = empty();
+    let listen: AgentOperationsSnapshot['ssh']['listen'] = 'unverified';
+    try {
+      this.assertLegacyIdentity();
+      ssh = await this.statusAsync('a8-operator-sshd');
+      listen = await portCheck();
+    } catch { /* No legacy SSH ownership on fresh devices. */ }
     return {
       version: 1,
       observedAt: new Date().toISOString(),
       agent: { ...agent, sourceSha, supportsPause: this.pauseCapable(agent, sourceSha) },
-      ssh: { ...ssh, listen: await portCheck(), address: '192.168.0.16', port: 8022 },
+      ssh: { ...ssh, listen, address: '192.168.0.16', port: 8022 },
       intake: this.marker(),
       ...this.tasks(),
       remoteQueue: 'not-checked',
     };
   }
   async apply(action: AgentAction): Promise<AgentOperationsSnapshot> {
-    this.assertIdentity();
+    if (action.startsWith('ssh-')) this.assertLegacyIdentity();
+    else this.assertIdentity();
     const agent = this.status('termux-agent'),
       intake = this.marker();
     if (agent.state === 'unavailable' || intake === 'unverified' || intake === 'emergency-stop')
