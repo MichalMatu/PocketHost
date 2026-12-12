@@ -2,10 +2,18 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: Current CF-P02 deployment and owner acceptance boundary
+purpose: CF-P03 production readiness and owner acceptance boundary
 ---
 
 # PocketHost — current handoff
+
+## CF-P03 — production readiness (owner acceptance pending)
+
+**READY_FOR_OWNER_ACCEPTANCE — 12 December 2026.** Audited exact main `796733384f52cbbc74c137c1bb3589d7b3874296`, docs-only descendant of independently verified A8 LIVE `5c2c0d47bbdda9f4518bd0d0cc24ae4ad75fdfca`. No source changes, deployment, restart, publication mutation or migration. Existing durable Named store, dedicated runit autostart, startup dispatcher, Recovery policy/adapters and apex support checked. [Preflight](https://github.com/MichalMatu/local-agent/blob/86fe5c71f20f4a2247d03bddd34f3e8832c74aaf/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p03-readiness-readonly-20261212-v2.json) confirms owned panel/HTTP, baseline-attested protected services, three enabled running runit units and three executable Termux boot scripts; [diagnostic](https://github.com/MichalMatu/local-agent/blob/b6b80f89e90539ad86efd888844800aaa68b059b/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p03-inventory-diagnostic-20261212-v1.json) confirms Named Node dispatcher HTTP 200/exact fixture marker; IleStoi.pl, PhotoMap.pl, Orbit and Between running HTTP 200 with both recovery options true and no pending attempts. No new test suite required.
+
+Current inventory differs from historical CF-P02 receipt: Static/Python Quick URLs unchanged, Node Quick now stopped (no URL); one Named Node ready/running, Static/Python Named remain off. Cause of Node Quick change unknown; no CF-P03 action changed it. BizPage detail reports source-staged, desired running, both recovery options on; Named Node fixture detail reports source-staged, desired running, both recovery options off, despite working dispatcher. Do not equate detail state with verified process state. Do not republish, stop or alter fixtures without explicit scope. Owner to confirm whether Node Quick is intentionally stopped or needs separate diagnosis. Physical device reboot/crash and actual apex cutover not certified; no boot permission proof. No source blocker found for planned Python services; owner acceptance of scoped readiness, including deferred reboot/apex validation, remains outstanding. [Quality evidence](QUALITY_GATES.md#12-december--cf-p03-production-readiness).
+
+No CF-P04, domain changes, data transfer or old-tunnel removal. Next action after acceptance is separately assigned one-time operational migration; actual cutover requires distinct approval.
 
 ## CF-P02 — named publication (closed scoped)
 
@@ -15,7 +23,7 @@ Owner screenshots showed all three distinct synthetic HTTPS markers at `cf-test-
 
 UX: human-readable mode/domain labels, aligned fields, retained selections on conflict, explicit rejection messages, no automatic POST replay, clearer HTTPS status. [focused UX QA](https://github.com/MichalMatu/local-agent/blob/d4c6234ffaaccce22114a11f552ad83938cac572/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-ux-qa-20261212-v3.json) 3/3 categories PASS (format, admin types, three UI test files); deployment UX-LOCK 210 paths PASS. [Static Test Lab](https://github.com/MichalMatu/local-agent/blob/d4c6234ffaaccce22114a11f552ad83938cac572/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-cf-p02-ux-after-static-20261212-v1.json) 3/3 at 390/768/1440, zero overflow/overlap/unlabeled/small controls/JS/console/request errors. Owner accepted the updated UX. Final automated Node/Python visual recapture not performed: existing Lab catalog admission allows one Node and exactly two Python, while synthetic fixtures enlarged inventories. Earlier visual baseline remains separate evidence.
 
-Deferred, not a blocker to this accepted MVP: automatic ongoing HTTPS status re-verification in panel, expanded Lab admission and matched before/after fixture views, endurance/reboot/crash recovery, full regression, additional production cutover qualification. Owner acceptance is not a full release certificate. No CF-P03, Premium, migration, production DNS change, cleanup or new work authorized. Docs-only closeout requires no redeploy.
+Deferred, not a blocker to this accepted MVP: automatic ongoing HTTPS status re-verification in panel, expanded Lab admission and matched before/after fixture views, endurance/reboot/crash recovery, full regression, additional production cutover qualification. Owner acceptance is not a full release certificate. At CF-P02 closure no later work was authorized; CF-P03 was subsequently assigned separately. No Premium, migration, production DNS change or cleanup authorized. Docs-only closeout requires no redeploy.
 
 ## CF-P01 — temporary HTTPS handoff
 
@@ -27,7 +35,7 @@ R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED. Exact prior LIVE `d62dc05b`; protecte
 
 ## Cloudflare publishing — approved direction
 
-[Roadmap](CLOUDFLARE_ROADMAP.md#12-december--source-audit-and-unified-product-direction): FAST FLOW/80-20, shared feature module, stable geometry and UX-LOCK, one coherent packet. No speculative infrastructure, migration, billing or CF-P03. Separate approval for real data transfer/DNS cutover.
+[Roadmap](CLOUDFLARE_ROADMAP.md#12-december--source-audit-and-unified-product-direction): FAST FLOW/80-20, shared feature module, stable geometry and UX-LOCK, one coherent packet. No speculative infrastructure, migration or billing; CF-P03 was subsequently assigned separately. Separate approval for real data transfer/DNS cutover.
 
 ## Recovery R01 audit / R02 implementation order
 
