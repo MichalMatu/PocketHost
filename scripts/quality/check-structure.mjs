@@ -15,10 +15,13 @@ const approvedHostScripts = new Set([
   'src/modules/host/traffic-node-preload.mjs',
   'src/modules/host/traffic-store.d.mts',
   'src/modules/host/site-fleet-proxy.mjs',
+  'src/modules/host/site-fleet-proxy.d.mts',
   // Temporary public ingress for a verified owned static site only.
   'src/modules/host/public-static-origin.mjs',
+  'src/modules/host/public-static-origin.d.mts',
   // Loopback-only Node origin; standalone publication worker uses native ESM.
   'src/modules/host/public-node-origin.mjs',
+  'src/modules/host/public-node-origin.d.mts',
   // Existing NUX-03 private LAN adapter, introduced and deployed at 07158d1.
   'src/modules/host/node-lan-origin.mjs',
   'src/modules/host/quick-tunnel-session.mjs',

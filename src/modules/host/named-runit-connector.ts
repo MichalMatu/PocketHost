@@ -17,12 +17,21 @@ export class NamedRunitConnector implements NamedConnector {
   private readonly logs: string;
   private readonly tokenFile: string;
   private readonly run: string;
+  private readonly directory: string;
+  private readonly serviceRoot: string;
+  private readonly logRoot: string;
+  private readonly admin: TermuxServiceAdmin;
+
   constructor(
-    private readonly directory: string,
-    private readonly serviceRoot = path.join(PREFIX, 'var/service'),
-    private readonly logRoot = path.join(PREFIX, 'var/log/sv'),
-    private readonly admin = new TermuxServiceAdmin(serviceRoot),
+    directory: string,
+    serviceRoot = path.join(PREFIX, 'var/service'),
+    logRoot = path.join(PREFIX, 'var/log/sv'),
+    admin = new TermuxServiceAdmin(serviceRoot),
   ) {
+    this.directory = directory;
+    this.serviceRoot = serviceRoot;
+    this.logRoot = logRoot;
+    this.admin = admin;
     this.folder = path.join(serviceRoot, NAME);
     this.logs = path.join(logRoot, NAME);
     this.tokenFile = path.join(directory, 'named-connector-token');

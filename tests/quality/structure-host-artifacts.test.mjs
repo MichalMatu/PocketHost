@@ -23,6 +23,9 @@ test('structure admits the existing Node LAN adapter but rejects arbitrary host 
     }),
   );
   writeFileSync(path.join(host, 'node-lan-origin.mjs'), '');
+  for (const name of ['site-fleet-proxy', 'public-static-origin', 'public-node-origin']) {
+    writeFileSync(path.join(host, name + '.d.mts'), '');
+  }
   assert.deepEqual(validateStructure(root), []);
   writeFileSync(path.join(host, 'node-lan-origin-other.mjs'), '');
   assert.deepEqual(validateStructure(root), [

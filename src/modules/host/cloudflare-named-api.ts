@@ -92,12 +92,15 @@ function ownsDns(record: NamedDnsRecord, tunnelId: string, publicationId: string
 /** Backend-only Named Tunnel operations. The selected account's existing
  * credential and bounded transport are supplied by CloudflareAccountHost. */
 export class CloudflareNamedApi {
-  constructor(
-    private readonly accountId: string,
-    private readonly call: ApiCall,
-    readonly zones: () => Promise<Entry[]>,
-  ) {
+  private readonly accountId: string;
+  private readonly call: ApiCall;
+  readonly zones: () => Promise<Entry[]>;
+
+  constructor(accountId: string, call: ApiCall, zones: () => Promise<Entry[]>) {
     id(accountId, ID);
+    this.accountId = accountId;
+    this.call = call;
+    this.zones = zones;
   }
 
   private tunnelPath(tunnelId?: string): string {

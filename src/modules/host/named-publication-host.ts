@@ -74,12 +74,18 @@ function remoteRoutes(config: Record<string, unknown>, state: NamedState): Named
 export class NamedPublicationHost {
   private readonly serial = createMutationQueue();
   private readonly https = new Map<string, 'reachable' | 'unconfirmed'>();
+  private readonly account: Pick<CloudflareAccountHost, 'status' | 'namedApi'>;
+  readonly store: NamedPublicationStore;
+  private readonly connector: NamedConnector;
+  private readonly origins: NamedOriginAdmission;
+  private readonly probe: (hostname: string) => Promise<boolean>;
+
   constructor(
-    private readonly account: Pick<CloudflareAccountHost, 'status' | 'namedApi'>,
-    readonly store: NamedPublicationStore,
-    private readonly connector: NamedConnector,
-    private readonly origins: NamedOriginAdmission,
-    private readonly probe: (hostname: string) => Promise<boolean> = async (hostname) => {
+    account: Pick<CloudflareAccountHost, 'status' | 'namedApi'>,
+    store: NamedPublicationStore,
+    connector: NamedConnector,
+    origins: NamedOriginAdmission,
+    probe: (hostname: string) => Promise<boolean> = async (hostname) => {
       try {
         const response = await fetch('https://' + hostname + '/', {
           method: 'HEAD',
@@ -92,7 +98,13 @@ export class NamedPublicationHost {
         return false;
       }
     },
-  ) {}
+  ) {
+    this.account = account;
+    this.store = store;
+    this.connector = connector;
+    this.origins = origins;
+    this.probe = probe;
+  }
 
   restoreOrigin(): Promise<void> {
     return this.origins.ensureDispatcher();

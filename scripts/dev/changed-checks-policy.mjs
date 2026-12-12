@@ -137,6 +137,21 @@ export function planChangedChecks(
       node.add('tests/quality/hosting-network-api.test.mjs');
       continue;
     }
+    if (
+      [
+        'src/modules/host/site-fleet-proxy.d.mts',
+        'src/modules/host/public-static-origin.d.mts',
+        'src/modules/host/public-node-origin.d.mts',
+      ].includes(file)
+    ) {
+      rootTypes = true;
+      adminTypes = true;
+      boundaries = true;
+      structure = true;
+      node.add('tests/quality/public-static-origin.test.mjs');
+      node.add('tests/quality/public-node-origin.test.mjs');
+      continue;
+    }
     if (file === 'src/modules/host/traffic-store.d.mts') {
       rootTypes = true;
       adminTypes = true;
