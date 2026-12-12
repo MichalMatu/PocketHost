@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CloudflareNamedApi, publicationHostname } from '../../src/modules/host/cloudflare-named-api.ts';
+import { CloudflareNamedApi, NAMED_ORIGIN_SERVICE, publicationHostname } from '../../src/modules/host/cloudflare-named-api.ts';
 
 const accountId = 'a'.repeat(32);
 const zoneId = 'b'.repeat(32);
@@ -35,7 +35,7 @@ function fixture() {
         return { result: { id: recordId } };
       }
       if (route.endsWith('/configurations') && method === 'GET')
-        return { result: { tunnel_id: tunnelId, config: { warp_routing: { enabled: false } } } };
+        return { result: { tunnel_id: tunnelId, config: { 'warp-routing': { enabled: false } } } };
       if (route.endsWith('/configurations') && method === 'PUT') return { result: {} };
       const tunnel = { id: tunnelId, name, config_src: 'cloudflare', status: 'inactive' };
       if (route.endsWith('/token')) return { result: 'fixture-connector-token-123456789' };
@@ -56,14 +56,14 @@ test('Named tunnel API projects identity and sends remote configuration with cat
   assert.equal(await api.connectorToken(tunnelId, name), 'fixture-connector-token-123456789');
   const config = await api.configuration(tunnelId);
   await api.setIngress(tunnelId, config, [
-    { hostname, service: 'http://127.0.0.1:8800' },
-    { hostname: 'other.example.test', service: 'http://127.0.0.1:8800' },
+    { hostname, service: NAMED_ORIGIN_SERVICE },
+    { hostname: 'other.example.test', service: NAMED_ORIGIN_SERVICE },
   ]);
   assert.deepEqual(calls.at(-1).body.config, {
-    warp_routing: { enabled: false },
+    'warp-routing': { enabled: false },
     ingress: [
-      { hostname, service: 'http://127.0.0.1:8800' },
-      { hostname: 'other.example.test', service: 'http://127.0.0.1:8800' },
+      { hostname, service: NAMED_ORIGIN_SERVICE },
+      { hostname: 'other.example.test', service: NAMED_ORIGIN_SERVICE },
       { service: 'http_status:404' },
     ],
   });

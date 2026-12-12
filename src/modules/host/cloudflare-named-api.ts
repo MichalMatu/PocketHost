@@ -12,6 +12,8 @@ const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const NAME = /^pockethost-a8-[a-f0-9-]{36}$/;
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const CATCH_ALL = 'http_status:404';
+export const NAMED_ORIGIN_SOCKET = '/data/data/com.termux/files/pockethost-private/named-origin.sock';
+export const NAMED_ORIGIN_SERVICE = 'unix:' + NAMED_ORIGIN_SOCKET;
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -147,9 +149,7 @@ export class CloudflareNamedApi {
       if (
         publicationHostname(route.hostname, '') !== route.hostname ||
         names.has(route.hostname) ||
-        !/^http:\/\/127\.0\.0\.1:[0-9]{4,5}$/.test(route.service) ||
-        Number(route.service.split(':').at(-1)) < 1024 ||
-        Number(route.service.split(':').at(-1)) > 65535
+        route.service !== NAMED_ORIGIN_SERVICE
       )
         throw Error('invalid-cloudflare-ingress');
       names.add(route.hostname);
@@ -213,6 +213,19 @@ export class CloudflareNamedApi {
     const created = dnsRecord(raw.result, hostname);
     if (!ownsDns(created, tunnelId, publicationId)) throw Error('cloudflare-dns-identity-mismatch');
     return created;
+  }
+
+  async ownedDns(
+    zoneId: string,
+    hostname: string,
+    tunnelId: string,
+    publicationId: string,
+  ): Promise<NamedDnsRecord | null> {
+    const matches = (await this.records(zoneId, hostname)).filter((item) =>
+      ownsDns(item, tunnelId, publicationId),
+    );
+    if (matches.length > 1) throw Error('cloudflare-dns-identity-ambiguous');
+    return matches[0] ?? null;
   }
 
   /** Missing record is already absent; altered or foreign records never get deleted. */
