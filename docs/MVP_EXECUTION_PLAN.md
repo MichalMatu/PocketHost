@@ -25,7 +25,7 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 ## Cloudflare CF-P01 — 12 December
 
-DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Real public HTTPS and further Cloudflare packets remain separately gated.
+OWNER_ACCEPTED / FINAL_READBACK_PENDING: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Static real public HTTPS automated PASS; Node/Python manual owner acceptance PASS. Final read-only inventory check pending; further Cloudflare packets remain separately gated.
 
 ## Python Hosting scoped release — 10 December
 
