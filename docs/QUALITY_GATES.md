@@ -11,7 +11,7 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 ## 12 December — CF-P02 named publication preflight
 
-**IN PROGRESS / NOT QUALIFIED.** Source candidate `9b52d6f037169c37e04bb58d4c74347729bcf1fd`. [Fresh A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-preflight-20261212-v1.json) PASS: exact live SHA unchanged, clean QA/DEV, protected-service baseline and all three existing Quick publication identities/URLs observed. [Read-only connector capability](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-connector-capability-20261212-v2.json) PASS (v1 rejected before execution for transport budget). No source QA, named live HTTPS, UX-LOCK qualification or deployment PASS claimed for CF-P02. See [handoff](HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-in-progress).
+**IN PROGRESS / NOT QUALIFIED.** Source under qualification. [Fresh A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-preflight-20261212-v1.json) PASS: exact live SHA unchanged, clean QA/DEV, protected-service baseline and all three existing Quick publication identities/URLs observed. [Read-only connector capability](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-connector-capability-20261212-v2.json) PASS (v1 rejected before execution for transport budget). Static QA `0a16f1f7176e51b1c51ad545d85ca0cdc7ec972d`: 9/12 PASS, format/structure/docs FAIL. No type, runtime, named live HTTPS, UX-LOCK or deployment PASS claimed. See [handoff](HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-in-progress).
 
 ## 12 December — CF-P01 temporary HTTPS parity
 
@@ -29,77 +29,53 @@ Real HTTPS acceptance (owner-authorized disposable fixtures):
 
 [Final read-only inventory/protected-service check](https://github.com/MichalMatu/local-agent/commit/817eac5cf31f76a81bc563d8862e5639604d660c) PASS: three active publications intentionally retained by owner. CF-P02 preflight additionally recorded their individual identities and URLs. This is not a new real-session continuity qualification across a CF-P02 deployment.
 
+
+Historical evidence and full receipts: [immutable 12 December register](https://github.com/MichalMatu/PocketHost/blob/0a16f1f7176e51b1c51ad545d85ca0cdc7ec972d/docs/QUALITY_GATES.md).
+
 ## 12 December — Recovery MVP closeout
 
-- R05B v3 at `c40b4c9`: format, structure, docs, boundaries, root lint, Markdown, root/admin types and 14 selected backend files PASS. UI 51/52 PASS; one Static navigation expectation failed. Exact test-only delta `d62dc05` fixed the expectation for lazy recovery settings; the affected UI file and code budgets PASS. No production delta between those two SHAs. Admin lint and 48 additional mapped files were deferred by the regression selection; no claim of a new whole-repo qualification.
-- Guarded deployment `d62dc05` PASS: UX-LOCK 208 paths, protected services unchanged, both Python releases/ports/PIDs/start ticks preserved during panel refresh, HTTP/health 200 before and after. [Deployment receipt](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-guarded-deploy-20261211-v1.json).
-- Owner reboot after deployment occurred before new recovery opt-ins were established. Both Python apps were restored and opted in via checked operations; Orbit and Between opted in and started; source-staged BizPage stayed stopped. [Reboot observation](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-owner-reboot-readonly-20261211-v1.json), [Python settings/start](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-enable-python-recovery-20261211-v2.json), [Static/Node settings](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-enable-node-static-recovery-20261211-v1.json).
-- Fresh A8 verification 12 December 09:34 UTC: exact clean DEV/QA and LIVE, owned panel reachable, protected baseline attested; IleStoi, PhotoMap, Orbit and Between running with HTTP 200; both Static health checks true. BizPage remains source-staged/desired stopped. All five boot/crash settings true, pending false, attempts zero. No test replay, deployment, restart or mutation in this verification. Physical reboot/crash after opt-in not exercised; new recovery UI visual/interactive acceptance and full regression remain separate. No Cloudflare work authorized.
-
-Receipts: [R05B regression](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-final-regression-20261211-v3.json) · [test-only correction](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-static-navigation-qa-20261211-v1.json) · [guarded deploy](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-recovery-r05b-guarded-deploy-20261211-v1.json) · [12 December live readback](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-mvp-recovery-closeout-readonly-20261212-v1.json).
+R01–R05 CLOSED_SCOPED. Exact LIVE `d62dc05b`; protected services unchanged, four running workloads verified, five recovery opt-ins, no pending attempt. Physical reboot/crash after opt-in not exercised.
 
 ## 10 December Python onboarding release
 
-- A8 exact-source qualification: 254/254 test files (110 UI, 144 backend); backend 827 PASS, 3 SKIP, 0 failures. Coverage lines 82.72%, branches 81.59%, functions 85.82%, above 75/78/78 thresholds. Same three historical skips (opt-in real runit E2E and two unsupported Android hardlink cases).
-- F09 full regression and guarded deploy at `60296d9`: UX-LOCK 200 paths, changed source checks and build PASS. Recovered batch timeout using exact-SHA remaining tests. Mac 9/9 views and 1/1 API GET, zero measured UI errors. [Immutable F09 receipts](https://github.com/MichalMatu/PocketHost/blob/983d45cddce6b54d4ea9f4e4f2a9953b47f5e849/docs/QUALITY_GATES.md#10-december-python-onboarding-release) preserve full evidence.
+254/254 test files, backend 827 PASS / 3 SKIP, coverage above threshold; guarded rollout PASS.
 
 ## F10–F12 scoped UX qualification
 
-F10 header lifecycle and measured foreground-leader metrics (not total guest): QA 11/11, six test files; 16 mapped deferred. F11 logs/backups: QA 7/7, two files, nine mapped deferred. Both guarded deploys and Mac observations PASS. [Full F10/F11 receipts and earlier failures](https://github.com/MichalMatu/PocketHost/blob/bc25890cd64f7b87bf120b10b55187586111b909/docs/QUALITY_GATES.md#f10-runtime-header-and-metrics).
-
-F12 verified staged source and release inventory: [QA](https://github.com/MichalMatu/local-agent/commit/ad481bf06dcafffdb6f5bb485772dcc46602070d) 7/7 checks, two selected files, nine mapped deferred; [deployment](https://github.com/MichalMatu/local-agent/commit/248daf6d08f5824278681e6cc7decb75dcb4fb65) exact LIVE, clean, UX-LOCK 201 paths PASS, protected services unchanged, HTTP reachable. [Mac observation](https://github.com/MichalMatu/local-agent/commit/761572f16a074772086b71ff43de9f7489240d30): 9/9 catalog/create views and 1/1 API GET; zero measured errors. No new whole-repo regression, populated live detail or actual app retirement/metrics acceptance. No owner project altered.
-
-F13a source archive: 11/11 scoped checks, five test files (16 mapped deferred), guarded deployment and Mac 9/9 + GET PASS. See [dated checkpoint and exact receipts](checkpoints/2026-12-11-python-ux-handoff.md). At F13a, prepared/partial and provisioned retirement were unsupported. No owner files archived by QA.
-
-F13b stopped-project archive: v2 10/11 checks PASS on `051ae3da`, with only UI test matcher failures; v3 test-only delta `12c7638f` format/lint/UI 3/3 PASS. Eight focused files selected across v2; 24 mapped files deferred. Guarded deploy and Mac catalog 3/3 + GET PASS. [Exact receipts and scope](checkpoints/2026-12-11-python-f13b-closeout.md). No new full release regression or owner archive performed.
+F10–F13b scoped QA/deploy/Lab evidence and limitations retained in immutable register.
 
 ## 9 December final release qualification
 
-Prior A8 LIVE `2d00f261846419df412f31e91df3b2c6fa949a09`: 237 files, 1465 PASS / 3 SKIP, coverage 81.05/81.73/84.37%, static/type/build PASS, 15 admin lint warnings then retained. Guarded deploy PASS. Mac 9/9 views and 4/4 GETs before/after; one existing mobile Dashboard console error. Owner-approved retirement of three merged branches verified. [Immutable full evidence](https://github.com/MichalMatu/PocketHost/blob/b3f76acb2756db66a054e89de22acd8a7d26c8c6/docs/QUALITY_GATES.md#9-december-final-release-qualification) preserves all receipts, failures, limits and cleanup. Later hardening below supersedes this baseline.
+237 files, 1465 PASS / 3 SKIP; guarded deploy PASS.
 
 ## Final existing-code hardening — 9 December
 
-Exact qualified and deployed A8 source `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`. Hook dependencies/revision invalidation and feature-local React export separation; no new UX or feature scope. Three focused qualification stages PASS. The first full static/build run stopped on the inherited documentation budget; corrected docs without weakening the gate. Final full static/type/build PASS: root/admin ESLint **0 errors / 0 warnings**, format, Markdownlint, structure, docs, boundaries, budgets, UX-LOCK 183 paths, Vite 3353 modules.
-
-- Full backend: 128 files, 731 PASS, 3 SKIP; coverage 81.03% lines, 81.63% branches, 84.37% functions (75/78/78 thresholds).
-- Full UI: 109 files, 734 PASS across A–F (60/116/145/135/121/157); no timeout or background leakage.
-- Aggregate: 237/237 test files, 1465 PASS, 3 SKIP, 0 failures. Opt-in real runit E2E and two unsupported Android hardlink cases remain skipped, not certified.
-- [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/961352dd05bf170c6a239b5030514820b2790501): exact LIVE/QA SHA, protected services unchanged, owned HTTP reachable.
-- [After Lab](https://github.com/MichalMatu/local-agent/commit/2362e8f86d1810175a7c682eee543c5bbc29d29d): 9/9 views, 4/4 GETs, 3 command-search captures; no overflow, overlap, unlabeled or undersized controls, JS exceptions or failed requests. Five canceled requests; one pre-existing mobile Dashboard console error repeated. Capture retains counts, not raw console messages; root cause remains unclassified. No blind product fix or assertion of a zero-console-error baseline.
-- Immutable task evidence at [control checkpoint](https://github.com/MichalMatu/local-agent/tree/2362e8f86d1810175a7c682eee543c5bbc29d29d); task IDs start with `pockethost-a8-final-edge-` (static-build-v2, node-coverage, UI A–F, guarded-deploy), plus Mac final-edge-after. Prior exact-source qualification retained.
-
-ACCEPTED / CLOSED_SCOPED. CL-06 owner panel acceptance recorded on 9 December; CL-07 documentation closed. [A8 ref sync and read-only preflight PASS](https://github.com/MichalMatu/local-agent/commit/e28e7370a916cd5227983f2788eb09717b09a84d) at `9b284294`: clean QA/DEV, exact LIVE unchanged, HTTP reachable, no restart/tests/deploy. This acceptance commit is docs-only. Full product/real terminal/SSH/reboot/off-device/WAN/endurance acceptance is not established.
-
-Historical P01–P07 focused QA and seven guarded deployments passed on A8 at the 7 December baseline `7e44b688d29ec004f777152e1588bae37bdc8ec2`; [exact evidence](checkpoints/2026-12-07-existing-code-closeout.md).
-
-Historical G0–G2 at `d2bacd081ad0879d49a08e3c7fd97789185ad6e4` (23 November): structure/docs/boundaries/budgets, format, lint/types, Vite build PASS; Node 469 PASS / 1 SKIP; UI 486/486 under former filter; coverage 76.11% lines, 81.72% branches, 80.50% functions. G3 physical reboot, broad restore and resilience not certified. [Full historical gate register](https://github.com/MichalMatu/PocketHost/blob/7e44b688d29ec004f777152e1588bae37bdc8ec2/docs/QUALITY_GATES.md) preserves commands, SHA, failed attempts, skipped/deferred cases and receipts.
+Exact `4d7ace037339b3d0c6a3c310565498d2ad1e33a3`; 237/237 files, 1465 PASS / 3 SKIP, scoped deploy PASS; owner accepted CL-06/07.
 
 ## Sprint 4 closure — layered QA
 
-Historical layered quality evidence: 503 Node PASS / 1 SKIP and 490 UI PASS at earlier sources; subsequent focused backup repair; not a current aggregate.
+Historical scoped evidence retained in the immutable register.
 
 ## Sprint 5 closure — Traffic Analytics
 
-Collector, history, bounded performance and scoped API/UI integration qualified; existing-project live adoption not established.
+Historical scoped evidence retained in the immutable register.
 
 ## Engineering constraints
 
-New production files: 24 KiB / 700 lines; test files: 32 KiB / 1200 lines; pinned oversized files must not grow. No privileged host imports in browser. A8-only execution, exact SHA, standing routine QA consent; Fast Flow deployment is not QA. Docs-only changes do not rebuild or restart.
+New production files: 24 KiB / 700 lines; test files: 32 KiB / 1200 lines; pinned oversized files must not grow. A8-only QA and exact SHA; no privileged host imports in browser; deployment is not QA.
 
 ## Sprint 6 closure — SQLite Studio
 
-Native read-only isolated SQLite and scoped integration/performance qualified; no customer database used.
+Historical scoped evidence retained in the immutable register.
 
 ## Sprint 7 closure — Application Starters
 
-Historical 191/191 mapped UI and isolated fixtures PASS, scoped deployment; no live runtime rollback qualification.
+Historical scoped evidence retained in the immutable register.
 
 ## CF1 scoped QA and DEV deployment
 
-Historical isolated origin/connector, UI and scoped deployment qualified; owner confirmed manual public HTTPS.
+Historical scoped evidence retained in the immutable register.
 
 ## CF1 UX closeout — 2026-11-25
 
-Historical clipboard mocks and UX correction qualified; not a fresh WAN or physical browser claim.
-
-Current scope uses [agent rules](../AGENTS.md), [guarded iteration](DEV_ITERATION.md) and [current handoff](HANDOFF_NEXT_CHAT.md).
+Historical scoped evidence retained in the immutable register.

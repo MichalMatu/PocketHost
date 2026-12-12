@@ -4,7 +4,7 @@ import { NAMED_ORIGIN_SOCKET } from './cloudflare-named-api.ts';
 import { NamedPublicationHost } from './named-publication-host.ts';
 import { NamedPublicationStore, type NamedKind } from './named-publication-store.ts';
 import { NamedRunitConnector } from './named-runit-connector.ts';
-import { createNamedOriginDispatcher } from './named-origin-dispatcher.mjs';
+import { createNamedOriginDispatcher } from './named-origin-dispatcher.ts';
 import { listenNamedOrigin } from './named-origin-socket.ts';
 import { NodeRunitHost } from './node-runit-host.ts';
 import { PythonProjectRuntime } from './python-project-runtime.ts';

@@ -1,9 +1,10 @@
 import http from 'node:http';
+import type { NamedState } from './named-publication-store.ts';
 import { createPublicStaticOrigin } from './public-static-origin.mjs';
 import { createNodeApplicationOrigin, createPythonApplicationOrigin } from './public-node-origin.mjs';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
 
-function reject(response, status) {
+function reject(response: http.ServerResponse, status: number) {
   response.writeHead(status, { 'Cache-Control': 'no-store' });
   response.end();
 }
@@ -16,8 +17,13 @@ export function createNamedOriginDispatcher({
   resolveSite = lookupHostedSite,
   resolveOwnedNode,
   resolveOwnedPython,
+}: {
+  readState: () => NamedState | null;
+  resolveSite?: typeof lookupHostedSite;
+  resolveOwnedNode: (id: string) => Promise<{ projectId: string; port: number } | null>;
+  resolveOwnedPython: (id: string) => Promise<{ projectId: string; port: number } | null>;
 }) {
-  const handlers = new Map();
+  const handlers = new Map<string, http.Server>();
   const server = http.createServer((request, response) => {
     try {
       const hostname = request.headers.host?.toLowerCase();
@@ -48,7 +54,7 @@ export function createNamedOriginDispatcher({
         } else return reject(response, 404);
         handlers.set(key, origin);
       }
-      handlers.get(key).emit('request', request, response);
+      handlers.get(key)!.emit('request', request, response);
     } catch {
       if (response.headersSent) response.destroy();
       else reject(response, 503);
