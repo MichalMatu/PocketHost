@@ -53,6 +53,7 @@ export default function LocalAgentPage() {
   }
   const apiView = view === "api"
   const summaryView = view === "overview" || view === "tasks"
+  const planeView = summaryView || view === "diagnostics"
   const [apiRefreshToken, setApiRefreshToken] = React.useState(0)
   const [refreshToken, setRefreshToken] = React.useState(0)
   const [live, setLive] = React.useState(true)
@@ -75,7 +76,7 @@ export default function LocalAgentPage() {
   const rawViewport = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    if (!summaryView && view !== "diagnostics") return
+    if (!planeView) return
     const controller = new AbortController()
     void Promise.resolve().then(() => {
       if (!controller.signal.aborted) setPlaneLoading(true)
@@ -94,7 +95,7 @@ export default function LocalAgentPage() {
       if (!controller.signal.aborted) setPlaneLoading(false)
     })
     return () => controller.abort()
-  }, [refreshToken, summaryView, view])
+  }, [refreshToken, planeView])
 
   React.useEffect(() => {
     if (!summaryView) return
@@ -273,12 +274,14 @@ export default function LocalAgentPage() {
     rawCursor.current = null
     rawDecoder.current = new TextDecoder()
     // Keep confirmed lines if the next snapshot fails.
-    setPlaneLoading(true)
-    setPlaneError(false)
+    if (planeView) {
+      setPlaneLoading(true)
+      setPlaneError(false)
+    }
     setRefreshToken(value => value + 1)
   }
 
-  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={!apiView && (planeLoading || (summaryView && logsLoading))}>
+  return <StandardPageLayout title="Local Agent" onRefresh={refreshAgent} refreshPending={(planeView && planeLoading) || (summaryView && logsLoading)}>
       <WorkspaceSectionNavigation label="Local Agent sections" items={views} active={view}
         onChange={setView} idPrefix="agent-tab-" panelId="agent-section-panel" />
 

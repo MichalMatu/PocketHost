@@ -492,11 +492,15 @@ describe("Local Agent read-only overview", () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
-    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
     await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
     expect(fetcher.mock.calls.filter(call =>
       call[0].includes("mode=control-plane-diagnostics"))).toHaveLength(1)
+    expect(fetcher.mock.calls.filter(call =>
+      call[0].includes("mode=local-agent-setup"))).toHaveLength(1)
+    expect(fetcher.mock.calls.filter(call =>
+      call[0].includes("mode=local-agent-logs"))).toHaveLength(2)
     fireEvent.click(screen.getByRole("button", { name: "Pause log updates" }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
     const pausedAt = fetcher.mock.calls.length
@@ -536,14 +540,14 @@ describe("Local Agent read-only overview", () => {
     await waitFor(() => expect(summaries()).toBe(3))
   })
 
-  it("refreshes both read-only sources and hides advanced details until requested", async () => {
+  it("refreshes each read-only source once and hides advanced details until requested", async () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "Refresh" }))
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(6))
     const overview = screen.getByRole("tab", { name: "Overview" })
     overview.focus()
     await user.keyboard("{End}")
@@ -553,7 +557,10 @@ describe("Local Agent read-only overview", () => {
     const card = reveal.closest('[data-slot="card"]')
     await user.click(reveal)
     expect(card?.contains(screen.getByText("Local Agent & PocketHost"))).toBe(true)
-    expect(fetcher).toHaveBeenCalledTimes(4)
+    expect(fetcher).toHaveBeenCalledTimes(6)
+    for (const mode of ["control-plane-diagnostics", "local-agent-logs", "local-agent-setup"]) {
+      expect(fetcher.mock.calls.filter(([url]) => url.includes("mode=" + mode))).toHaveLength(2)
+    }
   })
 
   it("does not infer healthy execution from missing timing history", async () => {
