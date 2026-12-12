@@ -402,7 +402,8 @@ describe("Local Agent read-only overview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
     await waitFor(() => expect(raw.textContent).toBe(rawEntry + next))
     expect(rawCalls).toBe(paused + 1)
-    expect(screen.getByText("Log updates paused")).toBeTruthy()
+    expect(screen.getByText("Paused")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Resume log updates" })).toBeTruthy()
     await act(async () => { await vi.advanceTimersByTimeAsync(10_000) })
     expect(rawCalls).toBe(paused + 1)
   })
@@ -487,7 +488,8 @@ describe("Local Agent read-only overview", () => {
     expect(rawCalls).toBe(3)
     await act(async () => { await vi.advanceTimersByTimeAsync(10000) })
     expect(rawCalls).toBe(3)
-    expect(screen.getByText("Log updates paused")).toBeTruthy()
+    expect(screen.getByText("Paused")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Resume log updates" })).toBeTruthy()
   })
 
   it("polls event summaries every five seconds, not service state; pause is browser-only", async () => {
