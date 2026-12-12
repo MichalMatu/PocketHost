@@ -114,10 +114,18 @@ def pair(home, prefix, request):
               'branch': 'agent-control', 'enabled': True,
               'host_intake': {'enabled': True, 'authorization': 'github_writers'},
               'pockethost_https_auth': True, **RETENTION}
-    private_file(state / 'github-token', token + '\n')
-    # No intake can occur until branch write and service verification succeed.
+    # Reject ordinary credentials/nonempty repositories without leaving a
+    # permanent local fence. The temporary token is private and removed even
+    # when Git refuses; any uncertain remote push still forbids adoption of
+    # that repository on a later attempt (nonempty repository check).
+    with tempfile.TemporaryDirectory(prefix='auth-', dir=state) as staging:
+        auth = Path(staging)
+        private_file(auth / 'github-token', token + '\n')
+        prepare_remote(auth, config, prefix / 'bin/git')
+    # After verified publication, preserve partial binding evidence on error.
+    # No intake can occur until local configuration and service verification.
     private_file(state / 'INTAKE_PAUSED', 'pairing\n')
-    prepare_remote(state, config, prefix / 'bin/git')
+    private_file(state / 'github-token', token + '\n')
     private_file(state / 'config.json', json.dumps(config, sort_keys=True) + '\n')
     checked(prefix / 'bin/python3',
             ['-B', '-m', 'termux_agent', '--config', state / 'config.json',
@@ -127,14 +135,17 @@ def pair(home, prefix, request):
         active = checked(sv, ['status', service])
         if not active.startswith('run: ' + str(service) + ': '):
             raise ValueError('service-start-unconfirmed')
+        (service / 'down').unlink()
+        (state / 'INTAKE_PAUSED').unlink()
+        # The receipt is the last transition: only now may the panel select it.
         private_file(state / 'paired.json', json.dumps({
             'version': 1, 'repository': repo, 'host_id': config['host_id'],
             'installation_id': config['installation_id'], 'branch': 'agent-control',
         }, sort_keys=True) + '\n')
-        (service / 'down').unlink()
-        (state / 'INTAKE_PAUSED').unlink()
     except Exception:
         # Preserve evidence and fence intake. Never remove a potentially used binding.
+        if not (state / 'INTAKE_PAUSED').exists():
+            private_file(state / 'INTAKE_PAUSED', 'pairing-unconfirmed\n')
         if not (service / 'down').exists():
             private_file(service / 'down', '')
         try:

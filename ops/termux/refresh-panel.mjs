@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { classifyUiChanges } from '../../scripts/dev/ui-sync-policy.mjs';
 import { assertUxLock } from '../../scripts/quality/check-ux-lock.mjs';
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
+import { ManagedAgentHost, managedAgentRoot } from '../../src/modules/host/managed-agent.ts';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const home = os.homedir();
@@ -247,6 +248,31 @@ function externalStates() {
     requireCondition(/^[a-z][a-z0-9-]{1,63}$/.test(name), 'Unexpected runit service name');
     const target = path.join(globalServiceRoot, name);
     const meta = lstatSync(target);
+    if (name === 'pockethost-local-agent') {
+      // Treat the new service as protected, never as a generic worker.
+      const expected = path.join(managedAgentRoot(home), 'runit/services/termux-agent');
+      const before = new ManagedAgentHost().inspect();
+      requireCondition(
+        meta.isSymbolicLink() &&
+          readlinkSync(target) === expected &&
+          (before.state === 'prepared-disabled' || before.state === 'configured') &&
+          before.service !== 'unverified',
+        'Unverified PocketHost Agent registration',
+      );
+      const observed = status(expected);
+      const after = new ManagedAgentHost().inspect();
+      requireCondition(
+        readlinkSync(target) === expected &&
+          before.state === after.state &&
+          before.sourceSha === after.sourceSha &&
+          before.binding?.installationId === after.binding?.installationId &&
+          before.service === after.service &&
+          observed.running === (after.service === 'running'),
+        'PocketHost Agent changed during observation',
+      );
+      states[name] = observed.running ? 'run' : 'down';
+      continue;
+    }
     if (meta.isSymbolicLink()) {
       // The built-in provisioner publishes verified standalone workers as
       // absolute symlinks. Trust its exact registry, SHA and marker checks;

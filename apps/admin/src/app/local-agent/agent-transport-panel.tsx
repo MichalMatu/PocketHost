@@ -16,6 +16,10 @@ const setupSchema = z.object({
     repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
     branch: z.literal("agent-control"), hostId: z.string(), installationId: z.string(),
   }).strict().nullable(),
+  legacyBinding: z.object({
+    repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
+    branch: z.literal("agent-control"), hostId: z.string(), installationId: z.string(),
+  }).strict().nullable(),
   retention: z.number().int().positive().nullable(),
 }).strict()
 type Setup = z.infer<typeof setupSchema>
@@ -67,8 +71,25 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
       notify("Agent started. Verify a real task from ChatGPT.", "success")
       onPaired()
     } catch {
-      setError(true)
-      notify("Setup not confirmed. Refresh before any further action.", "warning")
+      // Read back state after a rejected credential or an uncertain request.
+      // Only a positively verified disabled installation permits another attempt.
+      try {
+        const response = await fetch(api + "?mode=local-agent-setup", {
+          method: "GET", credentials: "same-origin", cache: "no-store",
+          signal: AbortSignal.timeout(10000),
+        })
+        if (!response.ok) throw Error("setup-unavailable")
+        const value = setupSchema.parse(await response.json() as unknown)
+        setSetup(value)
+        setError(value.state !== "prepared-disabled")
+        if (value.state === "configured") onPaired()
+        notify(value.state === "prepared-disabled"
+          ? "Setup refused. Check the repository and write token, then retry."
+          : "Setup not confirmed. Refresh before any further action.", "warning")
+      } catch {
+        setError(true)
+        notify("Setup not confirmed. Refresh before any further action.", "warning")
+      }
     } finally { setToken(""); setBusy(false); inFlight.current = false }
   }
   async function copyPairing() {
@@ -79,7 +100,13 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
       "Use GitHub Connector to access the private repository " + binding.repository + ".",
       "Branch: agent-control. Exact host: " + binding.hostId + ". Installation: " + binding.installationId + ".",
       "Publish one immutable v1 task with a unique ID and exact target_host_id and target_installation_id in " + base + "/tasks/<id>.json.",
-      "For the first test use one harmless command: printf pockethost-ready; cwd /data/data/com.termux/files/home.",
+      "First test task JSON: " + JSON.stringify({
+        version: 1, id: "pockethost-first-check-" + Date.now(), mode: "commands",
+        target_host_id: binding.hostId, target_installation_id: binding.installationId,
+        cwd: "/data/data/com.termux/files/home", commands: ["printf pockethost-ready"],
+        resources: ["repository:pockethost-acceptance"], command_timeout: 30,
+        idle_timeout: 30, task_timeout: 90, memory_limit_mb: 128, output_policy: "summary",
+      }),
       "Read the corresponding " + base + "/task-results/<id>.json. Do not replay an unknown or unconfirmed execution.",
     ].join("\n")
     try { await copyText(text); notify("Pairing instructions copied", "success") }
@@ -90,6 +117,12 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
     <CardHeader><CardTitle>GitHub transport</CardTitle></CardHeader>
     <CardContent className="space-y-2 text-sm">
       {error && <p role="status" className="text-muted-foreground">Configuration not verified. Refresh before retrying.</p>}
+      {setup?.legacyBinding && <p className="text-muted-foreground">
+        {setup.state === "configured" ? "Independent development transport: " : "Current development transport: "}
+        <a className="underline" href={"https://github.com/" + setup.legacyBinding.repository}
+          target="_blank" rel="noreferrer">{setup.legacyBinding.repository}</a>
+        {" · "}{setup.legacyBinding.branch}
+      </p>}
       {setup?.binding ? <>
         <p className="flex items-center gap-2"><GitBranch className="size-4" aria-hidden="true" />
           <a className={buttonVariants({ variant: "link", className: "underline" })} href={"https://github.com/" + setup.binding.repository}
@@ -100,9 +133,11 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         {setup.retention && <p>Retained full results: <strong>{setup.retention}</strong></p>}
         {setup.state === "configured" && <Button variant="outline" disabled={error} onClick={() => void copyPairing()}>Copy ChatGPT pairing instructions</Button>}
       </> : setup?.state === "prepared-disabled" ? <>
-        <p>Bundled Agent {setup.version} · prepared, disabled</p>
+        <p>PocketHost Agent {setup.version} · ready to configure</p>
+        <p className="text-muted-foreground">Monitoring and Control remain on the existing transport until pairing succeeds.</p>
         <p className="text-muted-foreground">Select an empty private repository dedicated to task transport. GitHub writers can execute commands as the device owner.</p>
         <GitHubAccountPanel refreshToken={refreshToken} onboarding onSelectAgent={setRepo} autoLoadRepositories />
+        <p className="text-xs text-muted-foreground">Create an empty private repository on GitHub (no README), then refresh repositories. Connect GitHub in Settings → Platform if needed.</p>
         <label className="grid gap-1">Repository-scoped write token (if needed)
           <Input type="password" autoComplete="off" disabled={busy || error} value={token} onChange={event => setToken(event.target.value)} />
         </label>

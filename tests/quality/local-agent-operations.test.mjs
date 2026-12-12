@@ -5,6 +5,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { LocalAgentOperationsHost } from '../../src/modules/host/local-agent-operations.ts';
+import { selectedAgentRoot, managedAgentRoot } from '../../src/modules/host/managed-agent.ts';
 
 function fixture(installationId = 'fa8acc66-2f97-4600-845f-b35b0ada3a78') {
   const home = mkdtempSync(path.join(os.tmpdir(), 'pockethost-agent-operations-'));
@@ -297,4 +298,19 @@ test('retired result receipts resolve claims without counting as full local spoo
   assert.equal(readAgentLedger(f.home, f.root, undefined, true).unresolved, 0);
   writeFileSync(file, '{}');
   assert.equal(readAgentLedger(f.home, f.root, undefined, true).claims, null);
+});
+
+test('prepared and partially paired managed state cannot redirect legacy monitoring or Control', (t) => {
+  const f = fixture();
+  t.after(() => rmSync(f.home, { recursive: true, force: true }));
+  const managed = managedAgentRoot(f.home);
+  mkdirSync(managed, { recursive: true });
+  assert.equal(selectedAgentRoot(f.home), f.root);
+  writeFileSync(path.join(managed, 'config.json'), '{}');
+  assert.equal(selectedAgentRoot(f.home), f.root);
+  const host = new LocalAgentOperationsHost(f.home);
+  assert.equal(host.root, f.root);
+  writeFileSync(path.join(managed, 'paired.json'), '{}');
+  assert.equal(selectedAgentRoot(f.home), managed);
+  assert.equal(host.root, managed);
 });

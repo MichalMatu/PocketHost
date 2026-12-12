@@ -54,7 +54,8 @@ const logs = {
 }
 const setup = {
   state: "not-prepared", version: null, sourceSha: null, service: "unverified",
-  binding: { repository: "fixture/private-transport", branch: "agent-control",
+  binding: null,
+  legacyBinding: { repository: "fixture/private-transport", branch: "agent-control",
     hostId: "fixture-host", installationId: "fixture-installation" }, retention: null,
 }
 const rawEntry = "2026-11-20_15:00:00.123456 [CMD] TOKEN=exact-secret command=echo raw\n"
@@ -124,14 +125,14 @@ describe("Local Agent read-only overview", () => {
     expect((await screen.findAllByText("Runit running")).length).toBeGreaterThan(0)
     expect(screen.getByText("383")).toBeTruthy()
     expect(screen.getByText(/Uptime 6 d 19 h 50 min 15 s/)).toBeTruthy()
-    expect(await screen.findByText("agent-control")).toBeTruthy()
+    expect(await screen.findByText(/agent-control/)).toBeTruthy()
     expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
     const navigation = screen.getByRole("tablist", { name: "Local Agent sections" })
     expect(navigation.classList.contains("bg-muted")).toBe(true)
     expect(navigation.classList.contains("flex-wrap")).toBe(true)
     expect(screen.getAllByRole("tab").every(tab => tab.classList.contains("h-10"))).toBe(true)
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(screen.getByRole("tab", { name: "Overview" }).id)
-    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), screen.getByRole("link", { name: "fixture/private-transport" })]) {
+    for (const control of [screen.getByRole("button", { name: "Pause log updates" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
     expect(screen.getByRole("link", { name: "fixture/private-transport" }).getAttribute("href")).toBe("https://github.com/fixture/private-transport")

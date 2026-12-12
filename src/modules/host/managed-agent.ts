@@ -30,6 +30,7 @@ type SetupStatus = {
   sourceSha: string | null;
   service: 'running' | 'stopped' | 'unverified';
   binding: Binding | null;
+  legacyBinding: Binding | null;
   retention: number | null;
 };
 function record(value: unknown): Record<string, unknown> {
@@ -72,12 +73,19 @@ export function legacyAgentRoot(home: string) {
 export function managedAgentRoot(home: string) {
   return path.join(home, '.local/state/pockethost/local-agent');
 }
-/** Never fall back to another installation once managed state exists. */
+/** A prepared directory is not a cutover. A completed pairing selects the managed
+ * transport, including when deliberately stopped later; never silently redirect
+ * a subsequent operation to the legacy agent if its binding becomes unreadable.
+ */
 export function selectedAgentRoot(home: string) {
+  const managed = managedAgentRoot(home);
+  const legacy = legacyAgentRoot(home);
   try {
-    return exists(managedAgentRoot(home)) ? managedAgentRoot(home) : legacyAgentRoot(home);
+    if (!exists(managed)) return legacy;
+    if (exists(path.join(managed, 'paired.json'))) return managed;
+    return exists(legacy) ? legacy : managed;
   } catch {
-    return managedAgentRoot(home); // Unreadable managed state is not permission to adopt legacy.
+    return managed; // Fail closed on ambiguous state, not by adopting legacy.
   }
 }
 export function agentPathParents(home: string, root: string) {
@@ -182,12 +190,13 @@ export class ManagedAgentHost {
       sourceSha: null,
       service: 'unverified',
       binding: null,
+      legacyBinding: readLegacyBinding(this.home),
       retention: null,
     };
     try {
       const root = managedAgentRoot(this.home);
       if (!exists(root))
-        return { ...empty, state: 'not-prepared', binding: readLegacyBinding(this.home) };
+        return { ...empty, state: 'not-prepared' };
       for (const folder of [
         ...agentPathParents(this.home, root),
         path.join(root, 'runit'),
@@ -217,6 +226,7 @@ export class ManagedAgentHost {
         !/^\d+\.\d+\.\d+$/.test(marker.upstream_version) ||
         retention.host_result_compaction_enabled !== true ||
         retention.host_result_retention !== 50 ||
+        retention.host_git_retention_enabled !== true ||
         !lstatSync(registration).isSymbolicLink() ||
         realpathSync(registration) !== service
       )
@@ -251,6 +261,7 @@ export class ManagedAgentHost {
         config.pockethost_https_auth !== true ||
         config.host_result_compaction_enabled !== true ||
         config.host_result_retention !== 50 ||
+        config.host_git_retention_enabled !== true ||
         !UUID.test(value.installationId) ||
         verified.version !== 1 ||
         verified.repository !== value.repository ||

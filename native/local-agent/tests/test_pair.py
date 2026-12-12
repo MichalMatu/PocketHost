@@ -60,9 +60,12 @@ class PairTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pair(self.home, self.prefix, self.request)
         self.assertTrue((self.service / 'down').exists())
-        self.assertTrue((self.state / 'INTAKE_PAUSED').exists())
+        self.assertFalse((self.state / 'INTAKE_PAUSED').exists())
+        self.assertFalse((self.state / 'github-token').exists())
         self.assertFalse((self.state / 'config.json').exists())
         self.assertFalse(self.running)
+        with patch('pair.checked', side_effect=self.fake_checked), patch('pair.prepare_remote'):
+            self.assertEqual(pair(self.home, self.prefix, self.request)['status'], 'started')
 
     def test_nonempty_remote_refused_before_any_write(self):
         with patch('pair.git_environment', return_value={}), patch(
