@@ -23,6 +23,10 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 **Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
 
+## Cloudflare CF-P01 — 12 December
+
+DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Real public HTTPS and further Cloudflare packets remain separately gated.
+
 ## Python Hosting scoped release — 10 December
 
 Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest. Generic runtime, PhotoMap and IleStoi with synthetic data, mapped QA, protected-service readback and 15/15 post-deploy views passed. See [release evidence](checkpoints/2026-12-10-python-hosting-release.md). Owner hands-on acceptance and populated live project workflows are separate. No real data imported or public routing enabled.

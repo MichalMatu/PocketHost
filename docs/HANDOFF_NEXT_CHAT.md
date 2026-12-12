@@ -2,18 +2,24 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: Current MVP recovery closeout and Cloudflare development entry
+purpose: Current CF-P01 closeout and owner acceptance boundary
 ---
 
 # PocketHost — current handoff
 
-## Next-chat entry — Hosting Recovery & Autostart (priority)
+## CF-P01 — temporary HTTPS handoff
 
-**R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED.** Exact A8 LIVE `d62dc05bacee878a6f6bc940969738b91b84fbd3`. R05B regression and test-only correction qualified, guarded deploy PASS, UX-LOCK 208 paths. Fresh 12 December readback PASS: clean DEV/QA, panel reachable, four owned workloads running HTTP 200 (IleStoi, PhotoMap, Orbit, Between); Node BizPage synthetic project remains source-staged, desired stopped. All five have boot/crash opt-ins, no pending attempt. Physical reboot/crash after opt-in not certified; no such operation authorized here. See [quality evidence](QUALITY_GATES.md#12-december--recovery-mvp-closeout).
+**DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Production LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`; tooling-only QA `536bcf09b16a0cd6aac6d191744f3dd019b2e609`. [Exact receipts and limitations](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity). CF4B/C0–C1 implemented; shared Public access for Static, Node and Python, Cloudflare overview, 19/19 focused production checks, guarded A8 rollout and 27 visual observations complete. Preserve existing workloads and worker IPC. No full regression, actual public operation or owner acceptance claimed.
 
-## Next sprint after handoff — Cloudflare publishing
+Owner may inspect the three project Public access tabs and Services → Cloudflare without publishing. For real acceptance, first obtain explicit approval for temporary public HTTPS of disposable, non-sensitive fixtures (one per runtime, owned identities, running and locally ready). Publish one at a time; verify assigned HTTPS URL, external GET of expected harmless marker, correct project identity/status and overview; verify unpublish revokes access and no other session/workload changes. Record results and remove only the approved fixtures after exact ownership verification. Do not expose IleStoi.pl, PhotoMap.pl or any existing owner app. Do not change DNS, tokens, named tunnels or protected services. Any failure or uncertain ownership is HOLD, not automatic retry. Until real acceptance, retain READY_FOR_OWNER_ACCEPTANCE; only then record CLOSED_SCOPED / ACCEPTED. Stop CF-P01 here; next packet requires a separate assignment.
 
-Owner direction 12 December: Cloudflare development now requested. [Audited roadmap and unified product direction](CLOUDFLARE_ROADMAP.md#12-december--source-audit-and-unified-product-direction). Next implementation packet: CF4B temporary publication parity using the existing Python HTTP transport and Static/Node workers. Then named A8 connector, stable domains and recovery. Owner approved FAST FLOW and 80/20: deliver observable end-to-end publishing for all three runtimes in coherent packets. Extend one existing feature-local Public access module/hook with thin runtime adapters; one common status/action/loading/error/refresh implementation. Fix shared causes once, preserve UX-LOCK, defer expensive low-value polish and avoid speculative infrastructure or repeated QA. After MVP, use existing Local Agents/backup tools for one-off IleStoi.pl (S22) and PhotoMap.pl (Pi Zero) migration; no generic migration feature or new database tooling. Real data transfer and DNS cutover require separate approval. Later optional premium subdomains on owner-approved domains; no billing/platform expansion in current MVP. No real DNS/public mutations or production migration authorized yet.
+## Prior checkpoint — Hosting Recovery & Autostart
+
+**R01–R05 CLOSED_SCOPED / DEPLOYED_SCOPED.** Prior exact A8 LIVE `d62dc05bacee878a6f6bc940969738b91b84fbd3`. R05B regression and test-only correction qualified, guarded deploy PASS, UX-LOCK 208 paths. Fresh 12 December readback PASS: clean DEV/QA, panel reachable, four owned workloads running HTTP 200 (IleStoi, PhotoMap, Orbit, Between); Node BizPage synthetic project remains source-staged, desired stopped. All five have boot/crash opt-ins, no pending attempt. Physical reboot/crash after opt-in not certified; no such operation authorized here. See [quality evidence](QUALITY_GATES.md#12-december--recovery-mvp-closeout).
+
+## Cloudflare publishing — approved direction
+
+Owner direction 12 December: Cloudflare development now requested. [Audited roadmap and unified product direction](CLOUDFLARE_ROADMAP.md#12-december--source-audit-and-unified-product-direction). CF4B temporary publication parity is deployed scoped; named A8 connector, stable domains and recovery remain separate packets. Owner approved FAST FLOW and 80/20: deliver observable end-to-end publishing for all three runtimes in coherent packets. Extend one existing feature-local Public access module/hook with thin runtime adapters; one common status/action/loading/error/refresh implementation. Fix shared causes once, preserve UX-LOCK, defer expensive low-value polish and avoid speculative infrastructure or repeated QA. After MVP, use existing Local Agents/backup tools for one-off IleStoi.pl (S22) and PhotoMap.pl (Pi Zero) migration; no generic migration feature or new database tooling. Real data transfer and DNS cutover require separate approval. Later optional premium subdomains on owner-approved domains; no billing/platform expansion in current MVP. No real DNS/public mutations or production migration authorized yet.
 
 ## Recovery R01 audit / R02 implementation order
 
