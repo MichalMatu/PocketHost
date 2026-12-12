@@ -36,10 +36,13 @@ it("selects a domain, previews the exact URL and mutates only after confirmation
   expect(fetcher).toHaveBeenCalledTimes(1)
   await user.click(mode)
   await user.click(await screen.findByRole("option", { name: "Own domain" }))
+  expect(mode.textContent).toContain("Own domain")
   const domain = await screen.findByLabelText("Cloudflare domain")
   await waitFor(() => expect((domain as HTMLButtonElement).disabled).toBe(false))
   await user.click(domain)
   await user.click(await screen.findByRole("option", { name: "example.test" }))
+  expect(domain.textContent).toContain("example.test")
+  expect(domain.textContent).not.toContain(zoneId)
   const input = screen.getByLabelText("Subdomain (optional)")
   fireEvent.change(input, { target: { value: "fixture" } })
   expect(screen.getByText("https://" + hostname)).toBeTruthy()
@@ -69,4 +72,35 @@ it.each(["node", "python"] as const)("shows a retained named %s domain while the
   expect(screen.getByText(/App unavailable/)).toBeTruthy()
   expect((screen.getByRole("button", { name: "Unpublish" }) as HTMLButtonElement).disabled).toBe(false)
   expect(screen.queryByRole("button", { name: "Publish to Internet" })).toBeNull()
+})
+
+it("reads back a refused hostname without repeating the mutation and keeps the selected domain", async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn(async (path: string, init: RequestInit) => {
+    if (path.endsWith("/named-zones")) return { ok: true, json: async () => ({ zones: [{ id: zoneId, name: "example.test" }] }) }
+    if (path.endsWith("/named-publications")) {
+      if (init.method === "POST") return { ok: false, status: 409, json: async () => ({ error: "named-publication-conflict" }) }
+      return { ok: true, json: async () => empty }
+    }
+    return { ok: true, json: async () => ({ publication: stopped, named: empty }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><StaticPublicAccessPanel siteId={siteId} siteName="Fixture" running /></MemoryRouter>)
+  await user.click(await screen.findByLabelText("Publication mode"))
+  await user.click(await screen.findByRole("option", { name: "Own domain" }))
+  const domain = await screen.findByLabelText("Cloudflare domain")
+  await waitFor(() => expect((domain as HTMLButtonElement).disabled).toBe(false))
+  await user.click(domain)
+  await user.click(await screen.findByRole("option", { name: "example.test" }))
+  const input = screen.getByLabelText("Subdomain (optional)") as HTMLInputElement
+  fireEvent.change(input, { target: { value: "taken" } })
+  fireEvent.click(screen.getByRole("button", { name: "Publish to Internet" }))
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Publish", exact: true }))
+  await waitFor(() => expect(fetcher.mock.calls.filter(([path, init]) => path.endsWith("/named-publications") && init.method === "GET")).toHaveLength(1))
+  await waitFor(() => expect((screen.getByRole("button", { name: "Publish to Internet" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(input.value).toBe("taken")
+  expect(domain.textContent).toContain("example.test")
+  expect(fetcher.mock.calls.filter(([, init]) => init.method === "POST")).toHaveLength(1)
+  fireEvent.change(input, { target: { value: "available" } })
+  expect(screen.getByText("https://available.example.test")).toBeTruthy()
 })

@@ -14,7 +14,9 @@ import { nodeDetailPath } from "../projects/node-route"
 import { isActivePublication, useStaticPublications, type StaticPublication, type NodePublicationRead, type PublicationKind } from "./use-static-publications"
 
 function statusLabel(item: StaticPublication): string {
-  if (item.named) return "Own domain · " + (item.named.phase === "published" ? "URL assigned" : "State unconfirmed") + " · App " + item.named.application + " · Connector " + item.named.connector + " · HTTPS " + item.named.https
+  if (item.named) return (item.named.phase === "published" ? "" : "Publication state unconfirmed · ") +
+    "App " + item.named.application + " · Connector " + item.named.connector + " · " +
+    (item.named.https === "reachable" ? "HTTPS verified at publication" : "HTTPS not verified by panel")
   switch (item.state) {
     case "starting": return item.reason === "waiting-public-url" ? "Waiting for public URL…" : "Starting tunnel…"
     case "stopping": return "Stopping…"
@@ -35,7 +37,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   refreshToken?: number; visible?: boolean; kind?: PublicationKind; nodeRead?: NodePublicationRead; pythonToken?: string
 }) {
   const navigate = useNavigate()
-  const { snapshot, foregroundPending, action, error, read, zones, zonesPending, zonesError, readZones } = useStaticPublications(siteId, refreshToken, visible, kind, nodeRead, pythonToken)
+  const { snapshot, foregroundPending, action, error, notice, read, zones, zonesPending, zonesError, readZones } = useStaticPublications(siteId, refreshToken, visible, kind, nodeRead, pythonToken)
   usePageReadPending(visible && foregroundPending)
   const blocked = foregroundPending || action !== null
   const item = snapshot?.publications[0]
@@ -53,6 +55,8 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   const confirmation = useActionConfirmation(JSON.stringify([siteId, siteName, item?.state, selectedMode, preview]), canPublish)
   const addressRef = React.useRef<HTMLSpanElement>(null)
   const setCopyMessage = useHostingToast("info")
+  const notify = useHostingToast("warning")
+  React.useEffect(() => { notify(notice) }, [notice, notify])
   React.useEffect(() => { setCopyMessage(null) }, [url, setCopyMessage])
 
   const copyLink = async () => {
@@ -109,30 +113,43 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
   }
 
   return <WorkspaceCard title={snapshot?.named ? "Public access" : "Public access · Quick Tunnel"} description={selectedMode === "named" ? "Permanent public HTTPS address on your domain." : "Temporary public HTTPS address."}>
-    {snapshot?.named && !active && <div className="space-y-2">
+    {snapshot?.named && !active && <div className="grid gap-3">
+      <div className="space-y-2">
+      <label htmlFor="publication-mode">Publication mode</label>
       <Select value={mode} onValueChange={value => {
         if (value !== "quick" && value !== "named") return
         setMode(value)
         if (value === "named" && !zones && !zonesPending) void readZones()
       }} disabled={blocked || Boolean(error)}>
-        <SelectTrigger aria-label="Publication mode"><SelectValue /></SelectTrigger>
+        <SelectTrigger id="publication-mode" className="w-full"><SelectValue>{mode === "named" ? "Own domain" : "Temporary HTTPS"}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="quick">Temporary HTTPS</SelectItem><SelectItem value="named" disabled={!snapshot.named.enabled}>Own domain</SelectItem></SelectContent>
       </Select>
+      </div>
       {selectedMode === "named" && <>
-        <Select value={zoneId} onValueChange={value => setZoneId(value ?? "")} disabled={blocked || zonesPending || !zones?.length}>
-          <SelectTrigger aria-label="Cloudflare domain"><SelectValue placeholder="Choose domain" /></SelectTrigger>
+        <div className="space-y-2">
+        <label htmlFor="publication-domain">Cloudflare domain</label>
+        <Select value={zoneId || null} onValueChange={value => setZoneId(value ?? "")} disabled={blocked || zonesPending || !zones?.length}>
+          <SelectTrigger id="publication-domain" className="w-full"><SelectValue placeholder="Choose domain">{selectedZone?.name}</SelectValue></SelectTrigger>
           <SelectContent>{zones?.map(zone => <SelectItem value={zone.id} key={zone.id}>{zone.name}</SelectItem>)}</SelectContent>
         </Select>
-        <Input aria-label="Subdomain (optional)" placeholder="Subdomain (leave empty for root domain)" value={subdomain} onChange={event => setSubdomain(event.target.value)} maxLength={63} disabled={blocked} aria-invalid={!validSubdomain} />
-        {preview && <p className="break-all text-sm">{preview}</p>}
+        </div>
+        <div className="space-y-2">
+        <label htmlFor="publication-subdomain">Subdomain (optional)</label>
+        <Input id="publication-subdomain" placeholder="Leave empty for root domain" value={subdomain} onChange={event => setSubdomain(event.target.value)} maxLength={63} disabled={blocked} aria-invalid={!validSubdomain} />
+        </div>
+        <div className="min-w-0 space-y-1">
+          <p className="text-xs text-muted-foreground">Public address</p>
+          <p className="break-all text-sm">{preview ?? "Choose a domain and enter a valid subdomain."}</p>
+        </div>
         {zonesPending && <RefreshStatus pageRead pending>Reading domains…</RefreshStatus>}
         {zonesError && <p className="text-sm text-muted-foreground">Domain inventory unavailable. Check Services → Cloudflare.</p>}
         {zones && !zones.length && <p className="text-sm text-muted-foreground">Configure an account with domains in Services → Cloudflare.</p>}
       </>}
     </div>}
-    {(error || action || (item && item.state !== "stopped")) && <RefreshStatus pageRead pending={false} error={Boolean(error)}>
-      {error ?? (action === "publish-public" ? "Starting tunnel…" : action === "unpublish-public" ? "Stopping…" :
-        item ? statusLabel(item) : "Checking publication…")}
+    {(selectedMode === "named" || error || action || (item && item.state !== "stopped")) && <RefreshStatus pageRead pending={selectedMode === "named" && action !== null} error={Boolean(error)}>
+      {error ?? (action === "publish-public" ? (selectedMode === "named" ? "Publishing domain…" : "Starting tunnel…") :
+        action === "unpublish-public" ? (selectedMode === "named" ? "Removing publication…" : "Stopping…") :
+        item && item.state !== "stopped" ? statusLabel(item) : "")}
     </RefreshStatus>}
     {url && <>
       <div className="flex items-center gap-2 rounded-md border p-2">
@@ -145,7 +162,7 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
       {url && <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
         Open public site <ExternalLink aria-hidden="true" />
       </a>}
-      {!active && action !== "publish-public" && <Button
+      {!active && (action !== "publish-public" || selectedMode === "named") && <Button
         disabled={blocked || disabled || publishDisabled || !running || !item || Boolean(error)}
         onClick={async () => {
           if (await confirmation.confirm({
@@ -155,12 +172,12 @@ export function StaticPublicAccessPanel({ siteId, siteName, running = false, dis
             confirmLabel: "Publish",
           })) void read("publish-public", false, selectedMode === "named" ? { zoneId, subdomain } : undefined)
         }}>Publish to Internet</Button>}
-      {(active || action === "publish-public") && <Button variant="outline"
+      {(active || (action === "publish-public" && selectedMode !== "named")) && <Button variant="outline"
         disabled={blocked || (kind !== "site" && disabled) || Boolean(error) || !item || item.state === "stopping" || (item.state === "unknown" && !item.named)}
         onClick={() => void read("unpublish-public", false, item?.named ? "named" : undefined)}>Unpublish</Button>}
     </div>
     {kind !== "site" && snapshot?.enabled === false && !active && <p className="text-xs text-muted-foreground">Public {kind === "node" ? "Node.js" : "Python"} hosting is not enabled on this panel.</p>}
-    {active && <p className="text-xs text-muted-foreground">{item?.named ? "The domain remains reserved while the application is unavailable. Unpublish before removing the project." : kind !== "site" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}
+    {active && <p className="text-xs text-muted-foreground">{item?.named ? "The domain stays reserved even if the application stops. Unpublish before removing the project." : kind !== "site" ? "Unpublish before changing or stopping the application runtime." : "Unpublish before stopping or restarting the site."}</p>}
     {confirmation.dialog}
   </WorkspaceCard>
 }

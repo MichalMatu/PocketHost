@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { namedPublicationRefusal } from "../../sites/named-publication-errors"
 
 const projectId = z.string().regex(/^python-[a-f0-9]{32}$/)
 const releaseId = z.string().regex(/^r-[a-f0-9]{32}$/).nullable()
@@ -62,6 +63,8 @@ export async function request(route: string, token: string, body?: unknown) {
     ...(body === undefined ? { signal: AbortSignal.timeout(30_000) } :
       { method: "POST", body: JSON.stringify(body) }),
   })
+  if (!response.ok && body !== undefined && route === "/named-publications")
+    throw await namedPublicationRefusal(response)
   if (!response.ok) throw new PythonRequestError(response.status)
   return response.json() as Promise<unknown>
 }

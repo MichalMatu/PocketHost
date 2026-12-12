@@ -2,6 +2,7 @@ import * as React from "react"
 import { z } from "zod"
 import { api, requestJson } from "../projects/node-project-client"
 import { request as pythonRequest } from "../projects/python/python-project-client"
+import { NamedPublicationRefusal, namedPublicationRefusal } from "./named-publication-errors"
 
 export type PublicationKind = "site" | "node" | "python"
 
@@ -73,6 +74,7 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
   const [foregroundPending, setForegroundPending] = React.useState(false)
   const [action, setAction] = React.useState<Action | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [notice, setNotice] = React.useState<string | null>(null)
   const inFlight = React.useRef<{ controller: AbortController; polling: boolean } | null>(null)
   const deadline = React.useRef<number | null>(null)
 
@@ -83,7 +85,10 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
       method: body ? "POST" : "GET", credentials: "same-origin", cache: "no-store",
       ...(body ? { headers: { "X-PocketHost-Intent": "public-static", "Content-Type": "application/json" }, body: JSON.stringify(body) } : { signal: AbortSignal.timeout(30000) }),
     })
-    if (!response.ok) throw Error("Named publication unavailable")
+    if (!response.ok) {
+      if (body && route === "/named-publications") throw await namedPublicationRefusal(response)
+      throw Error("Named publication unavailable")
+    }
     return response.json() as Promise<unknown>
   }, [kind, nodeRead, pythonToken])
 
@@ -108,7 +113,7 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     setBusy(true)
     setForegroundPending(!polling && !nextAction)
     setAction(nextAction ?? null)
-    if (!polling) setError(null)
+    if (!polling) { setError(null); setNotice(null) }
     try {
       if (nextAction && selection && siteId) {
         const body = nextAction === "publish-public" && selection !== "named"
@@ -159,8 +164,23 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
         setSnapshot(parsed)
         if (parsed.named) setNamed(parsed.named)
       }
-    } catch {
-      if (current()) setError(kind !== "site" && !siteId ?
+    } catch (failure) {
+      // A refused hostname is not an unknown transport outcome. Re-read the
+      // authoritative Named state once; never replay a POST.
+      if (current() && nextAction === "publish-public" && selection && selection !== "named" &&
+          failure instanceof NamedPublicationRefusal && failure.isConflict) {
+        try {
+          const observed = namedSchema.parse(await namedRequest("/named-publications"))
+          if (current()) {
+            setNamed(observed)
+            setNotice(failure.message)
+          }
+          return
+        } catch { /* Unknown readback remains blocked. */ }
+      }
+      if (current() && failure instanceof NamedPublicationRefusal) {
+        setError(failure.message + (failure.message.includes("Refresh") ? "" : " Refresh before another action."))
+      } else if (current()) setError(kind !== "site" && !siteId ?
         (kind === "node" ? "Node" : "Python") + " publication inventory unavailable. Check owner access in Applications." :
         "Publication state unavailable. Refresh before another action.")
     } finally {
@@ -212,5 +232,5 @@ export function useStaticPublications(siteId: string | undefined, refreshToken: 
     }))
     return { ...snapshot, named, publications: [...snapshot.publications.filter(item => !namedRows.some(row => row.siteId === item.siteId)), ...namedRows] }
   }, [snapshot, named, kind, siteId])
-  return { snapshot: merged, foregroundPending, action, error, read, zones, zonesPending, zonesError, readZones }
+  return { snapshot: merged, foregroundPending, action, error, notice, read, zones, zonesPending, zonesError, readZones }
 }

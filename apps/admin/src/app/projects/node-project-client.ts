@@ -1,4 +1,5 @@
 /** Browser-only Node project contracts, source validation and owner-gated API transport. */
+import { namedPublicationRefusal } from "../sites/named-publication-errors"
 export function validatedExtras(input: unknown): Record<string, string> {
   if (input === undefined) return {}
   if (!input || typeof input !== "object" || Array.isArray(input))
@@ -343,6 +344,8 @@ export async function requestJson(url: string, method?: "POST", body?: unknown, 
         ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     } : {}) })
+  if (!response.ok && method === "POST" && url === api + "/named-publications")
+    throw await namedPublicationRefusal(response)
   if (!response.ok && method === "POST" && url === api + "/" && response.status === 400)
     throw new NodeProjectValidationError("Project name rejected by the host. Review the name and try again.")
   if (!response.ok) throw new Error(response.status === 404 && url === api ? disabledMessage :
