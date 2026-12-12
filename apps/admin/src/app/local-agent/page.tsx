@@ -4,12 +4,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useSearchParams } from "react-router-dom"
 import { AgentApiPanel } from "@/app/termux/agent-panel"
 import { WorkspaceSectionNavigation } from "@/components/workspace-navigation"
-import { GitBranch, TerminalSquare } from "lucide-react"
+import { TerminalSquare } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ControlPlanePanel } from "@/app/termux/control-plane-panel"
 import { LocalAgentOperationsPanel } from "@/app/local-agent/operations-panel"
+import { AgentTransportPanel } from "@/app/local-agent/agent-transport-panel"
 import { controlPlaneSchema, type ControlPlaneDiagnostic } from "@/lib/control-plane-schema"
 import { localAgentLogSchema, type LocalAgentLogData } from "@/lib/local-agent-logs-schema"
 import { formatAgentDuration, formatAgentExecutionDuration, formatAgentTime } from "@/lib/local-agent-time"
@@ -74,7 +75,7 @@ export default function LocalAgentPage() {
   const rawViewport = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    if (apiView) return
+    if (!summaryView && view !== "diagnostics") return
     const controller = new AbortController()
     void Promise.resolve().then(() => {
       if (!controller.signal.aborted) setPlaneLoading(true)
@@ -93,7 +94,7 @@ export default function LocalAgentPage() {
       if (!controller.signal.aborted) setPlaneLoading(false)
     })
     return () => controller.abort()
-  }, [refreshToken, apiView])
+  }, [refreshToken, summaryView, view])
 
   React.useEffect(() => {
     if (!summaryView) return
@@ -228,15 +229,13 @@ export default function LocalAgentPage() {
     }
   }, [rawText, view, followTail])
 
-  const copyRawLog = async () => {
-    if (!rawText) return
-    try {
+  const copyText = async (value: string) => {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(rawText)
+        await navigator.clipboard.writeText(value)
       } else {
         // Private LAN HTTP is not a secure context; keep copy usable there.
         const field = document.createElement("textarea")
-        field.value = rawText
+        field.value = value
         field.style.position = "fixed"
         field.style.opacity = "0"
         document.body.appendChild(field)
@@ -248,10 +247,11 @@ export default function LocalAgentPage() {
           field.remove()
         }
       }
-      setCopyStatus("Copied loaded log")
-    } catch {
-      setCopyStatus("Copy unavailable in this browser")
-    }
+  }
+  const copyRawLog = async () => {
+    if (!rawText) return
+    try { await copyText(rawText); setCopyStatus("Copied loaded log") }
+    catch { setCopyStatus("Copy unavailable in this browser") }
   }
 
   const agent = plane?.localAgent
@@ -316,20 +316,7 @@ export default function LocalAgentPage() {
               </p>
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader><CardTitle>GitHub transport</CardTitle></CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="flex items-center gap-2"><GitBranch className="size-4" aria-hidden="true" />
-                <a className={buttonVariants({ variant: "link", className: "underline" })} href="https://github.com/MichalMatu/local-agent"
-                  target="_blank" rel="noreferrer">MichalMatu/local-agent</a></p>
-              <p>Task / result branch: <strong>agent-control</strong></p>
-              <p>Agent source branch: <strong>main</strong></p>
-              <p>Publication: <strong>Not checked by panel</strong></p>
-              <p className="text-xs text-muted-foreground">
-                Repository and branches are documented configuration; local results do not confirm GitHub delivery.
-              </p>
-            </CardContent>
-          </Card>
+          <AgentTransportPanel refreshToken={refreshToken} onPaired={refreshAgent} copyText={copyText} />
         </div>
         <p className="text-xs text-muted-foreground">
           Control-plane status read {formatAgentTime(plane?.observedAt)}. Service running does not guarantee successful task delivery.

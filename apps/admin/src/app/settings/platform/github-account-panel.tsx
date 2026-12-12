@@ -33,8 +33,9 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, onManageConnection, onSelectNode, onSelectPython }: {
+export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
   refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; onManageConnection?: () => void
+  onSelectAgent?: (repository: string) => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
   onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
 }) {
@@ -53,7 +54,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   const [failed, setFailed] = React.useState(false)
   const inFlight = React.useRef(false)
   const notify = useHostingToast()
-  const clearBrowse = () => { setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
+  const clearBrowse = () => { onSelectAgent?.(""); setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
 
   React.useEffect(() => {
     if (inFlight.current) return
@@ -113,10 +114,11 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   }
 
   const disabled = busy || reading
-  const repos = inventory?.repositories.filter(item => item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
+  const repos = inventory?.repositories.filter(item => (!onSelectAgent || item.private) && item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
   function chooseRepository(value: string) {
     setRepo(value); setBranches(null); setBranch(""); setDirectory(null)
-    if (value) void act({ name: "branches", path: value })
+    if (onSelectAgent) onSelectAgent(value)
+    else if (value) void act({ name: "branches", path: value })
   }
   function chooseDirectory(value: string, sha = commit) {
     void act({ name: "directory", path: repo, destination: sha, root: value })
@@ -162,7 +164,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
           {item.name} · {item.private ? "Private" : "Public"}
         </SelectItem>)}</SelectContent>
       </Select>
-      {repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
+      {!onSelectAgent && repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
       {branches && <>
         <Select value={branch || null} disabled={disabled || !branches.branches.length} onValueChange={value => {
           const name = value ?? ""; setBranch(name); setDirectory(null)

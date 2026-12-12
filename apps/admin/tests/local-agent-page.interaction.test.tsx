@@ -52,6 +52,11 @@ const logs = {
   unclassifiedLines: 79, truncated: true,
   notice: "sanitized-log-tail-no-lifecycle-authority",
 }
+const setup = {
+  state: "not-prepared", version: null, sourceSha: null, service: "unverified",
+  binding: { repository: "fixture/private-transport", branch: "agent-control",
+    hostId: "fixture-host", installationId: "fixture-installation" }, retention: null,
+}
 const rawEntry = "2026-11-20_15:00:00.123456 [CMD] TOKEN=exact-secret command=echo raw\n"
 function mockFetch() {
   return vi.fn(async (url: string) => url.includes("mode=local-agent-raw-log")
@@ -65,7 +70,7 @@ function mockFetch() {
       arrayBuffer: async () => new TextEncoder().encode(rawEntry).buffer,
     } : {
       ok: true,
-      json: async () => url.includes("mode=control-plane-diagnostics") ? controlPlane : logs,
+      json: async () => url.includes("mode=control-plane-diagnostics") ? controlPlane : url.includes("mode=local-agent-setup") ? setup : logs,
     })
 }
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -119,22 +124,22 @@ describe("Local Agent read-only overview", () => {
     expect((await screen.findAllByText("Runit running")).length).toBeGreaterThan(0)
     expect(screen.getByText("383")).toBeTruthy()
     expect(screen.getByText(/Uptime 6 d 19 h 50 min 15 s/)).toBeTruthy()
-    expect(screen.getByText("agent-control")).toBeTruthy()
+    expect(await screen.findByText("agent-control")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
     const navigation = screen.getByRole("tablist", { name: "Local Agent sections" })
     expect(navigation.classList.contains("bg-muted")).toBe(true)
     expect(navigation.classList.contains("flex-wrap")).toBe(true)
     expect(screen.getAllByRole("tab").every(tab => tab.classList.contains("h-10"))).toBe(true)
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(screen.getByRole("tab", { name: "Overview" }).id)
-    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), screen.getByRole("link", { name: "MichalMatu/local-agent" })]) {
+    for (const control of [screen.getByRole("button", { name: "Pause log updates" }), screen.getByRole("link", { name: "fixture/private-transport" })]) {
       expect(control.classList.contains("h-8")).toBe(true)
     }
-    expect(screen.getByRole("link", { name: "MichalMatu/local-agent" }).getAttribute("href")).toBe("https://github.com/MichalMatu/local-agent")
+    expect(screen.getByRole("link", { name: "fixture/private-transport" }).getAttribute("href")).toBe("https://github.com/fixture/private-transport")
     expect(screen.getAllByText("Not checked by panel")).toHaveLength(1)
     expect(screen.queryByText("GitHub delivery", { exact: true })).toBeNull()
     expect(screen.getByText(/Current task:/)).toBeTruthy()
     expect(screen.queryByRole("button", { name: /Stop agent|Start agent|Restart agent/i })).toBeNull()
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
     expect(fetcher.mock.calls.every(call => call[1]?.method === "GET")).toBe(true)
     expect(fetcher.mock.calls.every(call => !call[0].includes("token"))).toBe(true)
   })

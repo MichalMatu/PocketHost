@@ -60,7 +60,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent" }: {
     if ((name === "ssh-stop" || name === "ssh-restart") && data.ssh.state !== "running") return
     if (["agent-stop", "ssh-stop", "ssh-restart"].includes(name) && !await confirmation.confirm({
       title: name === "agent-stop" ? "Stop Local Agent" : name === "ssh-stop" ? "Stop SSH" : "Restart SSH",
-      description: name === "agent-stop" ? "Stop only the A8 Local Agent service? No new tasks will run until Start." :
+      description: name === "agent-stop" ? "Stop only the selected Local Agent service? No new tasks will run until Start." :
         name === "ssh-stop" ? "Stop the dedicated A8 SSH service? Remote SSH sessions will disconnect." :
         "Restart only the dedicated A8 SSH service?",
       confirmLabel: name === "ssh-restart" ? "Restart" : "Stop",
