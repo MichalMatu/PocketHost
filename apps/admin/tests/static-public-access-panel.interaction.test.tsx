@@ -321,7 +321,7 @@ it("reads Node inventory independently and navigates to the matching project", a
 
 it("uses the same Public access panel for owner-approved Python publish and unpublish", async () => {
   const pythonId = "python-" + "a".repeat(32)
-  let publication = { ...stopped, siteId: pythonId }
+  let publication: object = { ...stopped, siteId: pythonId }
   const fetcher = vi.fn(async (path: string, init: RequestInit) => {
     if (init.method === "POST") {
       expect(init.headers).toMatchObject({ "X-PocketHost-Intent": "owned-python-project", "X-PocketHost-Node-Owner": "fixture-token" })

@@ -40,18 +40,20 @@ export class PythonProjectWorkflow {
   private readonly runtime: PythonProjectRuntime;
   private readonly container: string;
   private readonly account: Account;
+  private readonly publications: QuickTunnelRegistryController | null;
 
   constructor(
     projects: PythonProjectHost,
     runtime: PythonProjectRuntime,
     container: string,
     account: Account = githubAccount,
-    private readonly publications: QuickTunnelRegistryController | null = null,
+    publications: QuickTunnelRegistryController | null = null,
   ) {
     this.projects = projects;
     this.runtime = runtime;
     this.container = container;
     this.account = account;
+    this.publications = publications;
   }
 
   async list() {
