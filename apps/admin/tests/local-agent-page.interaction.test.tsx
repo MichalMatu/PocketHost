@@ -535,7 +535,7 @@ describe("Local Agent read-only overview", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
     expect(summaries()).toBe(0)
     fireEvent.click(screen.getByRole("tab", { name: "Overview" }))
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
     expect(summaries()).toBe(0)
     fireEvent.click(screen.getByRole("tab", { name: "Tasks & activity" }))
     await waitFor(() => expect(summaries()).toBe(1))
