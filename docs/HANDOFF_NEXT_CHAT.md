@@ -2,20 +2,18 @@
 status: active
 owner: core
 last_reviewed: 2026-12-12
-purpose: Current CF-P02 implementation and CF-P01 acceptance boundary
+purpose: Current CF-P02 deployment and owner acceptance boundary
 ---
 
 # PocketHost — current handoff
 
 ## CF-P02 — named publication (in progress)
 
-**IMPLEMENTATION_IN_PROGRESS / NOT QUALIFIED.** CF-P02 only: dedicated remotely managed A8 Named Tunnel, existing saved account, exact-hostname shared origins, Public access mode for Static/Node/Python. No real Cloudflare writes, deployment, package installation or CF-P03.
+**DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Exact production LIVE `aa48be1bb56ca04c32d0eddd99820f1d0b92066d`; qualified Lab-only descendant `19962e489edccaf68f613cddc02c5a752ba0643d`. Named API, dedicated runit connector, shared exact-hostname dispatcher, durable publication and common Public access for Static/Node/Python deployed. [Receipts](QUALITY_GATES.md#12-december--cf-p02-named-publication-preflight): focused A8 QA PASS, UX-LOCK 209 paths PASS, all three Quick identities/URLs and protected services unchanged. Lab REVIEW resolved: 6/6 A8 checks and 6/6 targeted Mac observations PASS. No product redeploy needed.
 
-[Fresh A8 preflight](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-preflight-20261212-v1.json) PASS: clean DEV/QA, exact LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`, protected baseline, one intentional Quick publication per runtime with identity/URL baseline. Preserve these sessions.
+[Fresh A8 LIVE and hostname admission](https://github.com/MichalMatu/local-agent/blob/da4ba20024e3755709c99bf1ec9cf4a5e228485e/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-hostname-admission-20261212-v1.json) PASS: panel healthy; exact DNS names `cf-test-static.wreckscanner.pl`, `cf-test-node.wreckscanner.pl`, `cf-test-python.wreckscanner.pl` each had zero exact records; zone/DNS/tunnel reads PASS, write permissions unverified. No public mutations.
 
-[Connector capability](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-connector-capability-20261212-v2.json) PASS: cloudflared 2026.11.1 supports token-file; runit available, dedicated name vacant. First transport attempt rejected before execution for budget.
-
-[Static QA](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-cf-p02-static-qa-20261212-v1.json) at `0a16f1f7176e51b1c51ad545d85ca0cdc7ec972d`: 9/12 PASS; format, structure, docs failed. Correct these, exact-SHA types and focused runtime/UI QA, UX-LOCK and before/after Test Lab; compare all three retained Quick identities/URLs. No routine decision needed. Real test requires grouped owner approval for three isolated projects and verified test subdomains (not IleStoi.pl or PhotoMap.pl). No public mutations yet.
+**One remaining owner decision:** explicitly approve one new dedicated tunnel, three isolated synthetic fixtures and their exact test hostnames, publication/HTTPS/independence/unpublish/republish and owned-test rollback. Recheck collisions before writes; stop on ambiguity. Preserve three existing Quick Tunnels, production domains, external connectors and all owner data. No reboot, migration or CF-P03. No full regression or endurance claim.
 
 ## CF-P01 — temporary HTTPS handoff
 
