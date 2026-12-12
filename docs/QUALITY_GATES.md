@@ -7,11 +7,11 @@ purpose: Current scoped qualification and historical evidence boundaries
 
 # Quality gates
 
-**Current:** CF-P01 OWNER_ACCEPTED / PUBLICATION_INTENT_PENDING. Exact qualified A8 LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`. Private-LAN Recovery R01–R05 remains CLOSED_SCOPED at prior LIVE `d62dc05b`. Prior Python Hosting and F01–F13b UX evidence retained; owner interactive acceptance separate. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
+**Current:** CF-P01 CLOSED_SCOPED / ACCEPTED. Exact qualified A8 LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`. Private-LAN Recovery R01–R05 remains CLOSED_SCOPED at prior LIVE `d62dc05b`. Prior Python Hosting and F01–F13b UX evidence retained; owner interactive acceptance separate. Earlier CL-01–07 accepted / CLOSED_SCOPED; ST-02R deferred. See [current handoff](HANDOFF_NEXT_CHAT.md).
 
 ## 12 December — CF-P01 temporary HTTPS parity
 
-**OWNER_ACCEPTED / PUBLICATION_INTENT_PENDING.** Exact production LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`; Test Lab only descendant `536bcf09b16a0cd6aac6d191744f3dd019b2e609`. Static/Node/Python share the existing Quick Tunnel worker, kind-aware admission and Public access panel/hook; Python uses the existing HTTP origin transport. Services → Cloudflare includes all three. No new supervisor, persistence migration, Named Tunnel or DNS changes.
+**CLOSED_SCOPED / ACCEPTED.** Exact production LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`; Test Lab only descendant `536bcf09b16a0cd6aac6d191744f3dd019b2e609`. Static/Node/Python share the existing Quick Tunnel worker, kind-aware admission and Public access panel/hook; Python uses the existing HTTP origin transport. Services → Cloudflare includes all three. No new supervisor, persistence migration, Named Tunnel or DNS changes.
 
 - [A8 focused QA](https://github.com/MichalMatu/local-agent/commit/a8ae7fba785a52315a246f1dc531bf8f1c3ffd3a): exact production SHA, 19/19 checks PASS (syntax, format, structure, boundaries, both lints/types, nine backend and three UI test files). 29 other mapped files deferred; no full regression or standalone build certification.
 - [Guarded deployment](https://github.com/MichalMatu/local-agent/commit/2f799f52ed72104f711b63165ad2ca9ba19010d0): UX-LOCK 208 paths PASS, exact LIVE/checkout and panel HTTP verified, protected services unchanged. Both Python apps retained releases, ports, PID/start ticks, LAN root/health HTTP 200. Publication inventories HTTP 200, zero sessions in each runtime, Node/Python enabled, limit eight per kind; exact Python detail GET 200/stopped/identity match. No publication POST or WAN operation.

@@ -42,7 +42,7 @@ Audited exact source `bbe9e66ddc202411ea6201cd8146225ece00cc39`. Recovery R01–
 
 ### Implementation order — FAST FLOW
 
-CF-P01 (CF4B/C0–C1) is **OWNER_ACCEPTED / PUBLICATION_INTENT_PENDING** on exact A8 LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`. See [qualification](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [owner acceptance](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Real HTTPS accepted for all three runtimes: Static automated, Node/Python owner-reported; final read-only inventory check pending. No next packet authorized.
+CF-P01 (CF4B/C0–C1) is **CLOSED_SCOPED / ACCEPTED** on exact A8 LIVE `9acf85989aee83d44d2b566b0d5444c35dfb3918`. See [qualification](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [owner acceptance](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Real HTTPS accepted for all three runtimes: Static automated, Node/Python owner-reported; final read-only inventory PASS; one active publication per runtime intentionally retained by owner instruction. No next packet authorized.
 
 Execution is delegated by the supervisory chat in bounded packets. First packet CF4B = C0/C1 (temporary HTTPS parity); stop at the documented handoff after its focused qualification and guarded deployment, or a specific blocker. Subsequent packets are assigned separately. Do not silently include named-tunnel or migration implementation. An owner-approved real disposable public smoke is required for external HTTPS acceptance; without it record READY_FOR_OWNER_ACCEPTANCE, not ACCEPTED. Existing worker IPC and active URLs must survive panel updates.
 
