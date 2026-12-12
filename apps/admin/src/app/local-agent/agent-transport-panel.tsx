@@ -7,19 +7,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
 import { useHostingToast } from "@/app/use-hosting-toast"
 
+const bindingSchema = z.object({
+  repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
+  branch: z.literal("agent-control"), hostId: z.string(), installationId: z.string(),
+}).strict()
+
 const setupSchema = z.object({
   state: z.enum(["not-prepared", "prepared-disabled", "configured", "unverified"]),
   version: z.string().nullable(),
   sourceSha: z.string().regex(/^[a-f0-9]{40}$/).nullable(),
   service: z.enum(["running", "stopped", "unverified"]),
-  binding: z.object({
-    repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
-    branch: z.literal("agent-control"), hostId: z.string(), installationId: z.string(),
-  }).strict().nullable(),
-  legacyBinding: z.object({
-    repository: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/),
-    branch: z.literal("agent-control"), hostId: z.string(), installationId: z.string(),
-  }).strict().nullable(),
+  binding: bindingSchema.nullable(),
+  legacyBinding: bindingSchema.nullable(),
   retention: z.number().int().positive().nullable(),
 }).strict()
 type Setup = z.infer<typeof setupSchema>

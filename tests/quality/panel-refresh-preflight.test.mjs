@@ -167,3 +167,23 @@ test('owned panel evidence requires the canonical Vite argv, never substring mat
     );
   }
 });
+
+test('guard admits only the exact verified PocketHost Agent registration', async () => {
+  const { assertManagedAgentRegistration } = await import('../../ops/termux/refresh-panel.mjs');
+  const expected = '/private/owned/runit/services/termux-agent';
+  const prepared = { state: 'prepared-disabled', service: 'stopped' };
+  assert.doesNotThrow(() => assertManagedAgentRegistration(true, expected, expected, prepared));
+  assert.doesNotThrow(() =>
+    assertManagedAgentRegistration(true, expected, expected, {
+      state: 'configured',
+      service: 'running',
+    }),
+  );
+  for (const [link, target, setup] of [
+    [false, expected, prepared],
+    [true, '/foreign', prepared],
+    [true, expected, { state: 'unverified', service: 'running' }],
+    [true, expected, { state: 'configured', service: 'unverified' }],
+  ])
+    assert.throws(() => assertManagedAgentRegistration(link, target, expected, setup));
+});

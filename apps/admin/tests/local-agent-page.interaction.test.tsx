@@ -631,3 +631,60 @@ describe("diagnostic data contracts and duration formatting", () => {
     } })).toThrow()
   })
 })
+
+describe("PocketHost Agent setup with independent legacy transport", () => {
+  it("shows the prepared configurator, selects a private repo, retries a rejected credential and confirms the new binding", async () => {
+    const prepared = { ...setup, state: "prepared-disabled", version: "4.20.16",
+      sourceSha: "a".repeat(40), service: "stopped", retention: 50 }
+    const configured = { ...prepared, state: "configured", service: "running",
+      binding: { repository: "fixture/new-private", branch: "agent-control",
+        hostId: "pockethost-fixture", installationId: "new-installation" } }
+    let paired = false
+    let attempts = 0
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        const input = JSON.parse(String(init.body))
+        if (input.action === "github-account") {
+          expect(input.name).toBe("inspect")
+          return { ok: true, json: async () => ({ configured: true, login: "fixture", complete: true,
+            repositories: [{ name: "fixture/new-private", private: true },
+              { name: "fixture/public", private: false }] }) }
+        }
+        expect(input.action).toBe("local-agent-setup")
+        expect(input.path).toBe("fixture/new-private")
+        attempts++
+        if (attempts === 1) return { ok: false }
+        paired = true
+        return { ok: true, json: async () => configured }
+      }
+      return { ok: true, json: async () =>
+        url.includes("mode=local-agent-setup") ? (paired ? configured : prepared) :
+        url.includes("mode=github-account") ? { configured: true, login: "fixture" } :
+        url.includes("mode=control-plane-diagnostics") ? controlPlane : logs }
+    })
+    vi.stubGlobal("fetch", fetcher)
+    render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
+    expect(await screen.findByText(/ready to configure/)).toBeTruthy()
+    expect(screen.getByRole("link", { name: "fixture/private-transport" })).toBeTruthy()
+    const save = screen.getByRole("button", { name: "Save & Start" })
+    expect((save as HTMLButtonElement).disabled).toBe(true)
+    const user = userEvent.setup()
+    const picker = await screen.findByLabelText("Repository")
+    await user.click(picker)
+    expect(screen.queryByText("fixture/public · Public")).toBeNull()
+    await user.click(await screen.findByText("fixture/new-private · Private"))
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false))
+    const token = screen.getByLabelText("Repository-scoped write token (if needed)") as HTMLInputElement
+    fireEvent.change(token, { target: { value: "invalid-fixture-token" } })
+    await user.click(save)
+    await waitFor(() => expect(attempts).toBe(1))
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false))
+    expect(token.value).toBe("")
+    fireEvent.change(token, { target: { value: "github_pat_fixture_not_a_real_credential" } })
+    await user.click(save)
+    expect(await screen.findByRole("button", { name: "Copy ChatGPT pairing instructions" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "fixture/new-private" })).toBeTruthy()
+    expect(screen.getByRole("link", { name: "fixture/private-transport" })).toBeTruthy()
+    expect(attempts).toBe(2)
+  })
+})

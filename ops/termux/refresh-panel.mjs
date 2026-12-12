@@ -239,6 +239,17 @@ function inspect(root, expectedHead) {
   return { pid, ticks: evidence.ticks, gatewayHost: gateway.bind };
 }
 
+/** Admit only the specifically prepared PocketHost Agent; never adopt a foreign link. */
+export function assertManagedAgentRegistration(link, target, expected, setup) {
+  requireCondition(
+    link &&
+      target === expected &&
+      (setup.state === 'prepared-disabled' || setup.state === 'configured') &&
+      setup.service !== 'unverified',
+    'Unverified PocketHost Agent registration',
+  );
+}
+
 function externalStates() {
   const entries = readdirSync(globalServiceRoot).sort();
   const states = {};
@@ -252,12 +263,11 @@ function externalStates() {
       // Treat the new service as protected, never as a generic worker.
       const expected = path.join(managedAgentRoot(home), 'runit/services/termux-agent');
       const before = new ManagedAgentHost().inspect();
-      requireCondition(
-        meta.isSymbolicLink() &&
-          readlinkSync(target) === expected &&
-          (before.state === 'prepared-disabled' || before.state === 'configured') &&
-          before.service !== 'unverified',
-        'Unverified PocketHost Agent registration',
+      assertManagedAgentRegistration(
+        meta.isSymbolicLink(),
+        meta.isSymbolicLink() ? readlinkSync(target) : null,
+        expected,
+        before,
       );
       const observed = status(expected);
       const after = new ManagedAgentHost().inspect();
