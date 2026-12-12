@@ -341,7 +341,7 @@ export class ControlPlaneDiagnosticHost {
         const stat = lstatSync(dir);
         if (!stat.isDirectory() || stat.isSymbolicLink()) throw Error('invalid-owner');
       }
-      const marker = this.marker(path.join(projects, 'PocketHost-P3-Preview-20261106.json'));
+      const marker = this.marker(path.join(state, 'panel-owner.json'));
       const gateway = this.marker(path.join(state, 'lan-gateway.json'));
       const pid = marker.pid;
       const ticks = String(marker.startTicks ?? '');
@@ -354,11 +354,14 @@ export class ControlPlaneDiagnosticHost {
         !inside(projects, cwd) ||
         !cwd.endsWith('/apps/admin') ||
         marker.port !== 8787 ||
+        marker.managedBy !== 'termux-runit/pockethost-panel' ||
+        gateway.managedBy !== marker.managedBy ||
         gateway.owner !== 'PocketHost' ||
         gateway.pid !== pid ||
         gateway.cwd !== cwd ||
         String(gateway.startTicks ?? '') !== ticks ||
-        gateway.adminPort !== 18878
+        gateway.adminPort !== 18878 ||
+        gateway.sitePort !== 18879
       )
         throw Error('invalid-owner');
       const root = path.dirname(path.dirname(cwd));

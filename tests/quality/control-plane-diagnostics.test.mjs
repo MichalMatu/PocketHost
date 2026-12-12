@@ -40,15 +40,24 @@ function fixture() {
     mkdirSync(path.join(sv, name));
     symlinkSync(path.join(sv, name), path.join(services, name));
   }
-  const marker = path.join(projects, 'PocketHost-P3-Preview-20261106.json');
+  const marker = path.join(gatewayFolder, 'panel-owner.json');
   const gateway = path.join(gatewayFolder, 'lan-gateway.json');
-  const m = { pid: 98, startTicks: '555', cwd: admin, port: 8787, sourceSha: a };
+  const m = {
+    pid: 98,
+    startTicks: '555',
+    cwd: admin,
+    port: 8787,
+    sourceSha: a,
+    managedBy: 'termux-runit/pockethost-panel',
+  };
   const g = {
     owner: 'PocketHost',
     pid: 98,
     startTicks: '555',
     cwd: admin,
     adminPort: 18878,
+    sitePort: 18879,
+    managedBy: m.managedBy,
     sourceSha: a,
   };
   writeFileSync(marker, JSON.stringify(m));
@@ -478,6 +487,24 @@ test('private Agent runit accepts real sv suffix with normally down and logger s
     ).inspect().localAgent.runit;
     assert.equal(unknown.state, 'unknown');
     assert.equal(unknown.error, 'unavailable');
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test('canonical runit owner record is required; legacy preview marker cannot substitute', () => {
+  const f = fixture();
+  try {
+    rmSync(f.marker);
+    writeFileSync(
+      path.join(f.home, 'Projects/PocketHost-P3-Preview-20261106.json'),
+      JSON.stringify(f.m),
+    );
+    assert.equal(build(f).inspect().pocketHost.owner.state, 'unverified');
+    writeFileSync(f.marker, JSON.stringify({ ...f.m, managedBy: 'foreign' }));
+    assert.equal(build(f).inspect().pocketHost.owner.reason, 'invalid-owner');
+    writeFileSync(f.marker, JSON.stringify(f.m));
+    assert.equal(build(f).inspect().pocketHost.owner.state, 'verified');
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
