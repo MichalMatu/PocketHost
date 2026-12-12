@@ -145,3 +145,35 @@ test('excludes clipped technical inputs but retains real undersized controls', (
   });
   assert.equal(result.smallControls, 5);
 });
+
+test('classifies the observed Base UI fixed clipped text input without hiding small controls', () => {
+  const technical = (attributes = {}, style = {}, type = 'text', size = 1) => ({
+    ...element({ left: 10, right: 10 + size, width: size, height: size, interactive: true }),
+    tagName: 'INPUT',
+    type,
+    getAttribute: (name) =>
+      ({ 'aria-hidden': 'true', tabindex: '-1', ...attributes })[name] ?? null,
+    style: { position: 'fixed', overflow: 'clip', clip: 'auto', clipPath: 'inset(50%)', ...style },
+  });
+  const nodes = [
+    technical(),
+    technical({ tabindex: '0' }),
+    technical({ 'aria-hidden': 'false' }),
+    technical({}, { clipPath: 'none' }),
+    technical({}, { overflow: 'visible' }),
+    technical({}, { position: 'static' }),
+    technical({}, {}, 'checkbox'),
+    technical({}, {}, 'text', 12),
+    element({ left: 10, right: 20, width: 10, height: 20, interactive: true }),
+  ];
+  const doc = {
+    querySelectorAll: () => nodes,
+    documentElement: { scrollWidth: 390, scrollHeight: 800 },
+    body: { scrollHeight: 800 },
+  };
+  const result = inspectPageGeometry({
+    doc,
+    win: { innerWidth: 390, getComputedStyle: (node) => node.style },
+  });
+  assert.equal(result.smallControls, 8);
+});

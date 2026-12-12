@@ -40,7 +40,7 @@ export function inspectPageGeometry({ doc = globalThis.document, win = globalThi
       }
     }
     // Base UI Select maintains a clipped input for form/autofill integration.
-    // Exclude only the non-focusable, visually hidden 1px input, not visible controls.
+    // Exclude only the visually clipped 1px input outside the tab order, not visible controls.
     const hiddenFormInput =
       node.tagName === 'INPUT' &&
       r.width <= 1 &&
@@ -50,10 +50,15 @@ export function inspectPageGeometry({ doc = globalThis.document, win = globalThi
       (() => {
         const style = win.getComputedStyle?.(node);
         return (
-          style?.position === 'absolute' &&
-          style.overflow === 'hidden' &&
-          (/^rect\(0px,? 0px,? 0px,? 0px\)$/.test(style.clip) ||
-            /^inset\(50%\)$/.test(style.clipPath))
+          (style?.position === 'absolute' &&
+            style.overflow === 'hidden' &&
+            (/^rect\(0px,? 0px,? 0px,? 0px\)$/.test(style.clip) ||
+              /^inset\(50%\)$/.test(style.clipPath))) ||
+          (node.type === 'text' &&
+            style?.position === 'fixed' &&
+            style.overflow === 'clip' &&
+            style.clip === 'auto' &&
+            style.clipPath === 'inset(50%)')
         );
       })();
     if (
