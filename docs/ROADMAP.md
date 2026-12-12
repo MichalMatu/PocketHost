@@ -1,7 +1,7 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-12
 purpose: Ordered post-v1 backlog and scope boundaries
 ---
 
@@ -10,6 +10,10 @@ purpose: Ordered post-v1 backlog and scope boundaries
 [Complete earlier roadmap and decisions](https://github.com/MichalMatu/PocketHost/blob/7e44b688d29ec004f777152e1588bae37bdc8ec2/docs/ROADMAP.md). Older status snapshots are historical, not active instructions. Existing section anchors are retained.
 
 ## Current state
+
+CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED. [Current handoff](HANDOFF_NEXT_CHAT.md). CF-P04 (one-time service migration) and CF-P05 (production acceptance) are DEFERRED / SEPARATE OWNER ASSIGNMENT; they do not block further development. No production cutover or full resilience certification implied.
+
+**Proposed next development order, pending owner feedback and scope approval:** grouped owner fixes; standalone installation/update; off-device backup and verified restore; GitHub Auto Deploy; monitoring/notifications; shared data tools and non-HTTP Applications/Laboratory; later Premium after distribution/security prerequisites. PHP, Companion/Shizuku and other speculative features remain optional. FAST FLOW, 80/20, shared UX and existing gates apply.
 
 **ST-01–ST-04 CLOSED_SCOPED, 9 December 2026.** Final exact-source QA at 4d7ace0 (237/237 files, zero ESLint warnings), guarded deployment and scoped browser review passed; merged branch retirement passed, A8 ref synchronization and owner panel acceptance PASS; CL-01–07 CLOSED_SCOPED; ST-02R is deferred to Companion/Shizuku. No new development without a concrete owner-authorized next scope. [Current acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 
@@ -73,7 +77,7 @@ No baseline changes or exceptions. Keep current appearance and existing shared c
 - S12 Python Hosting: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE on A8. See [Python Hosting plan](PYTHON_HOSTING_PLAN.md) and [release evidence](checkpoints/2026-12-10-python-hosting-release.md). PHP remains deferred.
 - Future Applications: persistent non-HTTP Python/Node programs and workers, after Python Hosting qualification; separate scope.
 - Future Laboratory: bounded one-shot code execution and experiments, after Applications; separate scope, distinct from developer Test Lab.
-- CF1: static Quick Tunnel scoped acceptance; two-site continuity qualified, eight simultaneous live tunnels/endurance not certified. CF3: local setup and owner read/save accepted; P07 local file correction qualified. CF2, CF4, CF5: deferred.
+- CF1: static Quick Tunnel scoped acceptance; two-site continuity qualified, eight simultaneous live tunnels/endurance not certified. CF3: local setup and owner read/save accepted; P07 local file correction qualified. CF-P01/02 accepted; CF-P03 closed scoped; operational migration/production acceptance and broader recovery/endurance separately deferred.
 
 See [deferred feature sprints](DEFERRED_FEATURE_SPRINTS.md), [Cloudflare roadmap](CLOUDFLARE_ROADMAP.md), [backup plan](P1_OFF_DEVICE_RESTIC_PLAN.md).
 
