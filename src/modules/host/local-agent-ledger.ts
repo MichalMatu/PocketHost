@@ -70,7 +70,7 @@ export function readAgentLedger(
       if (!entry.isDirectory() || entry.isSymbolicLink() || resolve(parent) !== parent)
         return out;
     }
-    const entries = (kind: 'claims' | 'results'): Set<string> | null => {
+    const entries = (kind: 'claims' | 'results' | 'retired-results'): Set<string> | null => {
       try {
         const folder = path.join(state, kind);
         const entry = lstatSync(folder);
@@ -83,7 +83,9 @@ export function readAgentLedger(
           names.add(item.name);
         }
         return names;
-      } catch {
+      } catch (error) {
+        if (kind === 'retired-results' && (error as NodeJS.ErrnoException).code === 'ENOENT')
+          return new Set();
         return null;
       }
     };
@@ -91,21 +93,55 @@ export function readAgentLedger(
     const results = entries('results');
     out.claims = claims?.size ?? null;
     out.results = results?.size ?? null;
-    if (!claims || !results) return out;
+    const retired = entries('retired-results');
+    if (!claims || !results || !retired) return out;
+    // A compact receipt is not a full result spool. A directory inventory is
+    // local evidence only; strict lifecycle checks also validate each receipt.
+    if (strict) {
+      for (const name of retired) {
+        const receipt = readBounded(path.join(state, 'retired-results', name), 4096);
+        const claim = readBounded(path.join(state, 'claims', name), 4096);
+        const id = name.slice(0, -5);
+        if (
+          !record(receipt) ||
+          !record(claim) ||
+          Object.keys(receipt).sort().join(',') !==
+            'id,result_oid,status,target_host_id,target_installation_id,task_digest,version' ||
+          Object.keys(claim).sort().join(',') !== 'id,status,task_digest,version' ||
+          receipt.version !== 1 ||
+          claim.version !== 1 ||
+          receipt.id !== id ||
+          claim.id !== id ||
+          claim.status !== 'execution_may_have_started' ||
+          typeof claim.task_digest !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(claim.task_digest) ||
+          receipt.task_digest !== claim.task_digest ||
+          !['done', 'failed'].includes(String(receipt.status)) ||
+          typeof receipt.target_host_id !== 'string' ||
+          !receipt.target_host_id ||
+          typeof receipt.target_installation_id !== 'string' ||
+          !receipt.target_installation_id ||
+          typeof receipt.result_oid !== 'string' ||
+          !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(receipt.result_oid)
+        )
+          return unavailable();
+      }
+    }
+    const completed = new Set([...results, ...retired]);
     out.unresolved = 0;
     out.orphan = 0;
-    for (const name of claims) if (!results.has(name)) out.unresolved++;
-    for (const name of results) if (!claims.has(name)) out.orphan++;
+    for (const name of claims) if (!completed.has(name)) out.unresolved++;
+    for (const name of completed) if (!claims.has(name)) out.orphan++;
     type Entry = { name: string; mtime: number };
     const newest = (kind: 'claims' | 'results', names: Set<string>, limit: number) => {
       const selected: Entry[] = [];
       for (const name of names) {
-        const completed = kind === 'claims' && results.has(name);
-        if (completed && !strict) continue;
+        const resolved = kind === 'claims' && completed.has(name);
+        if (resolved && !strict) continue;
         const info = lstatSync(path.join(state, kind, name));
         if (!info.isFile() || info.isSymbolicLink() || !Number.isFinite(info.mtimeMs))
           throw Error('untrusted-ledger-entry');
-        if (completed) continue;
+        if (resolved) continue;
         const entry = { name, mtime: info.mtimeMs };
         const position = selected.findIndex((previous) => previous.mtime < entry.mtime);
         if (position >= 0) selected.splice(position, 0, entry);
