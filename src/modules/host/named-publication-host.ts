@@ -34,6 +34,11 @@ export type NamedPublicationStatus = NamedPublication & {
 };
 
 function remoteRoutes(config: Record<string, unknown>, state: NamedState): NamedIngress[] {
+  const warp = config['warp-routing'] ?? config.warp_routing;
+  if (warp && (typeof warp !== 'object' || (warp as Record<string, unknown>).enabled !== false))
+    throw Error('named-ingress-foreign-route');
+  if (config.originRequest && (typeof config.originRequest !== 'object' || Object.keys(config.originRequest).length > 0))
+    throw Error('named-ingress-foreign-route');
   const ingress = config.ingress ?? [];
   if (!Array.isArray(ingress)) throw Error('named-ingress-unverified');
   const routes: NamedIngress[] = [];

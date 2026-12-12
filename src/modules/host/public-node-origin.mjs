@@ -65,12 +65,12 @@ function reject(response, status) {
 }
 
 /** Shared application HTTP transport; wrappers retain distinct identity admission.
- * @param {{resolveTarget: () => any, allowRequest?: (request: http.IncomingMessage) => number}} options
+ * @param {{resolveTarget: () => any, allowRequest?: (request: http.IncomingMessage) => number, publicHostname?: string}} options
  * @param {RegExp} identity
  * @param {((target: any) => ((observation: any) => boolean) | undefined) | null} [resolveRecorder]
  */
 function createApplicationOrigin(
-  { resolveTarget, allowRequest = () => 200 },
+  { resolveTarget, allowRequest = () => 200, publicHostname },
   identity,
   resolveRecorder = null,
 ) {
@@ -109,7 +109,17 @@ function createApplicationOrigin(
         port: target.port,
         path: route,
         method: request.method,
-        headers: { ...applicationHeaders(request.headers), host: '127.0.0.1:' + target.port },
+        headers: {
+          ...applicationHeaders(request.headers),
+          ...(publicHostname
+            ? {
+                host: publicHostname,
+                'x-forwarded-host': publicHostname,
+                'x-forwarded-proto': 'https',
+                'x-forwarded-port': '443',
+              }
+            : { host: '127.0.0.1:' + target.port }),
+        },
         agent: false,
         timeout: 10000,
       },

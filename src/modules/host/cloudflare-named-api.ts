@@ -28,6 +28,8 @@ function id(value: unknown, pattern: RegExp): string {
 }
 
 export function publicationHostname(zone: string, subdomain: string): string {
+  if (subdomain && !LABEL.test(subdomain.toLowerCase()))
+    throw Error('invalid-publication-subdomain');
   const name = subdomain ? subdomain.toLowerCase() + '.' + zone.toLowerCase() : zone.toLowerCase();
   if (name.length > 253 || !name.split('.').every((label) => LABEL.test(label)))
     throw Error('invalid-publication-hostname');

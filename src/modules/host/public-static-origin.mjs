@@ -58,7 +58,7 @@ function reject(response, status) {
  * Never starts a tunnel or listens on LAN/WAN. Re-attests the existing
  * static process on each request and forwards no visitor-supplied headers.
  */
-export async function startPublicStaticOrigin({ siteId, resolveSite = lookupHostedSite }) {
+export function createPublicStaticOrigin({ siteId, resolveSite = lookupHostedSite }) {
   if (!SITE_ID.test(siteId)) throw new RangeError('Invalid public site identity');
   const server = http.createServer((request, response) => {
     if (!['GET', 'HEAD'].includes(request.method)) {
@@ -121,6 +121,11 @@ export async function startPublicStaticOrigin({ siteId, resolveSite = lookupHost
   server.requestTimeout = 10000;
   server.headersTimeout = 5000;
   server.keepAliveTimeout = 2000;
+  return server;
+}
+
+export async function startPublicStaticOrigin(options) {
+  const server = createPublicStaticOrigin(options);
   await new Promise((resolve, rejectStart) => {
     server.once('error', rejectStart);
     server.listen(0, '127.0.0.1', () => {
