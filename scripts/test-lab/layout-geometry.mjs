@@ -39,7 +39,25 @@ export function inspectPageGeometry({ doc = globalThis.document, win = globalThi
         unlabeledSamples.push({ ...sample(), icon: Boolean(node.querySelector('svg')) });
       }
     }
+    // Base UI Select maintains a clipped input for form/autofill integration.
+    // Exclude only the non-focusable, visually hidden 1px input, not visible controls.
+    const hiddenFormInput =
+      node.tagName === 'INPUT' &&
+      r.width <= 1 &&
+      r.height <= 1 &&
+      node.getAttribute('aria-hidden') === 'true' &&
+      node.getAttribute('tabindex') === '-1' &&
+      (() => {
+        const style = win.getComputedStyle?.(node);
+        return (
+          style?.position === 'absolute' &&
+          style.overflow === 'hidden' &&
+          (/^rect\(0px,? 0px,? 0px,? 0px\)$/.test(style.clip) ||
+            /^inset\(50%\)$/.test(style.clipPath))
+        );
+      })();
     if (
+      !hiddenFormInput &&
       node.matches("a,button,input,select,textarea,[role='button']") &&
       (r.width < 32 || r.height < 32)
     ) {
