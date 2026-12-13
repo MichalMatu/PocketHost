@@ -522,3 +522,22 @@ it("reads build reviews without executing code", async () => {
   })
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
 })
+
+
+it("keeps disabled Node feedback in the actual catalog and create cards without a token prompt", async () => {
+  const requests = vi.fn(async () => ({ ok: false, status: 404 }))
+  vi.stubGlobal("fetch", requests)
+  const catalog = render(<MemoryRouter initialEntries={["/projects"]}><ProjectsPage /></MemoryRouter>)
+  const message = await screen.findByText("Node Hosting is not enabled on this panel.")
+  expect(screen.getByRole("region", { name: "Node.js applications" }).contains(message)).toBe(true)
+  expect(message.closest('[data-slot="card"]')).toBeTruthy()
+  expect(screen.queryByLabelText("Node owner token")).toBeNull()
+  expect((screen.getByRole("button", { name: "Add application" }) as HTMLButtonElement).disabled).toBe(true)
+  catalog.unmount()
+  render(<MemoryRouter initialEntries={["/projects/new"]}><ProjectsPage /></MemoryRouter>)
+  const createMessage = await screen.findByText("Node Hosting is not enabled on this panel.")
+  expect(screen.getByRole("region", { name: "Create Node.js project" }).contains(createMessage)).toBe(true)
+  expect(screen.queryByLabelText("Node owner token")).toBeNull()
+  expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(requests.mock.calls).toHaveLength(2)
+})
