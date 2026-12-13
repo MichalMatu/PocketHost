@@ -5,6 +5,7 @@ import { NodeRuntimeHistory } from "@/app/projects/node-runtime-history"
 import { useEffect } from "react"
 import { HostingOwnerUnlock } from "@/app/security/hosting-owner-unlock"
 import { lockHostingOwner } from "@/app/security/hosting-session"
+import { NodeAccessView } from "@/app/projects/views/node-access-view"
 import { NodeFeedback } from "@/app/projects/views/node-feedback"
 import { NodeCatalogView } from "@/app/projects/views/node-catalog-view"
 import { NodeCreateView } from "@/app/projects/views/node-create-view"
@@ -20,7 +21,7 @@ import { NodeSourceView } from "@/app/projects/views/node-source-view"
 import { NodeReleasesView } from "@/app/projects/views/node-releases-view"
 
 /** Shared workflow regression fixture; production navigation is tested independently. */
-export default function NodeProjectWorkflowHarness() {
+export default function NodeProjectWorkflowHarness({ showUnlockFixture = true }: { showUnlockFixture?: boolean }) {
   const c = useNodeProjectController()
   useEffect(() => () => lockHostingOwner(), [])
   const current = c.selected && c.catalogState === "ready" ? { ...c, selected: c.selected } : null
@@ -31,7 +32,9 @@ export default function NodeProjectWorkflowHarness() {
         <NodeRefresh controller={c} />
       </div>
       <NodeCatalogView controller={c} />
-      {c.catalogState === "ready" && c.accessMode === "protected" && <HostingOwnerUnlock configured={null} />}
+      {showUnlockFixture
+        ? c.catalogState === "ready" && c.accessMode === "protected" && <HostingOwnerUnlock configured={null} />
+        : <NodeAccessView controller={c} />}
       <NodeFeedback controller={c} />
       {current && <section className="space-y-4 rounded-lg border p-4">
         <NodeProjectSummary controller={current} />

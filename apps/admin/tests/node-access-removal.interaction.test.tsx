@@ -48,7 +48,7 @@ function setup(mode: string, state: "stopped" | "running" | "unknown", removalOK
     return { ok: false, status: 404 }
   })
   vi.stubGlobal("fetch", requests)
-  render(<MemoryRouter><ProjectsPage /></MemoryRouter>)
+  render(<MemoryRouter><ProjectsPage showUnlockFixture={false} /></MemoryRouter>)
   return requests
 }
 
