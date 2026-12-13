@@ -86,3 +86,14 @@ test('hosting requests the Termux wake-lock after identity checks and at owned p
     assert.doesNotMatch(source, /termux-wake-unlock/);
   }
 });
+
+test('cold bootstrap prepares and qualifies shared hosting before starting the panel', () => {
+  assert.ok(installer.indexOf('existing Python profile requires inspection') < installer.indexOf('pkg install -y'));
+  assert.ok(installer.indexOf('existing Python selection requires inspection') < installer.indexOf('pkg install -y'));
+  assert.match(bootstrap, /hosting-preparation\.ts/);
+  const preparation = bootstrap.indexOf('await prepareHostingRuntime(hostingPlan)');
+  const selection = bootstrap.indexOf('selectPreparedPythonProfile(hosting.profile)');
+  assert.ok(preparation > bootstrap.indexOf('  createOwnedState();'));
+  assert.ok(selection > preparation);
+  assert.ok(selection < bootstrap.indexOf("report.stage = 'agent-prepare'"));
+});
