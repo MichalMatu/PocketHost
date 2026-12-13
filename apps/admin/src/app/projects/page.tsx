@@ -61,7 +61,7 @@ function NodeProjectsPage() {
           <CardHeader>
             <CardTitle><h2 id="node-catalog-heading">Node.js applications</h2></CardTitle>
             <CardAction>
-              <Button className={pageActionClass} disabled={c.busy} onClick={() => go("/projects/new")}>
+              <Button className={pageActionClass} disabled={c.busy || c.catalogState === "disabled"} onClick={() => go("/projects/new")}>
                 <Plus aria-hidden="true" data-icon="inline-start" />Add application
               </Button>
             </CardAction>
