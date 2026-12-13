@@ -1,5 +1,5 @@
 ---
-status: ssh-package-diagnostics
+status: installed-owner-journey-pending
 owner: product
 last_reviewed: 2026-12-13
 purpose: FR-04 physical clean Termux and user journey; scoped independent diagnostics
@@ -7,7 +7,7 @@ purpose: FR-04 physical clean Termux and user journey; scoped independent diagno
 
 # FR-04 — Fresh Install & User Journey
 
-**FR-04B / SSH_PACKAGE_DIAGNOSTICS.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
+**FR-04C / INSTALL_PASS — FR-04D OWNER_JOURNEY_PENDING.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
 
 ## Preparation checkpoint
 
@@ -40,6 +40,10 @@ Owner confirmed `curl --version` reports 8.24.0 after the full package upgrade; 
 ## FR-04C — Install and first-run UX
 
 Use [official README command](../README.md#install-on-a-fresh-termux-device). Pin observed main/installed full SHA; refuse unexpected source changes. Capture first attempt without ad hoc dependency fixes. Verify exit, owned panel/watch services, prepared-disabled bundled Agent, HTTP 200 on phone. Installer currently prints local `http://127.0.0.1:8787/`, LAN settings hint and no Termux:Boot/public endpoint notice. Desired concise success summary: installed/verified panel, actual local URL, tap/open in browser instruction, Agent ready for setup only if verified, LAN disabled and Settings → Network Access instructions, source revision for diagnostics. Show actual LAN URL only after explicit LAN enable and verified address/listener; no automatic unauthenticated LAN or public exposure. No fictional successful service status. If improving installer, one scoped patch with exact targeted QA and real retry on clean/explicitly reset environment; no silent manual correction or fresh installer rerun over partial state.
+
+## Current checkpoint — physical install PASS
+
+Owner changed the Termux mirror to `mirror.accum.se` using the standard mirror selection flow. Owner ran the README installer through the verified MacBook SSH session. Pasted terminal evidence confirms successful installation of 50 system packages, Node.js 26.14.0, Python 3.14.10, npm 12.2.3, both npm lockfile installs (188 and 507 packages), service-daemon start and final cold-bootstrap JSON `PASS`, stage `complete`, deployment `applied`, protected services `unchanged`, Agent `prepared-disabled`, sourceSha/liveSha `63e9525c863b4948b986a01c0cee57e21bc393e6`, health `loopback-http-200`. This is owner-provided terminal evidence, not an independent post-install probe. During activation, the panel temporarily refused connections and the installer displayed no substage progress; it completed without intervention. Record three follow-ups: fresh base package upgrade (documented), alternate mirror recovery (documented), concise activation progress and actionable failure detail (pending). No code patch or repeat of FR-03 QA here. Next: owner opens loopback panel, explicitly enables trusted LAN, verifies Mac browser access and configures a new Agent. FR-04 remains open; no reboot, public admin exposure, old identity reuse, or migration. Rotate temporary SSH password.
 
 ## FR-04D — Product journey
 

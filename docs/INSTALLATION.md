@@ -11,11 +11,15 @@ After the package preparation below, use the installer command in the [root READ
 
 ## Fresh Termux package preparation
 
-On a newly installed, disposable Termux environment, run `apt update && apt full-upgrade -y` before installing PocketHost. The FR-04 first attempt failed at `curl` startup with a reported missing SSL symbol, consistent with a possible base-library mismatch. Recovery is in progress; the exact cause and successful recovery are not yet confirmed. Use `apt` directly for this recovery because `pkg` can depend on `curl`.
+On a newly installed, disposable Termux environment, run `apt update && apt full-upgrade -y` before installing PocketHost. The FR-04 first attempt failed at `curl` startup with a reported missing SSL symbol, consistent with a possible base-library mismatch. Full package upgrade restored curl startup (8.24.0); the exact original missing symbol was not captured. Use `apt` directly for this recovery because `pkg` can depend on `curl`.
 
 If prompted about `openssl.cnf`, choose the package maintainer's configuration (`Y`) only on the fresh uncustomized installation. The package upgrade itself is separate from the configuration-file choice. Review other prompts individually; do not overwrite existing custom configurations blindly.
 
 After a successful upgrade, check `curl --version` (install `curl` with `apt install -y curl` if it is not installed). Retry the README installer only after `curl` works and no partial PocketHost checkout or service exists. If an upgrade fails, preserve the error and diagnose it rather than repeating the installer or deleting state.
+
+If package downloads fail with `Unable to fetch some archives`, use `termux-change-repo` to choose another trusted Termux mirror, then run `apt update`. In FR-04, `mirror.accum.se` worked and the standard installer completed after the mirror change. Do not change mirrors unnecessarily or bypass package signature verification. Inspect partial checkout/service state before retrying.
+
+During `Bootstrapping owned panel services...`, the activation step has a 155-second timeout and may produce no intermediate output. Do not launch a second installer while it is running. Look for the final JSON `PASS` and local HTTP URL; if it fails, retain the exact stage and reason for diagnosis.
 
 ## Installation constraints
 
