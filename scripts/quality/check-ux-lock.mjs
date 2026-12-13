@@ -85,7 +85,8 @@ const approvedPythonNavigationEdits = new Map([
 
 // Owner-approved FR-04D0: exact GitHub route and menu addition, no baseline change.
 function approvedGitHubRoute(source) {
-  const anchor = '  { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },\n';
+  const anchor =
+    '  { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },\n';
   if (source.split(anchor).length !== 2) return null;
   return source.replace(
     anchor,
@@ -241,10 +242,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubNavigation =
         file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
       const actual = readAfter(file);
-      if (
-        before.split(anchor).length !== 2 ||
-        (actual !== expected && actual !== githubNavigation)
-      )
+      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation))
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
     }
