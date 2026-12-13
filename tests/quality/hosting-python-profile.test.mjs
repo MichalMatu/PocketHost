@@ -23,14 +23,26 @@ const valid = () => ({
 
 test('probe requires independently attested ownership and fixed isolated guest argv', () => {
   assert.throws(
-    () => pythonProfileProbeArgv(() => { throw Error('unowned'); }),
+    () =>
+      pythonProfileProbeArgv(() => {
+        throw Error('unowned');
+      }),
     /unowned/,
   );
   let called = false;
-  const args = pythonProfileProbeArgv(() => { called = true; });
+  const args = pythonProfileProbeArgv(() => {
+    called = true;
+  });
   assert.equal(called, true);
   assert.deepEqual(args.slice(0, 8), [
-    'login', '--isolated', 'pockethost-python', '--', '/usr/bin/python3', '-I', '-B', '-c',
+    'login',
+    '--isolated',
+    'pockethost-python',
+    '--',
+    '/usr/bin/python3',
+    '-I',
+    '-B',
+    '-c',
   ]);
   assert.match(args[8], /dpkg-query/);
   assert.match(PYTHON_PROFILE.image, /@sha256:[a-f0-9]{64}$/);
@@ -51,10 +63,18 @@ test('unexpected guest identity, missing interpreter dependencies or invalid out
     { certificates: false },
     { packages: valid().packages.slice(1) },
     { packages: [...valid().packages, valid().packages[0]] },
-    { packages: valid().packages.map(([name, status, version]) =>
-      [name, name === 'python3' ? 'unpacked' : status, version]) },
+    {
+      packages: valid().packages.map(([name, status, version]) => [
+        name,
+        name === 'python3' ? 'unpacked' : status,
+        version,
+      ]),
+    },
   ]) {
-    assert.equal(inspectPythonProfileProbe(JSON.stringify({ ...valid(), ...change })), 'review-required');
+    assert.equal(
+      inspectPythonProfileProbe(JSON.stringify({ ...valid(), ...change })),
+      'review-required',
+    );
   }
   for (const output of ['', '{}', 'warning\n' + JSON.stringify(valid()), 'x'.repeat(8193)]) {
     assert.equal(inspectPythonProfileProbe(output), 'review-required');
