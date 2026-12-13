@@ -143,7 +143,10 @@ export async function prepareHostingHostPackages(
     left.length === right.length && left.every((name, i) => name === right[i]);
   if (
     !same(current.missingPython, reviewed.missingPython) ||
-    !same(Object.keys(current.selectedVersions).sort(), Object.keys(reviewed.selectedVersions).sort()) ||
+    !same(
+      Object.keys(current.selectedVersions).sort(),
+      Object.keys(reviewed.selectedVersions).sort(),
+    ) ||
     Object.entries(current.selectedVersions).some(
       ([name, version]) => reviewed.selectedVersions[name] !== version,
     )
