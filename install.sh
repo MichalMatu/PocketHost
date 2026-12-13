@@ -28,6 +28,8 @@ esac
 [ ! -e "$STATE/lan-gateway.json" ] && [ ! -L "$STATE/lan-gateway.json" ] || fail "PocketHost LAN state already exists"
 [ ! -e "$STATE/stage-pockethost-panel" ] && [ ! -L "$STATE/stage-pockethost-panel" ] || fail "stale panel stage requires inspection"
 [ ! -e "$STATE/stage-pockethost-panel-watch" ] && [ ! -L "$STATE/stage-pockethost-panel-watch" ] || fail "stale watchdog stage requires inspection"
+[ ! -e "$STATE/python-profile" ] && [ ! -L "$STATE/python-profile" ] || fail "existing Python profile requires inspection"
+[ ! -e "$STATE/python-container" ] && [ ! -L "$STATE/python-container" ] || fail "existing Python selection requires inspection"
 printf "Requesting Termux wake-lock for continuous hosting...\n"
 if ! "$EXPECTED_PREFIX/bin/termux-wake-lock"; then
   printf "Warning: Termux wake-lock request failed; screen-off operation is not assured.\n" >&2
