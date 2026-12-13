@@ -99,7 +99,11 @@ export function useSystemData() {
             return result
           })
           : Promise.resolve(null)).then(result => {
-            if (!controller.signal.aborted) setBridge(result?.bridge ?? null)
+            if (!controller.signal.aborted) {
+              setBridge(result?.bridge ?? null)
+              const now = new Date().toISOString()
+              setSampledAt(previous => previous === null ? null : now)
+            }
             return result
           }),
         getInternet(controller.signal).catch(() => null).then(result => {
@@ -155,6 +159,8 @@ export function useSystemData() {
           setSamples(previous => mergeHistory(
             previous.filter(item => Date.parse(item.observedAt) >= cutoff), history.samples))
           setRecentEvents(history.events ?? [])
+          const now = new Date().toISOString()
+          setSampledAt(previous => previous === null ? null : now)
         }
       } catch {
         if (!controller.signal.aborted) setHistoryState("unavailable")
