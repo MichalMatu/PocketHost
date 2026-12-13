@@ -6,6 +6,8 @@ import { parseDashboardHistory, type DashboardHistoryEvent } from "@/lib/dashboa
 import { MAX_SAMPLES, mergeHistory, type Sample } from "./system-history"
 
 const POLL_MS = 15_000
+const OPTIONAL_RETRY_MS = 60_000
+const HISTORY_POLL_MS = 60_000
 
 async function getHost(signal: AbortSignal) {
   const began = performance.now()
@@ -76,21 +78,38 @@ export function useSystemData() {
   React.useEffect(() => {
     const controller = new AbortController()
     let busy = false
+    let bridgeRetryAt = 0
 
     async function poll() {
       if (busy || controller.signal.aborted) return
       busy = true
       const [hostResult, bridgeResult, internetResult] = await Promise.all([
-        getHost(controller.signal).catch(() => null),
-        getBridge(controller.signal).catch(() => null),
-        getInternet(controller.signal).catch(() => null),
+        getHost(controller.signal).catch(() => null).then(result => {
+          if (!controller.signal.aborted) {
+            setHost(result?.host ?? null)
+            setSampledAt(new Date().toISOString())
+          }
+          return result
+        }),
+        (Date.now() >= bridgeRetryAt
+          ? getBridge(controller.signal).catch(() => null).then(result => {
+            if (!result?.bridge.connected || !result.bridge.authorized) {
+              bridgeRetryAt = Date.now() + OPTIONAL_RETRY_MS
+            }
+            return result
+          })
+          : Promise.resolve(null)).then(result => {
+            if (!controller.signal.aborted) setBridge(result?.bridge ?? null)
+            return result
+          }),
+        getInternet(controller.signal).catch(() => null).then(result => {
+          if (!controller.signal.aborted) setInternet(result)
+          return result
+        }),
       ])
       if (!controller.signal.aborted) {
         const nextHost = hostResult?.host ?? null
         const now = new Date().toISOString()
-        setHost(nextHost)
-        setBridge(bridgeResult?.bridge ?? null)
-        setInternet(internetResult)
         setSampledAt(now)
         setSamples(previous => [...previous, {
           observedAt: now,
@@ -122,24 +141,36 @@ export function useSystemData() {
 
   React.useEffect(() => {
     const controller = new AbortController()
-    void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) setHistoryReading(true)
-    })
-    void getSavedHistory(controller.signal, historyRange).then(history => {
-      if (controller.signal.aborted) return
-      setHistoryState(history.state)
-      if (history.state === "ok") {
-        const cutoff = Date.now() - (historyRange === "7d" ? 604800000 : historyRange === "24h" ? 86400000 : 3600000)
-        setSamples(previous => mergeHistory(
-          previous.filter(item => Date.parse(item.observedAt) >= cutoff), history.samples))
-        setRecentEvents(history.events ?? [])
+    let busy = false
+    async function readHistory(initial: boolean) {
+      if (busy || controller.signal.aborted) return
+      busy = true
+      if (initial) setHistoryReading(true)
+      try {
+        const history = await getSavedHistory(controller.signal, historyRange)
+        if (controller.signal.aborted) return
+        setHistoryState(history.state)
+        if (history.state === "ok") {
+          const cutoff = Date.now() - (historyRange === "7d" ? 604800000 : historyRange === "24h" ? 86400000 : 3600000)
+          setSamples(previous => mergeHistory(
+            previous.filter(item => Date.parse(item.observedAt) >= cutoff), history.samples))
+          setRecentEvents(history.events ?? [])
+        }
+      } catch {
+        if (!controller.signal.aborted) setHistoryState("unavailable")
+      } finally {
+        if (!controller.signal.aborted) setHistoryReading(false)
+        busy = false
       }
-    }).catch(() => {
-      if (!controller.signal.aborted) setHistoryState("unavailable")
-    }).finally(() => {
-      if (!controller.signal.aborted) setHistoryReading(false)
-    })
-    return () => controller.abort()
+    }
+    void Promise.resolve().then(() => readHistory(true))
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "hidden") void readHistory(false)
+    }, HISTORY_POLL_MS)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+    }
   }, [generation, historyRange])
 
   const refresh = () => {
