@@ -1,4 +1,4 @@
-import { selectHostingAccessMode } from "../../../src/modules/host/security/hosting-access.ts"
+import { selectHostingAccessMode } from "../../../src/modules/host/hosting-security.ts"
 import { namedAccountInUse } from "../../../src/modules/host/named-publication-runtime.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"

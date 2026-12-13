@@ -1,4 +1,4 @@
-import { hostingSecurityStatus } from "../../../src/modules/host/security/hosting-access.ts"
+import { hostingSecurityStatus } from "../../../src/modules/host/hosting-security.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
 import type { IncomingMessage, ServerResponse } from "node:http"

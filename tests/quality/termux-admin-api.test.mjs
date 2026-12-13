@@ -262,12 +262,23 @@ test('Terminal and SSH read routes preserve owned but unavailable terminal statu
 
 test('hosting security policy mutation rejects the LAN proxy and non-browser callers', async () => {
   const api = fixture({});
-  const body = JSON.stringify({ action: 'hosting-security-policy', path: 'protected', name: 'trusted-lan' });
-  assert.equal((await api({ method: 'POST', headers: { ...intent, 'x-pockethost-lan-proxy': '1' } }, body)).status, 403);
+  const body = JSON.stringify({
+    action: 'hosting-security-policy',
+    path: 'protected',
+    name: 'trusted-lan',
+  });
+  assert.equal(
+    (await api({ method: 'POST', headers: { ...intent, 'x-pockethost-lan-proxy': '1' } }, body))
+      .status,
+    403,
+  );
   const local = await api({ url: '/?mode=hosting-security' });
   assert.equal(local.status, 200);
   assert.equal(JSON.parse(local.data).localControl, true);
-  const lan = await api({ url: '/?mode=hosting-security', headers: { host: '127.0.0.1:8787', 'x-pockethost-lan-proxy': '1' } });
+  const lan = await api({
+    url: '/?mode=hosting-security',
+    headers: { host: '127.0.0.1:8787', 'x-pockethost-lan-proxy': '1' },
+  });
   assert.equal(lan.status, 200);
   assert.equal(JSON.parse(lan.data).localControl, false);
   // Fixture HOME is intentionally not the device state directory.

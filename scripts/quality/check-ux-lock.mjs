@@ -125,7 +125,10 @@ function approvedSecurityNavigation(source) {
   if (source.split(icon).length !== 2 || source.split(anchor).length !== 2) return null;
   return source
     .replace(icon, '  Settings, ShieldCheck, Smartphone, Terminal,')
-    .replace(anchor, '      { title: "Security", url: "/security", icon: ShieldCheck },\n' + anchor);
+    .replace(
+      anchor,
+      '      { title: "Security", url: "/security", icon: ShieldCheck },\n' + anchor,
+    );
 }
 
 export function uxPathPolicy(file, status) {
@@ -260,7 +263,12 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubRoute =
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
-      if (actual !== expected && actual !== pythonRegistration && actual !== githubRoute && actual !== securityRoute)
+      if (
+        actual !== expected &&
+        actual !== pythonRegistration &&
+        actual !== githubRoute &&
+        actual !== securityRoute
+      )
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;
     }
@@ -272,7 +280,10 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
       const actual = readAfter(file);
       const securityNavigation = approvedSecurityNavigation(githubNavigation);
-      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation && actual !== securityNavigation))
+      if (
+        before.split(anchor).length !== 2 ||
+        (actual !== expected && actual !== githubNavigation && actual !== securityNavigation)
+      )
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
     }

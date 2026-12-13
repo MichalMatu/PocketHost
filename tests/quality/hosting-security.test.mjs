@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hostingOwnerAccess, hostingSecurityStatus, selectHostingAccessMode } from '../../src/modules/host/security/hosting-access.ts';
+import {
+  hostingOwnerAccess,
+  hostingSecurityStatus,
+  selectHostingAccessMode,
+} from '../../src/modules/host/hosting-security.ts';
 import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 
 const TOKEN = 'A'.repeat(40);
@@ -34,7 +38,18 @@ test('security status distinguishes configured access, enabled runtimes, and a p
   });
   assert.equal(JSON.stringify(status).includes(TOKEN), false);
   assert.equal(hostingSecurityStatus(undefined, false, env, 'protected').authorized, false);
-  assert.equal(hostingSecurityStatus(TOKEN, false, { ...env, POCKETHOST_NODE_ACCESS_MODE: 'invalid' }, 'protected').policyValid, false);
+  assert.equal(
+    hostingSecurityStatus(
+      TOKEN,
+      false,
+      { ...env, POCKETHOST_NODE_ACCESS_MODE: 'invalid' },
+      'protected',
+    ).policyValid,
+    false,
+  );
   assert.equal(hostingSecurityStatus(TOKEN, false, env, 'invalid').policyValid, false);
-  assert.throws(() => selectHostingAccessMode('invalid', 'trusted-lan'), /Local host policy selection required/);
+  assert.throws(
+    () => selectHostingAccessMode('invalid', 'trusted-lan'),
+    /Local host policy selection required/,
+  );
 });

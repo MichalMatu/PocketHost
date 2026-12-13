@@ -1,5 +1,17 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { closeSync, fsyncSync, linkSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
+import {
+  closeSync,
+  fsyncSync,
+  linkSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+  type Stats,
+} from 'node:fs';
 
 export type HostingAccessMode = 'protected' | 'trusted-lan';
 export type HostingModeSelection = HostingAccessMode | 'invalid';
@@ -38,8 +50,14 @@ function selectedMode(): HostingModeSelection {
   if (process.platform !== 'android' || process.env.HOME !== HOME) return 'protected';
   try {
     const s = lstatSync(MARKER);
-    if (!s.isFile() || s.uid !== process.getuid?.() || s.nlink !== 1 ||
-        (s.mode & 0o777) !== 0o600 || s.size > 32) return 'invalid';
+    if (
+      !s.isFile() ||
+      s.uid !== process.getuid?.() ||
+      s.nlink !== 1 ||
+      (s.mode & 0o777) !== 0o600 ||
+      s.size > 32
+    )
+      return 'invalid';
     const value = readFileSync(MARKER, 'utf8').replace(/\n+$/, '');
     return isHostingAccessMode(value) ? value : 'invalid';
   } catch (error) {
@@ -62,10 +80,11 @@ export function hostingSecurityStatus(
     policyValid: valid && selected !== 'invalid',
     configured: access.configured,
     authorized: access.authorized(submitted),
-    nodeEnabled: env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' &&
+    nodeEnabled:
+      env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' &&
       env.POCKETHOST_ENABLE_NODE_HOSTING_DEV === '1',
-    pythonEnabled: env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' &&
-      Boolean(env.POCKETHOST_PYTHON_CONTAINER),
+    pythonEnabled:
+      env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' && Boolean(env.POCKETHOST_PYTHON_CONTAINER),
     localControl,
     restartRequired: selected !== 'invalid' && selected !== access.mode,
   };
@@ -73,15 +92,24 @@ export function hostingSecurityStatus(
 
 function syncDirectory(directory: string) {
   const fd = openSync(directory, 'r');
-  try { fsyncSync(fd); } finally { closeSync(fd); }
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** Explicit on-device operator selection. The HTTP adapter rejects LAN proxy
  * requests before this function. Do not start/stop services or alter credentials. */
 export function selectHostingAccessMode(expected: unknown, next: unknown) {
   const uid = process.getuid?.();
-  if (!isHostingAccessMode(expected) || !isHostingAccessMode(next) ||
-      process.platform !== 'android' || process.env.HOME !== HOME || !uid)
+  if (
+    !isHostingAccessMode(expected) ||
+    !isHostingAccessMode(next) ||
+    process.platform !== 'android' ||
+    process.env.HOME !== HOME ||
+    !uid
+  )
     throw new Error('Local host policy selection required');
   for (const dir of [HOME, HOME + '/.local', HOME + '/.local/state', STATE]) {
     const s = lstatSync(dir);
@@ -90,13 +118,19 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
   }
   if (selectedMode() !== expected) throw new Error('Hosting policy changed; refresh');
   if (expected === next) return hostingSecurityStatus(undefined, true);
-  if (next === 'protected' && !hostingOwnerAccess(
-    process.env.POCKETHOST_NODE_ACCESS_MODE,
-    process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '',
-  ).configured) throw new Error('Configure an owner token before selecting protected mode');
+  if (
+    next === 'protected' &&
+    !hostingOwnerAccess(
+      process.env.POCKETHOST_NODE_ACCESS_MODE,
+      process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '',
+    ).configured
+  )
+    throw new Error('Configure an owner token before selecting protected mode');
   // Never follow an existing symlink or replace an unverified policy record.
   let previous: Stats | null = null;
-  try { previous = lstatSync(MARKER); } catch (error) {
+  try {
+    previous = lstatSync(MARKER);
+  } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
   const temp = MARKER + '.pending-' + randomBytes(12).toString('hex');
@@ -104,13 +138,19 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
   try {
     writeFileSync(fd, next + '\n');
     fsyncSync(fd);
-  } finally { closeSync(fd); }
+  } finally {
+    closeSync(fd);
+  }
   try {
     if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
     if (previous) {
       const now = lstatSync(MARKER);
-      if (now.ino !== previous.ino || now.dev !== previous.dev ||
-          now.mtimeMs !== previous.mtimeMs || now.size !== previous.size)
+      if (
+        now.ino !== previous.ino ||
+        now.dev !== previous.dev ||
+        now.mtimeMs !== previous.mtimeMs ||
+        now.size !== previous.size
+      )
         throw new Error('Hosting policy changed during selection');
       renameSync(temp, MARKER);
     } else {
@@ -119,9 +159,7 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
       unlinkSync(temp);
     }
   } finally {
-    try { unlinkSync(temp); } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-    }
+    rmSync(temp, { force: true });
   }
   syncDirectory(STATE);
   if (selectedMode() !== next) throw new Error('Hosting policy selection unconfirmed');
