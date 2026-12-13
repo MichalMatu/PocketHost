@@ -2,7 +2,9 @@ import { Toaster } from "@/components/ui/toast"
 import { useNodeProjectController } from "@/app/projects/state/use-node-project-controller"
 import { NodeLifecycleActions } from "@/app/projects/node-lifecycle-actions"
 import { NodeRuntimeHistory } from "@/app/projects/node-runtime-history"
-import { NodeAccessView } from "@/app/projects/views/node-access-view"
+import { useEffect } from "react"
+import { HostingOwnerUnlock } from "@/app/security/hosting-owner-unlock"
+import { lockHostingOwner } from "@/app/security/hosting-session"
 import { NodeFeedback } from "@/app/projects/views/node-feedback"
 import { NodeCatalogView } from "@/app/projects/views/node-catalog-view"
 import { NodeCreateView } from "@/app/projects/views/node-create-view"
@@ -20,6 +22,7 @@ import { NodeReleasesView } from "@/app/projects/views/node-releases-view"
 /** Shared workflow regression fixture; production navigation is tested independently. */
 export default function NodeProjectWorkflowHarness() {
   const c = useNodeProjectController()
+  useEffect(() => () => lockHostingOwner(), [])
   const current = c.selected && c.catalogState === "ready" ? { ...c, selected: c.selected } : null
   return <Toaster><main>
     <div className="space-y-4 px-4 pb-8 lg:px-6">
@@ -28,7 +31,7 @@ export default function NodeProjectWorkflowHarness() {
         <NodeRefresh controller={c} />
       </div>
       <NodeCatalogView controller={c} />
-      <NodeAccessView controller={c} />
+      {c.catalogState === "ready" && c.accessMode === "protected" && <HostingOwnerUnlock configured={null} />}
       <NodeFeedback controller={c} />
       {current && <section className="space-y-4 rounded-lg border p-4">
         <NodeProjectSummary controller={current} />

@@ -23,9 +23,9 @@ async function unlock() {
   const createPanel = document.querySelector<HTMLDetailsElement>('details[data-testid="node-create-panel"]')
   if (!createPanel) throw new Error("Missing Node project creation panel")
   createPanel.open = true
-  await user.type(screen.getByLabelText("Node owner token"), ownerToken)
+  await user.type(screen.getByLabelText("Owner token"), ownerToken)
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
-  await screen.findByText("Owner authenticated for Node management.")
+  await screen.findByText("Owner access unlocked.")
   await user.type(screen.getByLabelText("Project name"), "New Node")
   return user
 }
@@ -37,8 +37,8 @@ it("serializes Node actions before a rerender and releases the gate for later cr
   const requests = vi.fn((url: RequestInfo | URL, options?: RequestInit) => {
     if (String(url) === "/api/v1/node-projects" && !options?.method)
       return Promise.resolve({ ok: true, json: async () => ({ projects: isCreated ? [created] : [] }) })
-    if (String(url) === "/api/v1/node-projects/owner-session")
-      return Promise.resolve({ ok: true, json: async () => ({ configured: true, authorized: true }) })
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security")
+      return Promise.resolve({ ok: true, json: async () => ({ configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false, }) })
     if (String(url) === "/api/v1/node-projects/toolchain")
       return new Promise<{
         ok: boolean; json: () => Promise<{ toolchain: { nodeVersion: string; npmVersion: string } }>
@@ -82,8 +82,8 @@ it("locks a lost create reply until explicit catalog Refresh and prevents double
   let rejectPost: ((reason: Error) => void) | undefined
   let reads = 0
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
-    if (String(url) === "/api/v1/node-projects/owner-session")
-      return { ok: true, json: async () => ({ configured: true, authorized: true }) }
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security")
+      return { ok: true, json: async () => ({ configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false, }) }
     if (String(url) === "/api/v1/node-projects" && !options?.method) {
       reads++
       return { ok: true, json: async () => ({ projects: [] }) }
@@ -115,8 +115,8 @@ it("locks a lost create reply until explicit catalog Refresh and prevents double
 })
 it("permits correcting a definite host name validation refusal", async () => {
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
-    if (String(url) === "/api/v1/node-projects/owner-session")
-      return { ok: true, json: async () => ({ configured: true, authorized: true }) }
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security")
+      return { ok: true, json: async () => ({ configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false, }) }
     if (String(url) === "/api/v1/node-projects" && !options?.method)
       return { ok: true, json: async () => ({ projects: [] }) }
     if (String(url) === "/api/v1/node-projects/" && options?.method === "POST")
@@ -134,8 +134,8 @@ it("permits correcting a definite host name validation refusal", async () => {
 it("refuses an acknowledged creation missing from GET catalog readback", async () => {
   let reads = 0
   const requests = vi.fn(async (url: RequestInfo | URL, options?: RequestInit) => {
-    if (String(url) === "/api/v1/node-projects/owner-session")
-      return { ok: true, json: async () => ({ configured: true, authorized: true }) }
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security")
+      return { ok: true, json: async () => ({ configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false, }) }
     if (String(url) === "/api/v1/node-projects" && !options?.method) {
       reads++
       return { ok: true, json: async () => ({ projects: [] }) }

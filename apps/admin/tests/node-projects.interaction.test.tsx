@@ -30,19 +30,19 @@ function render(ui: React.ReactElement) {
 async function unlockNodeOwner() {
   const fetchOriginal = globalThis.fetch
   vi.stubGlobal("fetch", (url: RequestInfo | URL, options?: RequestInit) => {
-    if (String(url) === "/api/v1/node-projects/owner-session") {
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security") {
       expect((options?.headers as Record<string, string>)["X-PocketHost-Node-Owner"])
         .toBe(OWNER_TOKEN)
       return Promise.resolve({ ok: true, json: async () => ({
-        configured: true, authorized: true,
+        configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false,
       }) })
     }
     return fetchOriginal(url, options)
   })
   const user = userEvent.setup()
-  await user.type(await screen.findByLabelText("Node owner token"), OWNER_TOKEN)
+  await user.type(await screen.findByLabelText("Owner token"), OWNER_TOKEN)
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
-  await screen.findByText("Owner authenticated for Node management.")
+  await screen.findByText("Owner access unlocked.")
 }
 
 it("keeps a disabled Node API distinct from an empty project list", async () => {
@@ -50,7 +50,7 @@ it("keeps a disabled Node API distinct from an empty project list", async () => 
   vi.stubGlobal("fetch", requests)
   render(<MemoryRouter><ProjectsPage /></MemoryRouter>)
   await screen.findByText("Node Hosting is not enabled on this panel.")
-  expect(screen.queryByLabelText("Node owner token")).toBeNull()
+  expect(screen.queryByLabelText("Owner token")).toBeNull()
   expect(screen.queryByRole("alert")).toBeNull()
   expect(screen.queryByText("No Node projects yet.")).toBeNull()
   expect((screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement).disabled).toBe(true)
@@ -86,8 +86,8 @@ it("keeps Node project creation locked when the owner token is rejected", async 
     void _options
     if (String(url) === "/api/v1/node-projects")
       return { ok: true, json: async () => ({ projects: [] }) }
-    if (String(url) === "/api/v1/node-projects/owner-session")
-      return { ok: true, json: async () => ({ configured: true, authorized: false }) }
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security")
+      return { ok: true, json: async () => ({ configured: true, authorized: false, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false, }) }
     throw new Error("Unexpected owner operation")
   })
   vi.stubGlobal("fetch", fetchMock)
@@ -97,9 +97,9 @@ it("keeps Node project creation locked when the owner token is rejected", async 
   await user.type(screen.getByLabelText("Project name"), "Trusted project")
   const create = screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement
   expect(create.disabled).toBe(true)
-  await user.type(screen.getByLabelText("Node owner token"), "B".repeat(40))
+  await user.type(screen.getByLabelText("Owner token"), "B".repeat(40))
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
-  await screen.findByText("Invalid Node owner token.")
+  await screen.findByText("Invalid owner token.")
   expect(create.disabled).toBe(true)
   expect(fetchMock.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
 })
@@ -119,7 +119,7 @@ it("locking owner access drops authenticated management privileges without reset
   const create = screen.getByRole("button", { name: "Create project" }) as HTMLButtonElement
   expect(create.disabled).toBe(false)
   await user.click(screen.getByRole("button", { name: "Lock" }))
-  expect((screen.getByLabelText("Node owner token") as HTMLInputElement).value).toBe("")
+  expect((screen.getByLabelText("Owner token") as HTMLInputElement).value).toBe("")
   expect(create.disabled).toBe(true)
   expect(screen.getByText("Owner access locked.")).toBeTruthy()
   expect(screen.getByText("No Node projects yet.")).toBeTruthy()
