@@ -22,7 +22,7 @@ const guestProbe = [
   'release = platform.freedesktop_os_release()',
   "arch = subprocess.check_output(['/usr/bin/dpkg', '--print-architecture'], text=True).strip()",
   "rows = subprocess.check_output(['/usr/bin/dpkg-query', '-W', '-f=${Package}\\t${db:Status-Status}\\t${Version}\\n', 'python3', 'python3-venv', 'ca-certificates'], text=True).splitlines()",
-  "certs = ssl.get_default_verify_paths().cafile",
+  'certs = ssl.get_default_verify_paths().cafile',
   "print(json.dumps(dict(os=release.get('ID'), release=release.get('VERSION_ID'), architecture=arch, libc=os.confstr('CS_GNU_LIBC_VERSION'), python=platform.python_version(), ensurepip=ensurepip.version(), certificates=bool(certs and os.path.isfile(certs)), packages=[r.split('\\t') for r in rows])))",
 ].join('\n');
 
@@ -66,8 +66,14 @@ export function inspectPythonProfileProbe(output: string): 'probe-pass' | 'revie
     const rows = new Map<string, string>();
     const required = new Map<string, string>(Object.entries(PYTHON_PROFILE.guestPackages));
     for (const row of value.packages) {
-      if (!Array.isArray(row) || row.length !== 3 || row[1] !== 'installed' ||
-          !required.has(row[0]) || required.get(row[0]) !== row[2] || rows.has(row[0]))
+      if (
+        !Array.isArray(row) ||
+        row.length !== 3 ||
+        row[1] !== 'installed' ||
+        !required.has(row[0]) ||
+        required.get(row[0]) !== row[2] ||
+        rows.has(row[0])
+      )
         return 'review-required';
       rows.set(row[0], row[2]);
     }
