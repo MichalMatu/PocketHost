@@ -9,6 +9,10 @@ const bootstrap = readFileSync(
 );
 const owner = readFileSync(new URL('../../ops/termux/panel-owner.mjs', import.meta.url), 'utf8');
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+const panelService = readFileSync(
+  new URL('../../ops/termux/panel-service.sh', import.meta.url),
+  'utf8',
+);
 
 test('clean install checks Termux identity and existing ownership before modifying packages', () => {
   assert.match(installer, /EXPECTED_PREFIX='\/data\/data\/com\.termux\/files\/usr'/);
@@ -31,7 +35,7 @@ test('clean install checks Termux identity and existing ownership before modifyi
 
 test('clean install pins repo origin, npm lockfiles and only PocketHost runit services', () => {
   assert.match(installer, /github\.com\/MichalMatu\/PocketHost\.git/);
-  assert.match(installer, /pkg install -y git curl nodejs python termux-services/);
+  assert.match(installer, /pkg install -y git curl nodejs python termux-services python-pip/);
   assert.equal((installer.match(/npm ci --ignore-scripts/g) || []).length, 2);
   assert.match(installer, /cold-bootstrap-standalone\.mjs/);
   assert.match(installer, /existing enabled\/unknown services/);
@@ -64,4 +68,19 @@ test('installer explains activation and prints verified first-run instructions',
   assert.match(installer, /Open in the Android browser/);
   assert.match(installer, /Panel health: verified/);
   assert.match(installer, /connect GitHub, then configure Local Agent/);
+});
+
+test('hosting requests the Termux wake-lock after identity checks and at owned panel startup', () => {
+  const request = installer.indexOf('$EXPECTED_PREFIX/bin/termux-wake-lock');
+  assert.ok(request > installer.indexOf('stale watchdog stage requires inspection'));
+  assert.ok(request < installer.indexOf('pkg install -y'));
+  assert.ok(
+    panelService.indexOf('$PREFIX/bin/termux-wake-lock') >
+      panelService.indexOf('panel-owner.mjs'),
+  );
+  assert.ok(panelService.indexOf('$PREFIX/bin/termux-wake-lock') < panelService.indexOf('exec "$PREFIX/bin/node"'));
+  for (const source of [installer, panelService]) {
+    assert.match(source, /screen-off operation is not assured/);
+    assert.doesNotMatch(source, /termux-wake-unlock/);
+  }
 });
