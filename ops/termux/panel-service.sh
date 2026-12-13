@@ -111,7 +111,7 @@ case "${1:-}" in
     fi
     # Runit directly execs Vite; update only the verified prior PocketHost
     # owner markers to this same PID/start tick, never adopt a live outsider.
-    "$PREFIX/bin/node" "$root/ops/termux/panel-owner.mjs" "$root" "$" || exit 111
+    "$PREFIX/bin/node" "$root/ops/termux/panel-owner.mjs" "$root" "$$" || exit 111
     # Request the existing Termux application wake-lock for continuous hosting.
     # A request is not proof of suspend-free operation; keep the panel available
     # on failure, and never release an application-wide lock owned by other work.
