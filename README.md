@@ -2,6 +2,27 @@
 
 **PocketHost** is a self-hosted management and application-hosting panel for **Android running official Termux**. It provides one place to inspect the host, manage owned services, and publish static websites or trusted Node.js applications. The current product is an owner-operated **private-LAN MVP**, not a public multi-tenant hosting service.
 
+## Prepare Android for reliable background hosting
+
+Configure these settings **after every fresh Termux installation**, including after uninstalling and reinstalling on a previously working phone. Android and manufacturer power management can suspend or terminate Termux and its child processes.
+
+- **Battery optimization:** Android Settings → Apps → Special access → Optimize battery usage → All apps → disable optimization for Termux. On newer Android versions, use Apps → Termux → Battery → Unrestricted (if available).
+- **Samsung / Android 9 (Galaxy A8):** Settings → Device care → Battery → App power management → Apps that won't be put to sleep. Add Termux and remove it from sleeping apps. On newer One UI, look for Battery → Background usage limits → Never sleeping apps. Menu names vary by firmware.
+- **Background operation:** allow background activity and background network access for Termux where offered. Avoid power-saving mode, automatic memory cleanup affecting Termux, force-stop and third-party task killers on a dedicated hosting phone. Keep its ongoing service notification enabled.
+- **Wake lock:** in Termux, run:
+
+  ```sh
+  termux-wake-lock
+  ```
+
+  This helps keep the CPU awake; it does not prevent every process kill. Battery optimization exemptions also matter. Release with `termux-wake-unlock` when no hosting or other workload needs it. Keep a dedicated server safely powered and ventilated.
+
+During installation or lengthy QA, keep Termux visible in the foreground with the display on if background execution is unreliable. Normal hosting should work with the display off: verify this after configuration by checking the panel and Local Agent from another device on the trusted LAN, then perform a longer soak. Do not treat SSH reachability alone as proof that child processes are healthy.
+
+**A8 field observation, 13 December 2026:** the owner reports that Termux previously ran for over a month before intentional uninstallation. After reinstalling, several QA commands ended with uncertain Android suspend/stop effects and exit 126, despite working SSH. The two outstanding Node regressions passed after the owner brought Termux to the foreground. This supports checking restored power/background settings first; the exact interruption cause and post-reinstall screen-off stability are not yet established. Do not blindly replay an UNKNOWN task: reconcile the actual checkout, process and operation state first.
+
+**Android 12+:** additional child-process (phantom process) and excessive-CPU limits may apply. These are distinct from the Android 9 A8 issue. See the [official Termux warning](https://github.com/termux/termux-app#termux-app-and-plugins), [Android Doze / App Standby guidance](https://developer.android.com/training/monitoring-device-state/doze-standby), [Samsung Android 9 Device care guidance](https://www.samsung.com/uk/support/mobile-devices/how-to-optimise-the-performance-of-a-galaxy-smartphone/) and [Samsung newer battery optimization guidance](https://www.samsung.com/us/support/galaxy-battery/optimization/). Do not apply global ADB settings, root modifications or install Companion/Shizuku just to address this baseline. Wake locks and runit are not guarantees against OS-level process termination or reboot; reboot persistence is a separate scope.
+
 ## Install on a fresh Termux device
 
 On a **fresh** official Termux installation (not Android's system shell), first update the base packages to avoid mismatched shared libraries:
