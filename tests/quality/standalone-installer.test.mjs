@@ -74,6 +74,7 @@ test('hosting requests the Termux wake-lock after identity checks and at owned p
   const request = installer.indexOf('$EXPECTED_PREFIX/bin/termux-wake-lock');
   assert.ok(request > installer.indexOf('stale watchdog stage requires inspection'));
   assert.ok(request < installer.indexOf('pkg install -y'));
+  assert.ok(panelService.includes('"$root/ops/termux/panel-owner.mjs" "$root" "$$" || exit 111'));
   assert.ok(
     panelService.indexOf('$PREFIX/bin/termux-wake-lock') > panelService.indexOf('panel-owner.mjs'),
   );
