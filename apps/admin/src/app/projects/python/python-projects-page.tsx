@@ -98,10 +98,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       throw reason
     }
   })
+  const feedback = error && <p role="alert" className="text-sm text-destructive">{error}</p>
   return <StandardPageLayout title={adding ? "Add Python application" : selected ? "Application details" : "Python applications"}
     onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy || loading} refreshPending={loading}>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
     {catalog?.accessMode === "protected" && <NodeOwnerPanel trusted={false} authorized={authorized}
       configured={configured} token={token} busy={busy} lanView={false}
       onToken={value => { tokenRef.current = value; setToken(value); setAuthorized(false) }}
@@ -115,6 +114,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
     {adding ? <WorkspaceCard title="Create Python project"
       action={<ProjectBack label="Applications" disabled={busy} onBack={() => navigate("/projects?runtime=python")} />}>
+      {feedback}
       {selection && <p className="text-sm break-all">Selected source: {selection.repository} · {selection.directory || "/"} · {selection.commit.slice(0, 12)}</p>}
       <div className="flex flex-col gap-4">
         <label className="grid min-w-0 flex-1 gap-1 text-sm">Project name
@@ -128,7 +128,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     </WorkspaceCard> : selected ? current
       ? <PythonWorkspace key={current.id} project={current} token={token}
           selection={current.candidateRelease ? null : selection} tab={pythonWorkspaceTab(params.get("tab"), current)}
-          enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion}
+          enabled={Boolean(!loading && access)} busy={busy} refreshVersion={refreshVersion} error={error}
           onTab={tab => {
             if (activeLocation.current === location.key)
               void navigate(pythonProjectPath(current.id, tab), { replace: true, state: selection })
@@ -140,6 +140,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
           }}
           onBusy={setBusy} onChanged={setCatalog} />
       : <WorkspaceCard title="Application details" action={<ProjectBack label="Applications" onBack={() => navigate("/projects?runtime=python")} />}>
+        {feedback}
         {loading && <HostingLoading label="Loading application…" panel />}
         {!loading && catalog && <p role="alert">Application not found.</p>}
       </WorkspaceCard>
@@ -152,6 +153,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         </Button></CardAction>
       </CardHeader>
       <CardContent className="space-y-4">
+        {feedback}
         {loading && !catalog && <HostingLoading label="Loading Python applications…" />}
         {loading && catalog && <span role="status" className="sr-only">Refreshing Python applications…</span>}
         {catalog?.projects.length === 0 && <p className="text-sm text-muted-foreground">No Python applications.</p>}
