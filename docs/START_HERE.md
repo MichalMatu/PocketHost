@@ -1,13 +1,13 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-13
 purpose: Short entrypoint for the scoped PocketHost MVP
 ---
 
 # Start here
 
-**Current stage: CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED, 12 December 2026.** Read [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [quality evidence](QUALITY_GATES.md#12-december--cf-p02-named-publication-preflight), [architecture](ARCHITECTURE.md) and [roadmap](ROADMAP.md). Exact A8 LIVE `5c2c0d47bbdda9f4518bd0d0cc24ae4ad75fdfca`; docs-only descendants need no redeploy. Static/Node/Python temporary and Named publication MVP accepted; final shared UX accepted by owner. Guarded deployment preserved three Quick sessions, one Node Named publication and protected apps; Static/Python Named intentionally off. Recovery R01–R05 remains closed scoped. CF-P04/CF-P05 deferred as a separate operational assignment, not a development prerequisite. Next development direction: [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md). Current A8 Agent remains protected; no runtime switch, data transfer or new public changes without assignment.
+**Current stage: Local Agent Integration E2E_PASS / ACCEPTANCE_OPEN — 13 December 2026.** See [agent rules](../AGENTS.md), [current handoff](HANDOFF_NEXT_CHAT.md), [integration plan](LOCAL_AGENT_INTEGRATION_MVP.md), [quality evidence](QUALITY_GATES.md) and [architecture](ARCHITECTURE.md). Last guarded A8 LIVE `92a7978232a54a4a059746d6dc694bea4d04427b`; docs-only descendants need no redeploy. Owner activated independent managed Agent and real task/receipt/counters passed. One pairing-instruction correction awaits focused QA after timeout, real new-only lifecycle and live console still open; fresh physical Termux install and whole-product release gate separate. CF-P01/CF-P02 closed scoped/accepted; CF-P03 closed scoped; R01–R05 closed scoped. CF-P04/05 deferred separate. Preserve legacy transport; no migration or runtime switch without separate assignment.
 
 F10–F13a focused QA: 11/11, 7/7, 7/7, 11/11 PASS; Mac after each 9/9 + GET PASS. F13b scoped QA complete across v2 and UI-only v3; guarded deployment and Mac catalog 3/3 + GET PASS. [F13b closeout](checkpoints/2026-12-11-python-f13b-closeout.md). F09 full regression (10 December): 254/254 files, 827 backend PASS / 3 SKIP, 110/110 UI files, coverage and build PASS. [F09 evidence](QUALITY_GATES.md#10-december-python-onboarding-release). Prior baseline (9 December): 237/237 files, 1465 PASS / 3 SKIP, static/type/build PASS, zero ESLint warnings; owner accepted. ST-02R deferred; one existing mobile Dashboard console error unclassified. See [acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 
