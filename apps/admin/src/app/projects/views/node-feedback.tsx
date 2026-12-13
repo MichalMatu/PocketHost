@@ -1,4 +1,5 @@
 
+import { disabledMessage } from "../node-project-client"
 import type { NodeProjectController } from "../state/use-node-project-controller"
 
 export function NodeFeedback({ controller, showDiagnostics = true, scope }: {
@@ -7,6 +8,7 @@ export function NodeFeedback({ controller, showDiagnostics = true, scope }: {
   const { toolchainStatus, toolchainError, nodeTools, error, registryStatus, registryError, registries } = controller
   if (scope !== undefined && controller.feedbackScope !== scope) return null
   return <>
+    {controller.catalogState === "disabled" && <p role="status" className="text-sm text-muted-foreground">{disabledMessage}</p>}
     {showDiagnostics && toolchainStatus === "loading" && <p role="status" className="text-muted-foreground text-sm">
       Checking Node tools…
     </p>}
