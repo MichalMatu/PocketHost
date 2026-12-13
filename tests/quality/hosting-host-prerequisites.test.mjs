@@ -6,7 +6,10 @@ import {
 } from '../../src/modules/host/hosting-host-prerequisites.ts';
 
 const base = ['git', 'curl', 'python', 'python-pip', 'termux-services', 'nodejs'];
-const installed = Object.entries(PYTHON_HOST_PACKAGES).map(([name, versions]) => [name, versions[0]]);
+const installed = Object.entries(PYTHON_HOST_PACKAGES).map(([name, versions]) => [
+  name,
+  versions[0],
+]);
 const inventory = (rows = []) =>
   [...base.map((name) => [name, '1']), ...rows]
     .map(([name, version]) => name + '\tinstalled\t' + version)
