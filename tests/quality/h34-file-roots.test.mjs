@@ -112,19 +112,14 @@ test('FR-02 generic file operations cannot expose or alter managed Local Agent s
     writeFileSync(path.join(roots.home, secret), 'synthetic secret');
     files.apply('home', 'save', parent + '/ordinary.txt', { content: 'allowed' });
     assert.equal(files.readText('home', parent + '/ordinary.txt').content, 'allowed');
-    assert.deepEqual(files.list('home', parent).entries.map((item) => item.name), [
-      'ordinary.txt',
-    ]);
+    assert.deepEqual(files.list('home', parent).entries.map((item) => item.name), ['ordinary.txt']);
     assert.throws(() => files.list('home', agent), denied);
     assert.throws(() => files.readText('home', secret), denied);
     assert.throws(() => files.export('home', secret), denied);
     assert.throws(() => files.apply('home', 'save', secret, { content: 'changed' }), denied);
     assert.throws(() => files.apply('home', 'delete', secret), denied);
     assert.throws(() => files.apply('home', 'mkdir', agent + '/extra'), denied);
-    assert.throws(
-      () => files.apply('home', 'upload', agent + '/extra', { base64: 'YQ==' }),
-      denied,
-    );
+    assert.throws(() => files.apply('home', 'upload', agent + '/extra', { base64: 'YQ==' }), denied);
     for (const operation of ['copy', 'move']) {
       assert.throws(() => files.apply('home', operation, secret, { destination: 'copy' }), denied);
       assert.throws(
