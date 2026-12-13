@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { closeSync, fsyncSync, lstatSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, fsyncSync, linkSync, lstatSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
 
 export type HostingAccessMode = 'protected' | 'trusted-lan';
 export type HostingModeSelection = HostingAccessMode | 'invalid';
@@ -39,7 +39,7 @@ function selectedMode(): HostingModeSelection {
     const s = lstatSync(MARKER);
     if (!s.isFile() || s.uid !== process.getuid?.() || s.nlink !== 1 ||
         (s.mode & 0o777) !== 0o600 || s.size > 32) return 'invalid';
-    const value = readFileSync(MARKER, 'utf8').trim();
+    const value = readFileSync(MARKER, 'utf8').replace(/\n+$/, '');
     return isHostingAccessMode(value) ? value : 'invalid';
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'protected' : 'invalid';
@@ -78,12 +78,13 @@ function syncDirectory(directory: string) {
 /** Explicit on-device operator selection. The HTTP adapter rejects LAN proxy
  * requests before this function. Do not start/stop services or alter credentials. */
 export function selectHostingAccessMode(expected: unknown, next: unknown) {
+  const uid = process.getuid?.();
   if (!isHostingAccessMode(expected) || !isHostingAccessMode(next) ||
-      process.platform !== 'android' || process.env.HOME !== HOME || !process.getuid?.())
+      process.platform !== 'android' || process.env.HOME !== HOME || !uid)
     throw new Error('Local host policy selection required');
   for (const dir of [HOME, HOME + '/.local', HOME + '/.local/state', STATE]) {
     const s = lstatSync(dir);
-    if (!s.isDirectory() || s.uid !== process.getuid() || (s.mode & 0o022) !== 0)
+    if (!s.isDirectory() || s.uid !== uid || (s.mode & 0o022) !== 0)
       throw new Error('Hosting security state is unverified');
   }
   if (selectedMode() !== expected) throw new Error('Hosting policy changed; refresh');
@@ -93,7 +94,7 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
     process.env.POCKETHOST_NODE_OWNER_TOKEN ?? '',
   ).configured) throw new Error('Configure an owner token before selecting protected mode');
   // Never follow an existing symlink or replace an unverified policy record.
-  let previous: ReturnType<typeof lstatSync> | null = null;
+  let previous: Stats | null = null;
   try { previous = lstatSync(MARKER); } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
@@ -103,20 +104,24 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
     writeFileSync(fd, next + '\n');
     fsyncSync(fd);
   } finally { closeSync(fd); }
-  if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
-  if (previous) {
-    const now = lstatSync(MARKER);
-    if (now.ino !== previous.ino || now.dev !== previous.dev ||
-        now.mtimeMs !== previous.mtimeMs || now.size !== previous.size)
-      throw new Error('Hosting policy changed during selection');
-  } else {
-    // Refuse to overwrite a newly appeared record, even if it has the same value.
-    try { lstatSync(MARKER); throw new Error('Hosting policy appeared during selection'); }
-    catch (error) {
+  try {
+    if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
+    if (previous) {
+      const now = lstatSync(MARKER);
+      if (now.ino !== previous.ino || now.dev !== previous.dev ||
+          now.mtimeMs !== previous.mtimeMs || now.size !== previous.size)
+        throw new Error('Hosting policy changed during selection');
+      renameSync(temp, MARKER);
+    } else {
+      // No-replace publication for a previously absent policy record.
+      linkSync(temp, MARKER);
+      unlinkSync(temp);
+    }
+  } finally {
+    try { unlinkSync(temp); } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
-  renameSync(temp, MARKER);
   syncDirectory(STATE);
   if (selectedMode() !== next) throw new Error('Hosting policy selection unconfirmed');
   return hostingSecurityStatus(undefined, true);
