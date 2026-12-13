@@ -4,7 +4,7 @@ The current tree holds **maintained reference documents** only. Long-running spr
 
 ## Start and operate
 
-- [Clean installation on Termux](INSTALLATION.md).
+- [Clean installation on Termux](INSTALLATION.md), [final release acceptance](FINAL_RELEASE_ACCEPTANCE.md).
 
 - [Start here](START_HERE.md), [current handoff](HANDOFF_NEXT_CHAT.md), [MVP acceptance](MVP_EXECUTION_PLAN.md), [quality gates](QUALITY_GATES.md).
 - [Architecture](ARCHITECTURE.md), [code map](CODE_MAP.md), [module separation](MODULES.md).
