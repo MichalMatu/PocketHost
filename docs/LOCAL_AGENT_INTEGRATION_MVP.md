@@ -7,7 +7,7 @@ purpose: Bounded Local Agent integration MVP and acceptance
 
 # Local Agent Integration MVP
 
-**Current: E2E_PASS / ACCEPTANCE_OPEN (13 December 2026).** A8 LIVE `92a7978232a54a4a059746d6dc694bea4d04427b` at last guarded deployment; owner activated bundled service in existing A8, independent legacy transport preserved. Real single-command E2E, exact local/remote receipt and panel count readback passed. Candidate `dbb3d5c783d0ddfd92c6b3a7b109a4d66e7ce3b5` corrects generated task budget; focused QA exited 124 before terminal checks, not merged or deployed. Actual new-only lifecycle and live-console acceptance remain open. Fresh physical installation and product release quality gate remain separate. See [current handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) for exact evidence and continuation. The following retains approved scope.
+**Current: E2E_PASS / ACCEPTANCE_OPEN (13 December 2026).** A8 LIVE `92a7978232a54a4a059746d6dc694bea4d04427b` at last guarded deployment; owner activated bundled service in existing A8, independent legacy transport preserved. Real single-command E2E, exact local/remote receipt and panel count readback passed. Budget correction focused format/admin types/UI PASS and merged; release deployment pending. Actual managed-only Pause, Stop, Start, Resume and byte-exact incremental raw console PASS; legacy and protected process identities unchanged. Fresh physical installation and product release quality gate remain separate. See [current handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) for exact evidence and continuation. The following retains approved scope.
 
 ## Goal and architecture
 
