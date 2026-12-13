@@ -104,7 +104,7 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         target_host_id: binding.hostId, target_installation_id: binding.installationId,
         cwd: "/data/data/com.termux/files/home", commands: ["printf pockethost-ready"],
         resources: ["repository:pockethost-acceptance"], command_timeout: 30,
-        idle_timeout: 30, task_timeout: 90, memory_limit_mb: 128, output_policy: "summary",
+        idle_timeout: 30, task_timeout: 120, memory_limit_mb: 128, output_policy: "summary",
       }),
       "Read the corresponding " + base + "/task-results/<id>.json. Do not replay an unknown or unconfirmed execution.",
     ].join("\n")
