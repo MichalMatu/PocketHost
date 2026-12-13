@@ -28,9 +28,13 @@ esac
 [ ! -e "$STATE/lan-gateway.json" ] && [ ! -L "$STATE/lan-gateway.json" ] || fail "PocketHost LAN state already exists"
 [ ! -e "$STATE/stage-pockethost-panel" ] && [ ! -L "$STATE/stage-pockethost-panel" ] || fail "stale panel stage requires inspection"
 [ ! -e "$STATE/stage-pockethost-panel-watch" ] && [ ! -L "$STATE/stage-pockethost-panel-watch" ] || fail "stale watchdog stage requires inspection"
+printf "Requesting Termux wake-lock for continuous hosting...\n"
+if ! "$EXPECTED_PREFIX/bin/termux-wake-lock"; then
+  printf "Warning: Termux wake-lock request failed; screen-off operation is not assured.\n" >&2
+fi
 printf "Installing PocketHost prerequisites using Termux pkg...\n"
-pkg install -y git curl nodejs python termux-services
-for binary in git node npm python3 sv sv-enable service-daemon curl; do
+pkg install -y git curl nodejs python termux-services python-pip
+for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
 node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)" || fail "Node.js 22+ is required"
