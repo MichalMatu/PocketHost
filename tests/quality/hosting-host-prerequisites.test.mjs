@@ -128,7 +128,13 @@ test('preparation checks reviewed versions, simulates exact pins, applies once a
   });
   assert.equal(result.state, 'packages-present');
   assert.equal(calls.length, 5);
-  const exact = ['--no-upgrade', '--no-remove', '--no-install-recommends', 'install', 'proot=5.1.107.104'];
+  const exact = [
+    '--no-upgrade',
+    '--no-remove',
+    '--no-install-recommends',
+    'install',
+    'proot=5.1.107.104',
+  ];
   assert.deepEqual(calls[2][1], ['-s', ...exact]);
   assert.deepEqual(calls[3][1], ['-y', ...exact]);
 });
@@ -146,13 +152,20 @@ test('changed reviewed plan or unexpected exact solver plan never reaches apply'
         calls.push(args);
         return {
           exit: 0,
-          output: calls.length === 1 ? inventory(missingProot) :
-            calls.length === 2 ? preview : preview + '\nRemv curl [1]',
+          output:
+            calls.length === 1
+              ? inventory(missingProot)
+              : calls.length === 2
+                ? preview
+                : preview + '\nRemv curl [1]',
         };
       }),
       /plan changed/,
     );
-    assert.equal(calls.some(args => args[0] === '-y'), false);
+    assert.equal(
+      calls.some((args) => args[0] === '-y'),
+      false,
+    );
   }
 });
 
@@ -178,8 +191,12 @@ test('an unconfirmed apply stops without automatic retry', async () => {
         count++;
         return {
           exit: 0,
-          output: count === 1 || count === 5 ? inventory(missingProot) :
-            count === 4 ? 'unverified' : preview,
+          output:
+            count === 1 || count === 5
+              ? inventory(missingProot)
+              : count === 4
+                ? 'unverified'
+                : preview,
         };
       },
     ),
