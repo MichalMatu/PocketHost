@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { after, mock } from 'node:test';
 import { createServer, request } from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
@@ -12,11 +12,17 @@ import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { NamedPublicationStore } from '../../src/modules/host/named-publication-store.ts';
 import {
   QuickTunnelRegistry,
   QuickTunnelSession,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
+
+// Named publication runtime captures its private directory at module import.
+// Keep these isolated Node HTTP fixtures independent of the actual A8 registry.
+const namedStore = mock.method(NamedPublicationStore.prototype, 'read', () => null);
+after(() => namedStore.mock.restore());
 
 const TOKEN = 'A'.repeat(40);
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -413,7 +419,11 @@ test('Node publication API protects reads and mutations, defaults off and blocks
       assert.equal((await call(route + '/publish-public', {}, auth)).status, 400);
       assert.equal((await call(route + '/publish-public', { approved: true }, auth)).status, 409);
       const read = await call(route + '/publication', undefined, auth);
-      assert.deepEqual(read.body, { publication: status(p.id), enabled: false });
+      assert.deepEqual(read.body, {
+        publication: status(p.id),
+        enabled: false,
+        named: { publications: [], enabled: false, tunnel: null },
+      });
       assert.equal(starts, 0);
       active = true;
       assert.equal((await call(route + '/remove', approval(p), auth)).status, 409);
