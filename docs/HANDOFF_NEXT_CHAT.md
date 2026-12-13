@@ -15,7 +15,7 @@ FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-
 
 ## FR-04 — Fresh Install preparation
 
-**PREPARATION / RESET_HOLD.** Owner requests one-step-at-a-time physical reinstall and Mac Agent/SSH diagnostic fallback. [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md) defines preservation, clean baseline, installer summary and new-user test. Preserve FR-03 qualification; no old-agent stop/deletion, transfer or uninstall from this docs update.
+**READY_FOR_OWNER_RESET.** Owner confirmed selected A8 Termux data/services disposable, no backup. Both old Git queues reconciled; no further tasks to old A8 IDs. Owner manually resets Termux; Mac Agent independent. [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md) defines clean baseline, SSH fallback, installer summary and new-user test. No physical change from this docs update.
 
 ## FR-03 — final release gate
 
@@ -51,4 +51,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04 preparation authorized: follow the [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md); reset HOLD until owner preservation decision. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04 ready for owner reset: follow the [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md), no backup or migration; start from clean Termux. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
