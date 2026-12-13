@@ -1,13 +1,21 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-11-23
+last_reviewed: 2026-12-13
 purpose: Clean installation of PocketHost from a new official Termux instance
 ---
 
 # Clean Termux installation
 
-Use the one-line command in the [root README](../README.md) on a **fresh official Termux** Android installation. It installs required Termux and npm dependencies, creates `~/Projects/PocketHost-Standalone`, then uses the same guarded ownership markers and two panel runit service contracts as the existing A8 prototype. The A8-specific `cold-bootstrap-a8.mjs` and its live checkout are **not** invoked.
+After the package preparation below, use the installer command in the [root README](../README.md) on a **fresh official Termux** Android installation. It installs required Termux and npm dependencies, creates `~/Projects/PocketHost-Standalone`, then uses the same guarded ownership markers and two panel runit service contracts as the existing A8 prototype. The A8-specific `cold-bootstrap-a8.mjs` and its live checkout are **not** invoked.
+
+## Fresh Termux package preparation
+
+On a newly installed, disposable Termux environment, run `apt update && apt full-upgrade -y` before installing PocketHost. The FR-04 first attempt failed at `curl` startup with a reported missing SSL symbol, consistent with a possible base-library mismatch. Recovery is in progress; the exact cause and successful recovery are not yet confirmed. Use `apt` directly for this recovery because `pkg` can depend on `curl`.
+
+If prompted about `openssl.cnf`, choose the package maintainer's configuration (`Y`) only on the fresh uncustomized installation. The package upgrade itself is separate from the configuration-file choice. Review other prompts individually; do not overwrite existing custom configurations blindly.
+
+After a successful upgrade, check `curl --version` (install `curl` with `apt install -y curl` if it is not installed). Retry the README installer only after `curl` works and no partial PocketHost checkout or service exists. If an upgrade fails, preserve the error and diagnose it rather than repeating the installer or deleting state.
 
 ## Installation constraints
 
