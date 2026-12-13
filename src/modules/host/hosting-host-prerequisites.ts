@@ -127,3 +127,62 @@ export async function planHostingHostPackages(run: Exec = executeFixed): Promise
     return { ...plan, state: 'review-required' };
   }
 }
+
+/** Apply only the reviewed missing packages, using exact versions and a fresh
+ * solver check. Caller owns the existing host mutation boundary, and must
+ * reconcile uncertain execution before retry. This does not activate hosting.
+ */
+export async function prepareHostingHostPackages(
+  reviewed: { missingPython: readonly string[]; selectedVersions: Record<string, string> },
+  run: Exec = executeFixed,
+): Promise<HostPackagePlan> {
+  const current = await planHostingHostPackages(run);
+  if (current.state === 'packages-present') return current;
+  if (current.state !== 'preview-ready') throw new Error('Hosting package plan needs review');
+  const same = (left: string[], right: readonly string[]) =>
+    left.length === right.length && left.every((name, i) => name === right[i]);
+  if (
+    !same(current.missingPython, reviewed.missingPython) ||
+    !same(Object.keys(current.selectedVersions).sort(), Object.keys(reviewed.selectedVersions).sort()) ||
+    Object.entries(current.selectedVersions).some(
+      ([name, version]) => reviewed.selectedVersions[name] !== version,
+    )
+  )
+    throw new Error('Reviewed hosting package plan changed');
+
+  const missing = new Map(
+    current.missingPython.map((name) => [name, [current.selectedVersions[name]!]]),
+  );
+  const args = [
+    '--no-upgrade',
+    '--no-remove',
+    '--no-install-recommends',
+    'install',
+    ...[...missing].map(([name, versions]) => name + '=' + versions[0]),
+  ];
+  const options = {
+    timeout: 45000,
+    maxBuffer: LIMIT,
+    outputLimit: LIMIT,
+    env: { ...process.env, LC_ALL: 'C' },
+  };
+  const simulation = await run(APT, ['-s', ...args], options);
+  if (
+    simulation.exit !== 0 ||
+    simulation.output.length >= LIMIT ||
+    !selectedPlan(simulation.output, missing)
+  )
+    throw new Error('Exact hosting package plan changed');
+  // No automatic package index refresh, upgrade, removal, or retry.
+  const applied = await run(APT, ['-y', ...args], { ...options, timeout: 600000 });
+  if (applied.exit !== 0) throw new Error('Hosting package preparation requires reconciliation');
+  const observed = await planHostingHostPackages(run);
+  if (
+    observed.state !== 'packages-present' ||
+    Object.entries(current.selectedVersions).some(
+      ([name, version]) => observed.selectedVersions[name] !== version,
+    )
+  )
+    throw new Error('Hosting package preparation not confirmed');
+  return observed;
+}
