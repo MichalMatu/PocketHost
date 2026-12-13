@@ -119,7 +119,10 @@ test('FR-02 generic file operations cannot expose or alter managed Local Agent s
     assert.throws(() => files.apply('home', 'save', secret, { content: 'changed' }), denied);
     assert.throws(() => files.apply('home', 'delete', secret), denied);
     assert.throws(() => files.apply('home', 'mkdir', agent + '/extra'), denied);
-    assert.throws(() => files.apply('home', 'upload', agent + '/extra', { base64: 'YQ==' }), denied);
+    assert.throws(
+      () => files.apply('home', 'upload', agent + '/extra', { base64: 'YQ==' }),
+      denied,
+    );
     for (const operation of ['copy', 'move']) {
       assert.throws(() => files.apply('home', operation, secret, { destination: 'copy' }), denied);
       assert.throws(
