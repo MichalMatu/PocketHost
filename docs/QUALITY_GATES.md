@@ -7,11 +7,15 @@ purpose: Scoped quality evidence and final release gate status
 
 # Quality gates
 
-**Current:** Local Agent E2E_PASS / ACCEPTANCE_OPEN; FR-01–FR-03 IN_PROGRESS. Last guarded LIVE `92a7978232a54a4a059746d6dc694bea4d04427b` (fresh lifecycle attestation PASS). See [release tracker](FINAL_RELEASE_ACCEPTANCE.md). Detailed earlier receipts and limitations are preserved in [immutable quality register](https://github.com/MichalMatu/PocketHost/blob/0315bf380be128d333c6c4ffbd4606812f73531b/docs/QUALITY_GATES.md); this compact index is not a new PASS claim.
+**Current:** Local Agent CLOSED_SCOPED / ACCEPTED; FR-01–FR-03 CLOSED / READY_FOR_FRESH_INSTALL. Last guarded LIVE `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md) for exact evidence, original failures, test-only fixes and scope. Earlier receipts and limitations remain in [immutable quality register](https://github.com/MichalMatu/PocketHost/blob/0315bf380be128d333c6c4ffbd4606812f73531b/docs/QUALITY_GATES.md).
+
+## 13 December — FR-03 release
+
+Foundation/source gates PASS; backend 153 files, 885 PASS / 3 SKIP, lines 83.16%, branches 81.72%, functions 85.65%; native Agent PASS. Frontend 116/116 files, 772 PASS / 0 unresolved FAIL. UX-LOCK 213/213, build, guarded deploy and final readback PASS. Exact runtime SHA above; [full evidence](FINAL_RELEASE_ACCEPTANCE.md#fr-03--release-gate-pass). No fresh install or whole-product certification. Knip Android advisory blocked; existing dev-only audit/React warnings documented.
 
 ## 12 December — Local Agent Integration MVP
 
-LA-01–04 focused native/host/UI, retention and guarded deploy qualified within scope. Final UX-LOCK 211/211; owner accepted simplified layout. Actual private pairing/task/result passed 13 December with local/remote receipt and 2/2 counters. FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, pending release deployment. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. Full release QA open; no fresh install or old agent cutover certified.
+LA-01–04 focused native/host/UI, retention and guarded deploy qualified within scope. Final UX-LOCK 211/211; owner accepted simplified layout. Actual private pairing/task/result passed 13 December with local/remote receipt and 2/2 counters. FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, deployed in FR-03. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. Full release QA passed in FR-03; no fresh install or old agent cutover certified.
 
 ## 12 December — CF-P03 production readiness
 
