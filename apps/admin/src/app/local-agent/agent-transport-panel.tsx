@@ -25,8 +25,8 @@ type Setup = z.infer<typeof setupSchema>
 
 const api = "/api/v1/termux-admin"
 
-export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
-  refreshToken: number; onPaired: () => void; copyText: (text: string) => Promise<void>
+export function AgentTransportPanel({ refreshToken, onPaired, copyText, onPrepared }: {
+  refreshToken: number; onPaired: () => void; copyText: (text: string) => Promise<void>; onPrepared: (prepared: boolean) => void
 }) {
   const [setup, setSetup] = React.useState<Setup | null>(null)
   const [repo, setRepo] = React.useState("")
@@ -44,10 +44,10 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
       if (!response.ok) throw Error("setup-unavailable")
       return setupSchema.parse(await response.json() as unknown)
     }).then(value => {
-      if (!controller.signal.aborted && !inFlight.current) { setSetup(value); setError(false) }
-    }).catch(() => { if (!controller.signal.aborted && !inFlight.current) setError(true) })
+      if (!controller.signal.aborted && !inFlight.current) { setSetup(value); setError(false); onPrepared(value.state === "prepared-disabled" && value.service === "stopped" && !value.legacyBinding) }
+    }).catch(() => { if (!controller.signal.aborted && !inFlight.current) { setError(true); onPrepared(false) } })
     return () => controller.abort()
-  }, [refreshToken])
+  }, [refreshToken, onPrepared])
 
   async function pair() {
     if (inFlight.current || setup?.state !== "prepared-disabled" || error || !repo) return
@@ -67,6 +67,7 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
       if (value.state !== "configured" || value.service !== "running" || value.binding?.repository !== repo)
         throw Error("setup-unconfirmed")
       setSetup(value)
+      onPrepared(false)
       notify("Agent started. Verify a real task from ChatGPT.", "success")
       onPaired()
     } catch {
@@ -80,12 +81,14 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         if (!response.ok) throw Error("setup-unavailable")
         const value = setupSchema.parse(await response.json() as unknown)
         setSetup(value)
+        onPrepared(value.state === "prepared-disabled" && value.service === "stopped" && !value.legacyBinding)
         setError(value.state !== "prepared-disabled")
         if (value.state === "configured") onPaired()
         notify(value.state === "prepared-disabled"
           ? "Setup refused. Check the repository and write token, then retry."
           : "Setup not confirmed. Refresh before any further action.", "warning")
       } catch {
+        onPrepared(false)
         setError(true)
         notify("Setup not confirmed. Refresh before any further action.", "warning")
       }
@@ -132,13 +135,15 @@ export function AgentTransportPanel({ refreshToken, onPaired, copyText }: {
         {setup.state === "configured" && <Button variant="outline" disabled={error} onClick={() => void copyPairing()}>Copy ChatGPT pairing instructions</Button>}
       </> : setup?.state === "prepared-disabled" ? <>
         <p>PocketHost Agent {setup.version} · ready to configure</p>
-        <p className="text-muted-foreground">Empty private repository required (no README). GitHub writers can execute commands on this device.</p>
+        <p className="text-muted-foreground">Use a new empty private repository (no README, license or .gitignore). GitHub writers can execute commands on this device.</p>
         <GitHubAccountPanel refreshToken={refreshToken} onboarding onSelectAgent={setRepo} />
+        {repo && <>
         <label className="grid gap-1">Write token (optional)
           <Input type="password" autoComplete="off" disabled={busy || error} value={token} onChange={event => setToken(event.target.value)} />
         </label>
-        <p className="text-xs text-muted-foreground">Contents: Read and write for the selected repository only. Leave empty to reuse the existing credential.</p>
+        <p className="text-xs text-muted-foreground">Create a fine-grained token for this repository only. Grant Contents: Read and write; leave Metadata read-only. Paste it above, or leave empty if the existing credential has write access.{" "}<a className="underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token</a></p>
         <Button disabled={busy || error || !repo} onClick={() => void pair()}>{busy ? "Verifying and starting…" : "Save & Start"}</Button>
+        </>}
       </> : <p>{setup?.state === "not-prepared" ? "Bundled Agent not prepared on this installation." : "Repository configuration not verified."}</p>}
     </CardContent>
   </Card>

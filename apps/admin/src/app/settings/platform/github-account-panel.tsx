@@ -64,17 +64,17 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setFailed(false)
       setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
-      if (!value.configured) { setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
+      if (!value.configured) { onSelectAgent?.(""); setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
       if (autoLoadRepositories && onboarding && value.configured) {
         const result = inventorySchema.parse(await request({ name: "inspect" }, controller.signal))
         if (controller.signal.aborted || inFlight.current) return
         if (!result.configured || result.login !== value.login) throw Error("github-account-changed")
         setInventory(result)
       }
-    }).catch(() => { if (!controller.signal.aborted) setFailed(true) })
+    }).catch(() => { if (!controller.signal.aborted) { setFailed(true); onSelectAgent?.("") } })
       .finally(() => { if (!controller.signal.aborted) setReading(false) })
     return () => controller.abort()
-  }, [refreshToken, autoLoadRepositories, onboarding])
+  }, [refreshToken, autoLoadRepositories, onboarding, onSelectAgent])
 
   async function act(input: Record<string, string>) {
     if (inFlight.current || reading) return
@@ -134,16 +134,19 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       </span>
     </RefreshStatus>
     {onboarding && !onSelectAgent && status?.login && <p className="text-sm">Account: {status.login}</p>}
-    {onboarding ? <div className="flex flex-wrap gap-2">
+    {onboarding ? onSelectAgent && !status?.configured ? <>
+      {!reading && !failed && status && <a className="underline" href="/github">Connect GitHub</a>}
+    </> : <div className="flex flex-wrap gap-2">
       <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
       {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
+      {onSelectAgent && status?.configured && <a className="underline self-center" href="https://github.com/new" target="_blank" rel="noreferrer">Create private repository</a>}
     </div> : <>
     <div className="grid gap-1">
       <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>
-      <Input id="github-token" type="password" autoComplete="off" value={token} disabled={disabled || failed}
+      <Input id="github-token" type="password" autoComplete="off" value={token} disabled={busy}
         onChange={event => setToken(event.target.value)} />
       <p className="text-xs text-muted-foreground">
-        Select repositories and grant Contents: Read-only (Metadata is read-only by default).
+        Create a fine-grained token: choose a name, owner and expiry. Select the repositories you need, including your private Agent repository. Set Contents: Read-only (Metadata is read-only by default). Generate, paste above and Connect, then Test connection.
         {" "}<a className="underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token</a>
       </p>
     </div>
@@ -153,7 +156,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
     </div>
     </>}
-    {inventory && <div className="space-y-3">
+    {inventory && (!onSelectAgent || (status?.configured && !failed)) && <div className="space-y-3">
       {!onSelectAgent && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
       <label className="grid gap-1 text-sm">Filter repositories
         <Input value={filter} disabled={disabled} onChange={event => setFilter(event.target.value)} />

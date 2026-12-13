@@ -62,6 +62,9 @@ fi
 printf "Bootstrapping owned panel services...\n"
 (cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" ops/termux/cold-bootstrap-standalone.mjs "$SHA")
 printf "\nPocketHost installed successfully.\n"
-printf "Private panel (on device): http://127.0.0.1:8787/\n"
-printf "LAN address: open the panel Network Access settings on a trusted private network.\n"
+printf "Open in the Android browser: http://127.0.0.1:8787/\n"
+printf "Panel health: verified (HTTP 200). Local Agent: ready to configure.\n"
+printf "Source: %s\n" "$SHA"
+printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n"
+printf "Next: connect GitHub, then configure Local Agent.\n"
 printf "This installer does not configure Android Termux:Boot or expose any public endpoint.\n"

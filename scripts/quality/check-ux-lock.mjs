@@ -83,6 +83,24 @@ const approvedPythonNavigationEdits = new Map([
   ],
 ]);
 
+// Owner-approved FR-04D0: exact GitHub route and menu addition, no baseline change.
+function approvedGitHubRoute(source) {
+  const anchor = '  { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },\n';
+  if (source.split(anchor).length !== 2) return null;
+  return source.replace(
+    anchor,
+    '  { path: "/github", lazy: page(() => import("@/app/github/page")) },\n' + anchor,
+  );
+}
+function approvedGitHubNavigation(source) {
+  const icon = 'Activity, FolderOpen, Globe2,';
+  const anchor = '      ...serviceWorkspaces.filter';
+  if (source.split(icon).length !== 2 || source.split(anchor).length !== 2) return null;
+  return source
+    .replace(icon, 'Activity, FolderOpen, GitBranch, Globe2,')
+    .replace(anchor, '      { title: "GitHub", url: "/github", icon: GitBranch },\n' + anchor);
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -210,18 +228,21 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const actual = readAfter(file);
       const pythonRegistration =
         file === 'apps/admin/vite.config.ts' ? approvedPythonRegistration(expected) : null;
-      if (actual !== expected && actual !== pythonRegistration)
+      const githubRoute =
+        file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
+      if (actual !== expected && actual !== pythonRegistration && actual !== githubRoute)
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;
     }
     if (approvedPythonNavigationEdits.has(file)) {
       const [anchor, replacement] = approvedPythonNavigationEdits.get(file);
       const before = readBefore(file);
-      if (
-        before.split(anchor).length !== 2 ||
-        readAfter(file) !== before.replace(anchor, replacement)
-      )
-        errors.push(file + ': unrelated change outside the approved Python navigation edit');
+      const expected = before.replace(anchor, replacement);
+      const githubNavigation =
+        file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
+      const actual = readAfter(file);
+      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation))
+        errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
     }
     if (plugin.test(file)) {

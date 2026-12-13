@@ -63,6 +63,7 @@ export default function LocalAgentPage() {
   const [plane, setPlane] = React.useState<ControlPlaneDiagnostic | null>(null)
   const [planeLoading, setPlaneLoading] = React.useState(true)
   const [planeError, setPlaneError] = React.useState(false)
+  const [prepared, setPrepared] = React.useState(false)
   const [rawText, setRawText] = React.useState("")
   const [rawError, setRawError] = React.useState(false)
   const [rawLoading, setRawLoading] = React.useState(true)
@@ -294,9 +295,9 @@ export default function LocalAgentPage() {
         </p>}
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <div className="space-y-4">
-            <Metric pending={firstPlaneRead} label="Agent service" value={agentStatus}
+            <Metric pending={firstPlaneRead && !prepared} label="Agent service" value={prepared ? "Ready to configure" : agentStatus}
               detail={agent?.runit.uptimeSeconds != null ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : undefined} />
-            <Card>
+            {!prepared && <Card>
               <CardHeader><CardTitle>Latest activity</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -305,9 +306,9 @@ export default function LocalAgentPage() {
                 </div>
                 {agent?.lastResultAt && <p className="text-xs text-muted-foreground">{formatAgentTime(agent.lastResultAt)}</p>}
               </CardContent>
-            </Card>
+            </Card>}
           </div>
-          <AgentTransportPanel refreshToken={refreshToken} onPaired={refreshAgent} copyText={copyText} />
+          <AgentTransportPanel refreshToken={refreshToken} onPaired={refreshAgent} copyText={copyText} onPrepared={setPrepared} />
         </div>
       </section>}
 

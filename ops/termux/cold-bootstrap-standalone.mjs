@@ -66,7 +66,11 @@ function invoke(program, args, cwd = root, timeout = 15000) {
     timeout,
     maxBuffer: 65536,
   });
-  demand(!r.error && r.status === 0, 'command-refused-' + path.basename(program) + '-' + args[0]);
+  demand(
+    !r.error && r.status === 0,
+    'command-refused-' + path.basename(program) + '-' + args[0] +
+      ' (' + (r.error?.code ?? r.signal ?? 'exit=' + r.status) + ')',
+  );
   return r.stdout.trim();
 }
 function git(...args) {
@@ -174,6 +178,7 @@ async function main() {
   const admin = root + '/apps/admin';
   createOwnedState();
   report.stage = 'agent-prepare';
+  console.error('Preparing bundled Local Agent (disabled)...');
   const agent = JSON.parse(
     invoke(P + '/bin/python3', [
       '-B',
@@ -195,6 +200,7 @@ async function main() {
   );
   report.agent = agent.status;
   report.stage = 'cold-stage';
+  console.error('Registering owned panel and watchdog services...');
   const common = {
     cwd: admin,
     pid: null,
@@ -214,9 +220,11 @@ async function main() {
   report.deployment = 'staging';
   invoke(P + '/bin/sh', [root + '/ops/termux/install-panel-services.sh', 'stage'], root, 20000);
   report.stage = 'activation';
+  console.error('Starting panel and waiting for readiness (up to 155 seconds)...');
   report.deployment = 'attempted';
   invoke(P + '/bin/sh', [root + '/ops/termux/install-panel-services.sh', 'activate'], root, 155000);
   report.stage = 'readback';
+  console.error('Verifying panel identity, source and service health...');
   const m = readMarker(owner),
     g = readMarker(gateway);
   demand(
@@ -278,6 +286,7 @@ async function main() {
 main()
   .catch((e) => {
     report.reason = String(e?.message ?? e).slice(0, 170);
+    console.error('PocketHost bootstrap failed at ' + report.stage + ': ' + report.reason);
   })
   .finally(() => {
     process.stdout.write(JSON.stringify(report) + '\n');
