@@ -21,6 +21,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { managedAgentRoot } from './managed-agent.ts';
 import {
   BACKUP_EXPORT_FOLDER,
   BACKUP_EXPORT_NAME,
@@ -87,9 +88,19 @@ export class TermuxFileRoots {
       throw new RangeError('Unsafe path segment');
     return parts;
   }
+  private protectedAgentPath(target: string, includeAncestors = false): boolean {
+    const managed = managedAgentRoot(this.base('home'));
+    return (
+      target === managed ||
+      target.startsWith(managed + path.sep) ||
+      (includeAncestors && managed.startsWith(target + path.sep))
+    );
+  }
   private locate(root: FileRoot, relative: string, allowMissing = false): string {
     const parts = this.parts(relative);
     let current = this.base(root);
+    if (this.protectedAgentPath(path.join(current, ...parts)))
+      throw new Error('Protected Local Agent state');
     for (let index = 0; index < parts.length; index++) {
       current = path.join(current, parts[index]!);
       let stat: ReturnType<typeof lstatSync> | null = null;
@@ -111,7 +122,9 @@ export class TermuxFileRoots {
   list(root: FileRoot, relative = ''): { path: string; entries: FileEntry[]; truncated: boolean } {
     const dir = this.locate(root, relative);
     if (!lstatSync(dir).isDirectory()) throw new Error('Not a directory');
-    const names = readdirSync(dir).sort();
+    const names = readdirSync(dir)
+      .filter((name) => !this.protectedAgentPath(path.join(dir, name)))
+      .sort();
     const entries: FileEntry[] = [];
     for (const name of names.slice(0, MAX_ENTRIES)) {
       const target = path.join(dir, name);
@@ -233,6 +246,11 @@ export class TermuxFileRoots {
       relative,
       operation === 'mkdir' || operation === 'save' || operation === 'upload',
     );
+    if (
+      (operation === 'move' || operation === 'copy-tree' || operation === 'delete-tree') &&
+      this.protectedAgentPath(target, true)
+    )
+      throw new Error('Protected Local Agent state');
     switch (operation) {
       case 'mkdir':
         mkdirSync(target, { mode: 0o700 });

@@ -100,3 +100,49 @@ test('H3.4 copies and removes a bounded tree only after validating all nested en
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('FR-02 generic file operations cannot expose or alter managed Local Agent state', () => {
+  const { dir, roots, files } = demo();
+  const agent = '.local/state/pockethost/local-agent';
+  const secret = agent + '/github-token';
+  const parent = '.local/state/pockethost';
+  const denied = /Protected Local Agent state/;
+  try {
+    mkdirSync(path.join(roots.home, agent), { recursive: true });
+    writeFileSync(path.join(roots.home, secret), 'synthetic secret');
+    files.apply('home', 'save', parent + '/ordinary.txt', { content: 'allowed' });
+    assert.equal(files.readText('home', parent + '/ordinary.txt').content, 'allowed');
+    assert.deepEqual(files.list('home', parent).entries.map((item) => item.name), [
+      'ordinary.txt',
+    ]);
+    assert.throws(() => files.list('home', agent), denied);
+    assert.throws(() => files.readText('home', secret), denied);
+    assert.throws(() => files.export('home', secret), denied);
+    assert.throws(() => files.apply('home', 'save', secret, { content: 'changed' }), denied);
+    assert.throws(() => files.apply('home', 'delete', secret), denied);
+    assert.throws(() => files.apply('home', 'mkdir', agent + '/extra'), denied);
+    assert.throws(
+      () => files.apply('home', 'upload', agent + '/extra', { base64: 'YQ==' }),
+      denied,
+    );
+    for (const operation of ['copy', 'move']) {
+      assert.throws(() => files.apply('home', operation, secret, { destination: 'copy' }), denied);
+      assert.throws(
+        () => files.apply('home', operation, parent + '/ordinary.txt', { destination: secret }),
+        denied,
+      );
+    }
+    for (const ancestor of [agent, parent, '.local/state', '.local']) {
+      assert.throws(() => files.apply('home', 'delete-tree', ancestor), denied);
+      for (const operation of ['copy-tree', 'move']) {
+        assert.throws(
+          () => files.apply('home', operation, ancestor, { destination: 'copy' }),
+          denied,
+        );
+      }
+    }
+    assert.equal(readFileSync(path.join(roots.home, secret), 'utf8'), 'synthetic secret');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
