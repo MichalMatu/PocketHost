@@ -1,5 +1,5 @@
 ---
-status: ready-for-owner-reset
+status: clean-install-pending
 owner: product
 last_reviewed: 2026-12-13
 purpose: FR-04 physical clean Termux and user journey; scoped independent diagnostics
@@ -7,7 +7,7 @@ purpose: FR-04 physical clean Termux and user journey; scoped independent diagno
 
 # FR-04 — Fresh Install & User Journey
 
-**READY_FOR_OWNER_RESET.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
+**FR-04B / CLEAN_INSTALL_PENDING.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
 
 ## Preparation checkpoint
 
@@ -16,6 +16,10 @@ purpose: FR-04 physical clean Termux and user journey; scoped independent diagno
 ## FR-04A — Owner reset (ready)
 
 Preparation complete: read-only inventory, clean Git source, private task/result reconciliation and independent Mac readiness established. Owner explicitly confirmed no important Termux data; all existing local services and data may be discarded, needed source is on GitHub. Skip backup, transfer, restore, cache cleanup and individual service removal. Owner manually uninstalls Termux on the identified Galaxy A8 only, then installs official Termux again. This deliberately erases both local Agent installations, their local history, SSH keys, application data, package state and credentials. Retain private Git transport history; do not address old installation IDs after reset. Do not delete remote tunnels/DNS, repositories or services on other devices. The preparation snapshot is evidence, not a backup. No further old-A8 tasks.
+
+## Owner reset checkpoint
+
+Owner reports Termux and Termux:Boot uninstalled on A8, phone rebooted, connected by USB to MacBook with USB debugging enabled. No further work on old A8 Agent identities. Mac Agent may use bounded ADB USB diagnostics on the positively identified A8 for this FR-04 step; no root, no other connected devices, no sideload/install or settings changes without explicit direction. USB trust prompt is owner-operated. Read-only ADB readiness task `pockethost-mac-fr04-adb-readiness-20261213-v1` submitted; verify terminal result before use. ADB Android shell is not Termux UID; ordinary Termux installer must run inside official Termux. Do not preinstall dependencies to hide first-run issues. Next: verify ADB, then guide owner through official Termux installation.
 
 ## FR-04B — Clean environment and SSH fallback
 
