@@ -31,7 +31,7 @@ const warnings: Record<string, string> = {
   "execution-regression": "Execution time increased compared with earlier samples.",
 }
 
-function Metric({ label, value, detail, embedded = false, pending = false }: { label: string; value: string; detail?: string; embedded?: boolean; pending?: boolean }) {
+function Metric({ label, value, detail, embedded = false, pending = false, status }: { label: string; value: string; detail?: string; embedded?: boolean; pending?: boolean; status?: string }) {
   if (embedded) return <div className="min-w-0 space-y-1">
     <p className="text-xs text-muted-foreground">{label}</p>
     <p className="min-h-6 break-words text-base font-medium" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-6 w-20 max-w-full animate-none" /> : value}</p>
@@ -39,7 +39,10 @@ function Metric({ label, value, detail, embedded = false, pending = false }: { l
   </div>
   return <Card className="min-w-0">
     <CardHeader><CardDescription>{label}</CardDescription><CardTitle className="min-h-[1lh] break-words" aria-busy={pending}>{pending ? <Skeleton aria-hidden="true" className="h-[1lh] w-40 max-w-full animate-none" /> : value}</CardTitle></CardHeader>
-    {detail && <CardContent><p className="text-xs text-muted-foreground">{detail}</p></CardContent>}
+    {(detail || status) && <CardContent className="space-y-1">
+      {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+      {status && <p role="status" className="text-sm text-muted-foreground">{status}</p>}
+    </CardContent>}
   </Card>
 }
 
@@ -290,13 +293,11 @@ export default function LocalAgentPage() {
 
 
       {view === "overview" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-overview" className="space-y-4 md:space-y-6">
-        {planeError && <p role="status" className="text-sm text-muted-foreground">
-          Local Agent status unavailable.{plane ? " Last sample shown." : ""}
-        </p>}
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <div className="space-y-4">
             <Metric pending={firstPlaneRead && !prepared} label="Agent service" value={prepared ? "Ready to configure" : agentStatus}
-              detail={agent?.runit.uptimeSeconds != null ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : undefined} />
+              detail={agent?.runit.uptimeSeconds != null ? "Uptime " + formatAgentDuration(agent.runit.uptimeSeconds) : undefined}
+              status={planeError ? "Local Agent status unavailable." + (plane ? " Last sample shown." : "") : undefined} />
             {!prepared && <Card>
               <CardHeader><CardTitle>Latest activity</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
