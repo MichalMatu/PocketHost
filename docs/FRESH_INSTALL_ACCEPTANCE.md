@@ -1,5 +1,5 @@
 ---
-status: package-bootstrap-recovery
+status: ssh-package-diagnostics
 owner: product
 last_reviewed: 2026-12-13
 purpose: FR-04 physical clean Termux and user journey; scoped independent diagnostics
@@ -7,7 +7,7 @@ purpose: FR-04 physical clean Termux and user journey; scoped independent diagno
 
 # FR-04 — Fresh Install & User Journey
 
-**FR-04B / PACKAGE_BOOTSTRAP_RECOVERY.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
+**FR-04B / SSH_PACKAGE_DIAGNOSTICS.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in a separate execution chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
 
 ## Preparation checkpoint
 
@@ -32,6 +32,10 @@ Owner installs official Termux from a consistent trusted distribution, opens it,
 ## Current checkpoint — package bootstrap recovery
 
 Owner installed official Termux via F-Droid, enabled Chrome, and opened Termux. USB connectivity became unreliable; ADB is deferred, SSH may be established later over LAN. Owner ran the original main README installer command. Reported several BAD results and a `curl` executable/linker failure referencing an SSL symbol; exact diagnostic text was not captured. PocketHost installation not verified. Recovery underway using `apt update && apt full-upgrade -y`; on this clean environment the owner selected the package maintainer configuration when prompted, including OpenSSL. Review subsequent prompts individually. Next: verify upgrade exit, `curl --version`, then confirm no partial PocketHost checkout/service before retrying the README command. README and installation instructions now document base package preparation; recovery outcome remains pending. No installer source change or release PASS claimed.
+
+## Current checkpoint — SSH diagnostic fallback
+
+Owner confirmed `curl --version` reports 8.24.0 after the full package upgrade; curl startup recovery PASS (exact original SSL symbol remains unknown). A second README install attempt reported unable to fetch some archives; full error and partial installation state unknown. Owner explicitly chose LAN SSH instead of further manual transcription. OpenSSH installation confirmed by owner. Independent Mac probe confirmed reachable SSH and expected hardware address; owner-authorized one-time password enrollment added the dedicated Mac public key. Key-only SSH readback PASS, exit 0, correct SM-A530F / Android 9 and fresh Termux UID. Host key pinned to the observed LAN endpoint after hardware address check; not independently compared on the phone. No old Agent reused. Temporary password was used in private task history; owner must rotate it, and key-only authentication is preferred. No password or network identifiers copied into public docs. Diagnostic task `pockethost-mac-fr04-package-diagnostics-20261213-v1` submitted, awaiting terminal receipt. Next: review package sources, package state, install ownership markers and dependency simulation; do not blindly retry or remove partial state. No PocketHost install PASS yet.
 
 ## FR-04C — Install and first-run UX
 
