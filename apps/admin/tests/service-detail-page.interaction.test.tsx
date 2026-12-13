@@ -117,11 +117,13 @@ it.each(["ssh", "agent"] as const)("keeps %s operation cards mounted during the 
   expect(card).toBeTruthy()
   expect(screen.queryByText("Reading A8 service and task state…")).toBeNull()
   expect(screen.getByText("Loading service status").closest('[data-slot="card"]')).toBe(card)
-  if (scope === "agent") expect(screen.getByText("Task activity").closest('[data-slot="card"]')).toBeTruthy()
+  const taskCard = scope === "agent" ? screen.getByText("Task results").closest('[data-slot="card"]') : null
+  if (scope === "agent") expect(taskCard).toBeTruthy()
   await act(async () => { finish({ ok: false }) })
   const error = await screen.findByRole("alert")
   expect(error.closest('[data-slot="card"]')).toBe(card)
   expect(screen.getByText(title).closest('[data-slot="card"]')).toBe(card)
+  if (scope === "agent") expect(screen.getByText("Task results").closest('[data-slot="card"]')).toBe(taskCard)
   expect(screen.queryByRole("button", { name: /Start|Stop|Restart/ })).toBeNull()
 })
 
