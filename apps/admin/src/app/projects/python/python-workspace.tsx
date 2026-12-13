@@ -33,10 +33,10 @@ export function pythonStatus(project: PythonProject) {
     : project.state === "running" ? "Running" : project.state === "stopped" ? "Stopped" : "Unknown"
 }
 
-export function PythonWorkspace({ project, token, selection, tab, enabled, busy, refreshVersion, onTab, onArchived, onBusy, onChanged }: {
+export function PythonWorkspace({ project, token, selection, tab, enabled, busy, refreshVersion, onTab, onArchived, onBusy, onChanged, error }: {
   project: PythonProject; token: string; selection: PythonSourceSelection | null; tab: string
   enabled: boolean; busy: boolean; refreshVersion: number; onTab: (tab: string) => void; onArchived: (catalog: PythonCatalog) => void
-  onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void
+  onBusy: (busy: boolean) => void; onChanged: (catalog: PythonCatalog) => void; error?: string
 }) {
   const [uncertainAt, setUncertainAt] = useState<number | null>(null)
   const [runtimeBusy, setRuntimeBusy] = useState(false)
@@ -46,6 +46,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={project.name}>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="Python runtime summary">
         <Badge variant={project.state === "unknown" ? "destructive" : project.state === "running" ? "secondary" : "outline"}>{pythonStatus(project)}</Badge>
         <span>Port: {project.port ?? "Not assigned"}</span>
