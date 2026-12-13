@@ -21,6 +21,7 @@ type PackageSummary = {
   updates: { state: string; candidates: string[] }
 }
 type PackageKind = "install" | "remove" | "upgrade" | "upgrade-all"
+type HostingPlan = { missingPython: string[]; selectedVersions: Record<string, string>; state: string; missingBase: string[]; versionConflicts: string[] }
 type SelectedPackage = { name: string; ecosystem: PackageEcosystem; version?: string; description?: string }
 type PackagePlan = { kind: PackageKind; name?: string; output: string }
 type PackageInventory = { packages: InstalledPackage[]; truncated: boolean }
@@ -49,6 +50,7 @@ export function PackageManager({
   const [catalogBusy, setCatalogBusy] = React.useState(false)
   const [operationBusy, setOperationBusy] = React.useState(false)
   const [plan, setPlan] = React.useState<PackagePlan | null>(null)
+  const [hostingPlan, setHostingPlan] = React.useState<HostingPlan | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [inventoryError, setInventoryError] = React.useState(false)
   const [message, setMessage] = React.useState<string | null>(null)
@@ -72,19 +74,19 @@ export function PackageManager({
   // Installed inventory and catalog search share an input, but switching back
   // to installed must not retain a catalog-only filter or package selection.
   const changeView = (next: "installed" | "available") => {
-    setView(next)
+    setHostingPlan(null); setView(next)
     if (next === "installed") setQuery("")
     setSelected(null); setPlan(null); setError(null); setMessage(null); setOutput("")
   }
   const changeEcosystem = (next: PackageEcosystem) => {
-    setEcosystem(next); setView("installed"); setQuery(""); setSelected(null); setPlan(null); setFound(null)
+    setHostingPlan(null); setEcosystem(next); setView("installed"); setQuery(""); setSelected(null); setPlan(null); setFound(null)
     setError(null); setMessage(null); setOutput("")
   }
   const choose = (item: SelectedPackage) => {
-    setSelected(item); setPlan(null); setError(null); setMessage(null); setOutput("")
+    setHostingPlan(null); setSelected(item); setPlan(null); setError(null); setMessage(null); setOutput("")
   }
   const changeQuery = (value: string) => {
-    setQuery(value); setPlan(null); setFound(null); setSelected(null); setError(null)
+    setHostingPlan(null); setQuery(value); setPlan(null); setFound(null); setSelected(null); setError(null)
   }
   const visible = (ecosystem === "termux"
     ? (installed?.packages ?? []).map(item => ({ ...item, ecosystem: "termux" as const }))
@@ -130,7 +132,7 @@ export function PackageManager({
   const preview = async (kind: PackageKind) => {
     const name = kind === "upgrade-all" ? undefined : selected?.ecosystem === "termux" ? selected.name : undefined
     if (operationBusy || catalogBusy || (kind !== "upgrade-all" && (!name || !validPackageName(name)))) return
-    setOperationBusy(true); setPlan(null); setError(null); setMessage(null); setOutput("")
+    setOperationBusy(true); setHostingPlan(null); setPlan(null); setError(null); setMessage(null); setOutput("")
     try {
       const data = await request(kind, true, name)
       setPlan({ kind, name, output: data.result.output })
@@ -141,13 +143,62 @@ export function PackageManager({
     } finally { setOperationBusy(false) }
   }
   const reconcile = () => {
-    setReload(current => current + 1)
+    setHostingPlan(null); setReload(current => current + 1)
     onChanged?.()
   }
   const confirmation = useActionConfirmation(
-    JSON.stringify([refreshToken, reload, ecosystem, view, selected, plan, installed]),
+    JSON.stringify([refreshToken, reload, ecosystem, view, selected, plan, hostingPlan, installed]),
     !operationBusy && !catalogBusy && ecosystem === "termux",
   )
+  const requestHosting = async (action: "hosting-preview" | "hosting-prepare", reviewed?: HostingPlan) => {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" },
+      credentials: "same-origin",
+      body: JSON.stringify({ action, ...(reviewed ? { content: JSON.stringify({
+        missingPython: reviewed.missingPython, selectedVersions: reviewed.selectedVersions,
+      }) } : {}) }),
+    })
+    if (!response.ok) throw new Error("Hosting preparation requires review")
+    return response.json()
+  }
+  const previewHosting = async () => {
+    if (operationBusy || catalogBusy) return
+    setOperationBusy(true); setHostingPlan(null); setPlan(null); setError(null); setMessage(null); setOutput("")
+    try {
+      const data = await requestHosting("hosting-preview")
+      const next = data?.plan as HostingPlan | undefined
+      if (!next || !Array.isArray(next.missingPython) || !Array.isArray(next.missingBase) ||
+          !Array.isArray(next.versionConflicts) || !next.selectedVersions)
+        throw new Error("Invalid hosting plan")
+      if (!["preview-ready", "packages-present"].includes(next.state)) {
+        const items = [...next.missingBase, ...next.versionConflicts, ...next.missingPython]
+        throw new Error("Hosting packages require review" + (items.length ? ": " + items.join(", ") : ""))
+      }
+      setHostingPlan(next)
+      setMessage(next.missingPython.length ? "Hosting package preview ready" : "Host packages present · verify Python profile")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Hosting preview unavailable")
+    } finally { setOperationBusy(false) }
+  }
+  const applyHosting = async () => {
+    const approved = hostingPlan
+    if (!approved || operationBusy || catalogBusy) return
+    if (!await confirmation.confirm({
+      title: "Prepare hosting",
+      description: "Prepare the standard Termux packages and dedicated Debian Python profile. Existing services will not restart.",
+      confirmLabel: "Prepare hosting",
+      destructive: false,
+    })) return
+    setOperationBusy(true); setHostingPlan(null); setPlan(null); setError(null); setMessage(null); setOutput("")
+    try {
+      const result = await requestHosting("hosting-prepare", approved)
+      if (result?.state !== "runtime-qualified") throw new Error("Hosting result unconfirmed")
+      setMessage(result.restartRequired ? "Python runtime ready · panel restart required to activate" : "Hosting runtime ready")
+    } catch {
+      setError("Hosting preparation unconfirmed. Inspect the result before retrying; no automatic retry.")
+    } finally { setOperationBusy(false); reconcile() }
+  }
   const apply = async () => {
     const approved = plan
     if (!approved || operationBusy ||
@@ -177,7 +228,7 @@ export function PackageManager({
       description: "Refresh Termux apt indexes? This changes local package metadata.",
       confirmLabel: "Refresh indexes",
     })) return
-    setOperationBusy(true); setPlan(null); setMessage(null); setError(null); setOutput("")
+    setOperationBusy(true); setHostingPlan(null); setPlan(null); setMessage(null); setError(null); setOutput("")
     try {
       const data = await request("refresh", false)
       setOutput(data.result.output)
@@ -239,6 +290,7 @@ export function PackageManager({
           onClick={() => void refreshIndexes()}>Check updates</Button>
         <Button variant="outline" disabled={isBusy}
           onClick={() => void preview("upgrade-all")}>Preview all upgrades</Button>
+        <Button variant="outline" disabled={isBusy} onClick={() => void previewHosting()}>Prepare hosting</Button>
       </>}
     </div>
 
@@ -319,6 +371,13 @@ export function PackageManager({
       </div>}
     </div>}
 
+    {hostingPlan && ecosystem === "termux" && <div className="space-y-2 rounded-md border p-3">
+      <p className="text-sm font-medium">Hosting runtime</p>
+      <p className="text-xs text-muted-foreground">{hostingPlan.missingPython.length
+        ? hostingPlan.missingPython.map(name => name + " " + hostingPlan.selectedVersions[name]).join(" · ")
+        : "Termux packages present"} · Debian 12 ARM64 · Python 3.11</p>
+      <Button disabled={isBusy} onClick={() => void applyHosting()}>Prepare reviewed runtime</Button>
+    </div>}
     {plan && <div className="space-y-2 rounded-md border p-3">
       <p className="text-sm font-medium">Preview: {plan.kind}{plan.name ? " · " + plan.name : ""}</p>
       <p className="text-xs text-muted-foreground">Apt simulation only. Confirm before applying.</p>

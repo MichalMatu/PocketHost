@@ -2,6 +2,8 @@ import { namedAccountInUse } from "../../../src/modules/host/named-publication-r
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
 import { applyPackageAction, previewPackageAction } from "../../../src/modules/host/termux-admin.ts"
+import { planHostingHostPackages } from "../../../src/modules/host/hosting-host-prerequisites.ts"
+import { prepareHostingRuntime, selectPreparedPythonProfile } from "../../../src/modules/host/hosting-preparation.ts"
 import type { AgentAction } from "../../../src/modules/host/local-agent-operations.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
 import type { TermuxAdminContext, TermuxAdminInput } from "./termux-admin-context.ts"
@@ -41,6 +43,27 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (input.name === "save") return context.cloudflare.account.save(input.content, input.path ?? "", input.destination ?? "")
     if (input.name === "remove") return context.cloudflare.account.remove()
     throw new RangeError("Unknown Cloudflare account operation")
+  }
+  if (input.action === "hosting-preview") {
+    if (Object.keys(input).some(key => key !== "action"))
+      throw new RangeError("Invalid hosting preview")
+    const plan = await planHostingHostPackages()
+    return { plan }
+  }
+  if (input.action === "hosting-prepare") {
+    if (Object.keys(input).some(key => !["action", "content"].includes(key)) ||
+        typeof input.content !== "string" || input.content.length > 2000)
+      throw new RangeError("Invalid hosting preparation")
+    const reviewed = JSON.parse(input.content)
+    if (!reviewed || !Array.isArray(reviewed.missingPython) ||
+        !reviewed.missingPython.every((name: unknown) => typeof name === "string") ||
+        !reviewed.selectedVersions || typeof reviewed.selectedVersions !== "object" ||
+        Array.isArray(reviewed.selectedVersions) ||
+        !Object.values(reviewed.selectedVersions).every(version => typeof version === "string"))
+      throw new RangeError("Invalid reviewed hosting plan")
+    const result = await prepareHostingRuntime(reviewed)
+    selectPreparedPythonProfile(result.profile)
+    return { ...result, restartRequired: process.env.POCKETHOST_PYTHON_CONTAINER !== result.profile }
   }
   if (input.action === "package-preview") {
     if (!input.name || !["install","remove","upgrade","upgrade-all"].includes(input.name))

@@ -60,6 +60,36 @@ describe('H3 confirmed operations, no password prerequisite', () => {
     expect(posts).toEqual([{ action: 'package', name: 'refresh' }]);
   });
 
+  it('prepares hosting through the existing reviewed package workflow', async () => {
+    const user = userEvent.setup();
+    const reviewed = { missingPython: ['proot'], selectedVersions: { proot: '5.1.107.105' } };
+    const fetchMock = vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method !== 'POST')
+        return { ok: true, json: async () => ({ packages: [], truncated: false }) };
+      const body = JSON.parse(String(options.body));
+      return {
+        ok: true,
+        json: async () =>
+          body.action === 'hosting-preview'
+            ? { plan: { ...reviewed, state: 'preview-ready', missingBase: [], versionConflicts: [] } }
+            : { state: 'runtime-qualified', profile: 'pockethost-python', restartRequired: true },
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    render(<PackageManager />);
+    await user.click(screen.getByRole('button', { name: 'Prepare hosting' }));
+    await user.click(await screen.findByRole('button', { name: 'Prepare reviewed runtime' }));
+    expect(fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
+    await accept(user, 'Prepare hosting');
+    await screen.findByText('Python runtime ready · panel restart required to activate');
+    expect(fetchMock.mock.calls
+      .filter(call => call[1]?.method === 'POST')
+      .map(call => JSON.parse(String(call[1]?.body)))).toEqual([
+        { action: 'hosting-preview' },
+        { action: 'hosting-prepare', content: JSON.stringify(reviewed) },
+      ]);
+  });
+
   it('requires a successful apt simulation before applying a selected package', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (url: string, options?: RequestInit) => ({

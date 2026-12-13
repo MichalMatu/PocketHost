@@ -20,6 +20,11 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
+import { planHostingHostPackages } from '../../src/modules/host/hosting-host-prerequisites.ts';
+import {
+  prepareHostingRuntime,
+  selectPreparedPythonProfile,
+} from '../../src/modules/host/hosting-preparation.ts';
 
 const H = '/data/data/com.termux/files/home';
 const P = '/data/data/com.termux/files/usr';
@@ -182,6 +187,14 @@ async function main() {
   const before = externalStates();
   const admin = root + '/apps/admin';
   createOwnedState();
+  report.stage = 'hosting-prepare';
+  console.error('Preparing standard hosting runtimes (Termux and Debian Python)...');
+  const hostingPlan = await planHostingHostPackages();
+  if (!['packages-present', 'preview-ready'].includes(hostingPlan.state))
+    throw new Error('Hosting package plan requires review');
+  const hosting = await prepareHostingRuntime(hostingPlan);
+  selectPreparedPythonProfile(hosting.profile);
+  report.pythonProfile = hosting.profile;
   report.stage = 'agent-prepare';
   console.error('Preparing bundled Local Agent (disabled)...');
   const agent = JSON.parse(
