@@ -6,7 +6,7 @@ import {
 } from '../../src/modules/host/hosting-host-prerequisites.ts';
 
 const base = ['git', 'curl', 'python', 'python-pip', 'termux-services', 'nodejs'];
-const installed = Object.entries(PYTHON_HOST_PACKAGES);
+const installed = Object.entries(PYTHON_HOST_PACKAGES).map(([name, versions]) => [name, versions[0]]);
 const inventory = (rows = []) =>
   [...base.map((name) => [name, '1']), ...rows]
     .map(([name, version]) => name + '\tinstalled\t' + version)
@@ -29,7 +29,7 @@ test('installed packages are not proof of guest readiness; no redundant apt oper
   assert.equal(calls.length, 1);
 });
 
-test('missing Python host prerequisites use one fixed read-only exact-version APT preview', async () => {
+test('missing Python host prerequisites use one fixed read-only APT preview and capture exact versions', async () => {
   const calls = [];
   const result = await planHostingHostPackages(async (binary, args) => {
     calls.push([binary, args]);
@@ -37,6 +37,7 @@ test('missing Python host prerequisites use one fixed read-only exact-version AP
   });
   assert.equal(result.state, 'preview-ready');
   assert.deepEqual(result.missingPython, ['proot']);
+  assert.deepEqual(result.selectedVersions, Object.fromEntries(installed));
   assert.deepEqual(calls[1], [
     '/data/data/com.termux/files/usr/bin/apt-get',
     [
@@ -45,7 +46,7 @@ test('missing Python host prerequisites use one fixed read-only exact-version AP
       '--no-remove',
       '--no-install-recommends',
       'install',
-      ...installed.map(([name, version]) => name + '=' + version),
+      ...installed.map(([name]) => name),
     ],
   ]);
 });
@@ -79,6 +80,31 @@ test('unexpected package solver changes, failures and incomplete plans require r
   ]) {
     const result = await planHostingHostPackages(async (binary) => ({
       exit: binary.endsWith('dpkg-query') ? 0 : exit,
+      output: binary.endsWith('dpkg-query') ? inventory(missingProot) : output,
+    }));
+    assert.equal(result.state, 'review-required');
+  }
+});
+
+test('reviewed current PRoot candidate is admitted but not declared guest-ready', async () => {
+  const result = await planHostingHostPackages(async (binary) => ({
+    exit: 0,
+    output: binary.endsWith('dpkg-query')
+      ? inventory(missingProot)
+      : preview.replaceAll('5.1.107.104', '5.1.107.105'),
+  }));
+  assert.equal(result.state, 'preview-ready');
+  assert.equal(result.selectedVersions.proot, '5.1.107.105');
+});
+
+test('rejects configuration mismatch or unreviewed newer versions', async () => {
+  for (const output of [
+    preview.replaceAll('5.1.107.104', '5.1.107.106'),
+    preview.replace('Conf proot (5.1.107.104', 'Conf proot (5.1.107.105'),
+    preview.replace(/^Conf.*$/m, ''),
+  ]) {
+    const result = await planHostingHostPackages(async (binary) => ({
+      exit: 0,
       output: binary.endsWith('dpkg-query') ? inventory(missingProot) : output,
     }));
     assert.equal(result.state, 'review-required');
