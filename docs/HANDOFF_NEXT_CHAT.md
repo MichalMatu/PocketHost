@@ -13,6 +13,10 @@ purpose: Current release acceptance and immutable scoped evidence
 
 FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, deployed in FR-03. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md).
 
+## FR-04 — Fresh Install preparation
+
+**PREPARATION / RESET_HOLD.** Owner requests one-step-at-a-time physical reinstall and Mac Agent/SSH diagnostic fallback. [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md) defines preservation, clean baseline, installer summary and new-user test. Preserve FR-03 qualification; no old-agent stop/deletion, transfer or uninstall from this docs update.
+
 ## FR-03 — final release gate
 
 885 backend PASS / 3 SKIP; 772 frontend PASS across 116 files; coverage 83.16/81.72/85.65%; native Agent, source gates, UX-LOCK 213/213, production build, single guarded deployment and [final live readback](https://github.com/MichalMatu/local-agent/blob/b9da8bce873337704401dbcf563f3c9a570279f7/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-fr03-final-readback-20261213-v1.json) PASS. Both agents independently running, protected services unchanged, HTTP 200, File Manager path guard and pairing source verified. Original failures, timeouts, test-only fixes and remaining limitations are retained in [release tracker](FINAL_RELEASE_ACCEPTANCE.md). Docs-only closeout does not change A8 LIVE.
@@ -47,4 +51,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. Await explicit owner direction for FR-04 Fresh Install and FR-05 product acceptance; no legacy cutover, migration, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04 preparation authorized: follow the [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md); reset HOLD until owner preservation decision. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
