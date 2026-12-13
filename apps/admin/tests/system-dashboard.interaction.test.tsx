@@ -1,8 +1,9 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import SystemPage from "@/app/termux/system-page"
+import { useSystemData } from "@/app/termux/system-data"
 
 vi.mock("@/components/layouts/base-layout", () => ({
   BaseLayout: ({ children, title, onRefresh, refreshDisabled, composition }: {
@@ -224,7 +225,7 @@ describe("PocketHost real-data dashboard", () => {
     expect(screen.queryByTestId("system-metrics")).toBeNull()
     expect(screen.queryByTestId("device-status")).toBeNull()
     expect(screen.getByText("No successful Internet TCP connection measured yet.")).toBeTruthy()
-    expect(screen.getByText(/1 unavailable/)).toBeTruthy()
+    await screen.findByText(/1 unavailable/)
     expect(screen.getByText(/0 failures/)).toBeTruthy()
     await screen.findByText(/Saved history unavailable/)
     expect(screen.getAllByTestId("live-chart")).toHaveLength(3)
@@ -252,8 +253,56 @@ it("retains zero-valued measurements and visible cards while a refresh is pendin
   render(<MemoryRouter><SystemPage /></MemoryRouter>)
   const metrics = screen.getByTestId("system-metrics")
   await within(metrics).findByText("0.0%")
+  await waitFor(() => expect((screen.getByRole("button", { name: "Refresh" }) as HTMLButtonElement).disabled).toBe(false))
   pending = true
   fireEvent.click(screen.getByRole("button", { name: "Refresh" }))
   expect(within(metrics).getByText("0.0%")).toBeTruthy()
   expect(within(metrics).queryByLabelText("Loading")).toBeNull()
+})
+
+it("renders Termux metrics while an optional Companion read remains pending", async () => {
+  let completeBridge!: (response: { ok: boolean }) => void
+  const pendingBridge = new Promise<{ ok: boolean }>(resolve => { completeBridge = resolve })
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (url.includes("shizuku")) return pendingBridge
+    return { ok: true, json: async () => url.includes("internet-connectivity") ? internetFixture()
+      : url.includes("dashboard/history") ? historyFixture() : hostFixture }
+  }))
+  render(<MemoryRouter><SystemPage /></MemoryRouter>)
+  const metrics = screen.getByTestId("system-metrics")
+  await within(metrics).findByText("4 / 4")
+  expect(within(metrics).getByText("Available RAM")).toBeTruthy()
+  expect(within(metrics).queryByText("Android CPU")).toBeNull()
+  expect(within(metrics).queryByLabelText("Loading")).toBeNull()
+  await act(async () => { completeBridge({ ok: false }) })
+  expect(within(metrics).getByText("4 / 4")).toBeTruthy()
+})
+
+it("backs off an unavailable Companion and refreshes collector history independently", async () => {
+  vi.useFakeTimers()
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible")
+  const fetcher = vi.fn(async (url: string) => url.includes("shizuku")
+    ? { ok: false, status: 503 }
+    : { ok: true, json: async () => url.includes("internet-connectivity") ? internetFixture()
+      : url.includes("dashboard/history") ? historyFixture() : hostFixture })
+  vi.stubGlobal("fetch", fetcher)
+  const { result, unmount } = renderHook(() => useSystemData())
+  const calls = (part: string) => fetcher.mock.calls.filter(([url]) => url.includes(part)).length
+  try {
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    expect(result.current.host).not.toBeNull()
+    expect(calls("shizuku/status")).toBe(1)
+    expect(calls("dashboard/history")).toBe(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(45_000) })
+    expect(calls("host/snapshot")).toBe(4)
+    expect(calls("shizuku/status")).toBe(1)
+    expect(calls("dashboard/history")).toBe(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000) })
+    expect(calls("shizuku/status")).toBe(2)
+    expect(calls("dashboard/history")).toBe(2)
+    expect(result.current.host).not.toBeNull()
+  } finally {
+    unmount()
+    visibility.mockRestore()
+  }
 })
