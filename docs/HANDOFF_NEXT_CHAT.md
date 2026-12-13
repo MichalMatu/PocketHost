@@ -15,7 +15,7 @@ FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-
 
 ## FR-04 — Fresh Install / first-run corrections
 
-**FR-04A–C CLOSED_SCOPED / ACCEPTED; FR-04D0 FIRST_RUN_CORRECTIONS.** Fresh A8 installed via standard README after base package upgrade and mirror change; owner bootstrap PASS at `63e9525c863b4948b986a01c0cee57e21bc393e6`, local and LAN browser access confirmed. SSH key-only fallback works; rotate temporary password. Old A8 identities retired. GitHub and Agent unconfigured. Owner proposes canonical GitHub page above Local Agent, clear setup states and installer progress; [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md#fr-04d0--first-run-corrections-before-account-configuration) records scope. Exact UX-LOCK exceptions, mapped A8 QA, guarded standalone update/rollback required before deployment; no old DEV updater or reinstall. Docs-only checkpoint; code pending.
+**FR-04A–C CLOSED_SCOPED / ACCEPTED; FR-04D0 FIRST_RUN_CORRECTIONS.** Fresh A8 installed via standard README after base package upgrade and mirror change; owner bootstrap PASS at `63e9525c863b4948b986a01c0cee57e21bc393e6`, local and LAN browser access confirmed. SSH key-only fallback works; rotate temporary password. Old A8 identities retired. GitHub verified and fresh Agent first addressed task PASS; use new transport only. Owner proposes canonical GitHub page above Local Agent, clear setup states and installer progress; [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md#fr-04d0--first-run-corrections-and-execution-readiness) records scope. Exact UX-LOCK exceptions, mapped A8 QA, guarded standalone update/rollback required before deployment; no old DEV updater or reinstall. Docs-only checkpoint; code pending.
 
 ## FR-03 — final release gate
 
@@ -51,4 +51,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; continue FR-04D0 in [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) before GitHub/Agent configuration. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; continue FR-04D0 in [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) using the newly paired Agent. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
