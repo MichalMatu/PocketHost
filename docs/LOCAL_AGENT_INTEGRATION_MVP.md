@@ -7,7 +7,7 @@ purpose: Bounded Local Agent integration MVP and acceptance
 
 # Local Agent Integration MVP
 
-**Current: READY_FOR_OWNER_PAIRING / DEPLOYED_SCOPED (12 December 2026).** A8 LIVE `c61a9662b786f29a45ccb88d7688ca38ccc373f3`. Approved isolated existing-A8 preparation is complete, with old agent preserved and new bundled service disabled/unbound. See [current handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) for exact evidence and remaining owner action. Real pairing, single-task E2E and new-only lifecycle acceptance are not yet performed; fresh physical installation is separate. The following retains the approved implementation scope.
+**Current: READY_FOR_OWNER_PAIRING / DEPLOYED_SCOPED (12 December 2026).** A8 LIVE `92a7978232a54a4a059746d6dc694bea4d04427b`. Approved isolated existing-A8 preparation is complete, with old agent preserved and new bundled service disabled/unbound. See [current handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) for exact evidence and remaining owner action. Real pairing, single-task E2E and new-only lifecycle acceptance are not yet performed; fresh physical installation is separate. The following retains the approved implementation scope.
 
 ## Goal and architecture
 
