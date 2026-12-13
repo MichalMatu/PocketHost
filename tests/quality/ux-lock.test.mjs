@@ -351,6 +351,7 @@ test('GitHub route and navigation exception preserves all unrelated accepted sou
       );
     assert.deepEqual(check(after), []);
     assert.ok(check(after.replace('/github"', '/unapproved"')).length);
+    assert.ok(check(after.replace('/security"', '/unapproved"')).length);
     assert.ok(check(after + '\n// unrelated change\n').length);
     assert.ok(uxPathPolicy(file, 'D'));
   }

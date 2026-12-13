@@ -35,6 +35,7 @@ export function isHostingAccessMode(value: unknown): value is HostingAccessMode 
 }
 
 function selectedMode(): HostingModeSelection {
+  if (process.platform !== 'android' || process.env.HOME !== HOME) return 'protected';
   try {
     const s = lstatSync(MARKER);
     if (!s.isFile() || s.uid !== process.getuid?.() || s.nlink !== 1 ||
