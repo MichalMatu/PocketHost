@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   inspectPythonProfileProbe,
+  inspectPythonGuestInstallPlan,
+  PYTHON_GUEST_CLOSURE,
+  pythonGuestInstallArgv,
   PYTHON_PROFILE,
   pythonProfileProbeArgv,
 } from '../../src/modules/host/hosting-python-profile.ts';
@@ -78,5 +81,42 @@ test('unexpected guest identity, missing interpreter dependencies or invalid out
   }
   for (const output of ['', '{}', 'warning\n' + JSON.stringify(valid()), 'x'.repeat(8193)]) {
     assert.equal(inspectPythonProfileProbe(output), 'review-required');
+  }
+});
+
+const guestPlan = [
+  '0 upgraded, 30 newly installed, 0 to remove and 16 not upgraded.',
+  ...Object.entries(PYTHON_GUEST_CLOSURE).flatMap(([name, version]) => [
+    'Inst ' + name + ' (' + version + ' Debian [arm64])',
+    'Conf ' + name + ' (' + version + ' Debian [arm64])',
+  ]),
+].join('\n');
+
+test('guest install uses only qualified pins and identical preview and apply options', () => {
+  const simulated = pythonGuestInstallArgv(true);
+  const applied = pythonGuestInstallArgv(false);
+  assert.equal(simulated[4], '-s');
+  assert.equal(applied[4], '-y');
+  assert.deepEqual(simulated.slice(5), applied.slice(5));
+  assert.deepEqual(applied.slice(-3), [
+    'python3=3.11.2-1+b1',
+    'python3-venv=3.11.2-1+b1',
+    'ca-certificates=20250419~deb12u2',
+  ]);
+  assert.equal(inspectPythonGuestInstallPlan(guestPlan), true);
+});
+
+test('unexpected guest dependency plan or partial configuration is rejected', () => {
+  for (const output of [
+    guestPlan.replace('0 upgraded', '1 upgraded'),
+    guestPlan.replace('30 newly installed', '29 newly installed'),
+    guestPlan.replace(/^Inst.*\n/m, ''),
+    guestPlan.replace(/^Conf.*\n/m, ''),
+    guestPlan.replace(/^(Inst \S+ \()\S+/m, '$1unreviewed'),
+    guestPlan + '\nRemv libc6 [2.36]',
+    guestPlan + '\nConf foreign (1 Debian [arm64])',
+    guestPlan + '\n1 not fully installed or removed',
+  ]) {
+    assert.equal(inspectPythonGuestInstallPlan(output), false);
   }
 });
