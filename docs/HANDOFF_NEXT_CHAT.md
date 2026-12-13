@@ -13,9 +13,9 @@ purpose: Current release acceptance and immutable scoped evidence
 
 FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, deployed in FR-03. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md).
 
-## FR-04 — Fresh Install preparation
+## FR-04 — Fresh Install / first-run corrections
 
-**CLEAN_INSTALL_PENDING.** Owner confirmed selected A8 Termux data/services disposable, no backup. Both old Git queues reconciled; no further tasks to old A8 IDs. Owner reports Termux/Boot uninstalled, rebooted and USB connected with debugging; Mac Agent independent. [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md) defines clean baseline, SSH fallback, installer summary and new-user test. No physical change from this docs update.
+**FR-04A–C CLOSED_SCOPED / ACCEPTED; FR-04D0 FIRST_RUN_CORRECTIONS.** Fresh A8 installed via standard README after base package upgrade and mirror change; owner bootstrap PASS at `63e9525c863b4948b986a01c0cee57e21bc393e6`, local and LAN browser access confirmed. SSH key-only fallback works; rotate temporary password. Old A8 identities retired. GitHub and Agent unconfigured. Owner proposes canonical GitHub page above Local Agent, clear setup states and installer progress; [FR-04 runbook](FRESH_INSTALL_ACCEPTANCE.md#fr-04d0--first-run-corrections-before-account-configuration) records scope. Exact UX-LOCK exceptions, mapped A8 QA, guarded standalone update/rollback required before deployment; no old DEV updater or reinstall. Docs-only checkpoint; code pending.
 
 ## FR-03 — final release gate
 
@@ -51,4 +51,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04 ready for clean installation: follow the [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md), no backup or migration; start from clean Termux. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; continue FR-04D0 in [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) before GitHub/Agent configuration. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
