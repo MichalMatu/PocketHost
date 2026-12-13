@@ -17,7 +17,8 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBe(11)
+  expect(active.length).toBe(12)
+  expect(paths.indexOf("/github") + 1).toBe(paths.indexOf("/local-agent"))
   expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
   expect(paths).not.toContain("/agents")
   expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
@@ -53,6 +54,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(await screen.findByText("Termux")).toBeTruthy()
   expect(screen.queryByText("File Manager")).toBeNull()
   expect(screen.getByText("Settings")).toBeTruthy()
+  expect(screen.getByText("GitHub")).toBeTruthy()
   expect(screen.getByText("Android")).toBeTruthy()
   expect(screen.queryByText("Host inventory")).toBeNull()
   expect(paths).not.toContain("/host")
@@ -109,7 +111,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
   expectActive("Services")
   for (const [path, name] of [
     ["/dashboard", "Dashboard"], ["/observability", "Monitoring"],
-    ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
+    ["/github", "GitHub"], ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
     ["/shizuku?tab=phone-settings", "Android"], ["/shizuku?tab=diagnostics", "Android"],
     ["/packages", "Termux"], ["/files", "Termux"], ["/terminal", "Termux"], ["/backups", "Termux"],
     ["/settings/platform", "Settings"], ["/settings/network", "Settings"], ["/settings/appearance", "Settings"],

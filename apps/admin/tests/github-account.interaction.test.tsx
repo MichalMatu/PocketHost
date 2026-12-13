@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor } from "@testing-library/react"
 import { renderWithToast } from "./helpers/render-with-toast"
 import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
 
@@ -42,4 +42,20 @@ describe("GitHub repository access", () => {
     expect(screen.getByText("Account: fixture")).toBeTruthy()
     expect(screen.queryByText("GitHub connection verified")).toBeNull()
   })
+})
+
+
+it("allows entering a token during the initial read without permitting an early write", async () => {
+  let finish!: (value: { ok: boolean; json: () => Promise<unknown> }) => void
+  const fetcher = vi.fn(() => new Promise(resolve => { finish = resolve }))
+  vi.stubGlobal("fetch", fetcher)
+  renderWithToast(<GitHubAccountPanel refreshToken={0} />)
+  const input = screen.getByLabelText("Fine-grained GitHub token") as HTMLInputElement
+  expect(input.disabled).toBe(false)
+  fireEvent.change(input, { target: { value: token } })
+  expect((screen.getByRole("button", { name: "Connect", exact: true }) as HTMLButtonElement).disabled).toBe(true)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  await act(async () => { finish({ ok: true, json: async () => ({ configured: false, login: null }) }) })
+  expect(input.value).toBe(token)
+  expect((screen.getByRole("button", { name: "Connect", exact: true }) as HTMLButtonElement).disabled).toBe(false)
 })

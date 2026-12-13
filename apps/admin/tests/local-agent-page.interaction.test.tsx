@@ -277,8 +277,7 @@ describe("PocketHost Agent setup with independent legacy transport", () => {
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
     expect(await screen.findByText(/ready to configure/)).toBeTruthy()
     expect(screen.getByRole("link", { name: "fixture/private-transport" })).toBeTruthy()
-    const save = screen.getByRole("button", { name: "Save & Start" })
-    expect((save as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole("button", { name: "Save & Start" })).toBeNull()
     const user = userEvent.setup()
     await user.click(await screen.findByRole("button", { name: "Load repositories" }))
     const picker = await screen.findByLabelText("Repository")
@@ -286,6 +285,7 @@ describe("PocketHost Agent setup with independent legacy transport", () => {
     await user.click(picker)
     expect(screen.queryByText("fixture/public · Public")).toBeNull()
     await user.click(await screen.findByText("fixture/new-private · Private"))
+    const save = await screen.findByRole("button", { name: "Save & Start" })
     await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false))
     const token = screen.getByLabelText("Write token (optional)") as HTMLInputElement
     fireEvent.change(token, { target: { value: "invalid-fixture-token" } })
@@ -310,5 +310,37 @@ describe("PocketHost Agent setup with independent legacy transport", () => {
       commands: ["printf pockethost-ready"], command_timeout: 30, task_timeout: 120,
     })
     expect(task.task_timeout).toBeGreaterThan(task.command_timeout + 60)
+  })
+})
+
+
+describe("Fresh standalone Agent onboarding", () => {
+  const prepared = { ...setup, state: "prepared-disabled", version: "4.20.16",
+    sourceSha: "a".repeat(40), service: "stopped", legacyBinding: null, retention: 50 }
+  const stopped = { ...controlPlane, localAgent: { ...controlPlane.localAgent,
+    runit: { state: "stopped", uptimeSeconds: null, error: null },
+    claims: 0, spooled: 0, lastResult: null, lastResultAt: null } }
+  it("shows a clear next step instead of stopped activity before connecting GitHub", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({ ok: true, json: async () =>
+      url.includes("mode=local-agent-setup") ? prepared :
+      url.includes("mode=github-account") ? { configured: false, login: null } : stopped })))
+    render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
+    expect(await screen.findByText("Ready to configure", { exact: true })).toBeTruthy()
+    expect((await screen.findByRole("link", { name: "Connect GitHub" })).getAttribute("href")).toBe("/github")
+    expect(screen.queryByText("Latest activity")).toBeNull()
+    expect(screen.queryByText("Runit stopped")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Load repositories" })).toBeNull()
+    expect(screen.queryByLabelText("Write token (optional)")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Save & Start" })).toBeNull()
+  })
+  it("does not mistake an unavailable GitHub read for a disconnected account", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+      ok: !url.includes("mode=github-account"),
+      json: async () => url.includes("mode=local-agent-setup") ? prepared : stopped,
+    })))
+    render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
+    expect(await screen.findByText("GitHub connection unconfirmed")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: "Connect GitHub" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Save & Start" })).toBeNull()
   })
 })

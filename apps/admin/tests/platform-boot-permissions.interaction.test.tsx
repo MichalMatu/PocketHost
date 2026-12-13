@@ -84,30 +84,11 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
   })
 })
 
-it('keeps Git, account controls and boot count rows mounted across independently delayed reads', async () => {
-  type Reply = { ok: boolean; json: () => Promise<unknown> }
-  const replies = new Map<string, (reply: Reply) => void>()
-  vi.stubGlobal('fetch', vi.fn((route: string) => new Promise<Reply>(resolve => {
-    replies.set(route.split('mode=')[1], resolve)
-  })))
-  const { container } = render(<MemoryRouter><PlatformPage /></MemoryRouter>)
-  const head = screen.getByText('Local HEAD:')
-  const token = screen.getByLabelText('Fine-grained GitHub token')
-  const bootRegion = within(screen.getByRole('region', { name: 'Termux Boot observation' }))
-  const count = bootRegion.getByText('Owner-executable scripts: —')
-  await waitFor(() => expect(replies.size).toBe(3))
-  await act(async () => { replies.get('github-account')!({ ok: true, json: async () => ({ configured: true, login: 'fixture' }) }) })
-  expect(screen.getByText('Account: fixture')).toBeTruthy()
-  expect(screen.getByLabelText('Fine-grained GitHub token')).toBe(token)
-  expect(screen.getByText('Local HEAD:')).toBe(head)
-  await act(async () => { replies.get('service-boot')!({ ok: true, json: async () => boot }) })
-  expect(bootRegion.getByText('Owner-executable scripts: 2 / 3')).toBe(count)
-  await act(async () => { replies.get('git-workspace')!({ ok: true, json: async () => ({
-    version: 1, mode: 'read-only', scope: 'running-panel-checkout', observedAt: boot.checkedAt,
-    git: 'available', checkout: 'clean', branch: 'detached', origin: 'github', head: 'a'.repeat(40),
-    credentials: 'not-checked', remoteConnectivity: 'not-checked', operations: 'none',
-  }) }) })
-  expect(head.textContent).toContain('aaaaaaaaaaaa')
-  expect(screen.getByLabelText('Fine-grained GitHub token')).toBe(token)
-  expect(container.querySelector('[data-content-loading]')).toBeNull()
+it('keeps Platform limited to boot and does not fetch GitHub account or checkout', async () => {
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => boot }))
+  vi.stubGlobal('fetch', fetcher)
+  render(<MemoryRouter><PlatformPage /></MemoryRouter>)
+  await screen.findByText('Owner-executable scripts: 2 / 3')
+  expect(screen.queryByLabelText('Fine-grained GitHub token')).toBeNull()
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })
