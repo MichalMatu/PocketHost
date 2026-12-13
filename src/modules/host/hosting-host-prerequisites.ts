@@ -16,7 +16,13 @@ const APT = '/data/data/com.termux/files/usr/bin/apt-get';
 const LIMIT = 64000;
 
 type HostPackagePlan = {
-  state: 'unavailable' | 'base-incomplete' | 'version-conflict' | 'packages-present' | 'preview-ready' | 'review-required';
+  state:
+    | 'unavailable'
+    | 'base-incomplete'
+    | 'version-conflict'
+    | 'packages-present'
+    | 'preview-ready'
+    | 'review-required';
   missingBase: string[];
   missingPython: string[];
   versionConflicts: string[];
@@ -31,7 +37,13 @@ function matchesPlan(output: string, missing: Map<string, string>): boolean {
   if (!counts || Number(counts[1]) !== missing.size) return false;
   const observed = new Set<string>();
   for (const line of lines) {
-    if (/^(?:Remv|Purg)\s/.test(line)) return false;
+    if (/^(?:Remv|Purg)\s/.test(line) || /^[1-9]\d* not fully installed or removed/.test(line))
+      return false;
+    if (/^Conf\s/.test(line)) {
+      const match = /^Conf ([a-z0-9+.-]+) \(([^\s)]+)(?:\s|\))/.exec(line);
+      if (!match || missing.get(match[1]!) !== match[2]) return false;
+      continue;
+    }
     if (!/^Inst\s/.test(line)) continue;
     // A previous installed version in square brackets means an upgrade/downgrade.
     const match = /^Inst ([a-z0-9+.-]+) \(([^\s)]+)(?:\s|\))/.exec(line);
