@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   planHostingHostPackages,
+  prepareHostingHostPackages,
   PYTHON_HOST_PACKAGES,
 } from '../../src/modules/host/hosting-host-prerequisites.ts';
 
@@ -112,4 +113,77 @@ test('rejects configuration mismatch or unreviewed newer versions', async () => 
     }));
     assert.equal(result.state, 'review-required');
   }
+});
+
+test('preparation checks reviewed versions, simulates exact pins, applies once and verifies dpkg', async () => {
+  const calls = [];
+  const reviewed = {
+    missingPython: ['proot'],
+    selectedVersions: Object.fromEntries(installed),
+  };
+  const result = await prepareHostingHostPackages(reviewed, async (binary, args) => {
+    calls.push([binary, args]);
+    const output = [inventory(missingProot), preview, preview, 'installed', inventory(installed)];
+    return { exit: 0, output: output[calls.length - 1] };
+  });
+  assert.equal(result.state, 'packages-present');
+  assert.equal(calls.length, 5);
+  const exact = ['--no-upgrade', '--no-remove', '--no-install-recommends', 'install', 'proot=5.1.107.104'];
+  assert.deepEqual(calls[2][1], ['-s', ...exact]);
+  assert.deepEqual(calls[3][1], ['-y', ...exact]);
+});
+
+test('changed reviewed plan or unexpected exact solver plan never reaches apply', async () => {
+  for (const change of ['review', 'solver']) {
+    const calls = [];
+    const reviewed = {
+      missingPython: ['proot'],
+      selectedVersions: Object.fromEntries(installed),
+    };
+    if (change === 'review') reviewed.selectedVersions.proot = '5.1.107.105';
+    await assert.rejects(
+      prepareHostingHostPackages(reviewed, async (binary, args) => {
+        calls.push(args);
+        return {
+          exit: 0,
+          output: calls.length === 1 ? inventory(missingProot) :
+            calls.length === 2 ? preview : preview + '\nRemv curl [1]',
+        };
+      }),
+      /plan changed/,
+    );
+    assert.equal(calls.some(args => args[0] === '-y'), false);
+  }
+});
+
+test('already prepared host packages are idempotent and never cause a second install', async () => {
+  let count = 0;
+  const result = await prepareHostingHostPackages(
+    { missingPython: [], selectedVersions: Object.fromEntries(installed) },
+    async () => {
+      count++;
+      return { exit: 0, output: inventory(installed) };
+    },
+  );
+  assert.equal(result.state, 'packages-present');
+  assert.equal(count, 1);
+});
+
+test('an unconfirmed apply stops without automatic retry', async () => {
+  let count = 0;
+  await assert.rejects(
+    prepareHostingHostPackages(
+      { missingPython: ['proot'], selectedVersions: Object.fromEntries(installed) },
+      async () => {
+        count++;
+        return {
+          exit: 0,
+          output: count === 1 || count === 5 ? inventory(missingProot) :
+            count === 4 ? 'unverified' : preview,
+        };
+      },
+    ),
+    /not confirmed/,
+  );
+  assert.equal(count, 6);
 });
