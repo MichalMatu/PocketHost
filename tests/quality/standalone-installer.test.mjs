@@ -75,10 +75,12 @@ test('hosting requests the Termux wake-lock after identity checks and at owned p
   assert.ok(request > installer.indexOf('stale watchdog stage requires inspection'));
   assert.ok(request < installer.indexOf('pkg install -y'));
   assert.ok(
-    panelService.indexOf('$PREFIX/bin/termux-wake-lock') >
-      panelService.indexOf('panel-owner.mjs'),
+    panelService.indexOf('$PREFIX/bin/termux-wake-lock') > panelService.indexOf('panel-owner.mjs'),
   );
-  assert.ok(panelService.indexOf('$PREFIX/bin/termux-wake-lock') < panelService.indexOf('exec "$PREFIX/bin/node"'));
+  assert.ok(
+    panelService.indexOf('$PREFIX/bin/termux-wake-lock') <
+      panelService.indexOf('exec "$PREFIX/bin/node"'),
+  );
   for (const source of [installer, panelService]) {
     assert.match(source, /screen-off operation is not assured/);
     assert.doesNotMatch(source, /termux-wake-unlock/);
