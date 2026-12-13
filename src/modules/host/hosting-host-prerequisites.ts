@@ -35,7 +35,9 @@ function selectedPlan(
   missing: Map<string, readonly string[]>,
 ): Map<string, string> | null {
   const lines = output.split(/\r?\n/);
-  const summary = lines.filter((line) => /^\d+ upgraded, \d+ newly installed, \d+ to remove\b/.test(line));
+  const summary = lines.filter((line) =>
+    /^\d+ upgraded, \d+ newly installed, \d+ to remove\b/.test(line),
+  );
   if (summary.length !== 1) return null;
   const counts = /^0 upgraded, (\d+) newly installed, 0 to remove(?:\s|$)/.exec(summary[0]!);
   if (!counts || Number(counts[1]) !== missing.size) return null;
@@ -81,7 +83,8 @@ export async function planHostingHostPackages(run: Exec = executeFixed): Promise
     .filter(([name, versions]) => installed.has(name) && !versions.includes(installed.get(name)!))
     .map(([name]) => name);
   const present = Object.fromEntries(
-    required.filter(([name, versions]) => versions.includes(installed.get(name) ?? ''))
+    required
+      .filter(([name, versions]) => versions.includes(installed.get(name) ?? ''))
       .map(([name]) => [name, installed.get(name)!]),
   );
   const plan: HostPackagePlan = {
@@ -105,7 +108,12 @@ export async function planHostingHostPackages(run: Exec = executeFixed): Promise
         'install',
         ...required.map(([name]) => name),
       ],
-      { timeout: 45000, maxBuffer: LIMIT, outputLimit: LIMIT, env: { ...process.env, LC_ALL: 'C' } },
+      {
+        timeout: 45000,
+        maxBuffer: LIMIT,
+        outputLimit: LIMIT,
+        env: { ...process.env, LC_ALL: 'C' },
+      },
     );
     const preview = result.output.length < LIMIT ? result.output : null;
     const selected = result.exit === 0 && preview !== null ? selectedPlan(preview, missing) : null;
