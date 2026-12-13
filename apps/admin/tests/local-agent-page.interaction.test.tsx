@@ -703,5 +703,15 @@ describe("PocketHost Agent setup with independent legacy transport", () => {
     expect(screen.queryByText("Not checked by panel")).toBeNull()
     expect(screen.getByRole("link", { name: "fixture/private-transport" })).toBeTruthy()
     expect(attempts).toBe(2)
+    await user.click(screen.getByRole("button", { name: "Copy ChatGPT pairing instructions" }))
+    const instructions = await navigator.clipboard.readText()
+    const firstTask = instructions.split("\n").find(line => line.startsWith("First test task JSON: "))
+    expect(firstTask).toBeTruthy()
+    const task = JSON.parse(firstTask!.slice("First test task JSON: ".length))
+    expect(task).toMatchObject({
+      target_host_id: "pockethost-fixture", target_installation_id: "new-installation",
+      commands: ["printf pockethost-ready"], command_timeout: 30, task_timeout: 120,
+    })
+    expect(task.task_timeout).toBeGreaterThan(task.command_timeout + 60)
   })
 })
