@@ -54,6 +54,7 @@ export const routes: RouteObject[] = [
   { path: "/services/:serviceId", lazy: page(() => import("@/app/services/service-detail-page")) },
   { path: "/github", lazy: page(() => import("@/app/github/page")) },
   { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },
+  { path: "/security", lazy: page(() => import("@/app/security/page")) },
   { path: "/backups", lazy: page(() => import("@/app/termux/backups-page")) },
   { path: "/terminal", lazy: page(() => import("@/app/termux/terminal-page")) },
   { path: "/agents", lazy: page(() => import("@/app/termux/agents-page")) },

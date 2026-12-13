@@ -102,11 +102,39 @@ function approvedGitHubNavigation(source) {
     .replace(anchor, '      { title: "GitHub", url: "/github", icon: GitBranch },\n' + anchor);
 }
 
+// Owner 13 December: central Security page, exactly one route and one menu
+// item; retire only the superseded project-local token form and action.
+const approvedSecurityRemovals = new Set([
+  'apps/admin/src/app/projects/node-owner-panel.tsx',
+  'apps/admin/src/app/projects/actions/node-owner-actions.ts',
+]);
+function approvedSecurityRoute(source) {
+  if (!source) return null;
+  const anchor =
+    '  { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },\n';
+  if (source.split(anchor).length !== 2) return null;
+  return source.replace(
+    anchor,
+    anchor + '  { path: "/security", lazy: page(() => import("@/app/security/page")) },\n',
+  );
+}
+function approvedSecurityNavigation(source) {
+  if (!source) return null;
+  const icon = '  Settings, Smartphone, Terminal,';
+  const anchor = '      { title: "Settings", url: "/settings/platform", icon: Settings },';
+  if (source.split(icon).length !== 2 || source.split(anchor).length !== 2) return null;
+  return source
+    .replace(icon, '  Settings, ShieldCheck, Smartphone, Terminal,')
+    .replace(anchor, '      { title: "Security", url: "/security", icon: ShieldCheck },\n' + anchor);
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
   if (!file.startsWith('apps/admin/')) return null;
   if (file.startsWith('apps/admin/tests/') || plugin.test(file)) return null;
+  if (approvedSecurityRemovals.has(file))
+    return status === 'D' ? null : 'Superseded project-local Security path may only be removed';
   if (approvedDemoRemovals.has(file))
     return status === 'D' ? null : 'Demo path may only be removed';
   if (approvedDemoConfigEdits.has(file))
@@ -216,7 +244,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       errors.push(file + ': ' + reason);
       continue;
     }
-    if (approvedDemoRemovals.has(file)) continue;
+    if (approvedDemoRemovals.has(file) || approvedSecurityRemovals.has(file)) continue;
     if (approvedDemoConfigEdits.has(file)) {
       let expected = readBefore(file);
       for (const fragment of approvedDemoConfigEdits.get(file)) {
@@ -231,7 +259,8 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/vite.config.ts' ? approvedPythonRegistration(expected) : null;
       const githubRoute =
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
-      if (actual !== expected && actual !== pythonRegistration && actual !== githubRoute)
+      const securityRoute = approvedSecurityRoute(githubRoute);
+      if (actual !== expected && actual !== pythonRegistration && actual !== githubRoute && actual !== securityRoute)
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;
     }
@@ -242,7 +271,8 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubNavigation =
         file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
       const actual = readAfter(file);
-      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation))
+      const securityNavigation = approvedSecurityNavigation(githubNavigation);
+      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation && actual !== securityNavigation))
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
     }
