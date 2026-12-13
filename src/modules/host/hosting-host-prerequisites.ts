@@ -1,14 +1,14 @@
 import { executeFixed, type Exec } from './termux-admin.ts';
 import { readInstalledTermuxPackageEvidence } from './termux-package-catalog.ts';
 
-/** Qualified host packages for the Debian ARM64 profile. Versions come from
- * PYTHON_HOSTING_PLAN.md; a different version needs explicit requalification.
- * This is package evidence, not proof of a functioning Python guest. */
+/** Explicit admission for host preparation, not proof of guest readiness.
+ * .104 was qualified previously; .105 is the reviewed 13 Dec solver candidate.
+ * A new candidate must pass the same guest/runtime checks before activation. */
 export const PYTHON_HOST_PACKAGES = {
-  proot: '5.1.107.104',
-  'proot-distro': '5.11.0',
-  'libandroid-shmem': '0.7',
-  libtalloc: '2.5.0',
+  proot: ['5.1.107.104', '5.1.107.105'],
+  'proot-distro': ['5.11.0'],
+  'libandroid-shmem': ['0.7'],
+  libtalloc: ['2.5.0'],
 } as const;
 
 const BASE = ['git', 'curl', 'python', 'python-pip', 'termux-services'] as const;
@@ -26,43 +26,48 @@ type HostPackagePlan = {
   missingBase: string[];
   missingPython: string[];
   versionConflicts: string[];
+  selectedVersions: Record<string, string>;
   preview: string | null;
 };
 
-function matchesPlan(output: string, missing: Map<string, string>): boolean {
+function selectedPlan(
+  output: string,
+  missing: Map<string, readonly string[]>,
+): Map<string, string> | null {
   const lines = output.split(/\r?\n/);
   const summary = lines.filter((line) => /^\d+ upgraded, \d+ newly installed, \d+ to remove\b/.test(line));
-  if (summary.length !== 1) return false;
+  if (summary.length !== 1) return null;
   const counts = /^0 upgraded, (\d+) newly installed, 0 to remove(?:\s|$)/.exec(summary[0]!);
-  if (!counts || Number(counts[1]) !== missing.size) return false;
-  const observed = new Set<string>();
+  if (!counts || Number(counts[1]) !== missing.size) return null;
+  const observed = new Map<string, string>();
+  const configured = new Map<string, string>();
   for (const line of lines) {
     if (/^(?:Remv|Purg)\s/.test(line) || /^[1-9]\d* not fully installed or removed/.test(line))
-      return false;
-    if (/^Conf\s/.test(line)) {
-      const match = /^Conf ([a-z0-9+.-]+) \(([^\s)]+)(?:\s|\))/.exec(line);
-      if (!match || missing.get(match[1]!) !== match[2]) return false;
-      continue;
-    }
-    if (!/^Inst\s/.test(line)) continue;
+      return null;
+    if (!/^(?:Inst|Conf)\s/.test(line)) continue;
     // A previous installed version in square brackets means an upgrade/downgrade.
-    const match = /^Inst ([a-z0-9+.-]+) \(([^\s)]+)(?:\s|\))/.exec(line);
-    if (!match || missing.get(match[1]!) !== match[2] || observed.has(match[1]!))
-      return false;
-    observed.add(match[1]!);
+    const match = /^(Inst|Conf) ([a-z0-9+.-]+) \(([^\s)]+)(?:\s|\))/.exec(line);
+    if (!match || !missing.get(match[2]!)?.includes(match[3]!)) return null;
+    const target = match[1] === 'Inst' ? observed : configured;
+    if (target.has(match[2]!)) return null;
+    target.set(match[2]!, match[3]!);
   }
-  return observed.size === missing.size;
+  if (observed.size !== missing.size || configured.size !== missing.size) return null;
+  for (const [name, version] of observed) if (configured.get(name) !== version) return null;
+  return observed;
 }
 
 /** One read-only plan for installer and existing-install repair. Reuse dpkg
  * evidence and the native APT solver; never refresh indexes, install packages,
- * switch access modes or infer guest readiness from this result. */
+ * switch access modes or infer guest readiness from this result.
+ * Apply must revalidate this plan using its exact selected versions. */
 export async function planHostingHostPackages(run: Exec = executeFixed): Promise<HostPackagePlan> {
   const unavailable: HostPackagePlan = {
     state: 'unavailable',
     missingBase: [],
     missingPython: [],
     versionConflicts: [],
+    selectedVersions: {},
     preview: null,
   };
   const evidence = await readInstalledTermuxPackageEvidence(run);
@@ -70,16 +75,21 @@ export async function planHostingHostPackages(run: Exec = executeFixed): Promise
   const installed = new Map(evidence.packages.map((pkg) => [pkg.name, pkg.version]));
   const missingBase: string[] = BASE.filter((name) => !installed.has(name));
   if (!installed.has('nodejs') && !installed.has('nodejs-lts')) missingBase.push('nodejs');
-  const required = Object.entries(PYTHON_HOST_PACKAGES);
+  const required: Array<[string, readonly string[]]> = Object.entries(PYTHON_HOST_PACKAGES);
   const missing = new Map(required.filter(([name]) => !installed.has(name)));
   const versionConflicts = required
-    .filter(([name, version]) => installed.has(name) && installed.get(name) !== version)
+    .filter(([name, versions]) => installed.has(name) && !versions.includes(installed.get(name)!))
     .map(([name]) => name);
+  const present = Object.fromEntries(
+    required.filter(([name, versions]) => versions.includes(installed.get(name) ?? ''))
+      .map(([name]) => [name, installed.get(name)!]),
+  );
   const plan: HostPackagePlan = {
     ...unavailable,
     missingBase,
     missingPython: [...missing.keys()],
     versionConflicts,
+    selectedVersions: present,
   };
   if (missingBase.length) return { ...plan, state: 'base-incomplete' };
   if (versionConflicts.length) return { ...plan, state: 'version-conflict' };
@@ -93,18 +103,17 @@ export async function planHostingHostPackages(run: Exec = executeFixed): Promise
         '--no-remove',
         '--no-install-recommends',
         'install',
-        ...required.map(([name, version]) => name + '=' + version),
+        ...required.map(([name]) => name),
       ],
       { timeout: 45000, maxBuffer: LIMIT, outputLimit: LIMIT, env: { ...process.env, LC_ALL: 'C' } },
     );
     const preview = result.output.length < LIMIT ? result.output : null;
+    const selected = result.exit === 0 && preview !== null ? selectedPlan(preview, missing) : null;
     return {
       ...plan,
       preview,
-      state:
-        result.exit === 0 && preview !== null && matchesPlan(preview, missing)
-          ? 'preview-ready'
-          : 'review-required',
+      state: selected ? 'preview-ready' : 'review-required',
+      selectedVersions: selected ? { ...present, ...Object.fromEntries(selected) } : present,
     };
   } catch {
     return { ...plan, state: 'review-required' };
