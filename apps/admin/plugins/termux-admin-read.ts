@@ -1,3 +1,4 @@
+import { hostingSecurityStatus } from "../../../src/modules/host/security/hosting-access.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
 import type { IncomingMessage, ServerResponse } from "node:http"
@@ -51,7 +52,9 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       response.end(chunk.bytes)
       return
     }
-    const result = mode === "capability-catalog" && url.searchParams.size === 1 ?
+    const result = mode === "hosting-security" && url.searchParams.size === 1 ?
+      hostingSecurityStatus(request.headers["x-pockethost-node-owner"], request.headers["x-pockethost-lan-proxy"] === undefined) :
+      mode === "capability-catalog" && url.searchParams.size === 1 ?
       await readTermuxIntegrationCatalog({ ...context, nodeBackup: new NodeProjectBackupHost() }) :
       mode === "files" ? { files: files.list(url.searchParams.get("path") ?? "") } :
       mode === "snapshots" ? { snapshots: backups.list() } :

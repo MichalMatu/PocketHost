@@ -66,6 +66,14 @@ export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminCo
         try {
           const input = await parseTermuxAdminBody(request)
           requestedAction = input.action
+          // The LAN gateway marks every proxied request. Only an explicit
+          // on-device browser choice may change the host's security policy.
+          if (input.action === "hosting-security-policy" &&
+              (!browserIntent || request.headers["x-pockethost-lan-proxy"] !== undefined)) {
+            response.statusCode = 403
+            response.end('{"error":"local-host-policy-required"}')
+            return
+          }
           const result = await serialize(() => runTermuxAdminAction(input, context))
           if (["restic", "restic-system", "snapshot"].includes(input.action ?? "")) {
             if (input.name === "backup" || input.name === "create")

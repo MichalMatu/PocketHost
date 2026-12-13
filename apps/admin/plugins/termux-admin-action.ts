@@ -1,3 +1,4 @@
+import { selectHostingAccessMode } from "../../../src/modules/host/security/hosting-access.ts"
 import { namedAccountInUse } from "../../../src/modules/host/named-publication-runtime.ts"
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
@@ -43,6 +44,11 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (input.name === "save") return context.cloudflare.account.save(input.content, input.path ?? "", input.destination ?? "")
     if (input.name === "remove") return context.cloudflare.account.remove()
     throw new RangeError("Unknown Cloudflare account operation")
+  }
+  if (input.action === "hosting-security-policy") {
+    if (Object.keys(input).some(key => !["action", "name", "path"].includes(key)))
+      throw new RangeError("Invalid hosting policy selection")
+    return selectHostingAccessMode(input.path, input.name)
   }
   if (input.action === "hosting-preview") {
     if (Object.keys(input).some(key => key !== "action"))
