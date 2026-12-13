@@ -197,9 +197,7 @@ export async function prepareHostingRuntime(reviewed: {
   return { state: 'runtime-qualified', profile: PYTHON_PROFILE.name };
 }
 
-/** Cold bootstrap only. Existing panels retain their current profile selection
- * until the ordinary guarded restart; package actions never restart services.
- */
+/** Select the qualified profile without replacing another selection or restarting services. */
 export function selectPreparedPythonProfile(profile: string) {
   hostIdentity();
   ownedDir(CLAIM, true);
@@ -208,5 +206,13 @@ export function selectPreparedPythonProfile(profile: string) {
       r.state !== 'runtime-qualified' || r.image !== PYTHON_PROFILE.image ||
       r.image_config_digest !== CONFIG)
     throw new Error('Python profile selection requires qualification');
-  put(STATE + '/python-container', profile + '\n');
+  const marker = STATE + '/python-container';
+  if (exists(marker)) {
+    const s = lstatSync(marker);
+    if (!s.isFile() || s.uid !== process.getuid?.() || s.nlink !== 1 ||
+        (s.mode & 0o777) !== 0o600 || s.size > 64 || readFileSync(marker, 'utf8') !== profile + '\n')
+      throw new Error('Existing Python selection requires review');
+    return;
+  }
+  put(marker, profile + '\n');
 }
