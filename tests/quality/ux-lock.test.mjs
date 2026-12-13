@@ -334,7 +334,6 @@ test('Python sidebar exception admits only the exact owner-approved changes', ()
   }
 });
 
-
 test('GitHub route and navigation exception preserves all unrelated accepted source', () => {
   const root = new URL('../../', import.meta.url);
   for (const file of ['apps/admin/src/config/navigation.ts', 'apps/admin/src/config/routes.tsx']) {
@@ -345,7 +344,11 @@ test('GitHub route and navigation exception preserves all unrelated accepted sou
     );
     const after = readFileSync(new URL(file, root), 'utf8');
     const check = (candidate) =>
-      inspectUxChanges([{ file, status: 'M' }], () => before, () => candidate);
+      inspectUxChanges(
+        [{ file, status: 'M' }],
+        () => before,
+        () => candidate,
+      );
     assert.deepEqual(check(after), []);
     assert.ok(check(after.replace('/github"', '/unapproved"')).length);
     assert.ok(check(after + '\n// unrelated change\n').length);

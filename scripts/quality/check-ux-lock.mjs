@@ -241,7 +241,10 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubNavigation =
         file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
       const actual = readAfter(file);
-      if (before.split(anchor).length !== 2 || (actual !== expected && actual !== githubNavigation))
+      if (
+        before.split(anchor).length !== 2 ||
+        (actual !== expected && actual !== githubNavigation)
+      )
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
     }

@@ -68,8 +68,13 @@ function invoke(program, args, cwd = root, timeout = 15000) {
   });
   demand(
     !r.error && r.status === 0,
-    'command-refused-' + path.basename(program) + '-' + args[0] +
-      ' (' + (r.error?.code ?? r.signal ?? 'exit=' + r.status) + ')',
+    'command-refused-' +
+      path.basename(program) +
+      '-' +
+      args[0] +
+      ' (' +
+      (r.error?.code ?? r.signal ?? 'exit=' + r.status) +
+      ')',
   );
   return r.stdout.trim();
 }

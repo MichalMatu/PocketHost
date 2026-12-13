@@ -52,9 +52,13 @@ test('README starts with a real one-line installer and states scope clearly', ()
   assert.match(readme, /docs\/INSTALLATION\.md/);
 });
 
-
 test('installer explains activation and prints verified first-run instructions', () => {
-  for (const stage of ['Preparing bundled Local Agent', 'Registering owned panel', 'Starting panel and waiting for readiness', 'Verifying panel identity'])
+  for (const stage of [
+    'Preparing bundled Local Agent',
+    'Registering owned panel',
+    'Starting panel and waiting for readiness',
+    'Verifying panel identity',
+  ])
     assert.ok(bootstrap.includes(stage), stage);
   assert.match(bootstrap, /PocketHost bootstrap failed at/);
   assert.match(installer, /Open in the Android browser/);
