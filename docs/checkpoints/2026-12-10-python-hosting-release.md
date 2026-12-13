@@ -13,14 +13,14 @@ for the trusted private-LAN Python feature passed. Exact live source
 `e63d656edb9362bb514cfc69c70063ce2ce1346c` differs only by handoff docs.
 Lab-only qualified source `74329b5015c28d2cdbe083dd28daba428d15ec13` is not deployed.
 
-| Gate | Result |
-| --- | --- |
-| Mapped source regression | 296 Node PASS, 2 SKIP, 44 files; 18/18 UI files |
-| Fresh dedicated Debian ARM64 guest | Generic runtime and both pinned real-source applications PASS |
-| Guarded deployment | Profile selected; exact LIVE, HTTP and protected services PASS |
-| Shared UX before/after | 9/9 views each, 4/4 GETs each |
-| Dedicated Python catalog/create | 6/6 views, Python catalog GET HTTP 200 / valid shape |
-| Lab extension | 11/11 selected A8 checks PASS |
+| Gate                               | Result                                                         |
+| ---------------------------------- | -------------------------------------------------------------- |
+| Mapped source regression           | 296 Node PASS, 2 SKIP, 44 files; 18/18 UI files                |
+| Fresh dedicated Debian ARM64 guest | Generic runtime and both pinned real-source applications PASS  |
+| Guarded deployment                 | Profile selected; exact LIVE, HTTP and protected services PASS |
+| Shared UX before/after             | 9/9 views each, 4/4 GETs each                                  |
+| Dedicated Python catalog/create    | 6/6 views, Python catalog GET HTTP 200 / valid shape           |
+| Lab extension                      | 11/11 selected A8 checks PASS                                  |
 
 - [Source regression receipt](https://github.com/MichalMatu/local-agent/commit/865e35a30d3bc401bf2d83b763e9d755fa6e5511).
 - [Fresh guest generic qualification](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/android-termux-a8/supervisor/fa8acc66-2f97-4600-845f-b35b0ada3a78/task-results/pockethost-a8-python-fresh-guest-qualification-20261210-v1.json).

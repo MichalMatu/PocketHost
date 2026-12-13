@@ -112,7 +112,10 @@ test('FR-02 generic file operations cannot expose or alter managed Local Agent s
     writeFileSync(path.join(roots.home, secret), 'synthetic secret');
     files.apply('home', 'save', parent + '/ordinary.txt', { content: 'allowed' });
     assert.equal(files.readText('home', parent + '/ordinary.txt').content, 'allowed');
-    assert.deepEqual(files.list('home', parent).entries.map((item) => item.name), ['ordinary.txt']);
+    assert.deepEqual(
+      files.list('home', parent).entries.map((item) => item.name),
+      ['ordinary.txt'],
+    );
     assert.throws(() => files.list('home', agent), denied);
     assert.throws(() => files.readText('home', secret), denied);
     assert.throws(() => files.export('home', secret), denied);
