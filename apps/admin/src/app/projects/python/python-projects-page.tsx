@@ -9,11 +9,12 @@ import { HostingProjectRow } from "@/components/hosting-project-row"
 import { InventoryList } from "@/components/inventory-card"
 import { Input } from "@/components/ui/input"
 import { HostingLoading } from "@/components/hosting-loading"
-import { NodeOwnerPanel } from "../node-owner-panel"
+import { getHostingOwnerToken, useHostingOwnerToken } from "../../security/hosting-session"
+import { HostingAccessNotice } from "../../security/hosting-access-notice"
 import { PythonWorkspace, pythonWorkspaceTab, pythonProjectPath, pythonStatus } from "./python-workspace"
 import { readPythonSourceSelection } from "./python-project-client"
 import {
-  createPythonProject, readPythonCatalog, readPythonOwner, PythonRequestError, type PythonCatalog,
+  createPythonProject, readPythonCatalog, PythonRequestError, type PythonCatalog,
 } from "./python-project-client"
 
 export function PythonProjectsPage({ adding }: { adding: boolean }) {
@@ -31,15 +32,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const [catalog, updateCatalog] = useState<PythonCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [token, setToken] = useState("")
-  const [authorized, setAuthorized] = useState(false)
-  const [configured, setConfigured] = useState<boolean | null>(null)
+  const token = useHostingOwnerToken()
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const operation = useRef(false)
   const reads = useRef(0)
-  const tokenRef = useRef("")
   const setCatalog = useCallback((next: PythonCatalog) => {
     reads.current++
     updateCatalog(next)
@@ -50,7 +48,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
     setLoading(true)
     setError("")
     try {
-      const current = await readPythonCatalog(tokenRef.current)
+      const current = await readPythonCatalog(getHostingOwnerToken())
       if (sequence !== reads.current) return
       updateCatalog(current)
       setRefreshVersion(value => value + 1)
@@ -82,12 +80,12 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       setBusy(false)
     }
   }
-  const access = catalog?.accessMode === "trusted-lan" || authorized
+  const access = catalog?.accessMode === "trusted-lan" || Boolean(token)
   const current = catalog?.projects.find(project => project.id === selected)
   const create = () => void run(async () => {
     if (!catalog || loading || !access || uncertain) return
     try {
-      const result = await createPythonProject(name.trim(), tokenRef.current)
+      const result = await createPythonProject(name.trim(), getHostingOwnerToken())
       setCatalog(result.catalog)
       setName("")
       if (activeLocation.current === location.key)
@@ -98,20 +96,11 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       throw reason
     }
   })
-  const feedback = error && <p role="alert" className="text-sm text-destructive">{error}</p>
+  const accessNotice = catalog?.accessMode === "protected" && !access && <HostingAccessNotice />
+  const feedback = <>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}{accessNotice}</>
   return <StandardPageLayout title={adding ? "Add Python application" : selected ? "Application details" : "Python applications"}
     onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy || loading} refreshPending={loading}>
-    {catalog?.accessMode === "protected" && <NodeOwnerPanel trusted={false} authorized={authorized}
-      configured={configured} token={token} busy={busy} lanView={false}
-      onToken={value => { tokenRef.current = value; setToken(value); setAuthorized(false) }}
-      onUnlock={() => void run(async () => {
-        const attempted = tokenRef.current
-        const session = await readPythonOwner(attempted)
-        if (attempted !== tokenRef.current) return
-        setConfigured(session.configured)
-        setAuthorized(session.mode === "protected" && session.authorized)
-      })}
-      onLock={() => { tokenRef.current = ""; setToken(""); setAuthorized(false) }} />}
+    {selected && current && accessNotice}
     {adding ? <WorkspaceCard title="Create Python project"
       action={<ProjectBack label="Applications" disabled={busy} onBack={() => navigate("/projects?runtime=python")} />}>
       {feedback}

@@ -1,3 +1,4 @@
+import { getHostingOwnerToken, useHostingOwnerToken } from "../../security/hosting-session"
 import { useHostingToast } from "../../use-hosting-toast"
 import * as React from "react"
 import { useSearchParams } from "react-router-dom"
@@ -12,14 +13,10 @@ import { api, disabledMessage, examplePackage, exampleLock, exampleSource, parse
 export function useNodeProjectController(routeProject?: string | null) {
   const [searchParams, setSearchParams] = useSearchParams()
   const lanView = typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname)
-  const tokenRef = React.useRef("")
-  const [token, setToken] = React.useState("")
-  const [tokenAuthorized, setOwnerAuthorized] = React.useState(false)
+  const token = useHostingOwnerToken()
   const [accessMode, setAccessMode] = React.useState<"protected" | "trusted-lan">("protected")
-  const ownerAuthorized = accessMode === "trusted-lan" || tokenAuthorized
-  const [ownerConfigured, setOwnerConfigured] = React.useState<boolean | null>(null)
   const getJson = React.useCallback((url: string, method?: "POST", body?: unknown) =>
-    requestJson(url, method, body, tokenRef.current), [])
+    requestJson(url, method, body, getHostingOwnerToken()), [])
   const requestedProject = routeProject === undefined ? searchParams.get("project") : routeProject
   const appliedDeepLink = React.useRef<string | null>(null)
   const initialInspectionSequence = React.useRef(0)
@@ -31,6 +28,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   React.useEffect(() => () => { catalogRequest.current += 1 }, [])
   const [catalogReading, setCatalogReading] = React.useState(true)
   const [catalogState, setCatalogState] = React.useState<"loading" | "ready" | "disabled" | "error">("loading")
+  const ownerAuthorized = catalogState === "ready" && (accessMode === "trusted-lan" || Boolean(token))
   const [selectedId, setSelectedId] = React.useState("")
   // A stable refresh callback needs the actual selection, not the mount-time value.
   const selectedIdRef = React.useRef(selectedId)
@@ -91,21 +89,23 @@ export function useNodeProjectController(routeProject?: string | null) {
     runtime, runtimePresentation, runtimeLoading, setRuntime, plan, setPlan,
     executionEnabled, setExecutionEnabled, loadReleases, loadRuntime, beginInspection,
   } = useNodeProjectInspection(getJson, resetRuntimeReviews)
-  // Discard one-shot approvals whenever the owner identity changes or locks.
-  // A subsequent unlock must review the current release and plan again.
-  const revokeOwnerAccess = () => {
-    setOwnerAuthorized(false)
-    setApproved(false)
-    setDependencyApproved(false)
-    setDependencyReview(null)
-    setDependencyInstallEnabled(false)
-    setBuildApproved(false)
-    setBuildReview(null)
-    setBuildEnabled(false)
-    setRollbackPreflight(null)
-    setPlan(null)
-    setExecutionEnabled(false)
-  }
+  // A shared session lock discards project-local approvals; navigating to
+  // Security does not create or keep a second per-runtime token session.
+  const previousToken = React.useRef(token)
+  React.useEffect(() => {
+    const previous = previousToken.current
+    previousToken.current = token
+    if (!previous || previous === token) return
+    let current = true
+    void Promise.resolve().then(() => {
+      if (!current) return
+      setApproved(false)
+      resetRuntimeReviews()
+      setPlan(null)
+      setExecutionEnabled(false)
+    })
+    return () => { current = false }
+  }, [token, resetRuntimeReviews, setPlan, setExecutionEnabled])
   const selected = projects.find((project) => project.id === selectedId)
   const canPublish = Boolean(
     catalogState === "ready" && selected && !busy && ownerAuthorized && !editorDirty && (accessMode === "trusted-lan" || approved) && executionEnabled &&
@@ -153,7 +153,7 @@ export function useNodeProjectController(routeProject?: string | null) {
       // Ignore late failures after a more recent refresh (or unmount).
       if (request !== catalogRequest.current) return verifiedCatalog.current
       verifiedCatalog.current = []
-      setAccessMode("protected"); setOwnerAuthorized(false)
+      setAccessMode("protected")
       invalidateRead()
       beginInspection()
       resetLogs()
@@ -324,8 +324,8 @@ export function useNodeProjectController(routeProject?: string | null) {
             await Promise.all([loadReleases(project.id), loadRuntime(project.id)])
   })
   return {
-    tokenRef, token, setToken, setOwnerAuthorized, accessMode, ownerAuthorized,
-    ownerConfigured, setOwnerConfigured, getJson, projects, setProjects, verifiedCatalog,
+    token, accessMode, ownerAuthorized,
+    getJson, projects, setProjects, verifiedCatalog,
     catalogState, catalogReading, initialInspectionPending, setCatalogState, selectedId, setSelectedId, name, setName,
     createPhase, setCreatePhase, creatingRef, manifest, setManifest, lockfile,
     setLockfile, source, setSource, sourceOrigin, setSourceOrigin, extraFiles,
@@ -340,7 +340,7 @@ export function useNodeProjectController(routeProject?: string | null) {
     logsLoading, logsError, logsChecked, resetLogs, loadLogs, resetRuntimeReviews,
     releases, releasesLoading, releasesChecked, releasesError, runtime, runtimePresentation, runtimeLoading, setRuntime,
     plan, setPlan, executionEnabled, setExecutionEnabled, loadReleases, loadRuntime,
-    beginInspection, revokeOwnerAccess, selected, canPublish, refresh, action,
+    beginInspection, selected, canPublish, refresh, action,
     runRuntimeAction, setSearchParams, lanView, selectProject,
   }
 }
