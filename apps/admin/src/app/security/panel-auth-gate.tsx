@@ -7,8 +7,10 @@ import { ContentLoading } from "@/components/content-loading"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { PanelAuthContext, panelAuthAction, readPanelAuth, type PanelAuthStatus } from "./panel-auth-client"
 import { lockHostingOwner } from "./hosting-session"
+import { PanelAccountApproval } from "./panel-account-approval"
 
 function LoginForm({ refresh }: { refresh: () => Promise<PanelAuthStatus | null> }) {
+  const [recovering, setRecovering] = useState(false)
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)
@@ -26,6 +28,7 @@ function LoginForm({ refresh }: { refresh: () => Promise<PanelAuthStatus | null>
       setPassword(""); setBusy(false)
     }
   }
+  if (recovering) return <PanelAccountApproval action="recover" refresh={refresh} onCancel={() => setRecovering(false)} />
   return <form className="space-y-4" onSubmit={event => void submit(event)}>
     <Field>
       <FieldLabel htmlFor="panel-login-username">Username</FieldLabel>
@@ -41,7 +44,7 @@ function LoginForm({ refresh }: { refresh: () => Promise<PanelAuthStatus | null>
     <Button className="w-full" type="submit" disabled={busy || !username || !password}>
       {busy && <LoadingSpinner inline size="sm" />} Sign in
     </Button>
-    <p className="text-sm text-muted-foreground">Forgot your password? Recover access on the local Termux console.</p>
+    <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => { setPassword(""); setError(""); setRecovering(true) }}>Forgot password?</Button>
   </form>
 }
 
