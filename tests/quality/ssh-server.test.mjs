@@ -45,6 +45,13 @@ test('owned runit process observation accepts normally-down running services wit
     assert.equal(observation.pid, process.pid);
     assert.match(observation.startTicks, /^[1-9][0-9]*$/);
     assert.equal(calls, 2);
+    for (const ending of ['', '\r', '; run: log: (pid 42) 15s']) {
+      suffix = ending;
+      const enabled = observeRunitProcess(root, 'pockethost-ssh', 'running');
+      assert.equal(enabled.status, 'observed');
+      assert.equal(enabled.pid, process.pid);
+      assert.equal(enabled.startTicks, observation.startTicks);
+    }
     suffix = 'invalid';
     assert.equal(observeRunitProcess(root, 'pockethost-ssh', 'running').status, 'unverified');
     suffix = ', normally down';

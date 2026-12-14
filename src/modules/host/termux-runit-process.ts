@@ -40,7 +40,7 @@ export function observeRunitProcess(
     )
       return null;
     const match = /^([1-9][0-9]{0,8})\) ([0-9]{1,10})s(?:[;,]|$)/.exec(
-      result.stdout.slice(prefix.length),
+      result.stdout.slice(prefix.length).replace(/\r?\n$/, ''),
     );
     if (!match) return null;
     const pid = Number(match[1]);
