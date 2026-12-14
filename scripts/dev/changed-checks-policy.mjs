@@ -184,6 +184,15 @@ export function planChangedChecks(
       adminLint.push(file.slice('apps/admin/'.length));
       continue;
     }
+    if (file === 'src/modules/host/lan-control.d.mts') {
+      rootTypes = true;
+      adminTypes = true;
+      boundaries = true;
+      structure = true;
+      node.add('tests/quality/lan-gateway.test.mjs');
+      node.add('tests/quality/panel-auth-plugin.test.mjs');
+      continue;
+    }
     if (file === 'src/modules/host/quick-tunnel-session.d.mts') {
       rootTypes = true;
       adminTypes = true;

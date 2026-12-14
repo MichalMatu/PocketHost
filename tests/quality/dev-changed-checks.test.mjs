@@ -363,3 +363,16 @@ test('bundled Local Agent and its exact installer paths require native qualifica
   const unknown = planChangedChecks(['native/local-agent/unknown-executable.sh']);
   assert.ok(unknown.review.length);
 });
+
+test('local administrator gateway declaration requires exact runtime and type checks', () => {
+  const plan = planChangedChecks(['src/modules/host/lan-control.d.mts']);
+  assert.deepEqual(plan.review, []);
+  assert.ok(command(plan, 'root incremental typecheck'));
+  assert.ok(command(plan, 'admin incremental typecheck'));
+  assert.ok(command(plan, 'boundaries'));
+  assert.ok(command(plan, 'structure'));
+  assert.deepEqual(command(plan, 'node tests').argv.slice(2), [
+    'tests/quality/lan-gateway.test.mjs',
+    'tests/quality/panel-auth-plugin.test.mjs',
+  ]);
+});

@@ -215,7 +215,14 @@ export function gatewayCacheControl(requestPath, method, admin) {
   return viteAsset ? 'private, no-cache' : 'no-store';
 }
 
-export function createGateway({ bind, mask, admin, port, testUpstreamPort, localAdmin = false }) {
+export function createGateway({
+  bind,
+  mask,
+  admin,
+  port,
+  testUpstreamPort,
+  localAdmin = false,
+}) {
   if (localAdmin && (!admin || bind !== '127.0.0.2' || mask !== '255.0.0.0'))
     throw new Error('Invalid local admin gateway');
   const upstreamPort = testUpstreamPort ?? (admin ? ADMIN_INTERNAL_PORT : null);
@@ -320,8 +327,14 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort, local
 /** Dedicated browser hostname without a new service or a public listener. */
 export async function startLocalAdminGateway(port = ADMIN_INTERNAL_PORT) {
   const bind = '127.0.0.2';
-  const server = createGateway({ bind, mask: '255.0.0.0', admin: true, port,
-    testUpstreamPort: port, localAdmin: true });
+  const server = createGateway({
+    bind,
+    mask: '255.0.0.0',
+    admin: true,
+    port,
+    testUpstreamPort: port,
+    localAdmin: true,
+  });
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, bind, () => {

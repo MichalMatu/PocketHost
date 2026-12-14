@@ -248,7 +248,10 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787, localAdmin
         SHELL.has(path) &&
         request.headers.accept?.includes('text/html')
       ) {
-        response.writeHead(302, { Location: 'http://127.0.0.2:' + port + request.url, 'Cache-Control': 'no-store' });
+        response.writeHead(302, {
+          Location: 'http://127.0.0.2:' + port + request.url,
+          'Cache-Control': 'no-store',
+        });
         response.end();
         return;
       }

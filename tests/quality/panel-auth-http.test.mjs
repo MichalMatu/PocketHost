@@ -70,7 +70,7 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   });
   const port = server.address().port;
   const origin = 'http://127.0.0.1:' + port;
-  boundary = createPanelAuthBoundary(auth, port);
+  boundary = createPanelAuthBoundary(auth, port, () => true);
   const api = '/api/v1/panel-auth';
   const get = (path, headers = {}) =>
     fetch(origin + path, { headers: { 'X-PocketHost-Lan-Proxy': '1', ...headers } });
@@ -102,6 +102,15 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     assert.equal((await get(path)).status, 401);
   }
   assert.equal((await get('/dashboard')).status, 200);
+  const redirect = await fetch(origin + '/dashboard?tab=overview', {
+    headers: { Accept: 'text/html' },
+    redirect: 'manual',
+  });
+  assert.equal(redirect.status, 302);
+  assert.equal(
+    redirect.headers.get('location'),
+    'http://127.0.0.2:' + port + '/dashboard?tab=overview',
+  );
   assert.equal((await get(api + '/status')).status, 200);
   assert.equal(
     (

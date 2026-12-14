@@ -410,11 +410,13 @@ test('Python snapshot LAN deadlines are limited to exact supported routes', () =
 
 test('dedicated local admin origin marks only its own requests and retains canonical upstream host', async () => {
   const backend = createServer((request, response) => {
-    response.end(JSON.stringify({
-      lan: request.headers['x-pockethost-lan-proxy'] ?? null,
-      local: request.headers['x-pockethost-local-admin-proxy'] ?? null,
-      host: request.headers.host,
-    }));
+    response.end(
+      JSON.stringify({
+        lan: request.headers['x-pockethost-lan-proxy'] ?? null,
+        local: request.headers['x-pockethost-local-admin-proxy'] ?? null,
+        host: request.headers.host,
+      }),
+    );
   });
   const upstream = await listen(backend);
   const local = createGateway({
