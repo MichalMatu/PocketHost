@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import { PanelAuth } from '../../src/modules/host/panel-auth.ts';
 import { hostingOwnerAccess } from '../../src/modules/host/hosting-security.ts';
 import {
@@ -137,6 +138,21 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   ]) {
     assert.equal((await get(denied)).status, 401);
   }
+  const shared = '/@fs' + fileURLToPath(new URL('../../src/shared/', import.meta.url));
+  for (const name of [
+    'node-runtime-config.ts',
+    'node-dependency-plan.ts',
+    'node-sqlite-studio.ts',
+    'python-runtime-selection.ts',
+    'python-source-plan.ts',
+    'python-data-selection.ts',
+  ]) {
+    assert.equal((await get(shared + name + '?import')).status, 200);
+    assert.equal((await post(shared + name, {})).status, 401);
+  }
+  assert.equal((await get(shared + 'not-reviewed.ts')).status, 401);
+  const privateFile = '/@fs' + fileURLToPath(new URL('../../package.json', import.meta.url));
+  assert.equal((await get(privateFile)).status, 401);
   const redirect = await fetch(origin + '/dashboard?tab=overview', {
     headers: { Accept: 'text/html' },
     redirect: 'manual',

@@ -1,4 +1,6 @@
+import { lstatSync, realpathSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { fileURLToPath } from 'node:url';
 import type { PanelAuth } from './panel-auth.ts';
 import { panelApprovalCode, type PanelApproval } from './panel-auth-approval.ts';
 import { validPanelPassword } from './panel-account.ts';
@@ -64,12 +66,36 @@ const BOOT_ASSETS = new Set([
   '/favicon.png',
   '/favicon-dark.png',
 ]);
+// These reviewed, browser-safe contracts are imported by the admin frontend
+// from outside its Vite root. Admit their exact repository paths only.
+const SHARED_BROWSER_ASSETS = new Set(
+  [
+    'node-runtime-config.ts',
+    'node-dependency-plan.ts',
+    'node-sqlite-studio.ts',
+    'python-runtime-selection.ts',
+    'python-source-plan.ts',
+    'python-data-selection.ts',
+  ].map((name) => '/@fs' + fileURLToPath(new URL('../../shared/' + name, import.meta.url))),
+);
+
+function sharedBrowserAsset(path: string) {
+  if (!SHARED_BROWSER_ASSETS.has(path)) return false;
+  const file = path.slice('/@fs'.length);
+  try {
+    return lstatSync(file).isFile() && realpathSync(file) === file;
+  } catch {
+    return false;
+  }
+}
+
 function anonymousShell(path: string, method: string | undefined) {
   if (method !== 'GET' && method !== 'HEAD') return false;
   return (
     SHELL.has(path) ||
     /^\/(?:services|sites|projects)\/[A-Za-z0-9_-]+$/.test(path) ||
     BOOT_ASSETS.has(path) ||
+    sharedBrowserAsset(path) ||
     /^\/src\/[A-Za-z0-9_./-]+\.(?:tsx?|jsx?|css|svg|png|woff2?)$/.test(path) ||
     // Vite flattens scoped packages to @scope_package.js in its optimizer cache.
     // Only single generated JS/CSS filenames, not raw packages or arbitrary files.
