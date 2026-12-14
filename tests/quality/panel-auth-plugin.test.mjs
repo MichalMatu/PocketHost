@@ -107,7 +107,10 @@ test('auth plugin registers the boundary, strips terminal credentials and closes
   assert.equal((await post('logout', {}, cookie)).status, 200);
   await closed;
   assert.equal((await fetch(origin + '/terminal/', { headers: { Cookie: cookie } })).status, 401);
-  const secondLogin = await post('login', { username: 'owner', password: 'synthetic-plugin-password' });
+  const secondLogin = await post('login', {
+    username: 'owner',
+    password: 'synthetic-plugin-password',
+  });
   const secondCookie = secondLogin.headers.getSetCookie()[0].split(';')[0];
   assert.equal((await post('login-required', { required: false }, secondCookie)).status, 200);
   const development = await upgrade();

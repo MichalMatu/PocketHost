@@ -126,8 +126,7 @@ async function main() {
   }
   if (action === 'login-on' || action === 'login-off') {
     const required = action === 'login-on';
-    if (!auth.setLoginRequiredLocal(required))
-      throw new Error('Login setting refused');
+    if (!auth.setLoginRequiredLocal(required)) throw new Error('Login setting refused');
     process.stderr.write(
       required
         ? 'Panel login enabled.\n'

@@ -59,6 +59,7 @@ const SHELL = new Set([
 ]);
 const BOOT_ASSETS = new Set([
   '/@vite/client',
+  '/node_modules/vite/dist/client/env.mjs',
   '/@react-refresh',
   '/favicon.png',
   '/favicon-dark.png',

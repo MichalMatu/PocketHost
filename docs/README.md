@@ -6,6 +6,7 @@ The current tree holds **maintained reference documents** only. Long-running spr
 
 - [Clean installation on Termux](INSTALLATION.md), [final release acceptance](FINAL_RELEASE_ACCEPTANCE.md).
 - [Fresh Install acceptance](FRESH_INSTALL_ACCEPTANCE.md) — FR-04 owner-guided physical onboarding.
+- [Panel login and development access](PANEL_AUTH_MVP.md).
 
 - [Start here](START_HERE.md), [current handoff](HANDOFF_NEXT_CHAT.md), [MVP acceptance](MVP_EXECUTION_PLAN.md), [quality gates](QUALITY_GATES.md).
 - [Architecture](ARCHITECTURE.md), [code map](CODE_MAP.md), [module separation](MODULES.md).

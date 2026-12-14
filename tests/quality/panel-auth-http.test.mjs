@@ -118,6 +118,9 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     assert.equal((await get(path)).status, 401);
   }
   assert.equal((await get('/dashboard')).status, 200);
+  assert.equal((await get('/node_modules/vite/dist/client/env.mjs')).status, 200);
+  assert.equal((await get('/node_modules/vite/dist/client/client.mjs')).status, 401);
+  assert.equal((await get('/node_modules/vite/package.json')).status, 401);
   const redirect = await fetch(origin + '/dashboard?tab=overview', {
     headers: { Accept: 'text/html' },
     redirect: 'manual',
@@ -242,10 +245,14 @@ test('optional login preserves the account and denies anonymous downgrade or cro
   const headers = { Cookie: cookie };
   assert.equal(
     (
-      await post(api + '/login-required', { required: false }, {
-        ...headers,
-        Origin: 'http://evil.test',
-      })
+      await post(
+        api + '/login-required',
+        { required: false },
+        {
+          ...headers,
+          Origin: 'http://evil.test',
+        },
+      )
     ).status,
     403,
   );
@@ -262,7 +269,10 @@ test('optional login preserves the account and denies anonymous downgrade or cro
   assert.equal((await post('/api/v1/sites', {})).status, 200);
   assert.equal((await fetch(origin + '/api/v1/sites')).status, 401);
   assert.equal((await post('/api/v1/sites', {}, { Origin: 'http://evil.test' })).status, 401);
-  assert.equal((await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT })).status, 401);
+  assert.equal(
+    (await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT })).status,
+    401,
+  );
   assert.equal((await post(api + '/login-required', { required: true })).status, 200);
   assert.equal(new PanelAuth(directory).developmentBinding(), null);
   assert.equal((await get('/api/v1/sites', headers)).status, 401);
