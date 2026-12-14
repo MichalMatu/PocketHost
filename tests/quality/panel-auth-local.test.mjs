@@ -66,7 +66,9 @@ test('local state path rejects unsafe ancestors and invalid state is never reini
 });
 
 test('noninteractive invocation of the local command cannot activate the real owner account', () => {
-  const entry = fileURLToPath(new URL('../../src/modules/host/panel-auth-local.ts', import.meta.url));
+  const entry = fileURLToPath(
+    new URL('../../src/modules/host/panel-auth-local.ts', import.meta.url),
+  );
   const result = spawnSync(process.execPath, [entry, 'setup'], {
     input: '',
     encoding: 'utf8',

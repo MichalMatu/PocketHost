@@ -13,7 +13,12 @@ const LIVE = HOME + '/Projects/PocketHost-Standalone';
 export function verifyPanelAccountDirectory(home: string): string {
   const uid = process.getuid?.();
   if (uid === undefined) throw new Error('Unsupported account storage');
-  for (const dir of [home, join(home, '.local'), join(home, '.local/state'), join(home, '.local/state/pockethost')]) {
+  for (const dir of [
+    home,
+    join(home, '.local'),
+    join(home, '.local/state'),
+    join(home, '.local/state/pockethost'),
+  ]) {
     const stat = lstatSync(dir);
     if (!stat.isDirectory() || stat.uid !== uid || (stat.mode & 0o022) !== 0)
       throw new Error('Account storage is unverified');
@@ -32,7 +37,11 @@ type Ask = (label: string, secret: boolean) => Promise<string>;
 
 /** A single explicit owner action, with no reset-over-HTTP route.
  * An invalid record is not silently discarded or treated as a fresh setup. */
-export async function executeLocalPanelAccountAction(auth: PanelAuth, action: OwnerAction, ask: Ask) {
+export async function executeLocalPanelAccountAction(
+  auth: PanelAuth,
+  action: OwnerAction,
+  ask: Ask,
+) {
   const expected = action === 'setup' ? 'unconfigured' : 'configured';
   if (auth.state() !== expected) throw new Error('Account state does not permit this operation');
   const username = await ask('Administrator username: ', false);
@@ -98,7 +107,9 @@ async function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch(() => {
-    process.stderr.write('Account operation refused or unconfirmed. Use the local recovery runbook.\n');
+    process.stderr.write(
+      'Account operation refused or unconfirmed. Use the local recovery runbook.\n',
+    );
     process.exitCode = 1;
   });
 }
