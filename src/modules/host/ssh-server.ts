@@ -80,7 +80,10 @@ export class SshServerHost {
     quote(PREFIX + '/bin/env') + ' -i PATH=' + quote(PREFIX + '/bin') +
     ' HOME=' + quote(this.home) + ' TMPDIR=' + quote(PREFIX + '/tmp') + ' ' +
     quote(this.binary) + ' -D -e -f ' + quote(this.config) + '\n';
-  constructor(private readonly admin = new TermuxServiceAdmin()) {}
+  private readonly admin: TermuxServiceAdmin;
+  constructor(admin = new TermuxServiceAdmin()) {
+    this.admin = admin;
+  }
 
   private addresses() { return [...new Set(availableLanInterfaces().map(v => v.address))]; }
   private installed() { try { accessSync(this.binary, 1); return true; } catch { return false; } }
