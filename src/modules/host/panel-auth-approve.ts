@@ -9,7 +9,7 @@ function main() {
   const [, , action, code] = process.argv;
   if (
     process.argv.length !== 4 ||
-    (action !== 'setup' && action !== 'recover') ||
+    action !== 'recover' ||
     typeof code !== 'string' ||
     !/^[a-f0-9]{64}$/.test(code) ||
     fileURLToPath(import.meta.url) !== LIVE + '/src/modules/host/panel-auth-approve.ts'
