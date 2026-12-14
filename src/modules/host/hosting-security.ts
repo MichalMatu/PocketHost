@@ -2,13 +2,11 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   closeSync,
   fsyncSync,
-  linkSync,
   lstatSync,
   openSync,
   readFileSync,
   rmSync,
   renameSync,
-  unlinkSync,
   writeFileSync,
   type Stats,
 } from 'node:fs';
@@ -90,6 +88,19 @@ export function hostingSecurityStatus(
   };
 }
 
+/** First write on Android must not use hardlinks (SELinux denies them).
+ * Exclusive create never replaces an existing record, including symlinks.
+ * An interrupted/partial first write is invalid and fails closed at startup. */
+export function writeHostingPolicyExclusive(path: string, mode: HostingAccessMode) {
+  const fd = openSync(path, 'wx', 0o600);
+  try {
+    writeFileSync(fd, mode + '\n');
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 function syncDirectory(directory: string) {
   const fd = openSync(directory, 'r');
   try {
@@ -133,17 +144,11 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  const temp = MARKER + '.pending-' + randomBytes(12).toString('hex');
-  const fd = openSync(temp, 'wx', 0o600);
-  try {
-    writeFileSync(fd, next + '\n');
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
-  }
-  try {
-    if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
-    if (previous) {
+  if (previous) {
+    const temp = MARKER + '.pending-' + randomBytes(12).toString('hex');
+    writeHostingPolicyExclusive(temp, next);
+    try {
+      if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
       const now = lstatSync(MARKER);
       if (
         now.ino !== previous.ino ||
@@ -153,13 +158,12 @@ export function selectHostingAccessMode(expected: unknown, next: unknown) {
       )
         throw new Error('Hosting policy changed during selection');
       renameSync(temp, MARKER);
-    } else {
-      // No-replace publication for a previously absent policy record.
-      linkSync(temp, MARKER);
-      unlinkSync(temp);
+    } finally {
+      rmSync(temp, { force: true });
     }
-  } finally {
-    rmSync(temp, { force: true });
+  } else {
+    if (selectedMode() !== expected) throw new Error('Hosting policy changed during selection');
+    writeHostingPolicyExclusive(MARKER, next);
   }
   syncDirectory(STATE);
   if (selectedMode() !== next) throw new Error('Hosting policy selection unconfirmed');

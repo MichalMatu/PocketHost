@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { lstatSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   hostingOwnerAccess,
   hostingSecurityStatus,
   selectHostingAccessMode,
+  writeHostingPolicyExclusive,
 } from '../../src/modules/host/hosting-security.ts';
 import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 
@@ -52,4 +56,25 @@ test('security status distinguishes configured access, enabled runtimes, and a p
     () => selectHostingAccessMode('invalid', 'trusted-lan'),
     /Local host policy selection required/,
   );
+});
+
+test('Android-compatible exclusive first policy write preserves existing records and symlinks', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'pockethost-security-'));
+  const marker = join(directory, 'mode');
+  try {
+    writeHostingPolicyExclusive(marker, 'trusted-lan');
+    assert.equal(readFileSync(marker, 'utf8'), 'trusted-lan\n');
+    const before = lstatSync(marker);
+    assert.equal(before.mode & 0o777, 0o600);
+    assert.equal(before.nlink, 1);
+    assert.throws(() => writeHostingPolicyExclusive(marker, 'protected'), { code: 'EEXIST' });
+    assert.equal(readFileSync(marker, 'utf8'), 'trusted-lan\n');
+    assert.equal(lstatSync(marker).ino, before.ino);
+    const alias = join(directory, 'alias');
+    symlinkSync(marker, alias);
+    assert.throws(() => writeHostingPolicyExclusive(alias, 'protected'), { code: 'EEXIST' });
+    assert.equal(readFileSync(marker, 'utf8'), 'trusted-lan\n');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
