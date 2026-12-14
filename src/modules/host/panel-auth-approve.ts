@@ -7,9 +7,13 @@ const LIVE = '/data/data/com.termux/files/home/Projects/PocketHost-Standalone';
 
 function main() {
   const [, , action, code] = process.argv;
-  if (process.argv.length !== 4 || (action !== 'setup' && action !== 'recover') ||
-      typeof code !== 'string' || !/^[a-f0-9]{64}$/.test(code) ||
-      fileURLToPath(import.meta.url) !== LIVE + '/src/modules/host/panel-auth-approve.ts')
+  if (
+    process.argv.length !== 4 ||
+    (action !== 'setup' && action !== 'recover') ||
+    typeof code !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(code) ||
+    fileURLToPath(import.meta.url) !== LIVE + '/src/modules/host/panel-auth-approve.ts'
+  )
     throw new Error('Invalid host approval request');
   const directory = productionPanelAccountDirectory();
   const auth = new PanelAuth(directory);
