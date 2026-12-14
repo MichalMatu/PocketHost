@@ -305,6 +305,7 @@ test('reviewed server adapters require strict root and admin types and isolated 
     ['node-sqlite-api.ts', 'node-sqlite-studio.test.mjs'],
     ['termux-admin-action.ts', 'termux-admin-api.test.mjs'],
     ['termux-admin-api.ts', 'termux-admin-api.test.mjs'],
+    ['panel-auth-api.ts', 'panel-auth-plugin.test.mjs'],
   ];
   for (const [file, suite] of mappings) {
     const plan = planChangedChecks(['apps/admin/plugins/' + file]);

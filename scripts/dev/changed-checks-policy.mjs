@@ -17,6 +17,7 @@ const reviewedAdapters = new Map([
   ['node-sqlite-api.ts', 'node-sqlite-studio.test.mjs'],
   ['termux-admin-action.ts', 'termux-admin-api.test.mjs'],
   ['termux-admin-api.ts', 'termux-admin-api.test.mjs'],
+  ['panel-auth-api.ts', 'panel-auth-plugin.test.mjs'],
   ['termux-tools-api.ts', 'termux-shizuku-api.test.mjs'],
 ]);
 

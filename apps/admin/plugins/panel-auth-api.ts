@@ -5,7 +5,7 @@ import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modu
 import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
 import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
 
-export function createPanelAuthPlugin() {
+export function createPanelAuthPlugin(directory = productionPanelAccountDirectory, port = 8787) {
   let auth: PanelAuth | undefined
   let boundary: ReturnType<typeof createPanelAuthBoundary> | undefined
   const plugin: Plugin = {
@@ -13,8 +13,8 @@ export function createPanelAuthPlugin() {
     apply: "serve",
     enforce: "pre",
     configureServer(server) {
-      auth = new PanelAuth(productionPanelAccountDirectory())
-      boundary = createPanelAuthBoundary(auth)
+      auth = new PanelAuth(directory())
+      boundary = createPanelAuthBoundary(auth, port)
       server.middlewares.use((request, response, next) => {
         void boundary!.middleware(request, response, next).catch(() => {
           if (response.headersSent) { response.destroy(); return }
