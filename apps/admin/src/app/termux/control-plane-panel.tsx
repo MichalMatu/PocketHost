@@ -1,20 +1,19 @@
-import { Badge } from "@/components/ui/badge"
 import { ContentLoading } from "@/components/content-loading"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ControlPlaneDiagnostic } from "@/lib/control-plane-schema"
-import { formatAgentDuration } from "@/lib/local-agent-time"
+import { formatAgentDuration, formatAgentTime } from "@/lib/local-agent-time"
 
-const short = (value: string | null) => value ? value.slice(0, 12) : "Not available from this diagnostic"
+const short = (value: string | null) => value ? value.slice(0, 12) : "Unverified"
 const ownerReason: Record<string, string> = {
-  unavailable: "Owner evidence could not be read",
-  "invalid-owner": "Owner record could not be validated",
+  unavailable: "Owner evidence unavailable",
+  "invalid-owner": "Invalid owner record",
   "untrusted-checkout": "Checkout validation failed",
-  "invalid-process": "Process identity could not be verified",
-  "invalid-source": "Source revision could not be verified",
+  "invalid-process": "Process identity unverified",
+  "invalid-source": "Source revision unverified",
 }
 type Runit = ControlPlaneDiagnostic["localAgent"]["runit"]
 const status = (data: Runit) => data.state + (data.uptimeSeconds === null
-  ? " · uptime unavailable" : " · " + formatAgentDuration(data.uptimeSeconds))
+  ? "" : " · " + formatAgentDuration(data.uptimeSeconds))
 
 export function ControlPlanePanel({
   data, loading, error, embedded = false,
@@ -24,83 +23,72 @@ export function ControlPlanePanel({
   error: boolean
   embedded?: boolean
 }) {
+  const agent = data?.localAgent
+  const host = data?.pocketHost
+  const owner = host?.owner
+  const evidence = owner?.revisionEvidence
   const header = <div className="flex flex-wrap items-center justify-between gap-2">
-    <h3 className="text-base font-medium">Local Agent & PocketHost</h3>
-    <Badge variant="outline">Protected · read-only</Badge>
+    <h3 className="text-base font-medium">Diagnostics</h3>
+    {data && <span className="text-xs font-normal text-muted-foreground">Snapshot: {formatAgentTime(data.observedAt)}</span>}
   </div>
   const content = <>
-      {loading && <p role="status" className="sr-only">Reading control-plane diagnostics…</p>}
-      {loading && !data && <ContentLoading rows={2} />}
-      {error && <p role="status" className="text-sm text-muted-foreground">
-        Control-plane diagnostics unavailable.{data ? " Last sample shown." : ""}
-      </p>}
-      {data && <>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-md border p-3 space-y-1">
-            <h3 className="font-medium">Local Agent</h3>
-            <p>Runit: {status(data.localAgent.runit)}</p>
-            <p>Emergency STOP marker: {data.localAgent.intake}</p>
-            <p>Local claims: {data.localAgent.claims ?? "unverified"}</p>
-            <p>Local result spools: {data.localAgent.spooled ?? "unverified"}</p>
-            <p>Claims without local spool: {data.localAgent.unspooledClaims ?? "unverified"}</p>
-            <p>Orphan local spools: {data.localAgent.orphanSpools ?? "unverified"}</p>
-            <p>Latest locally correlated result: {data.localAgent.lastResult}</p>
-            {data.localAgent.lastResultAt && <p>
-              Local spool modified: {new Date(data.localAgent.lastResultAt).toLocaleString()}
-            </p>}
-            <p>Remote publication: {data.localAgent.publication}</p>
-            <p className="text-xs text-muted-foreground">
-              No STOP marker does not prove that task intake works. File counts do not prove
-              remote delivery or authenticated Agent identity. Last result is matched to a local
-              claim only. Missing spools can indicate ongoing or interrupted work; never auto-replay.
-            </p>
+    {loading && <p role="status" className="sr-only">Reading control-plane diagnostics…</p>}
+    {loading && !data && <ContentLoading rows={2} />}
+    {error && <p role="status" className="text-sm text-muted-foreground">
+      Control-plane diagnostics unavailable.{data ? " Last sample shown." : ""}
+    </p>}
+    {agent && host && owner && evidence && <>
+      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="min-w-0 rounded-md border p-3 space-y-2">
+          <h3 className="font-medium">Services</h3>
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">Local Agent</p>
+            <p>Runit: <span className="font-medium">{status(agent.runit)}</span></p>
+            <p>STOP marker: {agent.intake === "stop-absent" ? "absent" : agent.intake === "stop-present" ? "present" : "unverified"}</p>
           </div>
-          <div className="rounded-md border p-3 space-y-1">
-            <h3 className="font-medium">PocketHost</h3>
-            <p>Runit: {status(data.pocketHost.runit)}</p>
-            <p>Watch: {status(data.pocketHost.watch)}</p>
-            <p>Process ownership: {data.pocketHost.owner.state === "verified"
-              ? "Verified by this diagnostic" :
-              ownerReason[data.pocketHost.owner.reason ?? ""] ?? "Not established by this diagnostic"}</p>
-            <p>{data.pocketHost.owner.pid === null ? "PID not reported by this diagnostic" :
-              "PID " + data.pocketHost.owner.pid + " · start ticks " + data.pocketHost.owner.startTicks}</p>
+          <div className="space-y-1 border-t pt-2">
+            <p className="text-xs text-muted-foreground">PocketHost</p>
+            <p>Runit: <span className="font-medium">{status(host.runit)}</span></p>
+            <p>Watchdog: {status(host.watch)}</p>
+            <p>Ownership: {owner.state === "verified" ? "verified" : ownerReason[owner.reason ?? ""] ?? "unverified"}
+              {owner.pid !== null && <> · PID {owner.pid}</>}</p>
           </div>
         </div>
-        <div className="rounded-md border p-3 space-y-1">
+        <div className="min-w-0 rounded-md border p-3 space-y-2">
+          <h3 className="font-medium">Local task spool</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <div><p className="text-xs text-muted-foreground">Claims</p><p className="font-medium tabular-nums">{agent.claims ?? "Unverified"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Results</p><p className="font-medium tabular-nums">{agent.spooled ?? "Unverified"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Missing spools</p><p className="font-medium tabular-nums">{agent.unspooledClaims ?? "Unverified"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Orphan spools</p><p className="font-medium tabular-nums">{agent.orphanSpools ?? "Unverified"}</p></div>
+          </div>
+          <div className="border-t pt-2 space-y-1">
+            <p>Last local result: <strong>{agent.lastResult}</strong></p>
+            {agent.lastResultAt && <p className="text-xs text-muted-foreground">{formatAgentTime(agent.lastResultAt)}</p>}
+          </div>
+          {(agent.unspooledClaims === null || agent.unspooledClaims > 0) && <p className="text-xs text-muted-foreground">Missing spools may indicate ongoing or interrupted work. Never auto-replay.</p>}
+        </div>
+        <div className="min-w-0 rounded-md border p-3 space-y-2 md:col-span-2 xl:col-span-1">
           <h3 className="font-medium">Source revision</h3>
-          <p>Recorded startup SHA: <code>{short(data.pocketHost.owner.markerSha)}</code></p>
-          <p>Gateway marker SHA: <code>{short(data.pocketHost.owner.gatewaySha)}</code></p>
-          <p>Owner record agreement: <strong>{data.pocketHost.owner.markerAgreement === "unverified"
-            ? "Not established by this diagnostic" : data.pocketHost.owner.markerAgreement}</strong></p>
-          <p>Checkout HEAD: <code>{short(data.pocketHost.owner.checkoutSha)}</code></p>
-          <p>Revision comparison: <strong>{data.pocketHost.owner.revision === "unverified"
-            ? "Not established by this diagnostic" : data.pocketHost.owner.revision}</strong></p>
-          <p>Git history: {data.pocketHost.owner.revisionEvidence.state === "unavailable"
-            ? "Not available from this diagnostic" : data.pocketHost.owner.revisionEvidence.state}</p>
-          {data.pocketHost.owner.revisionEvidence.areas && <p>
-            Files changed: {data.pocketHost.owner.revisionEvidence.changedFiles}
-            {" · Admin UI: "}{data.pocketHost.owner.revisionEvidence.areas.adminUI}
-            {" · Host: "}{data.pocketHost.owner.revisionEvidence.areas.hostBackend}
-            {" · Tests: "}{data.pocketHost.owner.revisionEvidence.areas.tests}
-            {" · Docs: "}{data.pocketHost.owner.revisionEvidence.areas.docs}
-            {" · Other: "}{data.pocketHost.owner.revisionEvidence.areas.other}
-          </p>}
-          <p>Checkout clean: {data.pocketHost.owner.checkoutClean === null
-            ? "Not established by this diagnostic" : data.pocketHost.owner.checkoutClean ? "yes" : "no"}</p>
-          {data.pocketHost.owner.reason && <p>Diagnostic: {data.pocketHost.owner.reason}</p>}
-          <p className="text-xs text-muted-foreground">
-            Historical changes do not prove the JavaScript version loaded in memory.
-          </p>
+          <div className="space-y-1">
+            <p>Checkout HEAD: <code>{short(owner.checkoutSha)}</code></p>
+            <p>Startup revision: <strong>{owner.revision}</strong></p>
+            {owner.revision !== "match" && <p>Recorded startup SHA: <code>{short(owner.markerSha)}</code></p>}
+            <p>Owner records: {owner.markerAgreement}</p>
+            {owner.markerAgreement !== "match" && <p>Gateway marker SHA: <code>{short(owner.gatewaySha)}</code></p>}
+            <p>Checkout: {owner.checkoutClean === null ? "unverified" : owner.checkoutClean ? "clean" : "modified"}</p>
+            {evidence.state !== "same" && <p>Git history: {evidence.state}</p>}
+            {evidence.changedFiles !== null && <p>Files changed: {evidence.changedFiles}</p>}
+            {evidence.areas && evidence.changedFiles !== null && evidence.changedFiles > 0 && <p className="text-xs text-muted-foreground">
+              {Object.entries(evidence.areas).filter(([, count]) => count > 0).map(([area, count]) => (({ adminUI: "Admin UI", hostBackend: "Host", tests: "Tests", docs: "Docs", other: "Other" } as Record<string, string>)[area] ?? area) + ": " + count).join(" · ")}
+            </p>}
+          </div>
         </div>
-        <p role="status">This read-only diagnostic cannot authorize a PocketHost restart.
-          Missing ownership evidence here does not by itself mean that the running service is stopped.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          No lifecycle controls are granted. Observed {new Date(data.observedAt).toLocaleString()}.
-        </p>
-      </>}
+      </div>
+      <p className="text-xs text-muted-foreground">Read-only local snapshot · remote delivery and loaded JavaScript not verified.</p>
+    </>}
   </>
-  if (embedded) return <section className="space-y-3 border-t pt-3">{header}{content}</section>
+  if (embedded) return <section className="space-y-3">{header}{content}</section>
   return <Card>
     <CardHeader><CardTitle>{header}</CardTitle></CardHeader>
     <CardContent className="space-y-3 text-sm">{content}</CardContent>

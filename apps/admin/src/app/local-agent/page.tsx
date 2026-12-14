@@ -60,7 +60,6 @@ export default function LocalAgentPage() {
   const [apiRefreshToken, setApiRefreshToken] = React.useState(0)
   const [refreshToken, setRefreshToken] = React.useState(0)
   const [live, setLive] = React.useState(true)
-  const [advanced, setAdvanced] = React.useState(false)
   const [logs, setLogs] = React.useState<LocalAgentLogData | null>(null)
   const [logsLoading, setLogsLoading] = React.useState(true)
   const [plane, setPlane] = React.useState<ControlPlaneDiagnostic | null>(null)
@@ -411,17 +410,7 @@ export default function LocalAgentPage() {
       </section>}
 
       {view === "diagnostics" && <section id="agent-section-panel" role="tabpanel" aria-labelledby="agent-tab-diagnostics" className="space-y-4 md:space-y-6">
-        <Card>
-          <CardHeader><CardTitle>Diagnostics</CardTitle></CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <p>Local snapshot: {formatAgentTime(plane?.observedAt)}
-              {planeError ? " · unable to refresh" : ""}</p>
-            <Button variant="outline" onClick={() => setAdvanced(open => !open)}>
-              {advanced ? "Hide technical details" : "Show technical details"}
-            </Button>
-            {advanced && <ControlPlanePanel embedded data={plane} loading={planeLoading} error={planeError} />}
-          </CardContent>
-        </Card>
+        <ControlPlanePanel data={plane} loading={planeLoading} error={planeError} />
       </section>}
   </StandardPageLayout>
 }

@@ -151,7 +151,7 @@ describe("Local Agent read-only overview", () => {
     expect(summaries()).toBe(2)
   })
 
-  it("refreshes each read-only source once and hides advanced details until requested", async () => {
+  it("refreshes each read-only source once and shows diagnostics directly", async () => {
     const fetcher = mockFetch()
     vi.stubGlobal("fetch", fetcher)
     render(<MemoryRouter><LocalAgentPage /></MemoryRouter>)
@@ -163,12 +163,10 @@ describe("Local Agent read-only overview", () => {
     overview.focus()
     await user.keyboard("{End}")
     expect(screen.getByRole("tab", { name: "Diagnostics" }).getAttribute("aria-selected")).toBe("true")
-    expect(screen.queryByText("Local Agent & PocketHost")).toBeNull()
+    expect(screen.getByText("Source revision")).toBeTruthy()
     expect(screen.queryByRole("button", { name: "Pause log updates" })).toBeNull()
-    const reveal = screen.getByRole("button", { name: "Show technical details" })
-    const card = reveal.closest('[data-slot="card"]')
-    await user.click(reveal)
-    expect(card?.contains(screen.getByText("Local Agent & PocketHost"))).toBe(true)
+    expect(screen.queryByRole("button", { name: /technical details/i })).toBeNull()
+    expect(screen.getByText("Local task spool")).toBeTruthy()
     expect(fetcher).toHaveBeenCalledTimes(4)
     for (const mode of ["control-plane-diagnostics", "local-agent-setup"]) {
       expect(fetcher.mock.calls.filter(([url]) => url.includes("mode=" + mode))).toHaveLength(2)
