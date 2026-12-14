@@ -21,9 +21,7 @@ type Record = {
   salt: string;
   hash: string;
 };
-type AccountState =
-  | { kind: 'unconfigured' | 'invalid' }
-  | { kind: 'configured'; record: Record };
+type AccountState = { kind: 'unconfigured' | 'invalid' } | { kind: 'configured'; record: Record };
 
 const USERNAME = /^[A-Za-z0-9._-]{1,64}$/;
 const HEX_32 = /^[a-f0-9]{64}$/;
@@ -143,8 +141,14 @@ export class PanelAccountStore {
       const fd = openSync(this.#file, constants.O_RDONLY | constants.O_NOFOLLOW);
       try {
         const s = fstatSync(fd);
-        if (!s.isFile() || s.uid !== uid() || s.nlink !== 1 || (s.mode & 0o777) !== 0o600 ||
-            s.size < 1 || s.size > 4096)
+        if (
+          !s.isFile() ||
+          s.uid !== uid() ||
+          s.nlink !== 1 ||
+          (s.mode & 0o777) !== 0o600 ||
+          s.size < 1 ||
+          s.size > 4096
+        )
           return { kind: 'invalid' };
         return { kind: 'configured', record: parseRecord(readFileSync(fd, 'utf8')) };
       } finally {

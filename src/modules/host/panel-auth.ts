@@ -1,9 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import {
-  makePanelAccount,
-  PanelAccountStore,
-  verifyPanelPassword,
-} from './panel-account.ts';
+import { makePanelAccount, PanelAccountStore, verifyPanelPassword } from './panel-account.ts';
 
 const SESSION = /^[a-f0-9]{64}$/;
 const IDLE_MS = 30 * 60 * 1000;
@@ -57,7 +53,9 @@ export class PanelAuth {
 
   async login(username: unknown, password: unknown) {
     const now = this.#now();
-    this.#attempts = this.#attempts.filter((attempt) => now < attempt || now - attempt < LOGIN_WINDOW_MS);
+    this.#attempts = this.#attempts.filter(
+      (attempt) => now < attempt || now - attempt < LOGIN_WINDOW_MS,
+    );
     if (this.#busy || this.#attempts.length >= MAX_ATTEMPTS)
       return { ok: false as const, throttled: true };
     this.#attempts.push(now);
@@ -67,8 +65,11 @@ export class PanelAuth {
     try {
       const match = await verifyPanelPassword(state.record, username, password);
       const latest = this.#store.read();
-      if (!match || latest.kind !== 'configured' ||
-          latest.record.generation !== state.record.generation)
+      if (
+        !match ||
+        latest.kind !== 'configured' ||
+        latest.record.generation !== state.record.generation
+      )
         return { ok: false as const, throttled: false };
       const token = randomBytes(32).toString('hex');
       const created = this.#now();
