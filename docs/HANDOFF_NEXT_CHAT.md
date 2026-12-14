@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 purpose: Current release acceptance and immutable scoped evidence
 ---
 
@@ -12,6 +12,15 @@ purpose: Current release acceptance and immutable scoped evidence
 **CLOSED_SCOPED / ACCEPTED — FR-01–FR-03 CLOSED / READY_FOR_FRESH_INSTALL.** Last guarded LIVE `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`. Owner accepted simplified layout and real managed pairing; independent legacy transport preserved. Managed task v1 refused before execution for 90 s budget; v2 at 120 s executed once with `pockethost-ready`. Local/remote receipt and panel counts 2/2 matched at that checkpoint. Full binding, QA, exact receipts, Lab observations (including unresolved mobile console events) and owner decisions: [immutable handoff](https://github.com/MichalMatu/PocketHost/blob/0315bf380be128d333c6c4ffbd4606812f73531b/docs/HANDOFF_NEXT_CHAT.md).
 
 FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, deployed in FR-03. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md).
+
+## FR-04D1 — Security Center (latest, deployed scoped)
+
+**DEPLOYED_SCOPED / FUNCTIONAL_ACCEPTANCE_OPEN — 14 December.** Exact main and A8 LIVE `65417684cf994f5692ab0629731fa14ea6b202c1`. The owner requested one dedicated Security route/menu, one common Node/Python access policy and removal of duplicated runtime-local token forms. Existing host policy is not changed by deployment; Security is not whole-panel authentication.
+
+- A8 QA: [structure, boundaries, lint/types](https://github.com/MichalMatu/pockethost-a8-agent/commit/203e656cc298c4944b7a8280bfd3c34133d96bdf); [backend and code budgets PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/0be33e8bb64c636d57278061679adaf9ff0caca7) at `2687f5a`; final successor changes only two UI test files. [Exact final lint/types and UI qualification](https://github.com/MichalMatu/pockethost-a8-agent/commit/b786364ff5306cdd3311ea8794df182e3e5e361e): done, exit 0, ten UI files in two PASS batches; prior idle timeout resolved without code changes. Unrelated mapped regression deferred. No need to repeat passed QA.
+- [Guarded deployment and live readback](https://github.com/MichalMatu/pockethost-a8-agent/commit/fdac9590d08fcb63961f57077ba5c7a810993fe5): done, exit 0, UX-LOCK 227 paths PASS, exact source and owned panel/watch, protected service identities preserved, LAN marker restored, Security route/API verified. Python catalog HTTP 200; Node catalog HTTP 404 expected with current policy.
+- Active and selected policy: Protected, valid, no configured owner token, no restart pending. Python enabled; Node disabled. No token, profile or access mode mutation, no public exposure or real project changes. Live rollback not exercised.
+- Next: owner visual check of Security menu/page and explicit host access mode choice. Do not select trusted LAN on the owner's behalf without explicit decision; in-app selection only on A8 local origin, not through LAN gateway. If owner chooses trusted LAN, verify selected policy and apply one guarded panel restart; verify active mode, both catalogs and representative synthetic workflow before acceptance. No migrations, Companion/Shizuku, WAN/admin access, unrelated work or old DEV updater. Documentation-only commits do not change LIVE.
 
 ## FR-04 — Fresh Install / first-run corrections
 
@@ -66,4 +75,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; FR-04D0 closed on owner UI evidence; FR-04D paused on fresh hosting/UX observations. Continue FR-04D1 from UX_SOURCE_QA_PASS; finish runtime readiness, guarded deployment and visual acceptance before synthetic hosting journey. Continue per [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) using the newly paired Agent. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; FR-04D0 closed on owner UI evidence; FR-04D paused on fresh hosting/UX observations. Continue FR-04D1 from latest Security Center DEPLOYED_SCOPED checkpoint above; obtain owner visual check and explicit access-mode choice before synthetic hosting journey. Runtime readiness and guarded deployment already completed in scope. Continue per [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) using the newly paired Agent. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
