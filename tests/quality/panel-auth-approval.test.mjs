@@ -50,8 +50,14 @@ test('actual gateway setup and recovery require host-approved browser proof, aut
   };
   const rawPort = await listen(server);
   boundary = createPanelAuthBoundary(auth, rawPort, () => true, approval);
-  const gateway = createGateway({ bind: '127.0.0.1', mask: '255.0.0.0', admin: true, port: 0, testUpstreamPort: rawPort });
-  const origin = 'http://127.0.0.1:' + await listen(gateway);
+  const gateway = createGateway({
+    bind: '127.0.0.1',
+    mask: '255.0.0.0',
+    admin: true,
+    port: 0,
+    testUpstreamPort: rawPort,
+  });
+  const origin = 'http://127.0.0.1:' + (await listen(gateway));
   t.after(async () => {
     for (const s of [gateway, server]) {
       s.closeAllConnections();
@@ -60,15 +66,23 @@ test('actual gateway setup and recovery require host-approved browser proof, aut
     rmSync(root, { recursive: true, force: true });
   });
   const api = '/api/v1/panel-auth/';
-  const post = (route, data, host = origin, headers = {}) => fetch(host + api + route, {
-    method: 'POST',
-    headers: { origin: host, 'content-type': 'application/json', 'x-pockethost-intent': 'panel-auth', ...headers },
-    body: JSON.stringify(data),
-  });
+  const post = (route, data, host = origin, headers = {}) =>
+    fetch(host + api + route, {
+      method: 'POST',
+      headers: {
+        origin: host,
+        'content-type': 'application/json',
+        'x-pockethost-intent': 'panel-auth',
+        ...headers,
+      },
+      body: JSON.stringify(data),
+    });
   const get = (route, cookie) => fetch(origin + route, { headers: { cookie } });
   const first = randomBytes(24).toString('hex');
   const next = randomBytes(24).toString('hex');
-  const a = proof(), other = proof(), recovery = proof();
+  const a = proof(),
+    other = proof(),
+    recovery = proof();
   const setup = { action: 'setup', proof: a };
   const create = { ...setup, username: 'owner', password: first };
   const denied = await post('activate', create);
@@ -81,7 +95,10 @@ test('actual gateway setup and recovery require host-approved browser proof, aut
   assert.equal((await post('activate', { ...create, proof: other })).status, 403);
   assert.equal((await post('activate', { ...create, proof: pending.code })).status, 403);
   assert.equal((await post('activate', create, 'http://127.0.0.1:' + rawPort)).status, 403);
-  assert.equal((await post('activate', create, origin, { origin: 'http://foreign.test' })).status, 403);
+  assert.equal(
+    (await post('activate', create, origin, { origin: 'http://foreign.test' })).status,
+    403,
+  );
   assert.equal((await (await post('approval', setup)).json()).approved, true);
   const created = await post('activate', create);
   assert.equal(created.status, 200);
