@@ -152,7 +152,8 @@ function approvedPanelAuthVite(source) {
   if (!source) return null;
   const importAnchor = 'import { defineConfig } from "vite"\n';
   const plugins = 'export default defineConfig({\n  plugins: [react(),';
-  const terminal = '"/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true },';
+  const terminal =
+    '"/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true },';
   if ([importAnchor, plugins, terminal].some((anchor) => source.split(anchor).length !== 2))
     return null;
   return source
