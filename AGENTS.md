@@ -6,6 +6,8 @@
 
 **Live Agent Console:** full actual source log as `tail -f` on MacBook, original timestamps/order; no semantic rewrites, SHA/count/classifier substitutes or omissions. If insufficient, fix real emitter; no new token files/security architecture. Preserve external exposure, unrelated service, recovery and independent A8 update restrictions.
 
+**14 December — FR-04D2 separate owner scope:** implement single-owner panel login/password and complete central Security UX using existing CMS components, with E2E qualification. See [PANEL-AUTH-MVP](docs/PANEL_AUTH_MVP.md). This is the explicit scoped follow-on to the earlier hosting-only Security change; it is not authorization for public/WAN access, broad UX-LOCK exceptions, real credential mutation by an Agent or unrelated security architecture. Immutable UX-LOCK and its separate exact-exception rule remain in force.
+
 ## Entry
 
 Read [START_HERE](docs/START_HERE.md), [MVP tracker](docs/MVP_EXECUTION_PLAN.md), nearest scoped AGENTS.md and [current handoff](docs/HANDOFF_NEXT_CHAT.md). Resolve fresh main and independently attest A8 LIVE; historical evidence is not current state.

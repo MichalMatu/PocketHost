@@ -13,7 +13,11 @@ purpose: Current release acceptance and immutable scoped evidence
 
 FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-agent/commit/0ffe837d50ac29849b6c0d04c34c37417036a788); merged as `106a27c3ff9287a9681dbc6171086f5adf679512`, deployed in FR-03. FR-01B [actual lifecycle/raw console PASS](https://github.com/MichalMatu/local-agent/commit/e168ad0320044001bc51ab268ba8cbbde25d7b71): Pause, Stop, Start, Resume, byte-exact log and 48 incremental bytes; protected process identities unchanged, both agents running and intake active. First attempt failed before mutation due to diagnostic PID parser, corrected independently. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md).
 
-## FR-04D1 — Security Center (latest, Trusted LAN active)
+## FR-04D2 — Panel authentication and Security UX (current execution handoff)
+
+**OPEN / OWNER_SCOPE_APPROVED / EXECUTION_HANDOFF.** Owner reviewed the actual LAN Security screen, identified missing token provisioning and asked to continue with one administrator login/password, native CMS elements and end-to-end implementation in a new execution chat. Earlier Security visual acceptance is not granted. Trusted LAN stays active until deliberate local account setup and verified recovery. [Execution scope, transport, UX-LOCK and E2E contract](PANEL_AUTH_MVP.md). No new runtime work or activation performed by this documentation commit. FR-04D hosting journey remains open.
+
+## FR-04D1 — Security Center (prior deployed scope, Trusted LAN active)
 
 **DEPLOYED_SCOPED / TRUSTED_LAN_ACTIVE / HOSTING_JOURNEY_OPEN — 14 December.** Exact A8 LIVE `83d722f9b133491ed29dca716f8446cbbd635cfb`. Owner explicitly approved Trusted LAN without public panel access. Dedicated Security route/menu, common Node/Python policy, no duplicated token forms. Security is not whole-panel authentication.
 
@@ -76,4 +80,4 @@ Shared feature module, FAST FLOW, stable UX; no migration, premium or expansion 
 
 ## Next-session prompt
 
-Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; FR-04D0 closed on owner UI evidence; FR-04D paused on fresh hosting/UX observations. Continue FR-04D1 from latest Security Center TRUSTED_LAN_ACTIVE checkpoint above; owner already selected Trusted LAN. Finish scoped visual check and synthetic hosting journey per runbook. Runtime readiness, guarded deployment and tokenless catalog readback already completed in scope. Continue per [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) using the newly paired Agent. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
+Read [release tracker](FINAL_RELEASE_ACCEPTANCE.md), [AGENTS](../AGENTS.md), [START_HERE](START_HERE.md) and [transport](LOCAL_AGENT_TERMUX.md). FR-01–FR-03 CLOSED. Do not repeat qualified QA or deploy documentation-only changes. FR-04A–C accepted; FR-04D0 closed on owner UI evidence; FR-04D paused on fresh hosting/UX observations. Continue [FR-04D2 PANEL-AUTH-MVP](PANEL_AUTH_MVP.md) from verified Security Center TRUSTED_LAN_ACTIVE checkpoint; owner already selected Trusted LAN and found missing token management. Complete central auth and native Security UX, then continue synthetic owner journey per runbook. Runtime readiness, guarded deployment and tokenless catalog readback already completed in scope. Continue per [Fresh Install runbook](FRESH_INSTALL_ACCEPTANCE.md) using the newly paired Agent. No old Agent tasks or old DEV updater. FR-05 remains separate. No migration, legacy cutover, new feature or public release.
