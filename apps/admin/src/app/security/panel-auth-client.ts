@@ -27,7 +27,7 @@ export async function readPanelAuth(): Promise<PanelAuthStatus> {
   return parseStatus(await response.json())
 }
 
-export async function panelAuthAction(action: "login" | "logout" | "password", data: Record<string, string>) {
+export async function panelAuthAction(action: "setup" | "login" | "logout" | "password", data: Record<string, string>) {
   const response = await fetch(endpoint + "/" + action, {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "panel-auth" },
@@ -38,11 +38,11 @@ export async function panelAuthAction(action: "login" | "logout" | "password", d
     throw new Error(action === "login" ? "Sign-in refused." : "Account operation refused or unconfirmed.")
   }
   const status = parseStatus(await response.json())
-  if (status.state !== "configured" || status.authenticated !== (action === "login"))
+  if (status.state !== "configured" || status.authenticated !== (action === "login" || action === "setup"))
     throw new Error("Account operation unconfirmed.")
 }
 
-export type PanelApprovalAction = "setup" | "recover"
+export type PanelApprovalAction = "recover"
 
 async function approvalRequest(path: "approval" | "activate", data: Record<string, string>) {
   const response = await fetch(endpoint + "/" + path, {
