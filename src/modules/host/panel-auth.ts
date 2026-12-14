@@ -91,7 +91,7 @@ export class PanelAuth {
     }
   }
 
-  authenticate(token: unknown): { username: string } | null {
+  authenticate(token: unknown, touch = true): { username: string } | null {
     if (typeof token !== 'string' || !SESSION.test(token)) return null;
     const state = this.#store.read();
     if (state.kind !== 'configured') {
@@ -102,7 +102,7 @@ export class PanelAuth {
     this.#prune(state.record.generation, now);
     const session = this.#sessions.get(digest(token));
     if (!session) return null;
-    session.lastSeen = now;
+    if (touch) session.lastSeen = now;
     return { username: session.username };
   }
 
