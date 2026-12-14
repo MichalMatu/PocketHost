@@ -91,7 +91,7 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     protected: false,
     invalid: false,
   });
-  assert.equal((await post(api + '/setup', { username: 'owner', password: FIRST })).status, 409);
+  assert.equal((await post(api + '/activate', { username: 'owner', password: FIRST })).status, 409);
   await auth.initializeLocal('owner', FIRST);
   // A direct loopback caller cannot turn the historical intent header into
   // a session. The independent GitHub executor does not use this API.
