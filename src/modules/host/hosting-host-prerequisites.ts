@@ -158,7 +158,11 @@ export async function planStandardHostTools(run: Exec = executeFixed): Promise<S
       await verifyStandardHostTools(run);
       return { ...plan, state: 'packages-present' };
     }
-    const audit = await run('/data/data/com.termux/files/usr/bin/dpkg', ['--audit'], standardOptions);
+    const audit = await run(
+      '/data/data/com.termux/files/usr/bin/dpkg',
+      ['--audit'],
+      standardOptions,
+    );
     if (audit.exit !== 0 || audit.output.trim()) return { ...plan, state: 'review-required' };
     const dependencies = await run(APT, ['-s', 'check'], standardOptions);
     if (dependencies.exit !== 0 || dependencies.output.length >= LIMIT)
@@ -176,7 +180,9 @@ export async function planStandardHostTools(run: Exec = executeFixed): Promise<S
     return {
       ...plan,
       state: 'preview-ready',
-      selectedVersions: Object.fromEntries([...closure].map(([name, versions]) => [name, versions[0]!])),
+      selectedVersions: Object.fromEntries(
+        [...closure].map(([name, versions]) => [name, versions[0]!]),
+      ),
     };
   } catch {
     return { ...plan, state: 'review-required' };
@@ -226,7 +232,9 @@ export async function prepareStandardHostTools(
   const versions = new Map(evidence.packages.map(({ name, version }) => [name, version]));
   if (
     evidence.state !== 'available' ||
-    Object.entries(current.selectedVersions).some(([name, version]) => versions.get(name) !== version)
+    Object.entries(current.selectedVersions).some(
+      ([name, version]) => versions.get(name) !== version,
+    )
   )
     throw new Error('Standard package preparation not confirmed');
   await verifyStandardHostTools(run);

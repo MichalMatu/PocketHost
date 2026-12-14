@@ -279,8 +279,12 @@ const standardPartial = standardInventory
   .join('\n');
 const standardPreview = [
   '0 upgraded, 5 newly installed, 0 to remove and 16 not upgraded.',
-  ...Object.entries(standardClosureVersions).map(([name, version]) => 'Inst ' + name + ' (' + version + ' Termux [aarch64])'),
-  ...Object.entries(standardClosureVersions).map(([name, version]) => 'Conf ' + name + ' (' + version + ' Termux [aarch64])'),
+  ...Object.entries(standardClosureVersions).map(
+    ([name, version]) => 'Inst ' + name + ' (' + version + ' Termux [aarch64])',
+  ),
+  ...Object.entries(standardClosureVersions).map(
+    ([name, version]) => 'Conf ' + name + ' (' + version + ' Termux [aarch64])',
+  ),
 ].join('\n');
 
 test('standard tools use the exact new-only native solver closure, including dependencies', async () => {
@@ -295,7 +299,12 @@ test('standard tools use the exact new-only native solver closure, including dep
   assert.deepEqual(result.missingStandard, standardMissing);
   assert.deepEqual(result.selectedVersions, standardClosureVersions);
   assert.deepEqual(calls.at(-1)[1], [
-    '-s', '--no-upgrade', '--no-remove', '--no-install-recommends', 'install', ...standardMissing,
+    '-s',
+    '--no-upgrade',
+    '--no-remove',
+    '--no-install-recommends',
+    'install',
+    ...standardMissing,
   ]);
 });
 
@@ -314,35 +323,52 @@ test('standard preparation rejects changed closure, upgrades, removals and parti
     assert.equal(plan.state, 'review-required');
   }
   let applied = false;
-  await assert.rejects(prepareStandardHostTools({
-    missingStandard: standardMissing,
-    selectedVersions: { ...standardClosureVersions, restic: '0.19.0' },
-  }, async (binary, args) => {
-    if (binary.endsWith('/dpkg-query')) return { exit: 0, output: standardPartial };
-    if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
-    if (args.includes('-y')) applied = true;
-    return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
-  }), /Reviewed standard package plan changed/);
+  await assert.rejects(
+    prepareStandardHostTools(
+      {
+        missingStandard: standardMissing,
+        selectedVersions: { ...standardClosureVersions, restic: '0.19.0' },
+      },
+      async (binary, args) => {
+        if (binary.endsWith('/dpkg-query')) return { exit: 0, output: standardPartial };
+        if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+        if (args.includes('-y')) applied = true;
+        return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
+      },
+    ),
+    /Reviewed standard package plan changed/,
+  );
   assert.equal(applied, false);
 });
 
 test('standard preparation revalidates exact pins, applies once, checks readback and runtime', async () => {
   const calls = [];
   let applied = false;
-  const complete = standardPartial + '\n' + Object.entries(standardClosureVersions)
-    .map(([name, version]) => name + '\tinstalled\t' + version).join('\n');
-  await prepareStandardHostTools({
-    missingStandard: standardMissing,
-    selectedVersions: standardClosureVersions,
-  }, async (binary, args) => {
-    calls.push([binary, args]);
-    if (binary.endsWith('/dpkg-query')) return { exit: 0, output: applied ? complete : standardPartial };
-    if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
-    if (args.includes('-y')) applied = true;
-    return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
-  });
+  const complete =
+    standardPartial +
+    '\n' +
+    Object.entries(standardClosureVersions)
+      .map(([name, version]) => name + '\tinstalled\t' + version)
+      .join('\n');
+  await prepareStandardHostTools(
+    {
+      missingStandard: standardMissing,
+      selectedVersions: standardClosureVersions,
+    },
+    async (binary, args) => {
+      calls.push([binary, args]);
+      if (binary.endsWith('/dpkg-query'))
+        return { exit: 0, output: applied ? complete : standardPartial };
+      if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+      if (args.includes('-y')) applied = true;
+      return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
+    },
+  );
   const mutations = calls.filter(([, args]) => args.includes('-y'));
   assert.equal(mutations.length, 1);
-  assert.deepEqual(mutations[0][1].slice(5), Object.entries(standardClosureVersions).map(([name, version]) => name + '=' + version));
+  assert.deepEqual(
+    mutations[0][1].slice(5),
+    Object.entries(standardClosureVersions).map(([name, version]) => name + '=' + version),
+  );
   assert.ok(calls.some(([binary]) => binary.endsWith('/ttyd')));
 });
