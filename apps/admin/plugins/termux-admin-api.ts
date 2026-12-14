@@ -89,6 +89,11 @@ export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminCo
             const stderr = error && typeof error === "object" && "stderr" in error && typeof error.stderr === "string" ? error.stderr : ""
             const reason = /failed to fetch[^\n]*\b404\b/i.test(stderr) ? "apt-download-not-found" : "unconfirmed"
             response.end(JSON.stringify({ error: "operation-failed-or-refused", reason }))
+          } else if (requestedAction === "ssh-server") {
+            const message = error instanceof Error ? error.message : ""
+            const reason = message === "SSH port already in use" ? "port-in-use" :
+              message === "SSH port availability unverified" ? "port-unverified" : "unconfirmed"
+            response.end(JSON.stringify({ error: "operation-failed-or-refused", reason }))
           } else if (requestedAction === "service-create") {
             // A fixed diagnostic only. Never expose host paths, source,
             // stack traces, process details or arbitrary error messages.

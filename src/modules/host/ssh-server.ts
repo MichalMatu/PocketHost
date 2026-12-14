@@ -138,7 +138,7 @@ export class SshServerHost {
       const state = this.state();
       const autostart = this.autostart();
       return { ...base, ...settings, state, autostart,
-        listener: state === 'running' && addresses.includes(settings.address) ?
+        listener: (state === 'running' || state === 'stopped') && addresses.includes(settings.address) ?
           await listener(settings) : 'unverified' as const };
     } catch { return { ...base, ...empty, state: 'unverified' as const }; }
   }
@@ -187,8 +187,12 @@ export class SshServerHost {
       parseSshSettings(settings, this.addresses());
       if (!this.keysAvailable() || !safePrivateFile(this.hostKey)) throw Error('SSH keys unavailable');
       this.validate(this.config);
-      if (operation === 'start' && (state !== 'stopped' || await listener(settings) !== 'closed'))
-        throw Error('SSH address or port not available');
+      if (operation === 'start') {
+        if (state !== 'stopped') throw Error('SSH is not stopped');
+        const availability = await listener(settings);
+        if (availability === 'open') throw Error('SSH port already in use');
+        if (availability !== 'closed') throw Error('SSH port availability unverified');
+      }
       if ((operation === 'restart' || operation === 'enable') && state !== 'running')
         throw Error('SSH is not running');
     }

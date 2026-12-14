@@ -305,3 +305,19 @@ test('SSH server uses typed settings and explicit lifecycle intent', async () =>
   assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'start' }))).status, 200);
   assert.deepEqual(calls, [['save', settings], ['start', undefined]]);
 });
+
+
+test('SSH port preflight refusal returns only an actionable fixed reason', async () => {
+  let message = 'SSH port already in use';
+  const api = fixture({ sshServer: { apply() { throw Error(message); } } });
+  const body = JSON.stringify({ action: 'ssh-server', name: 'start' });
+  let result = await api(post, body);
+  assert.equal(result.status, 409);
+  assert.deepEqual(JSON.parse(result.data), { error: 'operation-failed-or-refused', reason: 'port-in-use' });
+  message = 'SSH port availability unverified';
+  result = await api(post, body);
+  assert.equal(JSON.parse(result.data).reason, 'port-unverified');
+  message = 'private diagnostic from server';
+  result = await api(post, body);
+  assert.equal(JSON.parse(result.data).reason, 'unconfirmed');
+});

@@ -52,11 +52,15 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   const { confirm, dialog } = useActionConfirmation(JSON.stringify([data, address, port]), !disabled)
   const editable = data?.state === "not-configured" || (data?.state === "stopped" && data.autostart === false)
   const validPort = /^\d{4,5}$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535
-  const canSave = editable && data?.installed && data.hostKeyAvailable && data.addresses.includes(address) && validPort
-  const canStart = data?.state === "stopped" && data.keysAvailable && data.hostKeyAvailable &&
-    !!data.address && data.addresses.includes(data.address)
+  const dirty = data?.state === "not-configured" || (data !== null &&
+    (address !== data.address || Number(port) !== data.port))
+  const portConflict = data?.state === "stopped" && data.listener === "open"
+  const portUnverified = data?.state === "stopped" && data.listener === "unverified"
+  const canSave = editable && dirty && data?.installed && data.hostKeyAvailable && data.addresses.includes(address) && validPort
+  const canStart = data?.state === "stopped" && !dirty && data.listener === "closed" &&
+    data.keysAvailable && data.hostKeyAvailable && !!data.address && data.addresses.includes(data.address)
   async function perform(name: Operation) {
-    if (disabled || operationLock.current) return
+    if (disabled || operationLock.current || (name === "save" && !canSave) || (name === "start" && !canStart)) return
     const descriptions: Record<Operation, string> = {
       save: "Save a separate PocketHost SSH configuration? Existing services and keys remain unchanged. The server stays stopped.",
       start: "Start the dedicated private-LAN SSH server with existing Termux authorized keys? Password login is disabled.",
@@ -72,7 +76,14 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
     try {
       update(schema.parse(await action<unknown>({ action: "ssh-server", name,
         ...(name === "save" ? { content: JSON.stringify({ address, port: Number(port) }) } : {}) })))
-    } catch { setError("SSH operation unconfirmed. Refresh before retrying.") }
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : ""
+      if (name === "start" && (reason === "SSH port already in use" || reason === "SSH port availability unverified")) {
+        // The preflight refused before issuing a lifecycle operation.
+        setData(previous => previous?.state === "stopped" ? { ...previous,
+          listener: reason === "SSH port already in use" ? "open" : "unverified" } : previous)
+      } else setError("SSH operation unconfirmed. Refresh before retrying.")
+    }
     finally { operationLock.current = false; setBusy(false) }
   }
   const command = data?.address ? "ssh -p " + data.port + " " + data.username + "@" + data.address : ""
@@ -102,6 +113,8 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
         {!data.installed && <p>OpenSSH is not installed. Install it in Termux → Packages.</p>}
         {data.installed && !data.hostKeyAvailable && <p>OpenSSH host key is missing or unsafe.</p>}
         {data.state === "running" && <p>Listener: {data.listener === "open" ? "TCP reachable" : "Not verified"}</p>}
+        {portConflict && <p role="alert" className="text-sm text-destructive">Port {data.port} already in use by another listener. Select a different port and save.</p>}
+        {portUnverified && <p className="text-xs text-muted-foreground">Port {data.port} availability could not be verified. Select a different port or refresh.</p>}
         {data.address && !data.addresses.includes(data.address) && <p>The configured LAN address is no longer assigned to this device.</p>}
         <div className="flex flex-wrap gap-2">
           {editable && <Button disabled={disabled || !canSave} onClick={() => void perform("save")}>Save configuration</Button>}

@@ -9,6 +9,11 @@ export async function action<T>(payload: { action: string; name?: string; root?:
     body: JSON.stringify(payload),
   })
   if (!response.ok) {
+    if (payload.action === "ssh-server" && response.status === 409) {
+      const result = await response.json().catch(() => null) as { reason?: string } | null
+      if (result?.reason === "port-in-use") throw new Error("SSH port already in use")
+      if (result?.reason === "port-unverified") throw new Error("SSH port availability unverified")
+    }
     if (payload.action === "service-create" && response.status === 409) {
       const result = await response.json().catch(() => null) as { reason?: string } | null
       const hints: Record<string, string> = {
