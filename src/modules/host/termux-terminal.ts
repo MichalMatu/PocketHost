@@ -361,7 +361,10 @@ export async function verifyTerminalRuntime(): Promise<void> {
       });
       probe.once('error', reject);
       probe.once('response', (response) => {
-        if (response.statusCode !== 200 || !response.headers['content-type']?.includes('text/html')) {
+        if (
+          response.statusCode !== 200 ||
+          !response.headers['content-type']?.includes('text/html')
+        ) {
           response.destroy();
           reject(new Error('Terminal probe HTTP failed'));
           return;
