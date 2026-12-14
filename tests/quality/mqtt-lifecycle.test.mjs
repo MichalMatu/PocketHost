@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { MqttLifecycle } from '../../src/modules/host/mqtt-lifecycle.ts';
+import { MqttLifecycle, MQTT_PACKAGE_RUN_SHAS } from '../../src/modules/host/mqtt-lifecycle.ts';
 
-function fixture() {
+function fixture(accepted = undefined) {
   const prefix = mkdtempSync(path.join(os.tmpdir(), 'pockethost-mqtt-'));
   const root = path.join(prefix, 'var/service');
   const unit = path.join(root, 'mosquitto');
@@ -23,7 +23,7 @@ function fixture() {
   const calls = [];
   const host = new MqttLifecycle(
     prefix,
-    createHash('sha256').update(run).digest('hex'),
+    accepted ?? createHash('sha256').update(run).digest('hex'),
     (_binary, args) =>
       args[0] === '-S'
         ? 'mosquitto: ' + args[1]
@@ -72,4 +72,24 @@ test('modified run script refuses every operation without a command', async () =
   } finally {
     rmSync(f.prefix, { recursive: true, force: true });
   }
+});
+
+
+test('current and historical package digests are narrowly allowlisted, not arbitrary package-owned scripts', async () => {
+  assert.deepEqual([...MQTT_PACKAGE_RUN_SHAS], [
+    'e27da836e544ccbe43b7da2136ee14eb9e7aa79b867aa0959fd61e8cd8e1b766',
+    '6876e06d9f5795cae3b41dfc90826c5c58ce3f02a0d599fffd2a4bf8639aa444',
+  ]);
+  const f = fixture(MQTT_PACKAGE_RUN_SHAS);
+  try {
+    assert.equal(f.host.inspect().verified, false);
+    await assert.rejects(f.host.apply('start'));
+    assert.equal(f.calls.length, 0);
+  } finally { rmSync(f.prefix, { recursive: true, force: true }); }
+  const exact = createHash('sha256').update('#!/bin/sh\nexec mosquitto\n').digest('hex');
+  const g = fixture([...MQTT_PACKAGE_RUN_SHAS, exact]);
+  try {
+    assert.deepEqual(g.host.inspect(), { verified: true, state: 'stopped', autostart: false });
+    assert.equal((await g.host.apply('start')).state, 'running');
+  } finally { rmSync(g.prefix, { recursive: true, force: true }); }
 });

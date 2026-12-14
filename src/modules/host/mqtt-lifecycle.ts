@@ -5,8 +5,13 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 
 const PREFIX = '/data/data/com.termux/files/usr';
-// Owner-approved, independently attested A8 package run script, 7 December.
-const RUN_SHA = 'e27da836e544ccbe43b7da2136ee14eb9e7aa79b867aa0959fd61e8cd8e1b766';
+// Exact reviewed A8 package scripts; retain the earlier accepted package version.
+export const MQTT_PACKAGE_RUN_SHAS = [
+  'e27da836e544ccbe43b7da2136ee14eb9e7aa79b867aa0959fd61e8cd8e1b766',
+  // Mosquitto 2.1.4-1, package checksum corroborated, 15 Dec 2026:
+  // private host receipt 494e41693bbc0203ad734537e16411b8354ea792.
+  '6876e06d9f5795cae3b41dfc90826c5c58ce3f02a0d599fffd2a4bf8639aa444',
+] as const;
 const actions = ['start', 'stop', 'restart', 'enable', 'disable'] as const;
 type Action = (typeof actions)[number];
 type State = 'running' | 'stopped' | 'unknown';
@@ -31,20 +36,20 @@ const write: WriteCommand = async (binary, args, serviceRoot) => {
 /** Dedicated package service authority; never registers or adopts general runit units. */
 export class MqttLifecycle {
   private readonly prefix: string;
-  private readonly expectedRunSha: string;
+  private readonly expectedRunShas: readonly string[];
   private readonly readCommand: ReadCommand;
   private readonly writeCommand: WriteCommand;
   private readonly procRoot: string;
 
   constructor(
     prefix = PREFIX,
-    expectedRunSha = RUN_SHA,
+    expectedRunSha: string | readonly string[] = MQTT_PACKAGE_RUN_SHAS,
     readCommand: ReadCommand = read,
     writeCommand: WriteCommand = write,
     procRoot = '/proc',
   ) {
     this.prefix = prefix;
-    this.expectedRunSha = expectedRunSha;
+    this.expectedRunShas = typeof expectedRunSha === 'string' ? [expectedRunSha] : [...expectedRunSha];
     this.readCommand = readCommand;
     this.writeCommand = writeCommand;
     this.procRoot = procRoot;
@@ -81,7 +86,7 @@ export class MqttLifecycle {
     if (
       stat.size > 65536 ||
       !(stat.mode & 0o100) ||
-      createHash('sha256').update(readFileSync(run)).digest('hex') !== this.expectedRunSha
+      !this.expectedRunShas.includes(createHash('sha256').update(readFileSync(run)).digest('hex'))
     )
       throw Error('MQTT run script changed');
     this.owned(this.binary, false);
