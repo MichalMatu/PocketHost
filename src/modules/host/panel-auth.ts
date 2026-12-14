@@ -44,10 +44,24 @@ export class PanelAuth {
     return state.kind === 'configured' ? state.record.generation : null;
   }
 
-  /** Internal adapter; first setup requires explicit host authorization. */
+  /** First setup only. The store's exclusive directory creation admits one winner. */
   async initializeLocal(username: unknown, password: unknown) {
     if (this.#store.read().kind !== 'unconfigured') throw new Error('Account already initialized');
     this.#store.initialize(await makePanelAccount(username, password));
+  }
+
+  /** First-run setup is owner-authorized on the trusted private management origin.
+   * Reuse the generated account record and issue its session without another KDF. */
+  async initializeAndLogin(username: unknown, password: unknown) {
+    if (this.#busy || this.#store.read().kind !== 'unconfigured') return null;
+    this.#busy = true;
+    try {
+      const account = await makePanelAccount(username, password);
+      this.#store.initialize(account);
+      return this.#issueSession(account.username, account.generation);
+    } finally {
+      this.#busy = false;
+    }
   }
 
   /** Internal recovery adapter; approved browser recovery pins the exact generation. */
@@ -82,21 +96,7 @@ export class PanelAuth {
         latest.record.generation !== state.record.generation
       )
         return { ok: false as const, throttled: false };
-      const token = randomBytes(32).toString('hex');
-      const created = this.#now();
-      this.#prune(state.record.generation, created);
-      while (this.#sessions.size >= MAX_SESSIONS) {
-        const oldest = this.#sessions.keys().next().value;
-        if (oldest === undefined) break;
-        this.#sessions.delete(oldest);
-      }
-      this.#sessions.set(digest(token), {
-        username: state.record.username,
-        generation: state.record.generation,
-        created,
-        lastSeen: created,
-      });
-      return { ok: true as const, token };
+      return { ok: true as const, token: this.#issueSession(state.record.username, state.record.generation) };
     } finally {
       this.#busy = false;
     }
@@ -136,6 +136,19 @@ export class PanelAuth {
     } finally {
       this.#busy = false;
     }
+  }
+
+  #issueSession(username: string, generation: string) {
+    const token = randomBytes(32).toString('hex');
+    const created = this.#now();
+    this.#prune(generation, created);
+    while (this.#sessions.size >= MAX_SESSIONS) {
+      const oldest = this.#sessions.keys().next().value;
+      if (oldest === undefined) break;
+      this.#sessions.delete(oldest);
+    }
+    this.#sessions.set(digest(token), { username, generation, created, lastSeen: created });
+    return token;
   }
 
   #prune(generation: string, now: number) {
