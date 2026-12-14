@@ -33,7 +33,7 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
       return response.json() as Promise<Capabilities>
     }).then(value => {
       if (!mounted) return
-      if (value.version !== 1 || !Array.isArray(value.actions) ||
+      if (value.version !== 1 || typeof value.loginRequired !== "boolean" || !Array.isArray(value.actions) ||
         value.actions.length > 50 || !value.actions.every(action => typeof action === "string"))
         throw new Error("Invalid API")
       setCapabilities(value)
@@ -45,17 +45,21 @@ export function AgentApiPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   return <Card>
     <CardHeader><CardTitle><h2>Local Agent & AI control API</h2></CardTitle></CardHeader>
     <CardContent className="space-y-4">
-    <p className="text-xs text-muted-foreground">Typed administrative API · Termux loopback only.</p>
+    <p className="text-xs text-muted-foreground">Independent Local Agent · GitHub task transport.</p>
     {!capabilities && loading && <ContentLoading label="Reading Agent API capabilities" rows={2} />}
     {capabilities && <div className="space-y-2" aria-busy={loading}>
       <p className="text-sm">API version: {capabilities.version} · Transport: {capabilities.transport}</p>
-      <p className="text-sm">Registered actions: {capabilities.actions.join(", ")}</p>
+      {capabilities.loginRequired
+        ? <p className="text-sm">Direct HTTP commands require panel authentication. Use the paired Local Agent for host tasks without a browser session.</p>
+        : <p className="text-sm">Registered actions: {capabilities.actions.join(", ")}</p>}
     </div>}
-    <p className="text-sm font-medium">Example Local Agent host-command client request</p>
+    {capabilities && !capabilities.loginRequired && <>
+    <p className="text-sm font-medium">Example Local Agent host-command client request (before panel activation)</p>
     <pre className="overflow-auto rounded bg-muted p-3 text-xs">{example}</pre>
     <Button variant="outline" onClick={() => void navigator.clipboard.writeText(example).then(
       () => setCopied(true), () => setError("Clipboard unavailable"),
     )}>{copied ? "Copied" : "Copy example"}</Button>
+    </>}
 
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </CardContent>

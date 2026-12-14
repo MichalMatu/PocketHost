@@ -10,7 +10,8 @@ import { inspectMqttLoopbackHealth } from "../../../src/modules/host/mqtt-loopba
 import { listInstalledTermuxPackages, searchAvailableTermuxPackages } from "../../../src/modules/host/termux-package-catalog.ts"
 import { nodeHostingUnitName } from "../../../src/shared/node-hosting-projection.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
-import { OWNER_AGENT_CAPABILITIES } from "../../../src/modules/host/termux-agent-contract.ts"
+import { ownerAgentCapabilities } from "../../../src/modules/host/termux-agent-contract.ts"
+import { hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
 import { readTermuxIntegrationCatalog } from "../../../src/modules/host/termux-integration-catalog.ts"
 import { NodeProjectBackupHost } from "../../../src/modules/host/node-project-backup-host.ts"
 
@@ -133,7 +134,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
           activeSession: terminal.session() } :
        mode === "file-roots" ? { roots: fileRoots.available() } :
       mode === "terminal-status" ? { terminal: await terminal.observeStatus() } :
-      mode === "agent-capabilities" ? OWNER_AGENT_CAPABILITIES :
+      mode === "agent-capabilities" ? ownerAgentCapabilities(hasPanelOwnerSession(request)) :
       mode === "browse-root" ? fileRoots.list(
         (url.searchParams.get("root") ?? "") as FileRoot, url.searchParams.get("path") ?? "",
       ) :

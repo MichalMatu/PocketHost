@@ -93,6 +93,22 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   });
   assert.equal((await post(api + '/setup', { username: 'owner', password: FIRST })).status, 409);
   await auth.initializeLocal('owner', FIRST);
+  // A direct loopback caller cannot turn the historical intent header into
+  // a session. The independent GitHub executor does not use this API.
+  assert.equal(
+    (
+      await fetch(origin + '/api/v1/termux-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+          'X-PocketHost-Intent': 'termux-admin',
+        },
+        body: JSON.stringify({ action: 'package-preview' }),
+      })
+    ).status,
+    401,
+  );
   for (const path of [
     '/api/v1/sites',
     '/api/v1/termux-admin?mode=files',

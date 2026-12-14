@@ -7,6 +7,7 @@ import { terminalLaunchPlan, TermuxTerminal } from '../../src/modules/host/termu
 import {
   admitsAgentCommand,
   OWNER_AGENT_CAPABILITIES,
+  ownerAgentCapabilities,
 } from '../../src/modules/host/termux-agent-contract.ts';
 
 test('H3.4 ttyd launch plan binds one writable terminal exclusively to a private socket', () => {
@@ -167,4 +168,14 @@ test('private terminal refuses an existing directory rather than adopting it', a
   await assert.rejects(terminal.start(), /EEXIST/);
   assert.equal(lstatSync(directory).ino, before.ino);
   assert.equal(terminal.status().running, false);
+});
+
+test('agent capabilities advertise direct HTTP only before panel activation', () => {
+  assert.equal(ownerAgentCapabilities(false), OWNER_AGENT_CAPABILITIES);
+  const configured = ownerAgentCapabilities(true);
+  assert.equal(configured.loginRequired, true);
+  assert.deepEqual(configured.actions, []);
+  assert.deepEqual(configured.headers, {});
+  assert.match(configured.notes.join(' '), /GitHub task transport/);
+  assert.equal(OWNER_AGENT_CAPABILITIES.loginRequired, false);
 });
