@@ -8,6 +8,8 @@
 
 **14 December — FR-04D2 separate owner scope:** implement single-owner panel login/password and complete central Security UX using existing CMS components, with E2E qualification. See [PANEL-AUTH-MVP](docs/PANEL_AUTH_MVP.md). This is the explicit scoped follow-on to the earlier hosting-only Security change; it is not authorization for public/WAN access, broad UX-LOCK exceptions, real credential mutation by an Agent or unrelated security architecture. Immutable UX-LOCK and its separate exact-exception rule remain in force.
 
+**14 December — standing owner implementation consent (supersedes routine separate UX-LOCK approval prompts for required MVP work):** Owner: "masz zgode na wszystkie wymagane zmiany nie pytaj wiecej nie blokuj rozwoju". Proceed autonomously with necessary scoped MVP fixes, including narrowly justified exact UX-LOCK exceptions, code, tests, docs and guarded deployment. Record each minimal exception and evidence; preserve the immutable baseline, unrelated accepted UX and negative checks. Do not ask again for routine implementation decisions. This is not a request for destructive reset, public exposure, unrelated redesign, disclosure of secrets or real account credentials; preserve the explicitly deferred physical install and owner-local account actions. Stop only for genuine unavailable authority, irreversible operations outside scope, or a failed/unknown guard that cannot be safely reconciled.
+
 ## Entry
 
 Read [START_HERE](docs/START_HERE.md), [MVP tracker](docs/MVP_EXECUTION_PLAN.md), nearest scoped AGENTS.md and [current handoff](docs/HANDOFF_NEXT_CHAT.md). Resolve fresh main and independently attest A8 LIVE; historical evidence is not current state.
@@ -33,7 +35,7 @@ Reuse registered A8 QA checkout, incremental builds and dependencies. No per-tes
 
 ## UX-LOCK — mandatory owner direction (2026-12-04)
 
-Accepted UX frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`; supersedes old cleanup consent and CSS/deletion flags. No exceptions or baseline changes without separate explicit owner authorization.
+Accepted UX frozen at `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`; supersedes old cleanup consent and CSS/deletion flags. No baseline changes; required MVP-only exact exceptions are authorized by the standing 14 December implementation consent above. Unrelated changes remain frozen.
 
 **5 December exception:** only new `apps/admin/src/components/action-confirmation.tsx` and migration of existing `apps/admin/src/components/public-access-panel.tsx` for system confirmation dialogs. Admit exact paths/statuses, same risky-source scan. Existing Dialog/Button/Input, all other shared components, CSS/theme/layout/navigation/dependencies and operational guards frozen. No extra confirmation/authorization gates. Preserve typed identity and exact actions.
 
