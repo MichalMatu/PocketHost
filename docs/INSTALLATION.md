@@ -9,6 +9,8 @@ purpose: Clean installation of PocketHost from a new official Termux instance
 
 After the package preparation below, use the installer command in the [root README](../README.md) on a **fresh official Termux** Android installation. It installs required Termux and npm dependencies, creates `~/Projects/PocketHost-Standalone`, then uses the same guarded ownership markers and two panel runit service contracts as the existing A8 prototype. The A8-specific `cold-bootstrap-a8.mjs` and its live checkout are **not** invoked.
 
+> **Current acceptance: FRESH_INSTALL_INCOMPLETE (FR-04D3, OPEN).** The current installer is not yet a complete out-of-box baseline. Required packages and actual runtime compatibility (including ttyd and OpenSSL) must be prepared and verified automatically during the normal install flow; the existing A8 repair does not close this gap. See [FR-04D3 acceptance contract](FRESH_INSTALL_ACCEPTANCE.md#fr-04d3--complete-fresh-install--required-runtime-readiness). Do not treat the manual recovery instructions below as the target product workflow.
+
 ## Fresh Termux package preparation
 
 On a newly installed, disposable Termux environment, run `apt update && apt full-upgrade -y` before installing PocketHost. The FR-04 first attempt failed at `curl` startup with a reported missing SSL symbol, consistent with a possible base-library mismatch. Full package upgrade restored curl startup (8.24.0); the exact original missing symbol was not captured. Use `apt` directly for this recovery because `pkg` can depend on `curl`.
