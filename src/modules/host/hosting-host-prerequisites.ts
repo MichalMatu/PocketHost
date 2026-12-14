@@ -34,7 +34,9 @@ export async function verifyStandardHostTools(run: Exec = executeFixed): Promise
   const installed = new Set(evidence.packages.map(({ name }) => name));
   const missing = STANDARD_HOST_TOOLS.filter(({ package: name }) => !installed.has(name));
   if (missing.length)
-    throw new Error('Missing standard packages: ' + missing.map(({ package: name }) => name).join(', '));
+    throw new Error(
+      'Missing standard packages: ' + missing.map(({ package: name }) => name).join(', '),
+    );
   const options = {
     timeout: 15000,
     maxBuffer: LIMIT,
@@ -43,7 +45,8 @@ export async function verifyStandardHostTools(run: Exec = executeFixed): Promise
   };
   const bin = '/data/data/com.termux/files/usr/bin/';
   const audit = await run(bin + 'dpkg', ['--audit'], options);
-  if (audit.exit !== 0 || audit.output.trim()) throw new Error('Package state requires reconciliation');
+  if (audit.exit !== 0 || audit.output.trim())
+    throw new Error('Package state requires reconciliation');
   const dependencies = await run(APT, ['-s', 'check'], options);
   if (dependencies.exit !== 0 || dependencies.output.length >= LIMIT)
     throw new Error('Package dependencies require reconciliation');

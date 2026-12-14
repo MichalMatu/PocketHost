@@ -216,11 +216,19 @@ test('standard tool qualification reads dpkg, checks dependencies and launches o
   const calls = [];
   await verifyStandardHostTools(async (binary, args) => {
     calls.push([binary.split('/').at(-1), args]);
-    return { exit: 0, output: binary.endsWith('/dpkg-query') ? standardInventory : binary.endsWith('/dpkg') ? '' : 'ok' };
+    return {
+      exit: 0,
+      output: binary.endsWith('/dpkg-query')
+        ? standardInventory
+        : binary.endsWith('/dpkg')
+          ? ''
+          : 'ok',
+    };
   });
-  assert.deepEqual(calls.map(([binary]) => binary), [
-    'dpkg-query', 'dpkg', 'apt-get', ...STANDARD_HOST_TOOLS.map(({ binary }) => binary),
-  ]);
+  assert.deepEqual(
+    calls.map(([binary]) => binary),
+    ['dpkg-query', 'dpkg', 'apt-get', ...STANDARD_HOST_TOOLS.map(({ binary }) => binary)],
+  );
   assert.deepEqual(calls[2][1], ['-s', 'check']);
 });
 
@@ -231,16 +239,26 @@ test('missing standard package or broken executable prevents readiness without p
     ['dependencies', /Package dependencies require reconciliation/],
     ['abi', /Standard tool runtime failed: ttyd/],
   ]) {
-    await assert.rejects(verifyStandardHostTools(async (binary, args) => {
-      if (binary.endsWith('/dpkg-query'))
-        return { exit: 0, output: failure === 'missing' ? standardInventory.replace('ttyd\tinstalled\t1\n', '') : standardInventory };
-      if (binary.endsWith('/dpkg')) return { exit: 0, output: failure === 'audit' ? 'half installed' : '' };
-      if (binary.endsWith('/apt-get')) {
-        assert.deepEqual(args, ['-s', 'check']);
-        return { exit: failure === 'dependencies' ? 1 : 0, output: 'ok' };
-      }
-      if (binary.endsWith('/ttyd') && failure === 'abi') throw new Error('missing libssl.so.4');
-      return { exit: 0, output: 'ok' };
-    }), expected);
+    await assert.rejects(
+      verifyStandardHostTools(async (binary, args) => {
+        if (binary.endsWith('/dpkg-query'))
+          return {
+            exit: 0,
+            output:
+              failure === 'missing'
+                ? standardInventory.replace('ttyd\tinstalled\t1\n', '')
+                : standardInventory,
+          };
+        if (binary.endsWith('/dpkg'))
+          return { exit: 0, output: failure === 'audit' ? 'half installed' : '' };
+        if (binary.endsWith('/apt-get')) {
+          assert.deepEqual(args, ['-s', 'check']);
+          return { exit: failure === 'dependencies' ? 1 : 0, output: 'ok' };
+        }
+        if (binary.endsWith('/ttyd') && failure === 'abi') throw new Error('missing libssl.so.4');
+        return { exit: 0, output: 'ok' };
+      }),
+      expected,
+    );
   }
 });

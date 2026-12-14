@@ -38,7 +38,12 @@ test('clean install checks Termux identity and existing ownership before modifyi
 test('clean install pins repo origin, npm lockfiles and only PocketHost runit services', () => {
   assert.match(installer, /github\.com\/MichalMatu\/PocketHost\.git/);
   assert.ok(installer.indexOf(packageInstall) > installer.indexOf(packageRefresh));
-  assert.ok(installer.includes(packageInstall + ' git curl nodejs python termux-services python-pip ttyd restic openssh cloudflared mosquitto'));
+  assert.ok(
+    installer.includes(
+      packageInstall +
+        ' git curl nodejs python termux-services python-pip ttyd restic openssh cloudflared mosquitto',
+    ),
+  );
   assert.equal((installer.match(/npm ci --ignore-scripts/g) || []).length, 2);
   assert.match(installer, /cold-bootstrap-standalone\.mjs/);
   assert.match(installer, /existing enabled\/unknown services/);
