@@ -284,3 +284,24 @@ test('hosting security policy mutation rejects the LAN proxy and non-browser cal
   // Fixture HOME is intentionally not the device state directory.
   assert.equal((await api(post, body)).status, 409);
 });
+
+
+test('SSH server uses typed settings and explicit lifecycle intent', async () => {
+  const calls = [];
+  const snapshot = { state: 'not-configured' };
+  const api = fixture({
+    sshServer: {
+      inspect() { return snapshot; },
+      apply(name, input) { calls.push([name, input]); return snapshot; },
+    },
+  });
+  assert.deepEqual(JSON.parse((await api({ url: '/?mode=ssh-server' })).data), snapshot);
+  const settings = { address: '192.168.0.16', port: 8022 };
+  const payload = JSON.stringify({ action: 'ssh-server', name: 'save', content: JSON.stringify(settings) });
+  assert.equal((await api({ method: 'POST' }, payload)).status, 403);
+  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'start', path: 'sshd' }))).status, 409);
+  assert.deepEqual(calls, []);
+  assert.equal((await api(post, payload)).status, 200);
+  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'start' }))).status, 200);
+  assert.deepEqual(calls, [['save', settings], ['start', undefined]]);
+});

@@ -34,7 +34,7 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   }
   React.useEffect(() => {
     const controller = new AbortController()
-    setPending(true)
+    void Promise.resolve().then(() => { if (!controller.signal.aborted) setPending(true) })
     void fetch("/api/v1/termux-admin?mode=ssh-server", {
       method: "GET", credentials: "same-origin", cache: "no-store",
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),

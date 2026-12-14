@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { accessSync, lstatSync, mkdirSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { TermuxServiceAdmin } from './termux-service-admin.ts';
@@ -138,6 +139,15 @@ export class SshServerHost {
           await listener(settings) : 'unverified' as const };
     } catch { return { ...base, ...empty, state: 'unverified' as const }; }
   }
+  private async waitForState(expected: 'running' | 'stopped') {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const current = await this.inspect();
+      if (current.state === expected && (expected === 'stopped' || current.listener === 'open'))
+        return current;
+      if (attempt < 7) await delay(350);
+    }
+    throw Error('SSH operation state unconfirmed');
+  }
   async apply(operation: Operation, input?: unknown) {
     if (operation === 'save') {
       const settings = parseSshSettings(input, this.addresses());
@@ -165,7 +175,7 @@ export class SshServerHost {
         finally { unlinkSync(temp); }
       }
       this.verify();
-      return this.inspect();
+      return this.waitForState('stopped');
     }
     const settings = this.verify();
     const state = this.state();
@@ -181,12 +191,10 @@ export class SshServerHost {
     }
     await this.admin.apply(operation, NAME);
     this.verify();
+    if (operation === 'start' || operation === 'restart') return this.waitForState('running');
+    if (operation === 'stop') return this.waitForState('stopped');
     const next = await this.inspect();
-    if (operation === 'start' || operation === 'restart') {
-      if (next.state !== 'running' || next.listener !== 'open') throw Error('SSH listener not confirmed');
-    } else if (operation === 'stop' && next.state !== 'stopped') throw Error('SSH stop unconfirmed');
-    else if ((operation === 'enable' || operation === 'disable') && next.autostart !== (operation === 'enable'))
-      throw Error('SSH autostart unconfirmed');
+    if (next.autostart !== (operation === 'enable')) throw Error('SSH autostart unconfirmed');
     return next;
   }
 }
