@@ -212,6 +212,7 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
         authorizationForwarded: !!request.headers.authorization,
         intent: request.headers['x-pockethost-intent'] ?? null,
         agentIntent: request.headers['x-pockethost-agent-intent'] ?? null,
+        localAdmin: request.headers['x-pockethost-local-admin-proxy'] ?? null,
       }),
     );
   });
@@ -242,7 +243,10 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
     body = await response.json();
     assert.equal(body.authorizationForwarded, false);
     response = await request('/api/v1/termux-admin?mode=agent-capabilities', {
-      headers: { 'X-PocketHost-Agent-Intent': 'termux-owner-agent' },
+      headers: {
+        'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+        'X-PocketHost-Local-Admin-Proxy': '1',
+      },
     });
     assert.equal(response.status, 200);
     body = await response.json();
@@ -251,6 +255,7 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
       null,
       'LAN headers may not impersonate the on-device Local Agent',
     );
+    assert.equal(body.localAdmin, null);
     assert.equal(await requestWithHeaders(port, { Host: 'evil.example' }), 403);
     assert.equal(
       await requestWithHeaders(port, {
@@ -296,7 +301,11 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
 });
 
 test('LAN site gateway remains read-only GET and HEAD and rejects foreign origins', async () => {
-  const backend = createServer((_request, response) => response.end('First local site'));
+  const backend = createServer((request, response) => {
+    assert.equal(request.headers.cookie, undefined);
+    response.setHeader('Set-Cookie', ['site=ok; Path=/', 'pockethost_panel_session=fixture']);
+    response.end('First local site');
+  });
   const upstream = await listen(backend);
   const gateway = createGateway({
     bind,
@@ -311,8 +320,11 @@ test('LAN site gateway remains read-only GET and HEAD and rejects foreign origin
     const health = await fetch(url + '/.well-known/pockethost-lan-health');
     assert.equal(health.status, 204);
     assert.equal(health.headers.get('x-pockethost-lan-gateway'), 'owned');
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      headers: { Cookie: 'pockethost_panel_session=' + 'a'.repeat(64) },
+    });
     assert.equal(response.status, 200);
+    assert.deepEqual(response.headers.getSetCookie(), ['site=ok; Path=/']);
     assert.match(await response.text(), /First local site/);
     assert.equal((await fetch(url, { method: 'HEAD' })).status, 200);
     assert.equal((await fetch(url, { method: 'POST' })).status, 405);

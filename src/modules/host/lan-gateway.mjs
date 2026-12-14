@@ -3,6 +3,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
+import { withoutPanelSetCookie } from './panel-auth-cookies.ts';
 import { startNodeLanOrigins } from './node-lan-origin.mjs';
 import { startPythonLanOrigins, configuredPythonLanContainer } from './python-lan-origin.ts';
 
@@ -89,6 +90,7 @@ export function upstreamHeaders(request, internalPort) {
   // The upstream sees loopback as the peer. Always mark LAN-originated
   // requests so an opt-in DEV API cannot mistake them for local approvals.
   delete headers['x-pockethost-lan-proxy'];
+  delete headers['x-pockethost-local-admin-proxy'];
   headers['x-pockethost-lan-proxy'] = '1';
   delete headers['x-forwarded-for'];
   delete headers.forwarded;
@@ -257,8 +259,14 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
         timeout: upstreamTimeoutMs(request.url, request.method),
       },
       (upstreamResponse) => {
+        const responseHeaders = { ...upstreamResponse.headers };
+        if (!admin) {
+          const cookies = withoutPanelSetCookie(responseHeaders['set-cookie']);
+          if (cookies) responseHeaders['set-cookie'] = cookies;
+          else delete responseHeaders['set-cookie'];
+        }
         response.writeHead(upstreamResponse.statusCode ?? 502, {
-          ...upstreamResponse.headers,
+          ...responseHeaders,
           'cache-control': gatewayCacheControl(request.url, request.method, admin),
         });
         upstreamResponse.pipe(response);

@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { observeTrafficResponse } from './traffic-http.mjs';
+import { withoutPanelSessionCookie, withoutPanelSetCookie } from './panel-auth-cookies.ts';
 
 const ID = /^node-[a-f0-9]{32}$/;
 const METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
@@ -40,7 +41,7 @@ function applicationHeaders(headers) {
     .toLowerCase()
     .split(',')
     .map((name) => name.trim());
-  return Object.fromEntries(
+  const forwarded = Object.fromEntries(
     Object.entries(headers).filter(
       ([name]) =>
         !HOP_HEADERS.includes(name) &&
@@ -51,6 +52,13 @@ function applicationHeaders(headers) {
         name !== 'host',
     ),
   );
+  const cookie = withoutPanelSessionCookie(forwarded.cookie);
+  if (cookie) forwarded.cookie = cookie;
+  else delete forwarded.cookie;
+  const setCookie = withoutPanelSetCookie(forwarded['set-cookie']);
+  if (setCookie) forwarded['set-cookie'] = setCookie;
+  else delete forwarded['set-cookie'];
+  return forwarded;
 }
 
 function reject(response, status) {

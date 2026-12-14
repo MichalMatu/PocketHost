@@ -17,7 +17,7 @@ async function fixture(t, name) {
     for await (const part of req) parts.push(part);
     res.writeHead(201, {
       'content-type': 'application/json',
-      'set-cookie': 'app=example; HttpOnly',
+      'set-cookie': ['app=example; HttpOnly', 'pockethost_panel_session=fixture; Path=/api/v1'],
       'x-pockethost-ready': 'private-fixture',
     });
     res.end(
@@ -77,7 +77,7 @@ test('Node origin proxies dynamic HTTP only to its exact owned project', async (
     {
       'content-type': 'application/json',
       authorization: 'Bearer app-session',
-      cookie: 'app=example',
+      cookie: 'app=example; pockethost_panel_session=' + 'a'.repeat(64),
       'x-pockethost-intent': 'must-not-forward',
       'x-forwarded-for': 'must-not-forward',
     },
@@ -164,6 +164,11 @@ test('Python public origin reuses transport and reattests exact project before f
     JSON.parse((await request(origin, '/api/items', 'POST', {}, '{}')).body).name,
     'python',
   );
+  const reserved = await request(origin, '/api/v1/items', 'GET', {
+    cookie: 'pockethost_panel_session=' + 'b'.repeat(64),
+  });
+  assert.equal(JSON.parse(reserved.body).headers.cookie, undefined);
+  assert.deepEqual(reserved.headers['set-cookie'], ['app=example; HttpOnly']);
   assert.equal((await request(origin, '/__pockethost/ready')).status, 404);
   target = { projectId: id, port };
   assert.equal((await request(origin, '/')).status, 503);
