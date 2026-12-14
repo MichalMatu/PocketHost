@@ -23,7 +23,8 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
   expect(paths).not.toContain("/agents")
   expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
-  for (const path of ["/settings/network", "/settings/appearance"]) {
+  expect(paths.filter(path => path === "/settings/network")).toHaveLength(1)
+  for (const path of ["/settings/platform", "/settings/appearance"]) {
     expect(paths).not.toContain(path)
     expect(allRoutes.some(route => route.path === path)).toBe(true)
   }

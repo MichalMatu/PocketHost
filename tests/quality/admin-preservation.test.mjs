@@ -135,8 +135,8 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   for (const id of ['cloudflare', 'ssh', 'mqtt']) {
     assert.ok(routes.includes('path: "/services/' + id + '"'));
   }
-  assert.match(navigation, /title: "Settings", url: "\/settings\/platform"/);
-  assert.doesNotMatch(navigation, /url: "\/settings\/(network|appearance)"/);
+  assert.match(navigation, /title: "Settings", url: "\/settings\/network"/);
+  assert.doesNotMatch(navigation, /url: "\/settings\/(platform|appearance)"/);
 });
 
 test('PocketHost dashboard is home without any sample dashboard route', () => {
