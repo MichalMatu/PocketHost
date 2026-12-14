@@ -31,7 +31,7 @@ export function PanelAccountApproval({ action, refresh, onCancel }: {
       if (pending) return
       pending = true
       try {
-        const observed = await readPanelApproval(action, proof)
+        const observed = await readPanelApproval("recover", proof)
         if (!disposed) { setCode(observed.code); setApproved(observed.approved); setError("") }
       } catch {
         if (!disposed) { setApproved(false); setError("Approval status unavailable. Check the connection.") }
