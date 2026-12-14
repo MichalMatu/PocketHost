@@ -53,7 +53,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       return
     }
     const result = mode === "hosting-security" && url.searchParams.size === 1 ?
-      hostingSecurityStatus(request.headers["x-pockethost-node-owner"], request.headers["x-pockethost-lan-proxy"] === undefined) :
+      hostingSecurityStatus(request.headers["x-pockethost-node-owner"], request.headers["x-pockethost-lan-proxy"] === undefined, undefined, undefined, request) :
       mode === "capability-catalog" && url.searchParams.size === 1 ?
       await readTermuxIntegrationCatalog({ ...context, nodeBackup: new NodeProjectBackupHost() }) :
       mode === "files" ? { files: files.list(url.searchParams.get("path") ?? "") } :

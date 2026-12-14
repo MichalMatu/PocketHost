@@ -1,3 +1,4 @@
+import { usePanelAuth } from "../../security/panel-auth-client"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
@@ -33,6 +34,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const token = useHostingOwnerToken()
+  const panelSession = usePanelAuth()?.status.authenticated === true
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
@@ -80,7 +82,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
       setBusy(false)
     }
   }
-  const access = catalog?.accessMode === "trusted-lan" || Boolean(token)
+  const access = catalog?.accessMode === "trusted-lan" || panelSession || Boolean(token)
   const current = catalog?.projects.find(project => project.id === selected)
   const create = () => void run(async () => {
     if (!catalog || loading || !access || uncertain) return

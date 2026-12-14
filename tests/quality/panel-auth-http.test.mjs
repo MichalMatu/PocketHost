@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { PanelAuth } from '../../src/modules/host/panel-auth.ts';
+import { hostingOwnerAccess } from '../../src/modules/host/hosting-security.ts';
 import {
   createPanelAuthBoundary,
   hasPanelOwnerSession,
@@ -48,6 +49,14 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   let boundary;
   const server = createServer((request, response) => {
     void boundary.middleware(request, response, () => {
+      if (request.url === '/api/v1/hosting-session-fixture') {
+        const token = request.headers['x-pockethost-node-owner'];
+        response.end(JSON.stringify({
+          protected: hostingOwnerAccess('protected', '').authorized(token, request),
+          invalid: hostingOwnerAccess('invalid', '').authorized(token, request),
+        }));
+        return;
+      }
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ owner: hasPanelOwnerSession(request) }));
     });
@@ -75,6 +84,10 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
       body: JSON.stringify(data),
     });
   assert.equal((await get('/api/v1/sites')).status, 200);
+  assert.deepEqual(await (await get('/api/v1/hosting-session-fixture')).json(), {
+    protected: false,
+    invalid: false,
+  });
   assert.equal((await post(api + '/setup', { username: 'owner', password: FIRST })).status, 409);
   await auth.initializeLocal('owner', FIRST);
   for (const path of [
@@ -133,6 +146,10 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   const cookie = login.headers.getSetCookie()[0].split(';')[0];
   const headers = { Cookie: cookie };
   assert.deepEqual(await (await get('/api/v1/sites', headers)).json(), { owner: true });
+  assert.deepEqual(await (await get('/api/v1/hosting-session-fixture', headers)).json(), {
+    protected: true,
+    invalid: false,
+  });
   assert.deepEqual(await (await get('/terminal/', headers)).json(), { owner: true });
   assert.equal(
     (await post('/api/v1/sites', {}, { ...headers, Origin: 'http://example.test' })).status,

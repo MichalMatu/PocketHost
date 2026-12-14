@@ -6,6 +6,7 @@ import { Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { ContentLoading } from "@/components/content-loading"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { PanelAuthContext, panelAuthAction, readPanelAuth, type PanelAuthStatus } from "./panel-auth-client"
+import { lockHostingOwner } from "./hosting-session"
 
 function LoginForm({ refresh }: { refresh: () => Promise<PanelAuthStatus | null> }) {
   const [username, setUsername] = useState("")
@@ -55,6 +56,7 @@ export function PanelAuthGate({ children }: { children: ReactNode }) {
     try {
       const observed = await readPanelAuth()
       if (current !== sequence.current) return null
+      if (observed.state !== "unconfigured") lockHostingOwner()
       setStatus(observed); setFailed(false)
       return observed
     } catch {
