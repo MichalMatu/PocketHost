@@ -5,6 +5,7 @@ import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modu
 import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
 import { startLocalAdminGateway } from "../../../src/modules/host/lan-control.mjs"
 import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
+import { terminalSocketPath } from "../../../src/modules/host/termux-terminal.ts"
 
 export function createPanelAuthPlugin(directory = productionPanelAccountDirectory, port = 8787) {
   let auth: PanelAuth | undefined
@@ -62,5 +63,7 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
     return undefined
   }
 
-  return { plugin, terminalBypass }
+  // Match the exact installed Vite proxy target verified on A8. No TCP listener.
+  const terminalTarget = { protocol: "http:", host: "localhost", hostname: "localhost", port: 80, socketPath: terminalSocketPath() }
+  return { plugin, terminalBypass, terminalTarget }
 }

@@ -34,7 +34,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       // Keep /terminal as a React page; proxy only ttyd iframe/WebSocket subpaths.
-      "/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass },
+      "/terminal/": { target: panelAuth.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass },
     },
   },
   resolve: {

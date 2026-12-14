@@ -384,6 +384,7 @@ test('FR-04D2 app and Vite changes admit only the exact owner-approved auth inte
           after.replace('panelAuth.plugin, react()', 'react(), panelAuth.plugin'),
           after.replace('bypass: panelAuth.terminalBypass', 'bypass: () => undefined'),
           after.replace('ws: true, bypass:', 'ws: false, bypass:'),
+          after.replace('target: panelAuth.terminalTarget', 'target: "http://localhost:9000"'),
         ];
     for (const candidate of [...negatives, after + '\n// unrelated change\n']) {
       assert.notEqual(candidate, after);

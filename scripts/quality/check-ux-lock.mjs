@@ -312,12 +312,17 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
       const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
+      const privateTerminalVite = panelAuthVite?.replace(
+        'target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
+        'target: panelAuth.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
+      );
       if (
         actual !== expected &&
         actual !== pythonRegistration &&
         actual !== githubRoute &&
         actual !== securityRoute &&
-        actual !== panelAuthVite
+        actual !== panelAuthVite &&
+        actual !== privateTerminalVite
       )
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;

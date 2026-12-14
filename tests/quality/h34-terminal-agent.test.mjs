@@ -1,28 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createServer } from 'node:net';
+import { mkdtempSync, rmdirSync, mkdirSync, lstatSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { terminalLaunchPlan, TermuxTerminal } from '../../src/modules/host/termux-terminal.ts';
 import {
   admitsAgentCommand,
   OWNER_AGENT_CAPABILITIES,
 } from '../../src/modules/host/termux-agent-contract.ts';
 
-test('H3.4 ttyd launch plan binds one writable terminal exclusively to loopback', () => {
+test('H3.4 ttyd launch plan binds one writable terminal exclusively to a private socket', () => {
   const plan = terminalLaunchPlan();
   assert.equal(plan.executable, '/data/data/com.termux/files/usr/bin/ttyd');
-  assert.deepEqual(plan.args.slice(0, 9), [
+  assert.deepEqual(plan.args.slice(0, 8), [
     '--interface',
-    '127.0.0.1',
-    '--port',
-    '18798',
+    plan.socketPath,
     '--writable',
     '--once',
     '--max-clients',
     '1',
     '--base-path',
+    '/terminal',
   ]);
-  assert.equal(plan.args[9], '/terminal');
-  assert.equal(plan.port, 18798);
+  assert.match(plan.socketPath, /\/tmp\/ph-tty-\d+\/t\.sock$/);
+  assert.equal(plan.args.includes('--port'), false);
   assert.equal(plan.url, '/terminal/');
   assert.equal(plan.args.includes('--credential'), false);
   assert.equal(Object.hasOwn(plan.env, 'GITHUB_TOKEN'), false);
@@ -44,22 +45,11 @@ test('H3.4 Local Agent non-browser calls require exact typed intent but no passw
   assert.ok(!OWNER_AGENT_CAPABILITIES.actions.includes('arbitrary-shell'));
 });
 
-async function fixturePort() {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const { port } = server.address();
-  await new Promise((resolve, reject) =>
-    server.close((error) => (error ? reject(error) : resolve())),
-  );
-  return port;
-}
-
 async function terminalFixture(t, delayedStop) {
-  const port = await fixturePort();
-  // Disposable loopback child only; never start the real ttyd or SSH.
+  const parent = mkdtempSync(join(tmpdir(), 'ph-t-'));
+  const directory = join(parent, 'owned');
+  const socketPath = join(directory, 't.sock');
+  // Disposable UNIX socket child only; never start the real ttyd or SSH.
   const source = `
     const server = require('node:net').createServer(socket => socket.end());
     let signals = 0;
@@ -67,17 +57,18 @@ async function terminalFixture(t, delayedStop) {
       signals++;
       setTimeout(() => server.close(() => process.exit(0)), signals === 1 ? ${delayedStop} : 0);
     });
-    server.listen(${port}, '127.0.0.1');
+    server.listen(${JSON.stringify(socketPath)});
     setTimeout(() => process.exit(0), 12000).unref();
   `;
   const terminal = new TermuxTerminal({
     ...terminalLaunchPlan(),
     executable: process.execPath,
     args: ['-e', source],
-    port,
+    socketPath,
   });
   t.after(async () => {
-    if (terminal.status().running) await terminal.stop();
+    await terminal.stop();
+    rmdirSync(parent);
   });
   return terminal;
 }
@@ -138,7 +129,7 @@ test('terminal startup does not expose a URL or complete another Start before re
 test('D48 a live owned child remains stoppable when listener readiness is lost', async (t) => {
   const terminal = await terminalFixture(t, 0);
   assert.deepEqual(await terminal.start(), { running: true, url: '/terminal/' });
-  const probe = t.mock.method(terminal, 'probePort', async () => false);
+  const probe = t.mock.method(terminal, 'probeSocket', async () => false);
   assert.deepEqual(await terminal.observeStatus(), { running: true, url: null });
   assert.deepEqual(await terminal.start(), { running: true, url: null });
   probe.mock.mockImplementation(async () => {
@@ -154,8 +145,26 @@ test('D48 a live owned child remains stoppable when listener readiness is lost',
 test('D48 failed startup cleanup keeps Stop available without advertising a URL', async (t) => {
   const terminal = new TermuxTerminal();
   terminal.child = { exitCode: null, signalCode: null };
-  const probe = t.mock.method(terminal, 'probePort', async () => true);
+  const probe = t.mock.method(terminal, 'probeSocket', async () => true);
   assert.deepEqual(await terminal.observeStatus(), { running: true, url: null });
   assert.equal(probe.mock.callCount(), 0);
   terminal.child = null;
+});
+
+test('private terminal refuses an existing directory rather than adopting it', async (t) => {
+  const parent = mkdtempSync(join(tmpdir(), 'ph-t-'));
+  const directory = join(parent, 'foreign');
+  mkdirSync(directory, { mode: 0o700 });
+  const terminal = new TermuxTerminal({
+    ...terminalLaunchPlan(),
+    socketPath: join(directory, 't.sock'),
+  });
+  t.after(() => {
+    rmdirSync(directory);
+    rmdirSync(parent);
+  });
+  const before = lstatSync(directory);
+  await assert.rejects(terminal.start(), /EEXIST/);
+  assert.equal(lstatSync(directory).ino, before.ino);
+  assert.equal(terminal.status().running, false);
 });
