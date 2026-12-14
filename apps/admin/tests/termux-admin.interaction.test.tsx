@@ -537,7 +537,7 @@ describe('H3 unified package inventory', () => {
     render(<PackageManager />);
     await user.type(screen.getByLabelText('Search packages'), 'ttyd');
     await user.click(screen.getByRole('button', { name: 'Search catalog' }));
-    await user.click(await screen.findByRole('button', { name: /ttyd Web terminal/ }));
+    await user.click(await screen.findByText('Web terminal'));
     await user.click(await screen.findByRole('button', { name: 'Preview install' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Use Check updates, then preview again');
   });
