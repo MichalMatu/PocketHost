@@ -511,8 +511,8 @@ describe('H3 runit service enrollment UI', () => {
 
 describe('H3 unified package inventory', () => {
   it('opens the requested ttyd catalog entry without installing automatically', async () => {
-    const calls = vi.fn(async (url: string, _options?: RequestInit) => ({
-      ok: true,
+    const calls = vi.fn(async (url: string, options?: RequestInit) => ({
+      ok: options?.method === 'GET',
       json: async () => url.includes('mode=packages')
         ? { packages: [], truncated: false }
         : { packages: [{ name: 'ttyd', description: 'Web terminal' }], truncated: false },
