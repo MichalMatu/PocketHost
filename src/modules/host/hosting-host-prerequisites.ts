@@ -243,7 +243,9 @@ export async function prepareStandardHostTools(
         ? error.stderr
         : '';
     if (!/failed to fetch[^\n]*\b404\b/i.test(stderr))
-      throw new Error('Standard package download failed; inspect package indexes', { cause: error });
+      throw new Error('Standard package download failed; inspect package indexes', {
+        cause: error,
+      });
     const refreshed = await run(APT, ['-o', 'APT::Update::Error-Mode=any', 'update'], {
       ...standardOptions,
       timeout: 120000,
@@ -253,7 +255,10 @@ export async function prepareStandardHostTools(
     if (
       next.state !== 'preview-ready' ||
       !same(next.missingStandard, current.missingStandard) ||
-      !same(Object.keys(next.selectedVersions).sort(), Object.keys(current.selectedVersions).sort()) ||
+      !same(
+        Object.keys(next.selectedVersions).sort(),
+        Object.keys(current.selectedVersions).sort(),
+      ) ||
       Object.entries(current.selectedVersions).some(
         ([name, version]) => next.selectedVersions[name] !== version,
       )
