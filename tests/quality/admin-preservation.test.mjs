@@ -162,5 +162,5 @@ test('terminal React route does not get shadowed by ttyd reverse proxy', () => {
   assert.match(termuxPage, /<SSHConnectionsPanel\b/);
   assert.doesNotMatch(termuxPage, /<TermuxTerminalPanel\b/);
   assert.doesNotMatch(viteConfig, /"\/terminal"\s*:/);
-  assert.match(terminalPanel, /src="\/terminal\/" /);
+  assert.equal([...terminalPanel.matchAll(/<iframe\b[^>]*\bsrc="\/terminal\/"(?=\s|\/?>)/g)].length, 1);
 });
