@@ -9,8 +9,10 @@ const routes = readFileSync(path.join(root, 'apps/admin/src/config/routes.tsx'),
 const html = readFileSync(path.join(root, 'apps/admin/index.html'), 'utf8');
 const navigation = readFileSync(path.join(root, 'apps/admin/src/config/navigation.ts'), 'utf8');
 const viteConfig = readFileSync(path.join(root, 'apps/admin/vite.config.ts'), 'utf8');
+const panelAuth = readFileSync(path.join(root, 'apps/admin/plugins/panel-auth-api.ts'), 'utf8');
+const termuxPage = readFileSync(path.join(root, 'apps/admin/src/app/termux/page.tsx'), 'utf8');
 const terminalPanel = readFileSync(
-  path.join(root, 'apps/admin/src/app/termux/terminal-panel.tsx'),
+  path.join(root, 'apps/admin/src/app/local-agent/ssh-connections-panel.tsx'),
   'utf8',
 );
 
@@ -155,7 +157,10 @@ test('PocketHost dashboard is home without any sample dashboard route', () => {
 
 test('terminal React route does not get shadowed by ttyd reverse proxy', () => {
   assert.match(routes, /path: "\/terminal", lazy:/);
-  assert.match(viteConfig, /"\/terminal\/"\s*:\s*\{\s*target: "http:\/\/127\.0\.0\.1:18798"/);
+  assert.match(viteConfig, /"\/terminal\/"\s*:\s*\{\s*target: panelAuth\.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth\.terminalBypass\s*\}/);
+  assert.match(panelAuth, /const terminalTarget = \{[^\n]*socketPath: terminalSocketPath\(\)/);
+  assert.match(termuxPage, /<SSHConnectionsPanel\b/);
+  assert.doesNotMatch(termuxPage, /<TermuxTerminalPanel\b/);
   assert.doesNotMatch(viteConfig, /"\/terminal"\s*:/);
   assert.match(terminalPanel, /src="\/terminal\/" /);
 });
