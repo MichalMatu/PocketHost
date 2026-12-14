@@ -3,7 +3,7 @@ import { namedAccountInUse } from "../../../src/modules/host/named-publication-r
 import { githubAccount } from "../../../src/modules/host/github-account.ts"
 import { managedAgent } from "../../../src/modules/host/managed-agent.ts"
 import { applyPackageAction, previewPackageAction } from "../../../src/modules/host/termux-admin.ts"
-import { planHostingHostPackages } from "../../../src/modules/host/hosting-host-prerequisites.ts"
+import { planHostingHostPackages, planStandardHostTools, prepareStandardHostTools } from "../../../src/modules/host/hosting-host-prerequisites.ts"
 import { prepareHostingRuntime, selectPreparedPythonProfile } from "../../../src/modules/host/hosting-preparation.ts"
 import type { AgentAction } from "../../../src/modules/host/local-agent-operations.ts"
 import type { FileRoot } from "../../../src/modules/host/termux-file-roots.ts"
@@ -54,11 +54,12 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (Object.keys(input).some(key => key !== "action"))
       throw new RangeError("Invalid hosting preview")
     const plan = await planHostingHostPackages()
-    return { plan }
+    const standard = await planStandardHostTools()
+    return { plan: { ...plan, standard } }
   }
   if (input.action === "hosting-prepare") {
     if (Object.keys(input).some(key => !["action", "content"].includes(key)) ||
-        typeof input.content !== "string" || input.content.length > 2000)
+        typeof input.content !== "string" || input.content.length > 6000)
       throw new RangeError("Invalid hosting preparation")
     const reviewed = JSON.parse(input.content)
     if (!reviewed || !Array.isArray(reviewed.missingPython) ||
@@ -67,6 +68,13 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
         Array.isArray(reviewed.selectedVersions) ||
         !Object.values(reviewed.selectedVersions).every(version => typeof version === "string"))
       throw new RangeError("Invalid reviewed hosting plan")
+    if (!reviewed.standard || !Array.isArray(reviewed.standard.missingStandard) ||
+        !reviewed.standard.missingStandard.every((name: unknown) => typeof name === "string") ||
+        !reviewed.standard.selectedVersions || typeof reviewed.standard.selectedVersions !== "object" ||
+        Array.isArray(reviewed.standard.selectedVersions) ||
+        !Object.values(reviewed.standard.selectedVersions).every(version => typeof version === "string"))
+      throw new RangeError("Invalid reviewed standard package plan")
+    await prepareStandardHostTools(reviewed.standard)
     const result = await prepareHostingRuntime(reviewed)
     selectPreparedPythonProfile(result.profile)
     return { ...result, restartRequired: process.env.POCKETHOST_PYTHON_CONTAINER !== result.profile }
