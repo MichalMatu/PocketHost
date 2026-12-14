@@ -51,10 +51,12 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     void boundary.middleware(request, response, () => {
       if (request.url === '/api/v1/hosting-session-fixture') {
         const token = request.headers['x-pockethost-node-owner'];
-        response.end(JSON.stringify({
-          protected: hostingOwnerAccess('protected', '').authorized(token, request),
-          invalid: hostingOwnerAccess('invalid', '').authorized(token, request),
-        }));
+        response.end(
+          JSON.stringify({
+            protected: hostingOwnerAccess('protected', '').authorized(token, request),
+            invalid: hostingOwnerAccess('invalid', '').authorized(token, request),
+          }),
+        );
         return;
       }
       response.setHeader('Content-Type', 'application/json');
