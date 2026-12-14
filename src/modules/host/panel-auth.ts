@@ -96,7 +96,10 @@ export class PanelAuth {
         latest.record.generation !== state.record.generation
       )
         return { ok: false as const, throttled: false };
-      return { ok: true as const, token: this.#issueSession(state.record.username, state.record.generation) };
+      return {
+        ok: true as const,
+        token: this.#issueSession(state.record.username, state.record.generation),
+      };
     } finally {
       this.#busy = false;
     }
