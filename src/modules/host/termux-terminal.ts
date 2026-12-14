@@ -313,9 +313,17 @@ export async function verifyTerminalRuntime(): Promise<void> {
       probe.end();
     });
   } finally {
-    const stopped = await terminal.stop();
-    if (stopped.running || (await portOpen(port)))
-      throw new Error('Terminal probe cleanup unconfirmed');
-    rmdirSync(scratch);
+    await cleanupTerminalProbe(terminal, port, scratch);
   }
+}
+
+async function cleanupTerminalProbe(
+  terminal: TermuxTerminal,
+  port: number,
+  scratch: string,
+): Promise<void> {
+  const stopped = await terminal.stop();
+  if (stopped.running || (await portOpen(port)))
+    throw new Error('Terminal probe cleanup unconfirmed');
+  rmdirSync(scratch);
 }
