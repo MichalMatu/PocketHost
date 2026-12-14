@@ -37,16 +37,25 @@ export class PanelAuth {
     return this.#store.read().kind;
   }
 
-  /** Internal local-only adapter; not an HTTP registration endpoint. */
+  /** A grant is valid only for the exact initial state or recovery generation. */
+  approvalBinding(action: 'setup' | 'recover'): string | null {
+    const state = this.#store.read();
+    if (action === 'setup') return state.kind === 'unconfigured' ? 'unconfigured' : null;
+    return state.kind === 'configured' ? state.record.generation : null;
+  }
+
+  /** Internal adapter; first setup requires explicit host authorization. */
   async initializeLocal(username: unknown, password: unknown) {
     if (this.#store.read().kind !== 'unconfigured') throw new Error('Account already initialized');
     this.#store.initialize(await makePanelAccount(username, password));
   }
 
-  /** Internal local-only adapter; never expose through the LAN gateway. */
-  async recoverLocal(username: unknown, password: unknown) {
+  /** Internal recovery adapter; approved browser recovery pins the exact generation. */
+  async recoverLocal(username: unknown, password: unknown, expectedGeneration?: string) {
     const state = this.#store.read();
-    if (state.kind !== 'configured') throw new Error('Account storage requires local review');
+    if (state.kind !== 'configured' ||
+        (expectedGeneration !== undefined && state.record.generation !== expectedGeneration))
+      throw new Error('Account storage requires local review');
     this.#store.replace(state.record.generation, await makePanelAccount(username, password));
     this.#sessions.clear();
   }
