@@ -6,7 +6,7 @@ import { ContentLoading } from "@/components/content-loading"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { HostingOwnerUnlock } from "./hosting-owner-unlock"
 import { PanelAccountCard } from "./panel-account-card"
-import { usePanelAuth } from "./panel-auth-client"
+import { panelAccessAllowed, usePanelAuth } from "./panel-auth-client"
 import { refreshHostingSecurity, selectHostingPolicy, useHostingOwnerToken, type HostingSecurity } from "./hosting-session"
 
 export default function SecurityPage() {
@@ -15,7 +15,8 @@ export default function SecurityPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const token = useHostingOwnerToken()
-  const panelSession = usePanelAuth()?.status.authenticated === true
+  const panelStatus = usePanelAuth()?.status
+  const panelSession = panelAccessAllowed(panelStatus)
   const sequence = useRef(0)
   const refresh = useCallback(async () => {
     const current = ++sequence.current
@@ -50,7 +51,7 @@ export default function SecurityPage() {
             <span>Python</span><span>{status.pythonEnabled ? "Enabled" : "Disabled"}</span>
           </div>
           {!status.policyValid ? <p role="alert" className="text-sm text-destructive">Hosting policy requires host review.</p>
-            : panelSession ? <p className="text-sm text-muted-foreground">{status.authorized ? "Management uses your administrator session." : "Hosting access unavailable."}</p>
+            : panelSession ? <p className="text-sm text-muted-foreground">{status.authorized ? (panelStatus?.loginRequired === false ? "Management uses development access." : "Management uses your administrator session.") : "Hosting access unavailable."}</p>
             : status.mode === "trusted-lan" ? <p className="text-sm text-muted-foreground">Hosting management is available without a token on the trusted private network.</p>
             : <>
               <p className="text-sm text-muted-foreground">{token ? "Owner access unlocked for Node.js and Python." : "Owner access applies to Node.js and Python."}</p>

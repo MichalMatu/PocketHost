@@ -72,3 +72,32 @@ it("fails closed on unavailable or invalid account state", async () => {
   await screen.findByText("Account storage requires local review.")
   expect(screen.queryByText("Protected workspace")).toBeNull()
 })
+
+it("disables login only after confirmation and restores the login screen without deleting the account", async () => {
+  const development = { ...signedOut, loginRequired: false, accessAllowed: true }
+  let state = signedIn
+  const calls = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === base + "/status") return { ok: true, json: async () => state }
+    if (url === base + "/login-required") {
+      const { required } = JSON.parse(String(options?.body))
+      state = required ? signedOut : development
+      return { ok: true, json: async () => state }
+    }
+    throw new Error("Unexpected request")
+  })
+  vi.stubGlobal("fetch", calls)
+  const user = userEvent.setup()
+  render(<PanelAuthGate><p>Protected workspace</p><PanelAccountCard /></PanelAuthGate>)
+  await user.click(await screen.findByRole("button", { name: "Disable login" }))
+  await screen.findByRole("dialog")
+  expect(calls.mock.calls.filter(([url]) => url.endsWith("/login-required"))).toHaveLength(0)
+  await user.click(screen.getByRole("button", { name: "Cancel" }))
+  await user.click(screen.getByRole("button", { name: "Disable login" }))
+  await user.click(screen.getByRole("dialog").querySelector("button:last-child")!)
+  await screen.findByRole("button", { name: "Enable login" })
+  expect(screen.getByText("Protected workspace")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Enable login" }))
+  await screen.findByRole("button", { name: "Sign in" })
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+})

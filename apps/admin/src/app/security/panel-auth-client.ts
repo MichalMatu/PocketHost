@@ -1,9 +1,15 @@
 import { createContext, useContext } from "react"
 
 export type PanelAuthStatus =
-  | { state: "unconfigured" | "invalid"; authenticated: false; localControl: boolean }
-  | { state: "configured"; authenticated: false; localControl: boolean }
-  | { state: "configured"; authenticated: true; localControl: boolean; username: string }
+  | { state: "unconfigured" | "invalid"; authenticated: false; localControl: boolean; loginRequired?: never; accessAllowed?: never }
+  | { state: "configured"; authenticated: false; localControl: boolean; loginRequired?: never; accessAllowed?: never }
+  | { state: "configured"; authenticated: true; localControl: boolean; username: string; loginRequired?: never; accessAllowed?: never }
+  | { state: "configured"; authenticated: false; localControl: boolean; loginRequired: false; accessAllowed: true }
+
+export function panelAccessAllowed(status: PanelAuthStatus | null | undefined) {
+  return status?.authenticated === true ||
+    (status?.state === "configured" && status.loginRequired === false && status.accessAllowed === true)
+}
 
 const endpoint = "/api/v1/panel-auth"
 
@@ -12,6 +18,9 @@ function parseStatus(value: unknown): PanelAuthStatus {
   const data = value as Record<string, unknown>
   if (!["unconfigured", "invalid", "configured"].includes(String(data.state)) ||
       typeof data.authenticated !== "boolean" || typeof data.localControl !== "boolean" ||
+      ((data.loginRequired !== undefined || data.accessAllowed !== undefined) &&
+        (data.state !== "configured" || data.authenticated !== false ||
+          data.loginRequired !== false || data.accessAllowed !== true)) ||
       (data.authenticated && (data.state !== "configured" || typeof data.username !== "string" ||
         !/^[A-Za-z0-9._-]{1,64}$/.test(data.username)))) {
     throw new Error("Authentication status unavailable.")
@@ -40,6 +49,18 @@ export async function panelAuthAction(action: "setup" | "login" | "logout" | "pa
   const status = parseStatus(await response.json())
   if (status.state !== "configured" || status.authenticated !== (action === "login" || action === "setup"))
     throw new Error("Account operation unconfirmed.")
+}
+
+export async function setPanelLoginRequired(required: boolean) {
+  const response = await fetch(endpoint + "/login-required", {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "panel-auth" },
+    body: JSON.stringify({ required }), signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) throw new Error("Login setting refused or unconfirmed.")
+  const status = parseStatus(await response.json())
+  if (status.state !== "configured" || status.authenticated ||
+      panelAccessAllowed(status) !== !required) throw new Error("Login setting unconfirmed.")
 }
 
 export type PanelApprovalAction = "recover"

@@ -20,6 +20,7 @@ type Record = {
   generation: string;
   salt: string;
   hash: string;
+  loginRequired?: false;
 };
 type AccountState = { kind: 'unconfigured' | 'invalid' } | { kind: 'configured'; record: Record };
 
@@ -69,7 +70,8 @@ function parseRecord(raw: string): Record {
   if (!value || typeof value !== 'object') throw new Error('Invalid account');
   const r = value as Partial<Record>;
   if (
-    Object.keys(r).length !== 5 ||
+    (Object.keys(r).length !== 5 && Object.keys(r).length !== 6) ||
+    (Object.keys(r).length === 6 && r.loginRequired !== false) ||
     r.version !== 1 ||
     typeof r.username !== 'string' ||
     !USERNAME.test(r.username) ||

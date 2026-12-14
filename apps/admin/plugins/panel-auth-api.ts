@@ -46,6 +46,7 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
     if (!auth || !boundary) return false
     const token = readPanelSessionCookie(request.headers.cookie)
     const preActivation = auth.state() === "unconfigured"
+    const development = auth.developmentBinding()
     if (response ? !preActivation && !hasPanelOwnerSession(request) : !boundary.terminalUpgradeAllowed(request))
       return false
     // ttyd is not the management session authority; never forward its cookie.
@@ -56,8 +57,9 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
       // Existing upgraded streams must not survive activation or session revocation.
       const socket = request.socket
       const timer = setInterval(() => {
-        if (!auth || (preActivation ? auth.state() !== "unconfigured" : !auth.authenticate(token, false)))
-          socket.destroy()
+        if (!auth || (preActivation ? auth.state() !== "unconfigured"
+          : development ? auth.developmentBinding() !== development
+          : !auth.authenticate(token, false))) socket.destroy()
       }, 1000)
       timer.unref()
       socket.once("close", () => clearInterval(timer))

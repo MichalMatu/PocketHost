@@ -7,7 +7,7 @@ import { panelSessionCookies, readPanelSessionCookie } from './panel-auth-cookie
 const API = '/api/v1/panel-auth';
 const OWNER_REQUESTS = new WeakSet<IncomingMessage>();
 
-/** This is process-local authority, not a header supplied by a client. */
+/** Process-local owner authority: verified session or explicit private development mode. */
 export function hasPanelOwnerSession(request: IncomingMessage) {
   return OWNER_REQUESTS.has(request);
 }
@@ -145,6 +145,9 @@ export function createPanelAuthBoundary(
 
   function state(request: IncomingMessage, touch = false) {
     const current = auth.state();
+    const localControl = request.headers['x-pockethost-lan-proxy'] === undefined;
+    if (current === 'configured' && adminOrigin(request) && auth.developmentBinding())
+      return { state: current, authenticated: false, localControl, loginRequired: false, accessAllowed: true };
     const user =
       current === 'configured' && adminOrigin(request)
         ? auth.authenticate(readPanelSessionCookie(request.headers.cookie), touch)
@@ -280,6 +283,19 @@ export function createPanelAuthBoundary(
         return;
       }
       const token = readPanelSessionCookie(request.headers.cookie);
+      if (path === API + '/login-required') {
+        if (
+          !exactKeys(data, ['required']) ||
+          typeof data.required !== 'boolean' ||
+          !auth.setLoginRequired(token, data.required)
+        ) {
+          send(response, 403, { error: 'login-mode-change-refused' });
+          return;
+        }
+        response.setHeader('Set-Cookie', panelSessionCookies(null));
+        send(response, 200, state(request));
+        return;
+      }
       if (!auth.authenticate(token)) {
         send(response, 401, { error: 'sign-in-required' });
         return;
@@ -309,8 +325,8 @@ export function createPanelAuthBoundary(
     }
   }
 
-  /** Register before every management middleware. Unconfigured is the only
-   * compatibility mode; invalid state cannot fall back to Trusted LAN. */
+  /** Register before every management middleware. Development access is an
+   * explicit configured-account choice; invalid state always fails closed. */
   async function middleware(request: IncomingMessage, response: ServerResponse, next: () => void) {
     const path = route(request.url);
     if (path === API || path?.startsWith(API + '/')) {
@@ -347,7 +363,7 @@ export function createPanelAuthBoundary(
     if (
       admitted(request, request.method !== 'GET' && request.method !== 'HEAD') &&
       adminOrigin(request) &&
-      auth.authenticate(readPanelSessionCookie(request.headers.cookie))
+      (auth.developmentBinding() || auth.authenticate(readPanelSessionCookie(request.headers.cookie)))
     ) {
       OWNER_REQUESTS.add(request);
       next();
@@ -365,7 +381,8 @@ export function createPanelAuthBoundary(
     return (
       admitted(request, true) &&
       adminOrigin(request) &&
-      auth.authenticate(readPanelSessionCookie(request.headers.cookie)) !== null
+      (auth.developmentBinding() !== null ||
+        auth.authenticate(readPanelSessionCookie(request.headers.cookie)) !== null)
     );
   }
 

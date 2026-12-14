@@ -37,6 +37,30 @@ export class PanelAuth {
     return this.#store.read().kind;
   }
 
+  /** Explicit opt-in, bound to the current account generation. Invalid or
+   * absent storage never grants development access. */
+  developmentBinding(): string | null {
+    const state = this.#store.read();
+    return state.kind === 'configured' && state.record.loginRequired === false
+      ? state.record.generation
+      : null;
+  }
+
+  /** Disabling requires a real session. Re-enabling only reduces access.
+   * Preserve credentials and invalidate all sessions and recovery grants. */
+  setLoginRequired(token: unknown, required: boolean): boolean {
+    const state = this.#store.read();
+    if (this.#busy || state.kind !== 'configured') return false;
+    const current = state.record.loginRequired !== false;
+    if (required === current || (!required && !this.authenticate(token, false))) return false;
+    const replacement = { ...state.record, generation: randomBytes(16).toString('hex') };
+    if (required) delete replacement.loginRequired;
+    else replacement.loginRequired = false;
+    this.#store.replace(state.record.generation, replacement);
+    this.#sessions.clear();
+    return true;
+  }
+
   /** A grant is valid only for the exact initial state or recovery generation. */
   approvalBinding(action: 'setup' | 'recover'): string | null {
     const state = this.#store.read();

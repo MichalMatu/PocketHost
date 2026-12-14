@@ -201,3 +201,63 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   assert.equal((await post(api + '/logout', {}, { Cookie: newCookie })).status, 200);
   assert.equal((await get('/api/v1/sites', { Cookie: newCookie })).status, 401);
 });
+
+test('optional login preserves the account and denies anonymous downgrade or cross-origin access', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'pockethost-login-mode-'));
+  const directory = join(root, 'account');
+  const auth = new PanelAuth(directory);
+  await auth.initializeLocal('owner', FIRST);
+  let boundary;
+  const server = createServer((request, response) => {
+    void boundary.middleware(request, response, () => {
+      response.end(JSON.stringify({ owner: hasPanelOwnerSession(request) }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    rmSync(root, { force: true, recursive: true });
+  });
+  const port = server.address().port;
+  const origin = 'http://127.0.0.1:' + port;
+  boundary = createPanelAuthBoundary(auth, port);
+  const api = '/api/v1/panel-auth';
+  const get = (path, headers = {}) =>
+    fetch(origin + path, { headers: { 'X-PocketHost-Lan-Proxy': '1', ...headers } });
+  const post = (path, data, headers = {}) =>
+    fetch(origin + path, {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-PocketHost-Intent': 'panel-auth',
+        'X-PocketHost-Lan-Proxy': '1',
+        ...headers,
+      },
+      body: JSON.stringify(data),
+    });
+  assert.equal((await post(api + '/login-required', { required: false })).status, 403);
+  const login = await post(api + '/login', { username: 'owner', password: FIRST });
+  const cookie = login.headers.getSetCookie()[0].split(';')[0];
+  const headers = { Cookie: cookie };
+  assert.equal((await post(api + '/login-required', { required: false }, { ...headers, Origin: 'http://evil.test' })).status, 403);
+  assert.equal((await post(api + '/login-required', { required: false }, headers)).status, 200);
+  assert.ok(new PanelAuth(directory).developmentBinding());
+  assert.deepEqual(await (await get(api + '/status')).json(), {
+    state: 'configured',
+    authenticated: false,
+    localControl: false,
+    loginRequired: false,
+    accessAllowed: true,
+  });
+  assert.deepEqual(await (await get('/api/v1/sites')).json(), { owner: true });
+  assert.equal((await post('/api/v1/sites', {})).status, 200);
+  assert.equal((await fetch(origin + '/api/v1/sites')).status, 401);
+  assert.equal((await post('/api/v1/sites', {}, { Origin: 'http://evil.test' })).status, 401);
+  assert.equal((await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT })).status, 401);
+  assert.equal((await post(api + '/login-required', { required: true })).status, 200);
+  assert.equal(new PanelAuth(directory).developmentBinding(), null);
+  assert.equal((await get('/api/v1/sites', headers)).status, 401);
+  assert.equal((await get('/api/v1/sites')).status, 401);
+  assert.equal((await post(api + '/login', { username: 'owner', password: FIRST })).status, 200);
+});

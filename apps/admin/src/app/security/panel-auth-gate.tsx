@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { ContentLoading } from "@/components/content-loading"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
-import { PanelAuthContext, panelAuthAction, readPanelAuth, type PanelAuthStatus } from "./panel-auth-client"
+import { PanelAuthContext, panelAccessAllowed, panelAuthAction, readPanelAuth, type PanelAuthStatus } from "./panel-auth-client"
 import { lockHostingOwner } from "./hosting-session"
 import { PanelAccountApproval } from "./panel-account-approval"
 
@@ -83,7 +83,7 @@ export function PanelAuthGate({ children }: { children: ReactNode }) {
     }
   }, [refresh])
 
-  if (status?.authenticated) {
+  if (status && panelAccessAllowed(status)) {
     return <PanelAuthContext.Provider value={{ status, refresh }}>{children}</PanelAuthContext.Provider>
   }
   return <main className="flex min-h-svh items-center justify-center bg-background px-4 text-foreground">
