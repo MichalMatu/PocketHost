@@ -105,6 +105,133 @@ function selectedPlan(
   return observed;
 }
 
+export type StandardHostPlan = {
+  state: 'unavailable' | 'review-required' | 'packages-present' | 'preview-ready';
+  missingStandard: string[];
+  selectedVersions: Record<string, string>;
+};
+
+const standardOptions = {
+  timeout: 45000,
+  maxBuffer: LIMIT,
+  outputLimit: LIMIT,
+  env: { ...process.env, LC_ALL: 'C' },
+};
+const standardInstall = ['--no-upgrade', '--no-remove', '--no-install-recommends', 'install'];
+
+// Use the same exact Inst/Conf validation as the Python planner, but admit the
+// native solver's bounded new-only dependency closure instead of pinning today's catalog.
+function standardClosure(
+  output: string,
+  installed: ReadonlySet<string>,
+  required: readonly string[],
+): Map<string, readonly string[]> | null {
+  const versions = new Map<string, readonly string[]>();
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.startsWith('Inst ')) continue;
+    const match = /^Inst ([a-z0-9][a-z0-9+.-]{0,79}) \(([a-zA-Z0-9.+:~_-]{1,96})(?:\s|\))/.exec(
+      line,
+    );
+    if (!match || installed.has(match[1]!) || versions.has(match[1]!)) return null;
+    versions.set(match[1]!, [match[2]!]);
+  }
+  if (!versions.size || versions.size > 25 || required.some((name) => !versions.has(name)))
+    return null;
+  return selectedPlan(output, versions) ? versions : null;
+}
+
+/** One bounded read-only standard package plan, shared by install and Packages. */
+export async function planStandardHostTools(run: Exec = executeFixed): Promise<StandardHostPlan> {
+  const plan: StandardHostPlan = {
+    state: 'unavailable',
+    missingStandard: [],
+    selectedVersions: {},
+  };
+  const evidence = await readInstalledTermuxPackageEvidence(run);
+  if (evidence.state !== 'available') return plan;
+  const installed = new Set(evidence.packages.map(({ name }) => name));
+  plan.missingStandard = STANDARD_HOST_TOOLS.map(({ package: name }) => name).filter(
+    (name) => !installed.has(name),
+  );
+  try {
+    if (!plan.missingStandard.length) {
+      await verifyStandardHostTools(run);
+      return { ...plan, state: 'packages-present' };
+    }
+    const audit = await run('/data/data/com.termux/files/usr/bin/dpkg', ['--audit'], standardOptions);
+    if (audit.exit !== 0 || audit.output.trim()) return { ...plan, state: 'review-required' };
+    const dependencies = await run(APT, ['-s', 'check'], standardOptions);
+    if (dependencies.exit !== 0 || dependencies.output.length >= LIMIT)
+      return { ...plan, state: 'review-required' };
+    const preview = await run(
+      APT,
+      ['-s', ...standardInstall, ...plan.missingStandard],
+      standardOptions,
+    );
+    const closure =
+      preview.exit === 0 && preview.output.length < LIMIT
+        ? standardClosure(preview.output, installed, plan.missingStandard)
+        : null;
+    if (!closure) return { ...plan, state: 'review-required' };
+    return {
+      ...plan,
+      state: 'preview-ready',
+      selectedVersions: Object.fromEntries([...closure].map(([name, versions]) => [name, versions[0]!])),
+    };
+  } catch {
+    return { ...plan, state: 'review-required' };
+  }
+}
+
+/** Install only the reviewed new packages; no service start or implicit upgrade.
+ * Existing broken/partial package state needs review, not a blind retry.
+ */
+export async function prepareStandardHostTools(
+  reviewed: Pick<StandardHostPlan, 'missingStandard' | 'selectedVersions'>,
+  run: Exec = executeFixed,
+): Promise<void> {
+  const current = await planStandardHostTools(run);
+  if (current.state === 'packages-present') return;
+  if (current.state !== 'preview-ready') throw new Error('Standard package plan requires review');
+  const same = (left: readonly string[], right: readonly string[]) =>
+    left.length === right.length && left.every((name, i) => name === right[i]);
+  if (
+    !same(current.missingStandard, reviewed.missingStandard) ||
+    !same(
+      Object.keys(current.selectedVersions).sort(),
+      Object.keys(reviewed.selectedVersions).sort(),
+    ) ||
+    Object.entries(current.selectedVersions).some(
+      ([name, version]) => reviewed.selectedVersions[name] !== version,
+    )
+  )
+    throw new Error('Reviewed standard package plan changed');
+  const closure = new Map(
+    Object.entries(current.selectedVersions).map(([name, version]) => [name, [version]]),
+  );
+  const args = [
+    ...standardInstall,
+    ...Object.entries(current.selectedVersions).map(([name, version]) => name + '=' + version),
+  ];
+  const simulation = await run(APT, ['-s', ...args], standardOptions);
+  if (
+    simulation.exit !== 0 ||
+    simulation.output.length >= LIMIT ||
+    !selectedPlan(simulation.output, closure)
+  )
+    throw new Error('Exact standard package plan changed');
+  const applied = await run(APT, ['-y', ...args], { ...standardOptions, timeout: 600000 });
+  if (applied.exit !== 0) throw new Error('Standard package preparation requires reconciliation');
+  const evidence = await readInstalledTermuxPackageEvidence(run);
+  const versions = new Map(evidence.packages.map(({ name, version }) => [name, version]));
+  if (
+    evidence.state !== 'available' ||
+    Object.entries(current.selectedVersions).some(([name, version]) => versions.get(name) !== version)
+  )
+    throw new Error('Standard package preparation not confirmed');
+  await verifyStandardHostTools(run);
+}
+
 /** One read-only plan for installer and existing-install repair. Reuse dpkg
  * evidence and the native APT solver; never refresh indexes, install packages,
  * switch access modes or infer guest readiness from this result.

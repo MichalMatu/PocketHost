@@ -41,7 +41,7 @@ test('clean install pins repo origin, npm lockfiles and only PocketHost runit se
   assert.ok(
     installer.includes(
       packageInstall +
-        ' git curl nodejs python termux-services python-pip ttyd restic openssh cloudflared mosquitto',
+        ' git curl nodejs python termux-services python-pip openssl',
     ),
   );
   assert.equal((installer.match(/npm ci --ignore-scripts/g) || []).length, 2);
@@ -120,4 +120,6 @@ test('standard tools must start successfully before state creation and service a
   assert.ok(verify < bootstrap.indexOf("report.stage = 'agent-prepare'"));
   assert.ok(installer.indexOf(packageRefresh) < installer.indexOf(packageInstall));
   assert.match(installer, /standard package installation incomplete/);
+  assert.match(installer, /await prepareStandardHostTools\(plan\)/);
+  assert.ok(installer.indexOf('await prepareStandardHostTools(plan)') < installer.indexOf('service-daemon" start'));
 });
