@@ -53,8 +53,10 @@ export class PanelAuth {
   /** Internal recovery adapter; approved browser recovery pins the exact generation. */
   async recoverLocal(username: unknown, password: unknown, expectedGeneration?: string) {
     const state = this.#store.read();
-    if (state.kind !== 'configured' ||
-        (expectedGeneration !== undefined && state.record.generation !== expectedGeneration))
+    if (
+      state.kind !== 'configured' ||
+      (expectedGeneration !== undefined && state.record.generation !== expectedGeneration)
+    )
       throw new Error('Account storage requires local review');
     this.#store.replace(state.record.generation, await makePanelAccount(username, password));
     this.#sessions.clear();
