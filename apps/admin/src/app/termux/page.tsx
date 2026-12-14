@@ -1,5 +1,5 @@
 import * as React from "react"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { termuxWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
@@ -42,6 +42,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   section?: TermuxSection; nodeBackupsController?: NodeProjectController
 }) {
   const [search] = useSearchParams()
+  const navigate = useNavigate()
   const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
   const [tools, setTools] = React.useState<H3Tools | null>(null)
@@ -138,7 +139,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
             <p className="text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
             {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
-              detectionError={errors.tools} refreshToken={sectionRefreshToken} />}
+              detectionError={errors.tools} refreshToken={sectionRefreshToken} onInstall={() => void navigate("/packages?install=ttyd")} />}
           </>}
     </StandardPageLayout>
   )

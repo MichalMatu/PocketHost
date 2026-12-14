@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { MemoryRouter } from "react-router-dom"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
@@ -304,12 +303,15 @@ describe("Termux filesystem and administration", () => {
     expect(posts).not.toHaveBeenCalled()
   })
 
-  it("links missing ttyd directly to its install entry", async () => {
+  it("opens the install flow for missing ttyd on click", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({
       ok: true, json: async () => ({ terminal: { running: false, url: null } }),
     })))
-    render(<MemoryRouter><TermuxTerminalPanel detected={false} /></MemoryRouter>)
-    expect((await screen.findByRole("link", { name: "Install ttyd" })).getAttribute("href")).toBe("/packages?install=ttyd")
+    const onInstall = vi.fn()
+    render(<TermuxTerminalPanel detected={false} onInstall={onInstall} />)
+    expect(onInstall).not.toHaveBeenCalled()
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Install ttyd" }))
+    expect(onInstall).toHaveBeenCalledTimes(1)
   })
 
   it("starts a ttyd session only on click and renders one automatically visible shell", async () => {
