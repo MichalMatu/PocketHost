@@ -110,7 +110,11 @@ function exactKeys(data: Record<string, unknown>, keys: string[]) {
   return Object.keys(data).length === keys.length && keys.every((key) => Object.hasOwn(data, key));
 }
 
-export function createPanelAuthBoundary(auth: PanelAuth, port = 8787, localAdminReady = () => false) {
+export function createPanelAuthBoundary(
+  auth: PanelAuth,
+  port = 8787,
+  localAdminReady = () => false,
+) {
   const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
 
   function admitted(request: IncomingMessage, originRequired = false) {

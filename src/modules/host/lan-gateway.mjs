@@ -215,14 +215,7 @@ export function gatewayCacheControl(requestPath, method, admin) {
   return viteAsset ? 'private, no-cache' : 'no-store';
 }
 
-export function createGateway({
-  bind,
-  mask,
-  admin,
-  port,
-  testUpstreamPort,
-  localAdmin = false,
-}) {
+export function createGateway({ bind, mask, admin, port, testUpstreamPort, localAdmin = false }) {
   if (localAdmin && (!admin || bind !== '127.0.0.2' || mask !== '255.0.0.0'))
     throw new Error('Invalid local admin gateway');
   const upstreamPort = testUpstreamPort ?? (admin ? ADMIN_INTERNAL_PORT : null);
@@ -263,9 +256,7 @@ export function createGateway({
       rejected(response, 404);
       return;
     }
-    const headers = admin
-      ? adminHeaders(request)
-      : { host: '127.0.0.1:' + destination };
+    const headers = admin ? adminHeaders(request) : { host: '127.0.0.1:' + destination };
     const upstream = http.request(
       {
         host: '127.0.0.1',

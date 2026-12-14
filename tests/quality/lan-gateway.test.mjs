@@ -438,7 +438,11 @@ test('dedicated local admin origin marks only its own requests and retains canon
     const response = await fetch(origin + '/api/v1/test', {
       headers: { 'X-PocketHost-Lan-Proxy': '1', 'X-PocketHost-Local-Admin-Proxy': 'fake' },
     });
-    assert.deepEqual(await response.json(), { lan: null, local: '1', host: '127.0.0.1:' + upstream });
+    assert.deepEqual(await response.json(), {
+      lan: null,
+      local: '1',
+      host: '127.0.0.1:' + upstream,
+    });
   } finally {
     await close(local);
     await close(backend);
