@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 import type { Plugin } from "vite"
 import { PanelAuth } from "../../../src/modules/host/panel-auth.ts"
+import { PanelApproval } from "../../../src/modules/host/panel-auth-approval.ts"
 import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
 import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
 import { startLocalAdminGateway } from "../../../src/modules/host/lan-control.mjs"
@@ -15,10 +16,11 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
     apply: "serve",
     enforce: "pre",
     configureServer(server) {
-      auth = new PanelAuth(directory())
+      const accountDirectory = directory()
+      auth = new PanelAuth(accountDirectory)
       let localGateway: Awaited<ReturnType<typeof startLocalAdminGateway>> | undefined
       let closed = false
-      boundary = createPanelAuthBoundary(auth, port, () => !!localGateway && !closed)
+      boundary = createPanelAuthBoundary(auth, port, () => !!localGateway && !closed, new PanelApproval(accountDirectory))
       server.httpServer?.once("listening", () => {
         void startLocalAdminGateway(port).then(async gateway => {
           if (closed) await gateway.close()
