@@ -30,7 +30,6 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   const [busy, setBusy] = React.useState(false)
   const [copyError, setCopyError] = React.useState(false)
   const [publicKey, setPublicKey] = React.useState("")
-  const [keyError, setKeyError] = React.useState("")
   const operationLock = React.useRef(false)
   const update = (next: Snapshot) => {
     setData(next); setAddress(next.address ?? (next.addresses.length === 1 ? next.addresses[0] ?? "" : ""))
@@ -80,7 +79,7 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
       name === "key-mode" ? "Change key set" : name === "save" ? "Save SSH configuration" : name + " SSH",
       description: descriptions[name], confirmLabel: name === "save" ? "Save" : name === "start" ? "Start" : "Confirm" })) return
     if (operationLock.current) return
-    operationLock.current = true; setBusy(true); setError(""); setKeyError("")
+    operationLock.current = true; setBusy(true); setError("")
     try {
       update(schema.parse(await action<unknown>({ action: "ssh-server", name,
         ...(name === "save" ? { content: JSON.stringify({ address, port: Number(port) }) } : content !== undefined ? { content } : {}) })))
@@ -92,87 +91,99 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
         setData(previous => previous?.state === "stopped" ? { ...previous,
           listener: reason === "SSH port already in use" ? "open" : "unverified" } : previous)
       } else if (name.startsWith("key-")) {
-        setKeyError("Key operation refused or unconfirmed. Check the key and refresh before retrying.")
-        setError("SSH operation unconfirmed. Refresh before retrying.")
+        setError("Key operation unconfirmed. Check the key and refresh before retrying.")
       } else setError("SSH operation unconfirmed. Refresh before retrying.")
     }
     finally { operationLock.current = false; setBusy(false) }
   }
   const command = data?.address ? "ssh -p " + data.port + " " + data.username + "@" + data.address : ""
-  return <Card>
-    <CardHeader><CardTitle><h2>SSH Server</h2></CardTitle></CardHeader>
-    <CardContent className="space-y-3 text-sm">
-      <RefreshStatus pageRead pending={pending || busy} error={!!error}>
-        {error || (data?.state === "not-configured" ? "Not configured" : data?.state === "running" ? "Running" :
-          data?.state === "stopped" ? "Stopped" : data ? "Ownership unverified" : "Reading SSH status…")}
-      </RefreshStatus>
-      {!data && pending && <ContentLoading rows={2} />}
-      {data && <>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-2"><label htmlFor="ssh-listen">Listen address</label>
-            <Select value={address || null} disabled={disabled || !editable} onValueChange={v => setAddress(v ?? "")}>
-              <SelectTrigger id="ssh-listen" className="w-full"><SelectValue placeholder="Select private LAN address" /></SelectTrigger>
-              <SelectContent>{[...new Set([...data.addresses, ...(data.address ? [data.address] : [])])].map(value =>
-                <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-            </Select>
+  return <div className="grid items-start gap-4 xl:grid-cols-2">
+    <Card className="min-w-0">
+      <CardHeader><CardTitle><h2>SSH Server</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <RefreshStatus pageRead pending={pending || busy} error={!!error}>
+          {error || (data?.state === "not-configured" ? "Not configured" : data?.state === "running" ? "Running" :
+            data?.state === "stopped" ? "Stopped" : data ? "Ownership unverified" : "Reading SSH status…")}
+        </RefreshStatus>
+        {!data && pending && <ContentLoading rows={2} />}
+        {data && <>
+          <div className="flex flex-wrap gap-2">
+            {data.state === "running" && <>
+              <Button variant="outline" disabled={disabled} onClick={() => void perform("stop")}>Stop SSH</Button>
+              <Button variant="outline" disabled={disabled} onClick={() => void perform("restart")}>Restart SSH</Button>
+            </>}
+            {data.state === "stopped" && <Button disabled={disabled || !canStart} onClick={() => void perform("start")}>Start SSH</Button>}
+            {(data.state === "running" || (data.state === "stopped" && data.autostart === true)) && data.autostart !== null &&
+              <Button variant="outline" disabled={disabled} onClick={() => void perform(data.autostart ? "disable" : "enable")}>{data.autostart ? "Disable autostart" : "Enable autostart"}</Button>}
           </div>
-          <div className="space-y-2"><label htmlFor="ssh-port">Port</label>
-            <Input id="ssh-port" inputMode="numeric" value={port} disabled={disabled || !editable} onChange={event => setPort(event.target.value)} />
-          </div>
-          <div><p className="text-xs text-muted-foreground">Authentication</p><p>SSH keys only · {data.keyMode === "managed" ? "PocketHost keys" : "Termux keys"} · {data.keysAvailable ? "available" : "missing or unsafe"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Autostart</p><p>{data.autostart === null ? "Not configured" : data.autostart ? "Enabled" : "Disabled"}</p></div>
-        </div>
-        {!data.installed && <p>OpenSSH is not installed. Install it in Termux → Packages.</p>}
-        {data.installed && !data.hostKeyAvailable && <p>OpenSSH host key is missing or unsafe.</p>}
-        {data.state === "running" && <p>Listener: {data.listener === "open" ? "TCP reachable" : "Not verified"}</p>}
-        {portConflict && <p role="alert" className="text-sm text-destructive">Port {data.port} already in use by another listener. Select a different port and save.</p>}
-        {portUnverified && <p className="text-xs text-muted-foreground">Port {data.port} availability could not be verified. Select a different port or refresh.</p>}
-        {data.address && !data.addresses.includes(data.address) && <p>The configured LAN address is no longer assigned to this device.</p>}
-        <div className="flex flex-wrap gap-2">
-          {editable && <Button disabled={disabled || !canSave} onClick={() => void perform("save")}>Save configuration</Button>}
-          {data.state === "stopped" && <Button disabled={disabled || !canStart} onClick={() => void perform("start")}>Start SSH</Button>}
-          {data.state === "running" && <>
-            <Button variant="outline" disabled={disabled} onClick={() => void perform("stop")}>Stop SSH</Button>
-            <Button variant="outline" disabled={disabled} onClick={() => void perform("restart")}>Restart SSH</Button>
-          </>}
-          {(data.state === "running" || (data.state === "stopped" && data.autostart === true)) && data.autostart !== null &&
-            <Button variant="outline" disabled={disabled} onClick={() => void perform(data.autostart ? "disable" : "enable")}>{data.autostart ? "Disable autostart" : "Enable autostart"}</Button>}
-        </div>
-        {command && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-          <code className="break-all">{command}</code>
-          <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(command).then(() => setCopyError(false)).catch(() => setCopyError(true)); if (!navigator.clipboard) setCopyError(true) }}>Copy command</Button>
-          {copyError && <p className="text-xs text-muted-foreground">Copy the command manually.</p>}
-        </div>}
-        {data.keyMode !== null && <div className="space-y-3 border-t pt-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-medium">Public keys</h3>
-            <span className="text-xs text-muted-foreground">{data.keyMode === "managed" ? "PocketHost key set active" : "Existing Termux keys active"}</span>
-          </div>
-          {data.managedKeys === null ? <p>Key storage unavailable.</p> : <>
-            <div className="space-y-2">
-              {data.managedKeys.map(key => <div key={key.fingerprint} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-                <div className="min-w-0"><p className="break-all">{key.label || key.type}</p><p className="break-all text-xs text-muted-foreground">{key.fingerprint}</p></div>
-                <Button variant="outline" disabled={disabled || (data.keyMode === "managed" && data.managedKeys?.length === 1)} onClick={() => void perform("key-remove", key.fingerprint)}>Remove</Button>
-              </div>)}
-              <label htmlFor="ssh-public-key">Ed25519 public key</label>
-              <div className="flex flex-wrap gap-2">
-                <Input id="ssh-public-key" className="flex-1" placeholder="ssh-ed25519 AAAA… label" value={publicKey} maxLength={500}
-                  disabled={disabled || data.managedKeys.length >= 20} onChange={event => setPublicKey(event.target.value)} />
-                <Button variant="outline" disabled={disabled || !publicKey.trim().startsWith("ssh-ed25519 ") || data.managedKeys.length >= 20}
-                  onClick={() => void perform("key-add", publicKey.trim())}>Add key</Button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {editable ? <>
+              <div className="space-y-2"><label htmlFor="ssh-listen">Listen address</label>
+                <Select value={address || null} disabled={disabled} onValueChange={v => setAddress(v ?? "")}>
+                  <SelectTrigger id="ssh-listen" className="w-full"><SelectValue placeholder="Select private LAN address" /></SelectTrigger>
+                  <SelectContent>{[...new Set([...data.addresses, ...(data.address ? [data.address] : [])])].map(value =>
+                    <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                </Select>
               </div>
-              {keyError && <p role="alert">{keyError}</p>}
+              <div className="space-y-2"><label htmlFor="ssh-port">Port</label>
+                <Input id="ssh-port" inputMode="numeric" value={port} disabled={disabled} onChange={event => setPort(event.target.value)} />
+              </div>
+            </> : <>
+              <div><p className="text-xs text-muted-foreground">Listen address</p><p>{data.address ?? "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Port</p><p>{data.port}</p></div>
+            </>}
+            <div><p className="text-xs text-muted-foreground">Autostart</p><p>{data.autostart === null ? "—" : data.autostart ? "Enabled" : "Disabled"}</p></div>
+            {data.state === "running" && <div><p className="text-xs text-muted-foreground">Listener</p><p>{data.listener === "open" ? "TCP reachable" : "Not verified"}</p></div>}
+          </div>
+          {!data.installed && <p>Install OpenSSH in Termux → Packages.</p>}
+          {data.installed && !data.hostKeyAvailable && <p>OpenSSH host key is missing or unsafe.</p>}
+          {portConflict && <p role="alert" className="text-sm text-destructive">Port {data.port} already in use by another listener. Select a different port and save.</p>}
+          {portUnverified && <p className="text-xs text-muted-foreground">Port {data.port} availability could not be verified. Select a different port or refresh.</p>}
+          {data.address && !data.addresses.includes(data.address) && <p>The configured LAN address is no longer assigned to this device.</p>}
+          {editable && <Button disabled={disabled || !canSave} onClick={() => void perform("save")}>Save configuration</Button>}
+          {command && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+            <code className="min-w-0 break-all">{command}</code>
+            <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(command).then(() => setCopyError(false)).catch(() => setCopyError(true)); if (!navigator.clipboard) setCopyError(true) }}>Copy command</Button>
+            {copyError && <p className="text-xs text-muted-foreground">Copy the command manually.</p>}
+          </div>}
+        </>}
+      </CardContent>
+    </Card>
+    {data?.keyMode && <Card className="min-w-0">
+      <CardHeader><CardTitle><h2>Public keys</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p>{data.keyMode === "managed" ? "PocketHost key set active" : "Existing Termux keys active"}</p>
+            <p className="text-xs text-muted-foreground">{data.keysAvailable ? "SSH keys only" : "Authorized keys missing or unsafe"}</p></div>
+          {data.managedKeys !== null && <span className="text-xs text-muted-foreground">{data.managedKeys.length} / 20 PocketHost keys</span>}
+        </div>
+        {data.managedKeys === null ? <p>Key storage unavailable.</p> : <>
+          {data.managedKeys.length > 0 && <div className="space-y-2">
+            {data.managedKeys.map(key => <div key={key.fingerprint} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+              <div className="min-w-0"><p className="break-all">{key.label || key.type}</p><p className="break-all text-xs text-muted-foreground">{key.fingerprint}</p></div>
+              <Button variant="outline" disabled={disabled || (data.keyMode === "managed" && data.managedKeys?.length === 1)} onClick={() => void perform("key-remove", key.fingerprint)}>Remove</Button>
+            </div>)}
+          </div>}
+          <div className="space-y-2">
+            <label htmlFor="ssh-public-key">Ed25519 public key</label>
+            <div className="flex flex-wrap gap-2">
+              <Input id="ssh-public-key" className="min-w-0 flex-1" placeholder="ssh-ed25519 AAAA… label" value={publicKey} maxLength={500}
+                disabled={disabled || data.managedKeys.length >= 20} onChange={event => setPublicKey(event.target.value)} />
+              <Button variant="outline" disabled={disabled || !publicKey.trim().startsWith("ssh-ed25519 ") || data.managedKeys.length >= 20}
+                onClick={() => void perform("key-add", publicKey.trim())}>Add key</Button>
             </div>
+          </div>
+          <div className="space-y-2 border-t pt-3">
             <Button variant="outline" disabled={disabled || !editable || dirty || (data.keyMode === "shared" && data.managedKeys.length === 0)}
               onClick={() => void perform("key-mode", data.keyMode === "shared" ? "managed" : "shared")}>
               {data.keyMode === "shared" ? "Use PocketHost keys" : "Use Termux keys"}
             </Button>
-            {!editable && <p className="text-xs text-muted-foreground">Stop SSH and disable autostart to switch key sets.</p>}
-          </>}
-        </div>}
-        <p className="text-xs text-muted-foreground">System sshd: {data.system} · separate, read-only. Existing Termux keys are not changed.</p>
-      </>}
-      {dialog}
-    </CardContent>
-  </Card>
+            {!editable ? <p className="text-xs text-muted-foreground">Stop SSH and disable autostart to switch.</p> :
+              data.keyMode === "shared" && data.managedKeys.length === 0 ? <p className="text-xs text-muted-foreground">Add a public key to switch.</p> : null}
+          </div>
+        </>}
+      </CardContent>
+    </Card>}
+    {dialog}
+  </div>
 }
