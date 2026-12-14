@@ -39,7 +39,7 @@ export function observeRunitProcess(
       !result.stdout.startsWith(prefix)
     )
       return null;
-    const match = /^([1-9][0-9]{0,8})\) ([0-9]{1,10})s(?:;|$)/.exec(
+    const match = /^([1-9][0-9]{0,8})\) ([0-9]{1,10})s(?:[;,]|$)/.exec(
       result.stdout.slice(prefix.length),
     );
     if (!match) return null;
