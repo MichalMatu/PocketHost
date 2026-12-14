@@ -126,8 +126,6 @@ export function PackageManager({
       const result = await inspect<{ packages: AvailablePackage[]; truncated: boolean }>("search-packages", term)
       if (!Array.isArray(result.packages) || result.packages.length > 60) throw new Error("Invalid catalog")
       setFound(result)
-      const exact = result.packages.find(item => item.name === term)
-      if (exact) setSelected({ ...exact, ecosystem: "termux" })
     } catch { setError("Termux catalog search failed.") }
     finally { setCatalogBusy(false) }
   }
@@ -371,7 +369,7 @@ export function PackageManager({
           onClick={() => choose({ ecosystem: "termux", name: item.name, description: item.description,
             version: installed?.packages.find(entry => entry.name === item.name)?.version })}>
           <span className="font-medium">{item.name}</span>
-          {item.description && <span className="ml-2 text-muted-foreground">{item.description}</span>}
+          {item.description && selected?.name !== item.name && <span className="ml-2 text-muted-foreground">{item.description}</span>}
         </button>)}
         {found.packages.length === 0 && <p className="p-3 text-sm">No catalog matches.</p>}
       </div>

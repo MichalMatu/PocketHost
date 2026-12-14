@@ -537,8 +537,9 @@ describe('H3 unified package inventory', () => {
     render(<PackageManager />);
     await user.type(screen.getByLabelText('Search packages'), 'ttyd');
     await user.click(screen.getByRole('button', { name: 'Search catalog' }));
+    await user.click(await screen.findByRole('button', { name: /ttyd Web terminal/ }));
     await user.click(await screen.findByRole('button', { name: 'Preview install' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Use Check updates, then preview again');
+    expect((await screen.findByRole('alert')).textContent).toContain('Use Check updates, then preview again');
   });
   it('shows one installed list, filters it and searches the apt catalog separately', async () => {
     const user = userEvent.setup();
