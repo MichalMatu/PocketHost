@@ -1,5 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, unlinkSync } from 'node:fs';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { writeAtomicReplacement } from './atomic-replacement.ts';
 
@@ -19,7 +27,9 @@ type Approval = {
 export function panelApprovalCode(action: PanelApprovalAction, proof: unknown): string {
   if ((action !== 'setup' && action !== 'recover') || typeof proof !== 'string' || !HEX.test(proof))
     throw new Error('Invalid approval request');
-  return createHash('sha256').update(action + ':' + proof, 'ascii').digest('hex');
+  return createHash('sha256')
+    .update(action + ':' + proof, 'ascii')
+    .digest('hex');
 }
 
 /** One host-approved, browser-bound, expiring grant. Only its non-secret
@@ -53,15 +63,26 @@ export class PanelApproval {
     }
     try {
       const stat = fstatSync(fd);
-      if (!stat.isFile() || stat.uid !== process.getuid?.() || stat.nlink !== 1 ||
-          (stat.mode & 0o777) !== 0o600 || stat.size > 1024 || stat.size < 1)
+      if (
+        !stat.isFile() ||
+        stat.uid !== process.getuid?.() ||
+        stat.nlink !== 1 ||
+        (stat.mode & 0o777) !== 0o600 ||
+        stat.size > 1024 ||
+        stat.size < 1
+      )
         throw new Error('Approval storage unverified');
       const value = JSON.parse(readFileSync(fd, 'utf8')) as Approval;
-      if (!value || Object.keys(value).length !== 4 ||
-          (value.action !== 'setup' && value.action !== 'recover') ||
-          typeof value.code !== 'string' || !HEX.test(value.code) ||
-          typeof value.binding !== 'string' || !BINDING.test(value.binding) ||
-          !Number.isSafeInteger(value.expires))
+      if (
+        !value ||
+        Object.keys(value).length !== 4 ||
+        (value.action !== 'setup' && value.action !== 'recover') ||
+        typeof value.code !== 'string' ||
+        !HEX.test(value.code) ||
+        typeof value.binding !== 'string' ||
+        !BINDING.test(value.binding) ||
+        !Number.isSafeInteger(value.expires)
+      )
         throw new Error('Invalid approval record');
       return value;
     } finally {
@@ -81,8 +102,12 @@ export class PanelApproval {
   }
 
   approve(action: PanelApprovalAction, code: string, binding: string) {
-    if ((action !== 'setup' && action !== 'recover') || !HEX.test(code) || !BINDING.test(binding) ||
-        (action === 'setup') !== (binding === 'unconfigured'))
+    if (
+      (action !== 'setup' && action !== 'recover') ||
+      !HEX.test(code) ||
+      !BINDING.test(binding) ||
+      (action === 'setup') !== (binding === 'unconfigured')
+    )
       throw new Error('Invalid approval');
     this.#locked(() => {
       this.#read();
@@ -98,8 +123,14 @@ export class PanelApproval {
   ready(action: PanelApprovalAction, code: string, binding: string): boolean {
     const value = this.#read();
     const now = this.#now();
-    return !!value && value.action === action && value.code === code && value.binding === binding &&
-      value.expires > now && value.expires <= now + TTL;
+    return (
+      !!value &&
+      value.action === action &&
+      value.code === code &&
+      value.binding === binding &&
+      value.expires > now &&
+      value.expires <= now + TTL
+    );
   }
 
   consume(action: PanelApprovalAction, code: string, binding: string): boolean {
