@@ -66,7 +66,7 @@ export function PanelAccountApproval({ action, refresh, onCancel }: {
 
   if (raw) return <div className="space-y-2">
     <p className="text-sm text-muted-foreground">Open the dedicated local administrator address to continue.</p>
-    <Button asChild><a href={"http://127.0.0.2:" + (window.location.port || "8787") + "/security"}>Open administrator</a></Button>
+    <Button onClick={() => window.location.assign("http://127.0.0.2:" + (window.location.port || "8787") + "/security")}>Open administrator</Button>
   </div>
   return <div className="space-y-4">
     {!proof && <>
@@ -81,7 +81,7 @@ export function PanelAccountApproval({ action, refresh, onCancel }: {
         <Input id="panel-approval-code" value={code} readOnly onFocus={event => event.target.select()} />
       </Field>
       <p className="text-sm text-muted-foreground">Send only this request ID to your PocketHost chat for Local Agent approval. Keep this page open.</p>
-      <p role="status" className="text-sm"><LoadingSpinner inline size="sm" /> Waiting for approval…</p>
+      <div role="status" className="text-sm flex items-center gap-2"><LoadingSpinner inline size="sm" /> Waiting for approval…</div>
       <Button variant="outline" onClick={() => { setProof(""); setCode(""); setError("") }}>Cancel request</Button>
     </>}
     {proof && approved && <form className="space-y-4" onSubmit={event => void submit(event)}>
