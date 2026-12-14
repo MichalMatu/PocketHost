@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment-options {"url":"http://192.168.0.16:18878/security"}
 import { afterEach, expect, it, vi } from "vitest"
-import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { PanelAuthGate } from "@/app/security/panel-auth-gate"
 import { PanelAccountCard } from "@/app/security/panel-account-card"
@@ -93,7 +93,7 @@ it("disables login only after confirmation and restores the login screen without
   expect(calls.mock.calls.filter(([url]) => url.endsWith("/login-required"))).toHaveLength(0)
   await user.click(screen.getByRole("button", { name: "Cancel" }))
   await user.click(screen.getByRole("button", { name: "Disable login" }))
-  await user.click(screen.getByRole("dialog").querySelector("button:last-child")!)
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Disable login" }))
   await screen.findByRole("button", { name: "Enable login" })
   expect(screen.getByText("Protected workspace")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull()

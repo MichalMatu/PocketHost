@@ -49,15 +49,22 @@ export class PanelAuth {
   /** Disabling requires a real session. Re-enabling only reduces access.
    * Preserve credentials and invalidate all sessions and recovery grants. */
   setLoginRequired(token: unknown, required: boolean): boolean {
+    if (!required && !this.authenticate(token, false)) return false;
+    return this.setLoginRequiredLocal(required);
+  }
+
+  /** Only the admitted HTTP adapter or the native owner console calls this. */
+  setLoginRequiredLocal(required: boolean): boolean {
     const state = this.#store.read();
     if (this.#busy || state.kind !== 'configured') return false;
     const current = state.record.loginRequired !== false;
-    if (required === current || (!required && !this.authenticate(token, false))) return false;
+    if (required === current) return false;
     const replacement = { ...state.record, generation: randomBytes(16).toString('hex') };
     if (required) delete replacement.loginRequired;
     else replacement.loginRequired = false;
     this.#store.replace(state.record.generation, replacement);
     this.#sessions.clear();
+    this.#attempts = [];
     return true;
   }
 
@@ -109,7 +116,8 @@ export class PanelAuth {
       return { ok: false as const, throttled: true };
     this.#attempts.push(now);
     const state = this.#store.read();
-    if (state.kind !== 'configured') return { ok: false as const, throttled: false };
+    if (state.kind !== 'configured' || state.record.loginRequired === false)
+      return { ok: false as const, throttled: false };
     this.#busy = true;
     try {
       const match = await verifyPanelPassword(state.record, username, password);

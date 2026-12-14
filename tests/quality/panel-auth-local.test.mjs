@@ -129,3 +129,29 @@ test('cancelled interactive setup does not write an account', async (t) => {
   );
   assert.equal(auth.state(), 'unconfigured');
 });
+
+test('native owner mode changes preserve credentials and independent processes observe revocation', async (t) => {
+  const { directory, auth } = fixture(t);
+  await auth.initializeLocal('owner', FIRST);
+  const session = await auth.login('owner', FIRST);
+  const local = new PanelAuth(directory);
+  assert.equal(local.setLoginRequiredLocal(false), true);
+  assert.ok(auth.developmentBinding());
+  assert.equal(auth.authenticate(session.token), null);
+  assert.equal((await auth.login('owner', FIRST)).ok, false);
+  assert.equal(local.setLoginRequiredLocal(true), true);
+  assert.equal(auth.developmentBinding(), null);
+  assert.equal((await auth.login('owner', FIRST)).ok, true);
+  const entry = fileURLToPath(
+    new URL('../../src/modules/host/panel-auth-local.ts', import.meta.url),
+  );
+  for (const action of ['login-off', 'login-on']) {
+    const result = spawnSync(process.execPath, [entry, action], {
+      input: '',
+      encoding: 'utf8',
+      timeout: 5000,
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /operation refused or unconfirmed/);
+  }
+});

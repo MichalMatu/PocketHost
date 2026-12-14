@@ -104,7 +104,11 @@ async function main() {
   const action = process.argv[2];
   if (
     process.argv.length !== 3 ||
-    (action !== 'setup' && action !== 'recover' && action !== 'check') ||
+    (action !== 'setup' &&
+      action !== 'recover' &&
+      action !== 'check' &&
+      action !== 'login-off' &&
+      action !== 'login-on') ||
     process.stdin.isTTY !== true ||
     process.stderr.isTTY !== true ||
     process.env.SSH_CONNECTION !== undefined ||
@@ -113,11 +117,22 @@ async function main() {
     fileURLToPath(import.meta.url) !== LIVE + '/src/modules/host/panel-auth-local.ts' ||
     !hasNativeConsoleAncestry(process.ppid, readConsoleParent)
   ) {
-    throw new Error('Run setup or recover interactively in the deployed local Termux console');
+    throw new Error('Run account operations interactively in the deployed local Termux console');
   }
   const auth = new PanelAuth(productionPanelAccountDirectory());
   if (action === 'check') {
     process.stderr.write('Local console verified. Account state: ' + auth.state() + '\n');
+    return;
+  }
+  if (action === 'login-on' || action === 'login-off') {
+    const required = action === 'login-on';
+    if (!auth.setLoginRequiredLocal(required))
+      throw new Error('Login setting refused');
+    process.stderr.write(
+      required
+        ? 'Panel login enabled.\n'
+        : 'Panel login disabled on trusted private management origins.\n',
+    );
     return;
   }
   let secret = false;

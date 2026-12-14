@@ -147,7 +147,13 @@ export function createPanelAuthBoundary(
     const current = auth.state();
     const localControl = request.headers['x-pockethost-lan-proxy'] === undefined;
     if (current === 'configured' && adminOrigin(request) && auth.developmentBinding())
-      return { state: current, authenticated: false, localControl, loginRequired: false, accessAllowed: true };
+      return {
+        state: current,
+        authenticated: false,
+        localControl,
+        loginRequired: false,
+        accessAllowed: true,
+      };
     const user =
       current === 'configured' && adminOrigin(request)
         ? auth.authenticate(readPanelSessionCookie(request.headers.cookie), touch)
@@ -363,7 +369,8 @@ export function createPanelAuthBoundary(
     if (
       admitted(request, request.method !== 'GET' && request.method !== 'HEAD') &&
       adminOrigin(request) &&
-      (auth.developmentBinding() || auth.authenticate(readPanelSessionCookie(request.headers.cookie)))
+      (auth.developmentBinding() ||
+        auth.authenticate(readPanelSessionCookie(request.headers.cookie)))
     ) {
       OWNER_REQUESTS.add(request);
       next();

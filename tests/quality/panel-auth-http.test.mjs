@@ -240,7 +240,15 @@ test('optional login preserves the account and denies anonymous downgrade or cro
   const login = await post(api + '/login', { username: 'owner', password: FIRST });
   const cookie = login.headers.getSetCookie()[0].split(';')[0];
   const headers = { Cookie: cookie };
-  assert.equal((await post(api + '/login-required', { required: false }, { ...headers, Origin: 'http://evil.test' })).status, 403);
+  assert.equal(
+    (
+      await post(api + '/login-required', { required: false }, {
+        ...headers,
+        Origin: 'http://evil.test',
+      })
+    ).status,
+    403,
+  );
   assert.equal((await post(api + '/login-required', { required: false }, headers)).status, 200);
   assert.ok(new PanelAuth(directory).developmentBinding());
   assert.deepEqual(await (await get(api + '/status')).json(), {

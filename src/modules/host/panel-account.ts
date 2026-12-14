@@ -71,7 +71,8 @@ function parseRecord(raw: string): Record {
   const r = value as Partial<Record>;
   if (
     (Object.keys(r).length !== 5 && Object.keys(r).length !== 6) ||
-    (Object.keys(r).length === 6 && r.loginRequired !== false) ||
+    (Object.keys(r).length === 6 &&
+      (!Object.hasOwn(r, 'loginRequired') || r.loginRequired !== false)) ||
     r.version !== 1 ||
     typeof r.username !== 'string' ||
     !USERNAME.test(r.username) ||
