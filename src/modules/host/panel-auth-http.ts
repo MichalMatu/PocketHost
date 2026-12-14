@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PanelAuth } from './panel-auth.ts';
+import { panelApprovalCode, type PanelApproval } from './panel-auth-approval.ts';
+import { validPanelPassword } from './panel-account.ts';
 import { panelSessionCookies, readPanelSessionCookie } from './panel-auth-cookies.ts';
 
 const API = '/api/v1/panel-auth';
@@ -114,6 +116,7 @@ export function createPanelAuthBoundary(
   auth: PanelAuth,
   port = 8787,
   localAdminReady = () => false,
+  approval?: PanelApproval,
 ) {
   const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
 
@@ -169,6 +172,48 @@ export function createPanelAuthBoundary(
       !adminOrigin(request)
     ) {
       send(response, 403, { error: 'forbidden' });
+      return;
+    }
+    if (approval && (path === API + '/approval' || path === API + '/activate')) {
+      try {
+        const data = await body(request);
+        const action = data.action;
+        if (action !== 'setup' && action !== 'recover') throw new Error('Invalid approval action');
+        const binding = auth.approvalBinding(action);
+        if (!binding) {
+          send(response, 409, { error: 'account-state-changed' });
+          return;
+        }
+        const code = panelApprovalCode(action, data.proof);
+        if (path === API + '/approval' && exactKeys(data, ['action', 'proof'])) {
+          send(response, 200, { code, approved: approval.ready(action, code, binding) });
+          return;
+        }
+        if (path !== API + '/activate' ||
+            !exactKeys(data, ['action', 'proof', 'username', 'password']) ||
+            typeof data.username !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(data.username) ||
+            !validPanelPassword(data.password))
+          throw new Error('Invalid account input');
+        if (!approval.consume(action, code, binding)) {
+          send(response, 403, { error: 'host-approval-required' });
+          return;
+        }
+        if (action === 'setup') await auth.initializeLocal(data.username, data.password);
+        else await auth.recoverLocal(data.username, data.password, binding);
+        // Existing session primitives perform automatic sign-in; a throttled
+        // login leaves a configured account, not an ambiguous setup retry.
+        const result = await auth.login(data.username, data.password);
+        const user = result.ok ? auth.authenticate(result.token, false) : null;
+        response.setHeader('Set-Cookie', panelSessionCookies(result.ok && user ? result.token : null));
+        send(response, 200, {
+          state: 'configured',
+          authenticated: user !== null,
+          localControl: request.headers['x-pockethost-lan-proxy'] === undefined,
+          ...(user ? { username: user.username } : {}),
+        });
+      } catch {
+        send(response, 400, { error: 'account-operation-refused' });
+      }
       return;
     }
     if (auth.state() !== 'configured') {
