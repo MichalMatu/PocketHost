@@ -42,6 +42,32 @@ export async function panelAuthAction(action: "login" | "logout" | "password", d
     throw new Error("Account operation unconfirmed.")
 }
 
+export type PanelApprovalAction = "setup" | "recover"
+
+async function approvalRequest(path: "approval" | "activate", data: Record<string, string>) {
+  const response = await fetch(endpoint + "/" + path, {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "panel-auth" },
+    body: JSON.stringify(data), signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) throw new Error("Account operation refused or unconfirmed.")
+  return response.json() as Promise<unknown>
+}
+
+export async function readPanelApproval(action: PanelApprovalAction, proof: string) {
+  const value = await approvalRequest("approval", { action, proof })
+  const data = value as { code?: unknown; approved?: unknown } | null
+  if (!data || typeof data.code !== "string" || !/^[a-f0-9]{64}$/.test(data.code) || typeof data.approved !== "boolean")
+    throw new Error("Approval status unavailable.")
+  return { code: data.code, approved: data.approved }
+}
+
+export async function activatePanelAccount(action: PanelApprovalAction, proof: string, username: string, password: string) {
+  const status = parseStatus(await approvalRequest("activate", { action, proof, username, password }))
+  if (status.state !== "configured") throw new Error("Account operation unconfirmed.")
+  return status
+}
+
 export type PanelAuthContextValue = {
   status: PanelAuthStatus
   refresh: () => Promise<PanelAuthStatus | null>
