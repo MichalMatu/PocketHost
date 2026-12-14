@@ -173,13 +173,17 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
           send(response, result.throttled ? 429 : 401, { error: 'sign-in-refused' });
           return;
         }
-        response.setHeader('Set-Cookie', panelSessionCookies(result.token));
         const user = auth.authenticate(result.token, false);
+        if (!user) {
+          send(response, 401, { error: 'sign-in-refused' });
+          return;
+        }
+        response.setHeader('Set-Cookie', panelSessionCookies(result.token));
         send(response, 200, {
           state: 'configured',
           authenticated: true,
           localControl: request.headers['x-pockethost-lan-proxy'] === undefined,
-          username: user?.username,
+          username: user.username,
         });
         return;
       }
@@ -217,16 +221,16 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
    * compatibility mode; invalid state cannot fall back to Trusted LAN. */
   async function middleware(request: IncomingMessage, response: ServerResponse, next: () => void) {
     const path = route(request.url);
-    if (!path) {
-      send(response, 400, { error: 'invalid-path' });
-      return;
-    }
-    if (path === API || path.startsWith(API + '/')) {
+    if (path === API || path?.startsWith(API + '/')) {
       await handleAuth(request, response, path);
       return;
     }
     if (auth.state() === 'unconfigured') {
       next();
+      return;
+    }
+    if (!path) {
+      send(response, 400, { error: 'invalid-path' });
       return;
     }
     if (anonymousShell(path, request.method)) {
