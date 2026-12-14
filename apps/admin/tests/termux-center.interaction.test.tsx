@@ -302,6 +302,37 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
+  it("opens a local shell and keeps SSH profiles on the same page with one terminal", async () => {
+    let running = false
+    const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (init?.method === "POST") {
+        expect(JSON.parse(String(init.body))).toEqual({ action: "terminal", name: "start" })
+        running = true
+        return { ok: true, json: async () => ({ terminal: { running, url: "/terminal/" } }) }
+      }
+      if (url === "/api/v1/termux-tools") return { ok: true, json: async () => ({
+        ...tools, tools: tools.tools.map(tool => tool.id === "ttyd" ? { ...tool, state: "detected" } : tool),
+      }) }
+      return { ok: url.includes("mode=ssh-connections"), json: async () => ({
+        connections: [], activeSession: null, terminal: { running, url: running ? "/terminal/" : null },
+      }) }
+    })
+    vi.stubGlobal("fetch", calls)
+    render(<MemoryRouter initialEntries={["/terminal?view=ssh"]}><TermuxCenterPage section="terminal" /></MemoryRouter>)
+    const user = userEvent.setup()
+    const open = await screen.findByRole("button", { name: "Open local shell" })
+    await waitFor(() => expect((open as HTMLButtonElement).disabled).toBe(false))
+    expect(screen.getByRole("heading", { name: "SSH connections" })).toBeTruthy()
+    expect(document.querySelectorAll("iframe")).toHaveLength(0)
+    await user.click(open)
+    await user.click(await screen.findByRole("button", { name: "Start terminal" }))
+    await waitFor(() => expect(document.querySelectorAll("iframe")).toHaveLength(1))
+    expect(screen.getByRole("heading", { name: "SSH connections" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Disconnect terminal" })).toBeTruthy()
+    expect(calls.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
+  })
+
   it("uses the same workspace navigation for Terminal without starting a session", async () => {
     const calls = mount("terminal")
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
