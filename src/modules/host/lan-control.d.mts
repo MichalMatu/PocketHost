@@ -51,3 +51,5 @@ export function createLanRecovery(options: {
   maxCooldownMs?: number;
   now?: () => number;
 }): (() => Promise<LanStatus>) & { health(): LanRecoveryHealth };
+
+export function startLocalAdminGateway(port?: number): Promise<{ close(): Promise<void> }>;

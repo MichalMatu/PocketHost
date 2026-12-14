@@ -110,7 +110,7 @@ function exactKeys(data: Record<string, unknown>, keys: string[]) {
   return Object.keys(data).length === keys.length && keys.every((key) => Object.hasOwn(data, key));
 }
 
-export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
+export function createPanelAuthBoundary(auth: PanelAuth, port = 8787, localAdminReady = () => false) {
   const hosts = new Set(['127.0.0.1:' + port, 'localhost:' + port]);
 
   function admitted(request: IncomingMessage, originRequired = false) {
@@ -139,7 +139,7 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
   function state(request: IncomingMessage, touch = false) {
     const current = auth.state();
     const user =
-      current === 'configured'
+      current === 'configured' && adminOrigin(request)
         ? auth.authenticate(readPanelSessionCookie(request.headers.cookie), touch)
         : null;
     return {
@@ -240,11 +240,24 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
       return;
     }
     if (anonymousShell(path, request.method)) {
+      if (
+        localAdminReady() &&
+        !adminOrigin(request) &&
+        admitted(request) &&
+        request.method === 'GET' &&
+        SHELL.has(path) &&
+        request.headers.accept?.includes('text/html')
+      ) {
+        response.writeHead(302, { Location: 'http://127.0.0.2:' + port + request.url, 'Cache-Control': 'no-store' });
+        response.end();
+        return;
+      }
       next();
       return;
     }
     if (
       admitted(request, request.method !== 'GET' && request.method !== 'HEAD') &&
+      adminOrigin(request) &&
       auth.authenticate(readPanelSessionCookie(request.headers.cookie))
     ) {
       OWNER_REQUESTS.add(request);
@@ -262,6 +275,7 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
     if (auth.state() === 'unconfigured') return true;
     return (
       admitted(request, true) &&
+      adminOrigin(request) &&
       auth.authenticate(readPanelSessionCookie(request.headers.cookie)) !== null
     );
   }

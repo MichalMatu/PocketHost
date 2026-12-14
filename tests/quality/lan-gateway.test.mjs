@@ -407,3 +407,38 @@ test('Python snapshot LAN deadlines are limited to exact supported routes', () =
   assert.equal(upstreamTimeoutMs(root + '/unknown', 'POST'), 5000);
   assert.equal(upstreamTimeoutMs(root, 'DELETE'), 5000);
 });
+
+test('dedicated local admin origin marks only its own requests and retains canonical upstream host', async () => {
+  const backend = createServer((request, response) => {
+    response.end(JSON.stringify({
+      lan: request.headers['x-pockethost-lan-proxy'] ?? null,
+      local: request.headers['x-pockethost-local-admin-proxy'] ?? null,
+      host: request.headers.host,
+    }));
+  });
+  const upstream = await listen(backend);
+  const local = createGateway({
+    bind: '127.0.0.2',
+    mask: '255.0.0.0',
+    admin: true,
+    port: 0,
+    testUpstreamPort: upstream,
+    localAdmin: true,
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      local.once('error', reject);
+      local.listen(0, '127.0.0.2', resolve);
+    });
+    const origin = 'http://127.0.0.2:' + local.address().port;
+    const health = await fetch(origin + '/.well-known/pockethost-lan-health');
+    assert.equal(health.headers.get('x-pockethost-lan-gateway'), 'owned-local-admin');
+    const response = await fetch(origin + '/api/v1/test', {
+      headers: { 'X-PocketHost-Lan-Proxy': '1', 'X-PocketHost-Local-Admin-Proxy': 'fake' },
+    });
+    assert.deepEqual(await response.json(), { lan: null, local: '1', host: '127.0.0.1:' + upstream });
+  } finally {
+    await close(local);
+    await close(backend);
+  }
+});

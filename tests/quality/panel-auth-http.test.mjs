@@ -70,7 +70,8 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   const origin = 'http://127.0.0.1:' + port;
   boundary = createPanelAuthBoundary(auth, port);
   const api = '/api/v1/panel-auth';
-  const get = (path, headers = {}) => fetch(origin + path, { headers });
+  const get = (path, headers = {}) =>
+    fetch(origin + path, { headers: { 'X-PocketHost-Lan-Proxy': '1', ...headers } });
   const post = (path, data, headers = {}) =>
     fetch(origin + path, {
       method: 'POST',
@@ -145,6 +146,7 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   });
   const cookie = login.headers.getSetCookie()[0].split(';')[0];
   const headers = { Cookie: cookie };
+  assert.equal((await fetch(origin + '/api/v1/sites', { headers })).status, 401);
   assert.deepEqual(await (await get('/api/v1/sites', headers)).json(), { owner: true });
   assert.deepEqual(await (await get('/api/v1/hosting-session-fixture', headers)).json(), {
     protected: true,

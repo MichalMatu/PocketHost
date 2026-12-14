@@ -75,7 +75,9 @@ test('auth plugin registers the boundary, strips terminal credentials and closes
   const login = await post('login', { username: 'owner', password: 'synthetic-plugin-password' });
   assert.equal(login.status, 200);
   const cookie = login.headers.getSetCookie()[0].split(';')[0];
-  const terminal = await fetch(origin + '/terminal/', { headers: { Cookie: cookie + '; app=ok' } });
+  const terminal = await fetch(origin + '/terminal/', {
+    headers: { Cookie: cookie + '; app=ok', 'X-PocketHost-Lan-Proxy': '1' },
+  });
   assert.equal(await terminal.text(), 'app=ok');
 
   async function upgrade(credential) {
@@ -89,7 +91,7 @@ test('auth plugin registers the boundary, strips terminal credentials and closes
         port +
         '\r\nOrigin: ' +
         origin +
-        '\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n' +
+        '\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nX-PocketHost-Lan-Proxy: 1\r\n' +
         (credential ? 'Cookie: ' + credential + '\r\n' : '') +
         '\r\n',
     );

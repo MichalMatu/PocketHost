@@ -3,6 +3,7 @@ import type { Plugin } from "vite"
 import { PanelAuth } from "../../../src/modules/host/panel-auth.ts"
 import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
 import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
+import { startLocalAdminGateway } from "../../../src/modules/host/lan-control.mjs"
 import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
 
 export function createPanelAuthPlugin(directory = productionPanelAccountDirectory, port = 8787) {
@@ -14,7 +15,19 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
     enforce: "pre",
     configureServer(server) {
       auth = new PanelAuth(directory())
-      boundary = createPanelAuthBoundary(auth, port)
+      let localGateway: Awaited<ReturnType<typeof startLocalAdminGateway>> | undefined
+      let closed = false
+      boundary = createPanelAuthBoundary(auth, port, () => !!localGateway && !closed)
+      server.httpServer?.once("listening", () => {
+        void startLocalAdminGateway(port).then(async gateway => {
+          if (closed) await gateway.close()
+          else localGateway = gateway
+        }).catch(() => console.warn("Local administrator origin unavailable"))
+      })
+      server.httpServer?.once("close", () => {
+        closed = true
+        void localGateway?.close().catch(() => console.warn("Local administrator origin close unconfirmed"))
+      })
       server.middlewares.use((request, response, next) => {
         void boundary!.middleware(request, response, next).catch(() => {
           if (response.headersSent) { response.destroy(); return }
