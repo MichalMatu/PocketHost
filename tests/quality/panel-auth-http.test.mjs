@@ -121,6 +121,22 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   assert.equal((await get('/node_modules/vite/dist/client/env.mjs')).status, 200);
   assert.equal((await get('/node_modules/vite/dist/client/client.mjs')).status, 401);
   assert.equal((await get('/node_modules/vite/package.json')).status, 401);
+  for (const asset of [
+    '/node_modules/.vite/deps/@base-ui_react_toast.js?v=fixture',
+    '/node_modules/.vite/deps/@tanstack_react-table.js',
+    '/node_modules/.vite/deps/chunk-ABC123.js',
+  ]) {
+    assert.equal((await get(asset)).status, 200);
+    assert.equal((await post(asset, {})).status, 401);
+  }
+  for (const denied of [
+    '/node_modules/@base-ui/react/package.json',
+    '/node_modules/.vite/deps/@base-ui_react_toast.js.map',
+    '/node_modules/.vite/deps/_metadata.json',
+    '/node_modules/.vite/deps/@scope/nested.js',
+  ]) {
+    assert.equal((await get(denied)).status, 401);
+  }
   const redirect = await fetch(origin + '/dashboard?tab=overview', {
     headers: { Accept: 'text/html' },
     redirect: 'manual',

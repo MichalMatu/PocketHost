@@ -71,7 +71,9 @@ function anonymousShell(path: string, method: string | undefined) {
     /^\/(?:services|sites|projects)\/[A-Za-z0-9_-]+$/.test(path) ||
     BOOT_ASSETS.has(path) ||
     /^\/src\/[A-Za-z0-9_./-]+\.(?:tsx?|jsx?|css|svg|png|woff2?)$/.test(path) ||
-    /^\/node_modules\/\.vite\/deps\/[A-Za-z0-9_.-]+\.(?:js|css)$/.test(path)
+    // Vite flattens scoped packages to @scope_package.js in its optimizer cache.
+    // Only single generated JS/CSS filenames, not raw packages or arbitrary files.
+    /^\/node_modules\/\.vite\/deps\/@?[A-Za-z0-9_][A-Za-z0-9_.-]*\.(?:js|css)$/.test(path)
   );
 }
 
