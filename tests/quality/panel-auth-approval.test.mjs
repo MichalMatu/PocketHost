@@ -89,13 +89,13 @@ test('actual gateway first setup needs no grant, admits one winner and retains h
   );
   assert.equal((await post('setup', { ...create, password: 'short' })).status, 400);
   assert.equal((await post('approval', { action: 'setup', proof: proof() })).status, 400);
-  assert.equal((await post('activate', { ...create, action: 'setup', proof: proof() })).status, 400);
+  assert.equal(
+    (await post('activate', { ...create, action: 'setup', proof: proof() })).status,
+    400,
+  );
   assert.equal(auth.state(), 'unconfigured');
   const results = await Promise.all([post('setup', create), post('setup', create)]);
-  assert.deepEqual(
-    results.map((response) => response.status).sort(),
-    [200, 409],
-  );
+  assert.deepEqual(results.map((response) => response.status).sort(), [200, 409]);
   const created = results.find((response) => response.status === 200);
   assert.equal((await created.json()).authenticated, true);
   const cookie = created.headers.getSetCookie()[0].split(';')[0];
