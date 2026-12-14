@@ -35,7 +35,7 @@ test('host approval is exact, single use, generation-bound, expiring and refuses
   assert.throws(() => grant.approve('setup', a, 'unconfigured'));
 });
 
-test('actual gateway setup and recovery require host-approved browser proof, automatically sign in and revoke old sessions', async (t) => {
+test('actual gateway first setup needs no grant, admits one winner and retains host-approved recovery', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'panel-approval-http-'));
   const directory = join(root, 'account');
   const auth = new PanelAuth(directory);
@@ -80,32 +80,28 @@ test('actual gateway setup and recovery require host-approved browser proof, aut
   const get = (route, cookie) => fetch(origin + route, { headers: { cookie } });
   const first = randomBytes(24).toString('hex');
   const next = randomBytes(24).toString('hex');
-  const a = proof(),
-    other = proof(),
-    recovery = proof();
-  const setup = { action: 'setup', proof: a };
-  const create = { ...setup, username: 'owner', password: first };
-  const denied = await post('activate', create);
-  assert.equal(denied.status, 403);
-  const pending = await (await post('approval', setup)).json();
-  assert.equal(pending.approved, false);
-  assert.equal(pending.code, panelApprovalCode('setup', a));
-  assert.equal(auth.state(), 'unconfigured');
-  approval.approve('setup', pending.code, auth.approvalBinding('setup'));
-  assert.equal((await post('activate', { ...create, proof: other })).status, 403);
-  assert.equal((await post('activate', { ...create, proof: pending.code })).status, 403);
-  assert.equal((await post('activate', create, 'http://127.0.0.1:' + rawPort)).status, 403);
+  const recovery = proof();
+  const create = { username: 'owner', password: first };
+  assert.equal((await post('setup', create, 'http://127.0.0.1:' + rawPort)).status, 403);
   assert.equal(
-    (await post('activate', create, origin, { origin: 'http://foreign.test' })).status,
+    (await post('setup', create, origin, { origin: 'http://foreign.test' })).status,
     403,
   );
-  assert.equal((await (await post('approval', setup)).json()).approved, true);
-  const created = await post('activate', create);
-  assert.equal(created.status, 200);
+  assert.equal((await post('setup', { ...create, password: 'short' })).status, 400);
+  assert.equal((await post('approval', { action: 'setup', proof: proof() })).status, 400);
+  assert.equal((await post('activate', { ...create, action: 'setup', proof: proof() })).status, 400);
+  assert.equal(auth.state(), 'unconfigured');
+  const results = await Promise.all([post('setup', create), post('setup', create)]);
+  assert.deepEqual(
+    results.map((response) => response.status).sort(),
+    [200, 409],
+  );
+  const created = results.find((response) => response.status === 200);
   assert.equal((await created.json()).authenticated, true);
   const cookie = created.headers.getSetCookie()[0].split(';')[0];
   assert.equal((await get('/api/v1/fixture', cookie)).status, 200);
-  assert.equal((await post('activate', create)).status, 409);
+  assert.equal((await get('/api/v1/fixture', '')).status, 401);
+  assert.equal((await post('setup', { username: 'other', password: next })).status, 409);
   const recover = { action: 'recover', proof: recovery, username: 'owner', password: next };
   assert.equal((await post('activate', recover)).status, 403);
   const requested = await (await post('approval', { action: 'recover', proof: recovery })).json();
