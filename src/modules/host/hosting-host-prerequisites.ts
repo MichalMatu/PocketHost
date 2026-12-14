@@ -226,7 +226,48 @@ export async function prepareStandardHostTools(
     !selectedPlan(simulation.output, closure)
   )
     throw new Error('Exact standard package plan changed');
-  const applied = await run(APT, ['-y', ...args], { ...standardOptions, timeout: 600000 });
+  // Fetch before any dpkg mutation. Only a confirmed download-only 404 may
+  // refresh signed indexes once, and only the identical reviewed plan may proceed.
+  const download = async () => {
+    const result = await run(APT, ['-y', '--download-only', ...args], {
+      ...standardOptions,
+      timeout: 600000,
+    });
+    if (result.exit !== 0) throw new Error('Standard package download unconfirmed');
+  };
+  try {
+    await download();
+  } catch (error) {
+    const stderr =
+      error && typeof error === 'object' && 'stderr' in error && typeof error.stderr === 'string'
+        ? error.stderr
+        : '';
+    if (!/failed to fetch[^\n]*\b404\b/i.test(stderr))
+      throw new Error('Standard package download failed; inspect package indexes', { cause: error });
+    const refreshed = await run(APT, ['-o', 'APT::Update::Error-Mode=any', 'update'], {
+      ...standardOptions,
+      timeout: 120000,
+    });
+    if (refreshed.exit !== 0) throw new Error('Signed package index refresh incomplete');
+    const next = await planStandardHostTools(run);
+    if (
+      next.state !== 'preview-ready' ||
+      !same(next.missingStandard, current.missingStandard) ||
+      !same(Object.keys(next.selectedVersions).sort(), Object.keys(current.selectedVersions).sort()) ||
+      Object.entries(current.selectedVersions).some(
+        ([name, version]) => next.selectedVersions[name] !== version,
+      )
+    )
+      throw new Error('Standard package plan changed after refresh; review again');
+    await download();
+  }
+  const exact = await run(APT, ['-s', ...args], standardOptions);
+  if (exact.exit !== 0 || exact.output.length >= LIMIT || !selectedPlan(exact.output, closure))
+    throw new Error('Exact standard package plan changed before apply');
+  const applied = await run(APT, ['-y', '--no-download', ...args], {
+    ...standardOptions,
+    timeout: 600000,
+  });
   if (applied.exit !== 0) throw new Error('Standard package preparation requires reconciliation');
   const evidence = await readInstalledTermuxPackageEvidence(run);
   const versions = new Map(evidence.packages.map(({ name, version }) => [name, version]));

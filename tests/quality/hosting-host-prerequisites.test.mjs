@@ -360,15 +360,59 @@ test('standard preparation revalidates exact pins, applies once, checks readback
       if (binary.endsWith('/dpkg-query'))
         return { exit: 0, output: applied ? complete : standardPartial };
       if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
-      if (args.includes('-y')) applied = true;
+      if (args.includes('-y') && !args.includes('--download-only')) applied = true;
       return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
     },
   );
-  const mutations = calls.filter(([, args]) => args.includes('-y'));
+  const mutations = calls.filter(([, args]) => args.includes('-y') && !args.includes('--download-only'));
   assert.equal(mutations.length, 1);
   assert.deepEqual(
-    mutations[0][1].slice(5),
+    mutations[0][1].slice(6),
     Object.entries(standardClosureVersions).map(([name, version]) => name + '=' + version),
   );
   assert.ok(calls.some(([binary]) => binary.endsWith('/ttyd')));
+});
+
+test('only download-only 404 allows one strict refresh and retry of identical standard plan', async () => {
+  for (const scenario of ['recovered', 'changed', 'repeated-404', 'other-error', 'partial-apply']) {
+    let downloads = 0;
+    let refreshes = 0;
+    let mutations = 0;
+    const complete = standardPartial + '\n' + Object.entries(standardClosureVersions)
+      .map(([name, version]) => name + '\tinstalled\t' + version).join('\n');
+    const operation = prepareStandardHostTools({
+      missingStandard: standardMissing,
+      selectedVersions: standardClosureVersions,
+    }, async (binary, args) => {
+      if (binary.endsWith('/dpkg-query')) return { exit: 0, output: mutations ? complete : standardPartial };
+      if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+      if (args.includes('update')) {
+        refreshes++;
+        assert.deepEqual(args, ['-o', 'APT::Update::Error-Mode=any', 'update']);
+        return { exit: 0, output: 'updated' };
+      }
+      if (args.includes('--download-only')) {
+        downloads++;
+        if (scenario !== 'partial-apply' && (downloads === 1 || scenario === 'repeated-404')) {
+          throw Object.assign(new Error('download failed'), {
+            stderr: scenario === 'other-error' ? 'TLS error' : 'E: Failed to fetch https://mirror.invalid/archive.deb 404 Not Found',
+          });
+        }
+        return { exit: 0, output: 'downloaded' };
+      }
+      if (args.includes('-y')) {
+        mutations++;
+        assert.ok(args.includes('--no-download'));
+        if (scenario === 'partial-apply') throw new Error('dpkg interrupted');
+      }
+      return { exit: 0, output: args.includes('install')
+        ? (scenario === 'changed' && refreshes ? standardPreview.replaceAll('0.20.0', '0.21.0') : standardPreview)
+        : 'ok' };
+    });
+    if (scenario === 'recovered') await operation;
+    else await assert.rejects(operation);
+    assert.equal(refreshes, ['recovered', 'changed', 'repeated-404'].includes(scenario) ? 1 : 0, scenario);
+    assert.equal(downloads, ['recovered', 'repeated-404'].includes(scenario) ? 2 : 1, scenario);
+    assert.equal(mutations, ['recovered', 'partial-apply'].includes(scenario) ? 1 : 0, scenario);
+  }
 });
