@@ -1,13 +1,13 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-14
 purpose: Scoped quality evidence and final release gate status
 ---
 
 # Quality gates
 
-**Current:** Local Agent CLOSED_SCOPED / ACCEPTED; FR-01–FR-03 CLOSED / READY_FOR_FRESH_INSTALL. Last guarded LIVE `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`. See [release tracker](FINAL_RELEASE_ACCEPTANCE.md) for exact evidence, original failures, test-only fixes and scope. Earlier receipts and limitations remain in [immutable quality register](https://github.com/MichalMatu/PocketHost/blob/0315bf380be128d333c6c4ffbd4606812f73531b/docs/QUALITY_GATES.md).
+**Current:** see [handoff](HANDOFF_NEXT_CHAT.md). FR-04D open; exact A8 LIVE `e3e91cf0c5dbeaaca4cbbd2c69c297c547ec3b25`. Bootstrap graph 378/378, cold modules 6/6, UX-LOCK 236/236, live API ON denial/OFF 14/14 reads, three-runtime creation and Static lifecycle PASS. Historical release coverage below is not current full regression.
 
 ## 13 December — FR-03 release
 

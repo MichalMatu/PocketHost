@@ -1,72 +1,17 @@
 ---
-status: first-run-corrections
+status: active
 owner: product
-last_reviewed: 2026-12-13
-purpose: FR-04 physical clean Termux and user journey; scoped independent diagnostics
+last_reviewed: 2026-12-14
+purpose: Current FR-04 journey and deferred clean install gate
 ---
 
 # FR-04 — Fresh Install & User Journey
 
-**FR-04A–C CLOSED_SCOPED / ACCEPTED — FR-04D0 FIRST_RUN_CORRECTIONS.** Owner confirms all current Termux data on Galaxy A8 is disposable, all needed code is on GitHub, and existing services are to be removed. No backup or migration required. Owner performs the physical Termux uninstall/reinstall, then follows one interactive step at a time in the current acceptance chat. FR-01–03 accepted on runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [immutable engineering closeout](https://github.com/MichalMatu/PocketHost/blob/25ae99b4812909558933939e73528ec45626cbb4/docs/FINAL_RELEASE_ACCEPTANCE.md). No repeat of qualified 885 backend / 772 UI, coverage, lifecycle or visual QA unless a relevant change requires it. FR-05 follows owner acceptance. This decision covers the selected A8 Termux installation only; no other devices, remote Git history, Cloudflare resources or off-device data may be deleted.
-
-## Preparation checkpoint
-
-**Inventory and independent Mac readiness PASS; owner elected intentional discard.** [Private immutable receipts](https://github.com/MichalMatu/local-agent/commit/0c8b19524da53200a6b37f4b3a9a02239e3b492a): `pockethost-a8-fr04-preservation-inventory-20261213-v1` and `pockethost-mac-fr04-ssh-readiness-20261213-v2`. Mac v1 rejected before execution (60 s finalization reserve); v2 ran successfully. No replay of an unknown task. A8 Android 9/ARM64, both Agents/panel/watch running; DEV and QA clean at qualified runtime SHA, no commits outside cached origin refs. Owned Static, Node, Python, both Agent state, SSH/boot and sibling private panel state exist. Python and legacy state are the largest measured preservation roots. Node local Restic repository/key exist; full-home Restic and export directory absent at known paths. Inventory is not a backup, not a complete list of user data. Mac independently reachable, SSH/scp/keygen available, existing dedicated A8 key candidate and sufficient free space for measured roots; no new SSH session or transfer yet. Exact network/key/size details remain in private receipts. No service stopped, data copied/deleted or configuration changed. Owner explicitly elected no backup and intentional discard of the selected Termux installation, including local app data, services, credentials, backups and local Agent state. Reconciled private Git queues at final preparation: legacy 2358/2358, managed 2/2, zero unmatched. Do not dispatch further tasks to either old A8 installation. Mac Agent remains independent; exact old transport evidence remains private. Next action: owner manually uninstalls/reinstalls Termux on the identified A8. No additional cache cleanup or manual service deletion needed.
-
-## FR-04A — Owner reset (ready)
-
-Preparation complete: read-only inventory, clean Git source, private task/result reconciliation and independent Mac readiness established. Owner explicitly confirmed no important Termux data; all existing local services and data may be discarded, needed source is on GitHub. Skip backup, transfer, restore, cache cleanup and individual service removal. Owner manually uninstalls Termux on the identified Galaxy A8 only, then installs official Termux again. This deliberately erases both local Agent installations, their local history, SSH keys, application data, package state and credentials. Retain private Git transport history; do not address old installation IDs after reset. Do not delete remote tunnels/DNS, repositories or services on other devices. The preparation snapshot is evidence, not a backup. No further old-A8 tasks.
-
-## Owner reset checkpoint
-
-Owner reports Termux and Termux:Boot uninstalled on A8, phone rebooted, connected by USB to MacBook with USB debugging enabled. No further work on old A8 Agent identities. Mac Agent may use bounded ADB USB diagnostics on the positively identified A8 for this FR-04 step; no root, no other connected devices, no sideload/install or settings changes without explicit direction. USB trust prompt is owner-operated. Read-only ADB readiness task `pockethost-mac-fr04-adb-readiness-20261213-v1` submitted; verify terminal result before use. ADB Android shell is not Termux UID; ordinary Termux installer must run inside official Termux. Do not preinstall dependencies to hide first-run issues. Next: verify ADB, then guide owner through official Termux installation.
-
-## FR-04 — ADB readiness PASS
-
-2026-12-13 15:35:29 UTC: Mac Agent task `pockethost-mac-fr04-adb-readiness-20261213-v1` returned terminal `done`, exit 0, no timeout/truncation. [Private result](https://github.com/MichalMatu/local-agent/blob/agent-control/.agent/hosts/macbook-michal/supervisor/cfea4cc3-b54c-4b6d-b9a6-758d12733e98/task-results/pockethost-mac-fr04-adb-readiness-20261213-v1.json), blob `883aefe66127911c87c76d5695432130f9b4e5f2`. ADB available; exactly one device in authorized `device` state, model SM-A530F, Android 9; `com.termux` and `com.termux.boot` not installed. Read-only readiness PASS; no replay, no old A8 Agent dispatch, no device changes. Architecture and fresh app-private environment remain to be verified after Termux installation. Next single owner action: install official Termux from a trusted distribution (no add-ons or manual PocketHost dependencies), confirm installation, then proceed to first launch/baseline. FR-04 remains open; no SSH or PocketHost installation yet.
-
-## FR-04B — Clean environment and SSH fallback
-
-Owner installs official Termux from a consistent trusted distribution, opens it, confirms actual Android/Termux version and fresh app-private HOME/PREFIX. Record baseline before adding anything. Prefer first attempt with documented one-line installer as sole required setup. Optional independent SSH diagnostic path: use Mac Agent read-only readiness, owner installs only OpenSSH, obtains current LAN IP/Termux username and verifies new SSH host key fingerprint directly on phone; authorize a dedicated Mac public key only (private key stays on Mac). Use key-only authentication, trusted LAN, no WAN or port forwarding; do not disable host key checks. If needed, establish SSH before PocketHost as explicitly recorded diagnostic prerequisite, not a product requirement. Do not preinstall PocketHost's dependencies to hide installer problems. Mac Agent may relay bounded owner-approved SSH diagnostics/actions on the clean Samsung; no local Mac project QA/build, credential output, generic remote shell service or unrelated host changes. Use exact verified target for every request. Keep independent connection until new Agent pairing verified, then close temporary SSH listener if owner wishes. No reuse of erased Agent identity or replay of old tasks.
-
-## Current checkpoint — package bootstrap recovery
-
-Owner installed official Termux via F-Droid, enabled Chrome, and opened Termux. USB connectivity became unreliable; ADB is deferred, SSH may be established later over LAN. Owner ran the original main README installer command. Reported several BAD results and a `curl` executable/linker failure referencing an SSL symbol; exact diagnostic text was not captured. PocketHost installation not verified. Recovery underway using `apt update && apt full-upgrade -y`; on this clean environment the owner selected the package maintainer configuration when prompted, including OpenSSL. Review subsequent prompts individually. Next: verify upgrade exit, `curl --version`, then confirm no partial PocketHost checkout/service before retrying the README command. README and installation instructions now document base package preparation; recovery outcome remains pending. No installer source change or release PASS claimed.
-
-## Current checkpoint — SSH diagnostic fallback
-
-Owner confirmed `curl --version` reports 8.24.0 after the full package upgrade; curl startup recovery PASS (exact original SSL symbol remains unknown). A second README install attempt reported unable to fetch some archives; full error and partial installation state unknown. Owner explicitly chose LAN SSH instead of further manual transcription. OpenSSH installation confirmed by owner. Independent Mac probe confirmed reachable SSH and expected hardware address; owner-authorized one-time password enrollment added the dedicated Mac public key. Key-only SSH readback PASS, exit 0, correct SM-A530F / Android 9 and fresh Termux UID. Host key pinned to the observed LAN endpoint after hardware address check; not independently compared on the phone. No old Agent reused. Temporary password was used in private task history; owner must rotate it, and key-only authentication is preferred. No password or network identifiers copied into public docs. Diagnostic task `pockethost-mac-fr04-package-diagnostics-20261213-v1` submitted, awaiting terminal receipt. Next: review package sources, package state, install ownership markers and dependency simulation; do not blindly retry or remove partial state. No PocketHost install PASS yet.
-
-## FR-04C — Install and first-run UX
-
-Use [official README command](../README.md#install-on-a-fresh-termux-device). Pin observed main/installed full SHA; refuse unexpected source changes. Capture first attempt without ad hoc dependency fixes. Verify exit, owned panel/watch services, prepared-disabled bundled Agent, HTTP 200 on phone. Installer currently prints local `http://127.0.0.1:8787/`, LAN settings hint and no Termux:Boot/public endpoint notice. Desired concise success summary: installed/verified panel, actual local URL, tap/open in browser instruction, Agent ready for setup only if verified, LAN disabled and Settings → Network Access instructions, source revision for diagnostics. Show actual LAN URL only after explicit LAN enable and verified address/listener; no automatic unauthenticated LAN or public exposure. No fictional successful service status. If improving installer, one scoped patch with exact targeted QA and real retry on clean/explicitly reset environment; no silent manual correction or fresh installer rerun over partial state.
-
-## Current checkpoint — physical install PASS
-
-Owner changed the Termux mirror to `mirror.accum.se` using the standard mirror selection flow. Owner ran the README installer through the verified MacBook SSH session. Pasted terminal evidence confirms successful installation of 50 system packages, Node.js 26.14.0, Python 3.14.10, npm 12.2.3, both npm lockfile installs (188 and 507 packages), service-daemon start and final cold-bootstrap JSON `PASS`, stage `complete`, deployment `applied`, protected services `unchanged`, Agent `prepared-disabled`, sourceSha/liveSha `63e9525c863b4948b986a01c0cee57e21bc393e6`, health `loopback-http-200`. This is owner-provided terminal evidence, not an independent post-install probe. During activation, the panel temporarily refused connections and the installer displayed no substage progress; it completed without intervention. Record three follow-ups: fresh base package upgrade (documented), alternate mirror recovery (documented), concise activation progress and actionable failure detail (pending). No code patch or repeat of FR-03 QA here. Next: owner opens loopback panel, explicitly enables trusted LAN, verifies Mac browser access and configures a new Agent. FR-04 remains open; no reboot, public admin exposure, old identity reuse, or migration. Rotate temporary SSH password.
-
-## FR-04D0 — First-run corrections and execution readiness
-
-Owner confirms the local panel opens and the explicitly enabled LAN panel works on MacBook. Screenshots of the fresh Local Agent and Settings/Platform show Agent 4.20.16 ready to configure, GitHub not connected, no paired transport, and inaccessible next actions until the account is configured. FR-04A–C closed scoped; actual GitHub/Agent pairing and product journey still pending. At initial observation no new credentials were entered. Owner proposes one coherent correction slice, including GitHub above Local Agent in Management. Scope:
-
-- **FR04-F01 installer:** retain standard README flow, base-package upgrade and conditional mirror recovery; concise stage progress during guarded bootstrap, bounded actual failure stage/reason and useful final verified URL/Agent setup/LAN opt-in guidance. Keep machine-readable terminal report and ownership gates. Never auto-enable LAN or rerun installer over partial state.
-- **FR04-F02 GitHub:** one canonical `/github` Management page immediately above Local Agent. Reuse existing GitHubAccountPanel and Git workspace status; Settings/Platform retains Termux:Boot, not a second GitHub form. Update existing connection links/import flows to canonical route; retain account/token permissions and API behavior. No new API, theme, CSS or duplicate component. Add concise inline or expandable fine-grained token instructions beside Create token: name, resource owner, expiry, select intended repositories (including the new private Agent repository for discovery), Contents Read-only and automatic Metadata Read-only; generate, paste locally, Connect and Test connection. Link directly to GitHub token creation. Explain separate Agent write token restricted to its private repository (Contents Read and write), with no credential values in docs, logs or chat. Reuse existing controls; no lengthy tutorial or duplicate account configuration. Initial status read temporarily disables token entry; make loading explicit and ensure recovery from failed status read without masking errors.
-- **FR04-F03 Local Agent:** use verified prepared-disabled state for clear Not configured/Ready to configure rather than misleading Runit stopped. Hide meaningless activity before pairing (do not hide actual failures or existing configured Agent history). Unconnected GitHub must show an actionable link to /github and hide premature repository/write-token/start controls. After connection, show next step, private empty repo selection/creation guidance, appropriate token explanation and existing Save & Start. Loading/unknown errors distinct from known disconnected; preserve running/paused/stopped and existing pairing behavior.
-- **FR04-F04 qualification:** owner proposal authorizes direction of precise GitHub navigation/route change; before modifying UX-LOCK governed paths document exact allowed edits relative to immutable baseline. No generic exception, redesign or guard weakening. Target existing installer, GitHub account, Local Agent page, platform boot, route/navigation and UX-LOCK tests only; cover initial disconnected, connected, paired, loading/error states and mobile/desktop. Preserve previously passed unrelated QA. Establish a guarded standalone update and rollback path using exact live/source SHAs and owned markers/services before updating this fresh A8; no old DEV updater, blind git switch, fresh reinstall, or unguarded HMR. Use bounded existing SSH relay only where authorized, with execution and verification on A8, not Mac. If tool execution fails, stop rather than repeat unknown task. No public admin, DNS/migration or other changes.
-
-Current source/runtime 63e9525c863b4948b986a01c0cee57e21bc393e6 (owner-provided bootstrap PASS); latest main may be docs-only. Owner-confirmed local/LAN UI; not independently measured after installation. Owner subsequently chose to configure GitHub and the new Agent first to restore native A8 execution for the correction slice. Screenshot confirms GitHub configured locally for the owner account, not yet remotely verified; initial token field was temporarily disabled during status read, then recovered. Next: Test connection, verify repository visibility, pair new Agent and execute one addressed harmless task. Preserve actual configured state during updates; test unconfigured UX using isolated fixtures, not a second phone reset. Source fixes and guarded standalone update are pending; this checkpoint is documentation only.
-
-## Current checkpoint — fresh Agent execution PASS
-
-Owner verified GitHub connection through the normal UI (26 accessible repositories), created a new empty private execution repository, configured the bundled Agent 4.20.16 through Save & Start, and copied the generated pairing instructions. One exact-addressed harmless task was published and independently read back through GitHub Connector. [Private task commit](https://github.com/MichalMatu/pockethost-a8-agent/commit/9bf5a80bc37c3373dfb93a0d9b12c308d84e2be2), [terminal receipt commit](https://github.com/MichalMatu/pockethost-a8-agent/commit/5918a3fcb0257c2916118fcbf216cb41b0095bd5): done, exit 0, output `pockethost-ready`, command elapsed 65 ms, no timeout/truncation/leak, target identity matched, owner console confirms GIT VERIFIED. One task, no replay. Raw log line joins output to next entry when command has no newline; minor presentation observation, not execution failure. Add direct Create private repository link and concise empty-private-repo instructions to FR04-F03. Token fragment appeared in owner screenshot: rotate exposed credential; do not copy it to documentation or task payloads. Next: FR-04D0 scoped code changes, exact UX-LOCK exception and mapped A8 QA, guarded standalone update/rollback. Preserve the newly paired Agent and current credentials; test first-run states with isolated fixtures. No independent post-install live SHA readback beyond owner bootstrap/UI evidence yet. FR-04 overall remains open.
-
-## FR-04D0 — execution authorization and exact UX exception
-
-Owner authorizes autonomous scoped coding, non-destructive QA and guarded deployment without routine prompts; stop Chat Bridge with `lab:stop` only after coding and qualification are complete. Native fresh Agent preflight receipt confirms clean standalone SHA `63e9525c863b4948b986a01c0cee57e21bc393e6`, shallow checkout, HTTP 200, panel/watch/Agent running, 15 GB free. No old IDs. Exact owner-approved UX-LOCK delta: in `apps/admin/src/config/navigation.ts`, add `GitBranch` to the existing lucide import and `{ title: "GitHub", url: "/github", icon: GitBranch }` immediately before the independent service-workspace entries; in `apps/admin/src/config/routes.tsx`, add `{ path: "/github", lazy: page(() => import("@/app/github/page")) },` immediately before Local Agent route. Preserve existing exact Python and Demo exceptions and immutable baseline. Test refusal of unrelated edits. Use concise inline instructions, not new disclosures (existing disclosure ban remains). No other frozen path edits. Current standalone is not DEV; before live switch, qualify a separately guarded exact-root update/rollback path. An isolated A8 QA checkout with baseline ancestry is required because the installer cloned shallowly.
+FR-04A–C/D0 CLOSED_SCOPED; FR-04D OPEN. The owner previously authorized a one-time reset and physical installation on the selected A8 only. That authority is consumed; do not reset or reinstall it again. [Historical onboarding, diagnostics, exact UX exception and receipts](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md). Current state and next actions are solely in [handoff](HANDOFF_NEXT_CHAT.md).
 
 ## FR-04D — Product journey
 
-Owner performs one step and confirms real result before next. Open local panel; enable private LAN and verify from Mac; inspect Dashboard. Configure GitHub using normal UI; new empty private execution repository, fresh installation ID, owner-supplied scoped credentials via panel, copied ChatGPT instructions, one harmless addressed task and local/remote receipt. Use new synthetic Static, Node and Python examples; create/import, provision/start, health/logs, stop/start where relevant, Quick and Named HTTPS on separately approved disposable hostname/account only (no old DNS mutation). Check File Manager, terminal, monitoring and local backup/staging restore with test data. Controlled recovery on owned fixture; physical reboot only with explicit consent and boot prerequisites verified. No restoration of old data into fresh baseline; no production migration.
+Owner confirmed panel and private LAN, GitHub and current native Agent pairing. Actual API ON/OFF readback, three project creations and Static lifecycle passed. Use existing synthetic fixtures from handoff. Complete Node/Python source/stage/provision/runtime/health/logs/stop; owner UI confirmation; File Manager, terminal, monitoring and local backup/staging restore on test data. Quick/Named HTTPS only with separate applicable disposable hostname/account approval. No old data restoration, production migration, reboot or public panel.
 
 ## FR-04D3 — Complete Fresh Install / required runtime readiness
 
@@ -82,7 +27,7 @@ Acceptance contract:
 - Before a successful installation report, verify required executables/libraries and minimal real runtime smoke checks, including ttyd HTTP/WebSocket using an owned disposable inert process, clean package state, actual hosting runtime readiness and panel/Agent status. Required failure must produce an actionable incomplete stage, never false PASS. Keep owner account setup, credentials and explicit access selections separate.
 - Targeted installer/contract regressions for missing ttyd, stale indexes, ABI mismatch, partial failure, idempotent repair, and no removal/unrelated upgrade; real A8 smoke without reinstalling working A8. A truly clean installation must be verified separately on an explicitly authorized disposable environment/device before closing the Fresh Install gate. Prior passed unrelated QA remains valid.
 
-Current checkpoint: candidate `0b19546272f90bb980c7e865fcc0aa2e43d70c4d` DEPLOYED_SCOPED on A8, with actual standard tool installation and shared Packages preview PASS. See [current handoff](HANDOFF_NEXT_CHAT.md#fr-04d3--complete-fresh-install--required-runtime-readiness) for exact evidence. The standard dependency integration was published at `8e48d043` and the real inert terminal probe at `39af52fc`; unfinished FR-04D2 activation was not imported. The bounded stale-index recovery contract and new README command passed targeted QA and were published at `5584031ac1bbd7b1bc886efc57338ae54bb4612b`. The new download-only/refresh/apply path and downloader/base ABI transition still require the genuine clean-base run; earlier incremental A8 installation does not qualify those paths. Owner explicitly deferred physical acceptance on 14 Dec 2026; track separately below. Do not mark Fresh Install PASS based on incremental repair. Resume independent FR-04D2 preactivation work without reinstalling A8; no real account activation, public panel, migration or FR-05 without applicable gates.
+Implementation and incremental readiness passed; the actual clean-base transition remains unqualified. See [historical implementation evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
 
 ## FR-04D3-PHYSICAL — Deferred clean-install acceptance
 
@@ -90,4 +35,54 @@ Current checkpoint: candidate `0b19546272f90bb980c7e865fcc0aa2e43d70c4d` DEPLOYE
 
 ## FR-04E — Closeout
 
-Keep one concise checkpoint here (stage, exact source, receipt, next action). Record actual friction, classify P0/P1 blocker versus deferred P2. Group essential fixes and run only mapped checks on Samsung; use existing ownership gates, no rerun of historical FR-03 except invalidated categories. The standalone install is not the A8 DEV updater; do not invoke old DEV paths on the fresh phone. Stop on unknown task result; never blind replay. No new features, Premium or remote public admin. Final status READY_FOR_FR05 only when actual installation and agreed user journey pass and limitations are explicit. FR-05 and old-service restoration remain separate.
+Record exact runtime, terminal receipts, remaining blockers, owner acceptance and scope in the current handoff. Only mapped checks on A8, no repeat historical FR-03. No old DEV updater. Unknown task = HOLD. FR-05 separate; READY_FOR_FR05 requires actual installation and agreed journey qualification.
+
+## Historical onboarding reference
+
+## Preparation checkpoint
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04A — Owner reset (ready)
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## Owner reset checkpoint
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04 — ADB readiness PASS
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04B — Clean environment and SSH fallback
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## Current checkpoint — package bootstrap recovery
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## Current checkpoint — SSH diagnostic fallback
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04C — Install and first-run UX
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## Current checkpoint — physical install PASS
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04D0 — First-run corrections and execution readiness
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## Current checkpoint — fresh Agent execution PASS
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
+
+## FR-04D0 — execution authorization and exact UX exception
+
+Historical; see [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md).
