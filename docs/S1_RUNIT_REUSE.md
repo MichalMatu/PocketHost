@@ -12,7 +12,7 @@ qualified one owned fixed-template worker; general S1–S4 remains
 **READY_FOR_ACCEPTANCE**, not universally accepted. Headings below saying
 "current" or "not physically tested" refer to the older increment, **not**
 the latest system status. Use the [current MVP tracker](MVP_EXECUTION_PLAN.md)
-and [22 November checkpoint](checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
+and [22 November checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
 for next actions. Preserve this technical record; do not rerun old experiments
 because this reference document contains an earlier pending step.
 

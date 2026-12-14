@@ -63,4 +63,4 @@ This is **a template, not valid deployment config**. The final catch-all is inte
 
 Autostart scripts and current-session service states have since been inspected; **real post-reboot recovery remains open**. This design is still **not applied**. Next Cloudflare change is gated on identifying a dedicated independent A8 application, verifying the Pi tunnel's current public hostname/DNS and planning a safe one-hostname ingress/DNS modification with rollback. No reboot, second connector, public admin exposure or new scheduler.
 
-See [21 November A8 checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md) and [current handoff](HANDOFF_NEXT_CHAT.md) for current state rather than treating this design document as the project backlog.
+See [21 November A8 checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-21-pocket-host-mvp-handoff.md) and [current handoff](HANDOFF_NEXT_CHAT.md) for current state rather than treating this design document as the project backlog.

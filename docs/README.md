@@ -1,6 +1,6 @@
 # PocketHost documentation
 
-The current tree holds **maintained reference documents** only. Long-running sprint transcripts, retired ADR stubs and old checkpoints remain in [unchanged Git history](https://github.com/MichalMatu/PocketHost/tree/d2bacd081ad0879d49a08e3c7fd97789185ad6e4/docs); do not treat historical SHA snapshots as the live A8 state.
+The current tree holds **maintained reference documents** only. Retired checkpoints link to immutable Git versions. Long-running sprint transcripts, retired ADR stubs and old checkpoints remain in [unchanged Git history](https://github.com/MichalMatu/PocketHost/tree/d2bacd081ad0879d49a08e3c7fd97789185ad6e4/docs); do not treat historical SHA snapshots as the live A8 state.
 
 ## Start and operate
 
@@ -15,7 +15,7 @@ The current tree holds **maintained reference documents** only. Long-running spr
 ## Detailed references
 
 - [GitHub integration](GITHUB_INTEGRATION.md), [Python Hosting plan](PYTHON_HOSTING_PLAN.md).
-- [Historical 6 December night handoff](HANDOFF_NIGHT_2026-12-06.md).
+- [Historical 6 December night handoff (Git archive)](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/HANDOFF_NIGHT_2026-12-06.md).
 
 - [Node Hosting](NODE_HOSTING_LAN_MVP.md), [runit services](S1_RUNIT_REUSE.md), [historical MVP integration and Restic evidence](MVP_INTEGRATION_CHECKLIST.md).
 - [Test Lab](TEST_LAB.md), [off-device recovery design](P1_OFF_DEVICE_RESTIC_PLAN.md), [shared tunnel proposal](CLOUDFLARE_SHARED_TUNNEL_MVP.md).

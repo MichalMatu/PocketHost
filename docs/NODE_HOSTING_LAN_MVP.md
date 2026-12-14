@@ -119,7 +119,7 @@ Rollback under its recorded exact SHA. The later `96c2879` source/asset backup
 fix was guarded-deployed, with separate scoped QA at `73b2da8`. **Neither**
 evidence set establishes full latest-browser sign-off, generic independent
 project data recovery, untrusted-code isolation, full G2 or G3. See the
-[current checkpoint](checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
+[current checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
 and [MVP acceptance](MVP_EXECUTION_PLAN.md). No build, app execution or QA
 is implied by this document refresh; new physical/device or automated test
 runs require separately scoped owner approval.

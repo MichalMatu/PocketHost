@@ -21,7 +21,7 @@ purpose: Concise accepted MVP features and evidence boundaries
 | MQTT, health, autostart               | Loopback MQTT and manual diagnostics PASS; 3 boot hooks observed                                        | Actual Android post-reboot recovery not qualified               |
 | G0–G2                                 | 486/486 UI, Node 469 PASS / 1 SKIP and 76.11% line coverage                                             | Current release/source SHA remain separate                      |
 
-**Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
+**Source evidence:** [quality gates](QUALITY_GATES.md), [current handoff](HANDOFF_NEXT_CHAT.md), [hosting and backup acceptance records](MVP_INTEGRATION_CHECKLIST.md), and [21 November device checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-21-pocket-host-mvp-handoff.md). Older checkpoints are in [Git history](checkpoints/README.md).
 
 ## Cloudflare CF-P01 — 12 December
 
@@ -33,7 +33,7 @@ CLOSED_SCOPED / ACCEPTED: common Named publication for Static, Node and Python o
 
 ## Python Hosting scoped release — 10 December
 
-Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest. Generic runtime, PhotoMap and IleStoi with synthetic data, mapped QA, protected-service readback and 15/15 post-deploy views passed. See [release evidence](checkpoints/2026-12-10-python-hosting-release.md). Owner hands-on acceptance and populated live project workflows are separate. No real data imported or public routing enabled.
+Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest. Generic runtime, PhotoMap and IleStoi with synthetic data, mapped QA, protected-service readback and 15/15 post-deploy views passed. See [release evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-10-python-hosting-release.md). Owner hands-on acceptance and populated live project workflows are separate. No real data imported or public routing enabled.
 
 ## Previous release acceptance — 9 December
 
@@ -53,7 +53,7 @@ Post-v1 Sprints 1–7 and scoped CF1 implementation/DEV acceptance are closed. O
 
 ## Hosting Recovery & Autostart
 
-Priority owner request, 11 December 2026. A real A8 reboot exposed a recovery gap; the panel came back but previously running Python apps did not. Node/Static appear stopped in owner screenshots; audit previous intent rather than assume they should all start. See [evidence](checkpoints/2026-12-11-python-live-onboarding.md).
+Priority owner request, 11 December 2026. A real A8 reboot exposed a recovery gap; the panel came back but previously running Python apps did not. Node/Static appear stopped in owner screenshots; audit previous intent rather than assume they should all start. See [evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-11-python-live-onboarding.md).
 
 - R01 — audit existing Static/Node/Python state machines, service ownership, boot hooks and durable records; restore previously running owned Python projects without reimport, data mutation or weakening identity guards. Resolve stale marker only via verified reconciliation (no live matching process/group, free reserved port, exact release and unit, no unresolved switch/archive/lock intent); ambiguous evidence remains unknown.
 - R02 — define common durable desired-running/stopped state and per-project recovery policy, with separate boot restoration and crash restart semantics. Explicit Stop wins and survives restart; do not infer opt-in from a legacy PID or active release. Migration defaults conservative; preserve existing running workloads and never start historically stopped workloads. Retain the single existing runit supervisor; use its capabilities, not a competing scheduler. Design bounded attempts/backoff and terminal failed state; ensure panel-only restart does not restart healthy applications.

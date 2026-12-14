@@ -55,9 +55,9 @@ uninstalled, separately qualified capability.
 The owner selected the **already-paired Galaxy A8 only** for PocketHost execution.
 Get exact private host/installation IDs from verified private task/results, never
 from S22. **Do not pin a historic live SHA in this runbook.** The
-[current handoff](HANDOFF_NEXT_CHAT.md) and [21 November device checkpoint](checkpoints/2026-11-21-pocket-host-mvp-handoff.md)
+[current handoff](HANDOFF_NEXT_CHAT.md) and [21 November device checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-21-pocket-host-mvp-handoff.md)
 record the latest documented live code and acceptance evidence; re-read actual
-device/agent receipts before any new task. The [22 November source checkpoint](checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
+device/agent receipts before any new task. The [22 November source checkpoint](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-11-22-source-modules-documentation-checkpoint.md)
 records the latest docs-only audit; it is **not** a fresh A8 device probe. Old Services S4 QA
 and earlier DEV versions are historical evidence, not the current state.
 

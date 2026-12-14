@@ -17,7 +17,7 @@ CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED. [Current handoff](
 
 **ST-01–ST-04 CLOSED_SCOPED, 9 December 2026.** Final exact-source QA at 4d7ace0 (237/237 files, zero ESLint warnings), guarded deployment and scoped browser review passed; merged branch retirement passed, A8 ref synchronization and owner panel acceptance PASS; CL-01–07 CLOSED_SCOPED; ST-02R is deferred to Companion/Shizuku. No new development without a concrete owner-authorized next scope. [Current acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 
-Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
+Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
 
 ## Completed
 
@@ -74,7 +74,7 @@ No baseline changes or exceptions. Keep current appearance and existing shared c
 - S10: local monitoring deployed scoped; external notification delivery gated.
 - S11: A–B fixture PASS; actual webhook ingress and automatic apply gated.
 - Node persistent-data backups and BM1–BM4B: offline capture, verification, staging-only restore and migration fixture qualified; owner visual, real-data recovery, live activation, key custody/off-device recovery separate.
-- S12 Python Hosting: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE on A8. See [Python Hosting plan](PYTHON_HOSTING_PLAN.md) and [release evidence](checkpoints/2026-12-10-python-hosting-release.md). PHP remains deferred.
+- S12 Python Hosting: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE on A8. See [Python Hosting plan](PYTHON_HOSTING_PLAN.md) and [release evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-10-python-hosting-release.md). PHP remains deferred.
 - Future Applications: persistent non-HTTP Python/Node programs and workers, after Python Hosting qualification; separate scope.
 - Future Laboratory: bounded one-shot code execution and experiments, after Applications; separate scope, distinct from developer Test Lab.
 - CF1: static Quick Tunnel scoped acceptance; two-site continuity qualified, eight simultaneous live tunnels/endurance not certified. CF3: local setup and owner read/save accepted; P07 local file correction qualified. CF-P01/02 accepted; CF-P03 closed scoped; operational migration/production acceptance and broader recovery/endurance separately deferred.
