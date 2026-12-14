@@ -19,10 +19,12 @@ async function listen(server) {
 
 async function close(server) {
   server.closeAllConnections?.();
-  await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  await new Promise((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve())),
+  );
 }
 
-test('one actual HTTP owner session creates and stages isolated Static, Node and Python projects', async () => {
+test('one actual HTTP owner session creates and stages isolated Static, Node and Python projects', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'pockethost-auth-hosting-'));
   const flags = {
     HOME: root,
@@ -56,9 +58,12 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
     const { nodeProjectApi } = await import('../../apps/admin/plugins/node-project-api.ts');
     const { QuickTunnelRegistry } = await import('../../src/modules/host/quick-tunnel-session.mjs');
     const { PythonProjectHost } = await import('../../src/modules/host/python-project-host.ts');
-    const { PythonProjectRuntime } = await import('../../src/modules/host/python-project-runtime.ts');
-    const { PythonProjectWorkflow } = await import('../../src/modules/host/python-project-workflow.ts');
-    const { createPythonProjectHttpApi } = await import('../../src/modules/host/python-project-http.ts');
+    const { PythonProjectRuntime } =
+      await import('../../src/modules/host/python-project-runtime.ts');
+    const { PythonProjectWorkflow } =
+      await import('../../src/modules/host/python-project-workflow.ts');
+    const { createPythonProjectHttpApi } =
+      await import('../../src/modules/host/python-project-http.ts');
     const { hostingOwnerAccess } = await import('../../src/modules/host/hosting-security.ts');
     const free = createSocket();
     const sitePort = await listen(free);
@@ -82,10 +87,17 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
         return { repository, commit, directory, files: { 'server.py': Buffer.from('print(1)') } };
       },
     };
-    const workflow = new PythonProjectWorkflow(projects, runtime, 'pockethost-python-qa', pythonSource);
+    const workflow = new PythonProjectWorkflow(
+      projects,
+      runtime,
+      'pockethost-python-qa',
+      pythonSource,
+    );
     const noNamed = async (_kind, enabled) => ({ publications: [], enabled, tunnel: null });
     const handlers = new Map();
-    const adapterServer = { middlewares: { use: (prefix, handler) => handlers.set(prefix, handler) } };
+    const adapterServer = {
+      middlewares: { use: (prefix, handler) => handlers.set(prefix, handler) },
+    };
     ownedSiteFleetApi(
       () => fleet,
       () => {},
@@ -135,7 +147,10 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
               ...(intent ? { origin, 'x-pockethost-intent': intent } : {}),
               ...(payload === undefined
                 ? {}
-                : { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) }),
+                : {
+                    'content-type': 'application/json',
+                    'content-length': Buffer.byteLength(payload),
+                  }),
             },
           },
           (res) => {
@@ -144,7 +159,11 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
             res.on('error', reject);
             res.on('end', () => {
               const raw = Buffer.concat(chunks).toString('utf8');
-              resolve({ status: res.statusCode, data: raw ? JSON.parse(raw) : null, headers: res.headers });
+              resolve({
+                status: res.statusCode,
+                data: raw ? JSON.parse(raw) : null,
+                headers: res.headers,
+              });
             });
           },
         );
@@ -192,16 +211,24 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
     const deployed = await call(siteRoute + '/deploy', {
       method: 'PUT',
       intent: 'owned-sites',
-      data: { files: [{ name: 'index.html', base64: Buffer.from('fixture-ready').toString('base64') }] },
+      data: {
+        files: [{ name: 'index.html', base64: Buffer.from('fixture-ready').toString('base64') }],
+      },
     });
     assert.equal(deployed.status, 200);
     const start = () => call(siteRoute + '/start', { method: 'POST', intent: 'owned-sites' });
     const stop = () => call(siteRoute + '/stop', { method: 'POST', intent: 'owned-sites' });
     assert.equal((await start()).status, 200);
-    assert.equal(await (await fetch('http://127.0.0.1:' + deployed.data.site.port)).text(), 'fixture-ready');
+    assert.equal(
+      await (await fetch('http://127.0.0.1:' + deployed.data.site.port)).text(),
+      'fixture-ready',
+    );
     assert.equal((await stop()).status, 200);
     assert.equal((await start()).status, 200);
-    assert.equal(await (await fetch('http://127.0.0.1:' + deployed.data.site.port)).text(), 'fixture-ready');
+    assert.equal(
+      await (await fetch('http://127.0.0.1:' + deployed.data.site.port)).text(),
+      'fixture-ready',
+    );
     assert.equal((await stop()).status, 200);
     const nodeCreate = await create(nodePath, 'owned-node-project', 'Node auth fixture');
     assert.equal(nodeCreate.status, 201);
@@ -212,9 +239,19 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
       data: {
         expectedCandidate: null,
         expectedRevision: 0,
-        packageJson: { name: 'auth-fixture', version: '1.0.0', scripts: { start: 'node server.mjs' } },
-        packageLock: { name: 'auth-fixture', version: '1.0.0', lockfileVersion: 3, packages: { '': { name: 'auth-fixture', version: '1.0.0' } } },
-        serverSource: "import http from 'node:http';http.createServer((_,r)=>r.end('ok')).listen(0,'127.0.0.1');",
+        packageJson: {
+          name: 'auth-fixture',
+          version: '1.0.0',
+          scripts: { start: 'node server.mjs' },
+        },
+        packageLock: {
+          name: 'auth-fixture',
+          version: '1.0.0',
+          lockfileVersion: 3,
+          packages: { '': { name: 'auth-fixture', version: '1.0.0' } },
+        },
+        serverSource:
+          "import http from 'node:http';http.createServer((_,r)=>r.end('ok')).listen(0,'127.0.0.1');",
       },
     });
     assert.equal(nodeStage.status, 200);
@@ -251,12 +288,20 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
       assert.equal((await call(route)).status, 401);
     }
     await login();
-    for (const [route, key] of [[staticPath, 'sites'], [nodePath, 'projects'], [pythonPath, 'projects']]) {
+    for (const [route, key] of [
+      [staticPath, 'sites'],
+      [nodePath, 'projects'],
+      [pythonPath, 'projects'],
+    ]) {
       const result = await call(route);
       assert.equal(result.status, 200);
       assert.equal(result.data[key].length, 1);
     }
-    assert.equal((await call('/api/v1/panel-auth/logout', { method: 'POST', intent: 'panel-auth', data: {} })).status, 200);
+    assert.equal(
+      (await call('/api/v1/panel-auth/logout', { method: 'POST', intent: 'panel-auth', data: {} }))
+        .status,
+      200,
+    );
     assert.equal((await call(nodePath)).status, 401);
   } finally {
     try {
@@ -268,7 +313,9 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
       if (server) await close(server);
     } catch (error) {
       safeCleanup = false;
-      throw error;
+      t.after(() => {
+        throw error;
+      });
     } finally {
       for (const [key, value] of Object.entries(previous)) {
         if (value === undefined) delete process.env[key];
