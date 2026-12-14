@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+// @vitest-environment-options {"url":"http://192.168.0.16:18878/security"}
 import { afterEach, expect, it, vi } from "vitest"
 import { cleanup, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -10,15 +12,16 @@ const base = "/api/v1/panel-auth"
 const signedOut = { state: "configured", authenticated: false, localControl: false }
 const signedIn = { ...signedOut, authenticated: true, username: "owner" }
 
-it("does not render protected content before verified status; unconfigured remains available", async () => {
+it("does not render protected content before login; unconfigured shows immediate setup", async () => {
   let complete: ((value: unknown) => void) | undefined
   vi.stubGlobal("fetch", vi.fn(() => new Promise(resolve => { complete = resolve })))
   render(<PanelAuthGate><p>Protected workspace</p><PanelAccountCard /></PanelAuthGate>)
   expect(screen.queryByText("Protected workspace")).toBeNull()
   await waitFor(() => expect(complete).toBeDefined())
   complete?.({ ok: true, json: async () => ({ ...signedOut, state: "unconfigured" }) })
-  await screen.findByText("Protected workspace")
-  expect(screen.getByText("Not configured · Trusted LAN")).toBeTruthy()
+  await screen.findByRole("button", { name: "Create administrator" })
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+  expect(screen.queryByLabelText("Request ID")).toBeNull()
 })
 
 it("signs in through the central API, verifies the session, and signs out", async () => {
