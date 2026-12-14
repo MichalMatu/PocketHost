@@ -24,7 +24,6 @@ import type { Plugin } from "vite"
 import { readNodeProjectJson as readJson } from "../../../src/modules/host/node-project-http-body.ts"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
-
 /** Node hosting; LAN mutations require owner access. */
 export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])

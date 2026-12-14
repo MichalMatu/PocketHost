@@ -200,7 +200,6 @@ export function useNodeProjectController(routeProject?: string | null) {
     })
     return () => { active = false }
   }, [catalogState, projects, selectedId, invalidateRead, beginInspection, resetLogs])
-
   const action = (fn: () => Promise<void>, scope = "project") => {
     if (actionInFlight.current) return
     actionInFlight.current = true
