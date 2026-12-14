@@ -3,7 +3,15 @@ import { createConnection } from 'node:net';
 import { request } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
 import os from 'node:os';
-import { chmodSync, lstatSync, mkdirSync, mkdtempSync, rmdirSync, unlinkSync, type Stats } from 'node:fs';
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  rmdirSync,
+  unlinkSync,
+  type Stats,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -403,9 +411,17 @@ export async function verifyTerminalRuntime(): Promise<void> {
       probe.end();
     });
   } finally {
-    const stopped = await terminal.stop();
-    if (stopped.running || (await socketOpen(socketPath)))
-      throw new Error('Terminal probe cleanup unconfirmed');
-    rmdirSync(scratch);
+    await cleanupTerminalProbe(terminal, socketPath, scratch);
   }
+}
+
+async function cleanupTerminalProbe(
+  terminal: TermuxTerminal,
+  socketPath: string,
+  scratch: string,
+): Promise<void> {
+  const stopped = await terminal.stop();
+  if (stopped.running || (await socketOpen(socketPath)))
+    throw new Error('Terminal probe cleanup unconfirmed');
+  rmdirSync(scratch);
 }
