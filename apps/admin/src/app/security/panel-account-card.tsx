@@ -5,7 +5,6 @@ import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { panelAuthAction, usePanelAuth } from "./panel-auth-client"
-import { PanelAccountApproval } from "./panel-account-approval"
 
 export function PanelAccountCard() {
   const context = usePanelAuth()
@@ -41,10 +40,6 @@ export function PanelAccountCard() {
   return <Card>
     <CardHeader><CardTitle><h2>Administrator account</h2></CardTitle></CardHeader>
     <CardContent className="space-y-4">
-      {status.state === "unconfigured" && <>
-        <p>Not configured · Trusted LAN</p>
-        <PanelAccountApproval action="setup" refresh={refresh} />
-      </>}
       {status.authenticated && <>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>{status.username}</span>
