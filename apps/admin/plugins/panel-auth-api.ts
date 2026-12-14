@@ -1,0 +1,53 @@
+import type { IncomingMessage, ServerResponse } from "node:http"
+import type { Plugin } from "vite"
+import { PanelAuth } from "../../../src/modules/host/panel-auth.ts"
+import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
+import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
+import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
+
+export function createPanelAuthPlugin() {
+  let auth: PanelAuth | undefined
+  let boundary: ReturnType<typeof createPanelAuthBoundary> | undefined
+  const plugin: Plugin = {
+    name: "pockethost-panel-auth",
+    apply: "serve",
+    enforce: "pre",
+    configureServer(server) {
+      auth = new PanelAuth(productionPanelAccountDirectory())
+      boundary = createPanelAuthBoundary(auth)
+      server.middlewares.use((request, response, next) => {
+        void boundary!.middleware(request, response, next).catch(() => {
+          if (response.headersSent) { response.destroy(); return }
+          response.statusCode = 503
+          response.setHeader("Cache-Control", "no-store")
+          response.end('{"error":"panel-auth-unavailable"}')
+        })
+      })
+    },
+  }
+
+  function terminalBypass(request: IncomingMessage, response?: ServerResponse) {
+    if (!auth || !boundary) return false
+    const token = readPanelSessionCookie(request.headers.cookie)
+    const preActivation = auth.state() === "unconfigured"
+    if (response ? !preActivation && !hasPanelOwnerSession(request) : !boundary.terminalUpgradeAllowed(request))
+      return false
+    // ttyd is not the management session authority; never forward its cookie.
+    const cookie = withoutPanelSessionCookie(request.headers.cookie)
+    if (cookie) request.headers.cookie = cookie
+    else delete request.headers.cookie
+    if (!response) {
+      // Existing upgraded streams must not survive activation or session revocation.
+      const socket = request.socket
+      const timer = setInterval(() => {
+        if (!auth || (preActivation ? auth.state() !== "unconfigured" : !auth.authenticate(token, false)))
+          socket.destroy()
+      }, 1000)
+      timer.unref()
+      socket.once("close", () => clearInterval(timer))
+    }
+    return undefined
+  }
+
+  return { plugin, terminalBypass }
+}

@@ -356,3 +356,38 @@ test('GitHub route and navigation exception preserves all unrelated accepted sou
     assert.ok(uxPathPolicy(file, 'D'));
   }
 });
+
+test('FR-04D2 app and Vite changes admit only the exact owner-approved auth integration', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const target of ['apps/admin/src/App.tsx', 'apps/admin/vite.config.ts']) {
+    const before = execFileSync(
+      'git',
+      ['show', '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7:' + target],
+      { cwd: root, encoding: 'utf8' },
+    );
+    const after = readFileSync(new URL(target, root), 'utf8');
+    const check = (candidate) =>
+      inspectUxChanges(
+        [{ file: target, status: 'M' }],
+        () => before,
+        () => candidate,
+      );
+    assert.deepEqual(check(after), []);
+    for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
+    const negatives = target.endsWith('App.tsx')
+      ? [
+          after.replace('<PanelAuthGate>', '<div>'),
+          after.replace('storageKey="vite-ui-theme"', 'storageKey="other"'),
+          after.replace('<RouterProvider router={router} />', '<RouterProvider router={other} />'),
+        ]
+      : [
+          after.replace('panelAuth.plugin, react()', 'react(), panelAuth.plugin'),
+          after.replace('bypass: panelAuth.terminalBypass', 'bypass: () => undefined'),
+          after.replace('ws: true, bypass:', 'ws: false, bypass:'),
+        ];
+    for (const candidate of [...negatives, after + '\n// unrelated change\n']) {
+      assert.notEqual(candidate, after);
+      assert.ok(check(candidate).length, candidate);
+    }
+  }
+});

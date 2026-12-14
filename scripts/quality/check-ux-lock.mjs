@@ -131,6 +131,45 @@ function approvedSecurityNavigation(source) {
     );
 }
 
+// Owner-approved 14 December FR-04D2 auth integration. Compare whole files
+// against the immutable baseline; neither foundation gains a general exception.
+function approvedPanelAuthApp(source) {
+  const importAnchor = 'import { initGTM } from "@/utils/analytics"\n';
+  const router = '            <RouterProvider router={router} />';
+  if (source.split(importAnchor).length !== 2 || source.split(router).length !== 2) return null;
+  return source
+    .replace(
+      importAnchor,
+      importAnchor + 'import { PanelAuthGate } from "@/app/security/panel-auth-gate"\n',
+    )
+    .replace(
+      router,
+      '            <PanelAuthGate><RouterProvider router={router} /></PanelAuthGate>',
+    );
+}
+
+function approvedPanelAuthVite(source) {
+  if (!source) return null;
+  const importAnchor = 'import { defineConfig } from "vite"\n';
+  const plugins = 'export default defineConfig({\n  plugins: [react(),';
+  const terminal = '"/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true },';
+  if ([importAnchor, plugins, terminal].some((anchor) => source.split(anchor).length !== 2))
+    return null;
+  return source
+    .replace(
+      importAnchor,
+      importAnchor + 'import { createPanelAuthPlugin } from "./plugins/panel-auth-api.ts"\n',
+    )
+    .replace(
+      plugins,
+      'const panelAuth = createPanelAuthPlugin()\n\nexport default defineConfig({\n  plugins: [panelAuth.plugin, react(),',
+    )
+    .replace(
+      terminal,
+      '"/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass },',
+    );
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -144,6 +183,8 @@ export function uxPathPolicy(file, status) {
     return status === 'M' ? null : 'Demo registration may only be removed';
   if (approvedPythonNavigationEdits.has(file))
     return status === 'M' ? null : 'Python navigation may only be modified exactly';
+  if (file === 'apps/admin/src/App.tsx')
+    return status === 'M' ? null : 'Panel auth app integration may only be modified exactly';
   if (approvedSharedPaths.has(file))
     return approvedSharedPaths.get(file) === status ? null : 'shared path status not approved';
   if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
@@ -248,6 +289,12 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       continue;
     }
     if (approvedDemoRemovals.has(file) || approvedSecurityRemovals.has(file)) continue;
+    if (file === 'apps/admin/src/App.tsx') {
+      const expected = approvedPanelAuthApp(readBefore(file));
+      if (!expected || readAfter(file) !== expected)
+        errors.push(file + ': unrelated change outside the approved panel auth integration');
+      continue;
+    }
     if (approvedDemoConfigEdits.has(file)) {
       let expected = readBefore(file);
       for (const fragment of approvedDemoConfigEdits.get(file)) {
@@ -263,11 +310,13 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubRoute =
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
+      const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
       if (
         actual !== expected &&
         actual !== pythonRegistration &&
         actual !== githubRoute &&
-        actual !== securityRoute
+        actual !== securityRoute &&
+        actual !== panelAuthVite
       )
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;
