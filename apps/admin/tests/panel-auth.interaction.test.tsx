@@ -1,0 +1,71 @@
+import { afterEach, expect, it, vi } from "vitest"
+import { cleanup, render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { PanelAuthGate } from "@/app/security/panel-auth-gate"
+import { PanelAccountCard } from "@/app/security/panel-account-card"
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+const base = "/api/v1/panel-auth"
+const signedOut = { state: "configured", authenticated: false, localControl: false }
+const signedIn = { ...signedOut, authenticated: true, username: "owner" }
+
+it("does not render protected content before verified status; unconfigured remains available", async () => {
+  let complete: ((value: unknown) => void) | undefined
+  vi.stubGlobal("fetch", vi.fn(() => new Promise(resolve => { complete = resolve })))
+  render(<PanelAuthGate><p>Protected workspace</p><PanelAccountCard /></PanelAuthGate>)
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+  await waitFor(() => expect(complete).toBeDefined())
+  complete?.({ ok: true, json: async () => ({ ...signedOut, state: "unconfigured" }) })
+  await screen.findByText("Protected workspace")
+  expect(screen.getByText("Not configured · Trusted LAN")).toBeTruthy()
+})
+
+it("signs in through the central API, verifies the session, and signs out", async () => {
+  let authenticated = false
+  let accepted = false
+  const calls = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === base + "/status") return { ok: true, json: async () => authenticated ? signedIn : signedOut }
+    if (url === base + "/login") {
+      if (!accepted) return { ok: false, status: 401 }
+      authenticated = true
+      return { ok: true, json: async () => signedIn }
+    }
+    if (url === base + "/logout") {
+      authenticated = false
+      return { ok: true, json: async () => signedOut }
+    }
+    throw new Error("Unexpected request " + String(options?.method))
+  })
+  vi.stubGlobal("fetch", calls)
+  const user = userEvent.setup()
+  render(<PanelAuthGate><p>Protected workspace</p><PanelAccountCard /></PanelAuthGate>)
+  await user.type(await screen.findByLabelText("Username"), "owner")
+  await user.type(screen.getByLabelText("Password"), "synthetic-fixture-password")
+  await user.click(screen.getByRole("button", { name: "Sign in" }))
+  await screen.findByText("Sign-in refused.")
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+  accepted = true
+  await user.type(screen.getByLabelText("Password"), "synthetic-fixture-password")
+  await user.click(screen.getByRole("button", { name: "Sign in" }))
+  await screen.findByText("Protected workspace")
+  expect(screen.queryByLabelText("Owner token")).toBeNull()
+  await user.click(screen.getByRole("button", { name: "Sign out" }))
+  await screen.findByLabelText("Username")
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+})
+
+it("fails closed on unavailable or invalid account state", async () => {
+  const calls = vi.fn(async () => ({ ok: false, status: 503 }))
+  vi.stubGlobal("fetch", calls)
+  const user = userEvent.setup()
+  render(<PanelAuthGate><p>Protected workspace</p></PanelAuthGate>)
+  await screen.findByText("Authentication status unavailable.")
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+  calls.mockImplementation(async () => ({ ok: true, status: 200, json: async () => ({
+    ...signedOut, state: "invalid",
+  }) }))
+  await user.click(screen.getByRole("button", { name: "Retry" }))
+  await screen.findByText("Account storage requires local review.")
+  expect(screen.queryByText("Protected workspace")).toBeNull()
+})
