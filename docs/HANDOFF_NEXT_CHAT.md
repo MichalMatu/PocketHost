@@ -15,7 +15,14 @@ FR-01A focused format/admin types/UI [PASS](https://github.com/MichalMatu/local-
 
 ## FR-04D2 — Panel authentication and Security UX (current execution handoff)
 
-**OPEN / OWNER_SCOPE_APPROVED / EXECUTION_HANDOFF.** Owner reviewed the actual LAN Security screen, identified missing token provisioning and asked to continue with one administrator login/password, native CMS elements and end-to-end implementation in a new execution chat. Earlier Security visual acceptance is not granted. Trusted LAN stays active until deliberate local account setup and verified recovery. [Execution scope, transport, UX-LOCK and E2E contract](PANEL_AUTH_MVP.md). No new runtime work or activation performed by this documentation commit. FR-04D hosting journey remains open.
+**IN_PROGRESS / OWNER_SCOPE_APPROVED.** [Execution scope, transport, UX-LOCK and E2E contract](PANEL_AUTH_MVP.md). Trusted LAN stays active until deliberate local owner account setup and verified recovery. FR-04D hosting journey remains open. No runtime change or real account activation.
+
+- Candidate branch `fr04d2-panel-auth-mvp`, HEAD `0315fec7ca800d8d7b8e3b9b716e4ec9dabd5b3b`. A8 LIVE verified `83d722f9b133491ed29dca716f8446cbbd635cfb`. Current native paired Agent and private queue verified, no retired installer/updater.
+- Core account/session fixture QA passed at `836ad71b`; formatter-only correction `ae159e92` passed format and UX-LOCK 227/227. See private queue commits `69d2c1af` and `12cc3ee4`. HTTP boundary at `74ba4abe` failed structure (unsupported source extension); types and node checks skipped. Candidate now uses typed cookie helper and exact A8 formatting.
+- Current task: `pockethost-fr04d2-panel-auth-http-qa-20261214-v2` (queue commit `8ce51da7`); read its exact receipt before any next execution or branch edit. Do not duplicate pending tasks. HTTP contract is not registered in LIVE.
+- Required next work: qualify HTTP, local owner-only setup/recovery, native Security feature UI, central gate and terminal session revocation, hosting tokenless authorization, cookie isolation across hosted origins, real A8 E2E and controlled deploy. Vite 8.3.6 pre-upstream WebSocket bypass and ephemeral 127.0.0.2 bind observed on A8; separate loopback admin origin is a candidate design, not deployed. Plain HTTP LAN exposes credentials/session to network interception; owner must accept this limitation before real LAN sign-in.
+- Narrow UX-LOCK exception requires explicit owner approval: `apps/admin/src/App.tsx` only import and wrap RouterProvider with feature-local PanelAuthGate; `apps/admin/vite.config.ts` only register central panel auth plugin first and attach auth admission to existing terminal proxy. Amend `scripts/quality/check-ux-lock.mjs` and `tests/quality/ux-lock.test.mjs` only for exact approved expressions and negative coverage; immutable baseline and all existing checks remain. No frozen files modified. Continue independent safe work while awaiting decision; no `lab:stop` yet.
+
 
 ## FR-04D1 — Security Center (prior deployed scope, Trusted LAN active)
 
