@@ -115,7 +115,10 @@ test('cold bootstrap prepares and qualifies shared hosting before starting the p
 test('standard tools must start successfully before state creation and service activation', () => {
   const verify = bootstrap.indexOf('await verifyStandardHostTools()');
   assert.ok(verify > bootstrap.indexOf("report.stage = 'standard-tools-verify'"));
-  assert.ok(verify < bootstrap.indexOf('  createOwnedState();'));
+  const terminal = bootstrap.indexOf('await verifyTerminalRuntime()');
+  assert.ok(terminal > verify);
+  assert.ok(terminal < bootstrap.indexOf('  createOwnedState();'));
+  assert.ok(bootstrap.includes("report.terminalRuntime = 'http-websocket-qualified'"));
   assert.ok(verify < bootstrap.indexOf("report.stage = 'agent-prepare'"));
   assert.ok(installer.indexOf(packageRefresh) < installer.indexOf(packageInstall));
   assert.match(installer, /standard package installation incomplete/);

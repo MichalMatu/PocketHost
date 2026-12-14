@@ -1,5 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createConnection } from 'node:net';
+import { createConnection, createServer } from 'node:net';
+import { request } from 'node:http';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdtempSync, rmdirSync } from 'node:fs';
+import path from 'node:path';
 import os from 'node:os';
 
 const PREFIX = '/data/data/com.termux/files/usr';
@@ -218,5 +222,100 @@ export class TermuxTerminal {
     }
     this.remoteProfileId = null;
     return { running: false, url: null };
+  }
+}
+
+/** Real fresh-install qualification: disposable, non-writable loopback ttyd,
+ * fixed inert child, HTTP and WebSocket handshakes, then verified stop.
+ * Never starts the owner's shell, touches the production port or adopts a listener.
+ */
+export async function verifyTerminalRuntime(): Promise<void> {
+  const listener = createServer();
+  const port = await new Promise<number>((resolve, reject) => {
+    listener.once('error', reject);
+    listener.listen(0, '127.0.0.1', () => {
+      const address = listener.address();
+      if (!address || typeof address === 'string') {
+        listener.close(() => reject(new Error('Terminal probe port unavailable')));
+        return;
+      }
+      listener.close((error) => (error ? reject(error) : resolve(address.port)));
+    });
+  });
+  if (port === PORT) throw new Error('Terminal probe port conflicts with production port');
+  const scratch = mkdtempSync(path.join(PREFIX, 'tmp', 'pockethost-terminal-probe-'));
+  const plan = terminalLaunchPlan();
+  const terminal = new TermuxTerminal({
+    ...plan,
+    port,
+    args: [
+      '--interface',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--once',
+      '--max-clients',
+      '1',
+      '--base-path',
+      BASE,
+      '--cwd',
+      scratch,
+      PREFIX + '/bin/sleep',
+      '15',
+    ],
+  });
+  try {
+    if (!(await terminal.start()).running) throw new Error('Terminal probe startup failed');
+    const page = await fetch('http://127.0.0.1:' + port + BASE + '/', {
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    });
+    if (page.status !== 200 || !page.headers.get('content-type')?.includes('text/html')) {
+      await page.body?.cancel();
+      throw new Error('Terminal probe HTTP failed');
+    }
+    await page.arrayBuffer();
+    const key = randomBytes(16).toString('base64');
+    const accept = createHash('sha1')
+      .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
+      .digest('base64');
+    await new Promise<void>((resolve, reject) => {
+      const probe = request({
+        host: '127.0.0.1',
+        port,
+        path: BASE + '/ws',
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          Connection: 'Upgrade',
+          Upgrade: 'websocket',
+          'Sec-WebSocket-Version': '13',
+          'Sec-WebSocket-Protocol': 'tty',
+          'Sec-WebSocket-Key': key,
+        },
+      });
+      probe.once('error', reject);
+      probe.once('response', (response) => {
+        response.destroy();
+        reject(new Error('Terminal probe WebSocket refused'));
+      });
+      probe.once('upgrade', (response, socket) => {
+        socket.destroy();
+        if (
+          response.statusCode !== 101 ||
+          response.headers['sec-websocket-accept'] !== accept ||
+          response.headers['sec-websocket-protocol'] !== 'tty'
+        ) {
+          reject(new Error('Terminal probe WebSocket unverified'));
+          return;
+        }
+        resolve();
+      });
+      probe.end();
+    });
+  } finally {
+    const stopped = await terminal.stop();
+    if (stopped.running || (await portOpen(port)))
+      throw new Error('Terminal probe cleanup unconfirmed');
+    rmdirSync(scratch);
   }
 }

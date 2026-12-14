@@ -24,6 +24,7 @@ import {
   planHostingHostPackages,
   verifyStandardHostTools,
 } from '../../src/modules/host/hosting-host-prerequisites.ts';
+import { verifyTerminalRuntime } from '../../src/modules/host/termux-terminal.ts';
 import {
   prepareHostingRuntime,
   selectPreparedPythonProfile,
@@ -192,6 +193,10 @@ async function main() {
   report.stage = 'standard-tools-verify';
   console.error('Verifying standard Termux tools and shared-library compatibility...');
   await verifyStandardHostTools();
+  report.stage = 'terminal-runtime-verify';
+  console.error('Verifying disposable terminal HTTP and WebSocket runtime...');
+  await verifyTerminalRuntime();
+  report.terminalRuntime = 'http-websocket-qualified';
   createOwnedState();
   report.stage = 'hosting-prepare';
   console.error('Preparing standard hosting runtimes (Termux and Debian Python)...');
