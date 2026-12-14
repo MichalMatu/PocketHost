@@ -189,10 +189,13 @@ export function createPanelAuthBoundary(
           send(response, 200, { code, approved: approval.ready(action, code, binding) });
           return;
         }
-        if (path !== API + '/activate' ||
-            !exactKeys(data, ['action', 'proof', 'username', 'password']) ||
-            typeof data.username !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(data.username) ||
-            !validPanelPassword(data.password))
+        if (
+          path !== API + '/activate' ||
+          !exactKeys(data, ['action', 'proof', 'username', 'password']) ||
+          typeof data.username !== 'string' ||
+          !/^[A-Za-z0-9._-]{1,64}$/.test(data.username) ||
+          !validPanelPassword(data.password)
+        )
           throw new Error('Invalid account input');
         if (!approval.consume(action, code, binding)) {
           send(response, 403, { error: 'host-approval-required' });
@@ -204,7 +207,10 @@ export function createPanelAuthBoundary(
         // login leaves a configured account, not an ambiguous setup retry.
         const result = await auth.login(data.username, data.password);
         const user = result.ok ? auth.authenticate(result.token, false) : null;
-        response.setHeader('Set-Cookie', panelSessionCookies(result.ok && user ? result.token : null));
+        response.setHeader(
+          'Set-Cookie',
+          panelSessionCookies(result.ok && user ? result.token : null),
+        );
         send(response, 200, {
           state: 'configured',
           authenticated: user !== null,
