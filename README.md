@@ -25,19 +25,13 @@ During installation or lengthy QA, keep Termux visible in the foreground with th
 
 ## Install on a fresh Termux device
 
-On a **fresh** official Termux installation (not Android's system shell), first update the base packages to avoid mismatched shared libraries:
+Run this single command **only in a fresh official Termux installation** (not Android's system shell or an existing configured host). The initial APT step prepares the downloader and its current OpenSSL dependencies; a general full upgrade is not a routine PocketHost prerequisite.
 
 ```sh
-apt update && apt full-upgrade -y
+apt-get -o APT::Update::Error-Mode=any update && apt-get --no-remove -y install curl openssl && curl --version >/dev/null && bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/MichalMatu/PocketHost/main/install.sh | sh'
 ```
 
-If asked whether to replace an unmodified package configuration (for example `openssl.cnf`), choose the package maintainer's version on this clean installation. Do not apply that choice blindly to an existing customized installation. Wait for the upgrade to finish successfully, then run the installer:
-
-```sh
-pkg install -y curl && bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/MichalMatu/PocketHost/main/install.sh | sh'
-```
-
-The installer downloads PocketHost, installs the required Termux packages (`nodejs`, `git`, `curl`, `python`, `termux-services`) and both lockfile-pinned npm dependency sets, then registers and starts **only** PocketHost's own runit panel services. It prints the local panel URL `http://127.0.0.1:8787/`. The network settings can enable a private-LAN address after installation. Internet access is needed to download packages and source. If `curl` reports a missing SSL symbol, stop and follow the [bootstrap troubleshooting steps](docs/INSTALLATION.md#fresh-termux-package-preparation) before retrying.
+The installer prepares the required Termux and npm dependencies, including the shared standard-tools plan (ttyd, Restic, OpenSSH, Cloudflared and Mosquitto), verifies executable startup, disposable terminal HTTP/WebSocket and hosting readiness, then registers and starts **only** PocketHost's own runit panel services. Network tools are installed, not automatically enabled. It prints the local panel URL `http://127.0.0.1:8787/`. The network settings can enable a private-LAN address after installation. Internet access is needed to download packages and source. If `curl` reports a missing SSL symbol, stop and follow the [bootstrap troubleshooting steps](docs/INSTALLATION.md#fresh-termux-package-preparation) before retrying.
 
 **Fresh-install only:** it refuses to overwrite an existing PocketHost checkout, service or owner record; do not run it on an already configured A8 or as an upgrade. For a specific published release, prefix the command with `POCKETHOST_REF=v1.0.1` after that tag exists. This does **not** install Termux:Boot, guarantee Android reboot persistence, or publish the unauthenticated admin interface to the Internet. See [installation details](docs/INSTALLATION.md).
 
