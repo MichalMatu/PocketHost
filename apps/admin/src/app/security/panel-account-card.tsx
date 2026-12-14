@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Field, FieldLabel, FieldError } from "@/components/ui/field"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { panelAuthAction, usePanelAuth } from "./panel-auth-client"
+import { PanelAccountApproval } from "./panel-account-approval"
 
 export function PanelAccountCard() {
   const context = usePanelAuth()
@@ -42,7 +43,7 @@ export function PanelAccountCard() {
     <CardContent className="space-y-4">
       {status.state === "unconfigured" && <>
         <p>Not configured · Trusted LAN</p>
-        <p className="text-sm text-muted-foreground">Create the administrator on the local Termux console. The panel remains accessible until setup.</p>
+        <PanelAccountApproval action="setup" refresh={refresh} />
       </>}
       {status.authenticated && <>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,7 +74,7 @@ export function PanelAccountCard() {
             {busy === "password" && <LoadingSpinner inline size="sm" />} Change password
           </Button>
         </form>
-        <p className="text-sm text-muted-foreground">Recover access on the local Termux console.</p>
+        
       </>}
       {error && <FieldError>{error}</FieldError>}
     </CardContent>
