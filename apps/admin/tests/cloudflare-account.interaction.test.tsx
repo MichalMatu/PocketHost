@@ -15,7 +15,10 @@ describe("Cloudflare account", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ configured: true, account, zone: null, inventory }) })
     vi.stubGlobal("fetch", fetcher)
     renderWithToast(<CloudflareAccountPanel />)
-    fireEvent.click(await screen.findByRole("button", { name: "Configure Cloudflare" }))
+    const configure = await screen.findByRole("button", { name: "Configure Cloudflare" }) as HTMLButtonElement
+    await waitFor(() => expect(configure.disabled).toBe(false))
+    expect(screen.queryByLabelText("API Token")).toBeNull()
+    fireEvent.click(configure)
     const token = screen.getByLabelText("API Token")
     await waitFor(() => expect((token as HTMLInputElement).disabled).toBe(false))
     expect(fetcher).toHaveBeenCalledTimes(1)
@@ -62,6 +65,9 @@ describe("Cloudflare account", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => saved })
     vi.stubGlobal("fetch", fetcher)
     const { rerender } = renderWithToast(<CloudflareAccountPanel refreshToken={0} />)
+    const configure = await screen.findByRole("button", { name: "Configure Cloudflare" }) as HTMLButtonElement
+    await waitFor(() => expect(configure.disabled).toBe(false))
+    fireEvent.click(configure)
     const token = screen.getByLabelText("API Token") as HTMLInputElement
     await waitFor(() => expect(token.disabled).toBe(false))
     fireEvent.change(token, { target: { value: "fixture-token-not-a-real-credential" } })
