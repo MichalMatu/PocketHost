@@ -109,6 +109,15 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
       throw new RangeError("Invalid Local Agent action")
     return await localAgentOperations.apply(input.name as AgentAction)
   }
+  if (input.action === "ssh-server") {
+    const name = input.name
+    if (name !== "save" && name !== "start" && name !== "stop" && name !== "restart" && name !== "enable" && name !== "disable")
+      throw new RangeError("Invalid SSH server operation")
+    if (Object.keys(input).some(key => !["action", "name", ...(name === "save" ? ["content"] : [])].includes(key)) ||
+        (name === "save" && (typeof input.content !== "string" || input.content.length > 200)))
+      throw new RangeError("Invalid SSH server settings")
+    return context.sshServer.apply(name, name === "save" ? JSON.parse(input.content!) : undefined)
+  }
   if (input.action === "ssh-profile") {
     if (input.name === "connect" && typeof input.path === "string" &&
         Object.keys(input).every(key => ["action","name","path"].includes(key))) {

@@ -7,6 +7,7 @@ import { ControlPlaneDiagnosticHost } from "../../../src/modules/host/control-pl
 import { LocalAgentLogHost } from "../../../src/modules/host/local-agent-log-diagnostics.ts"
 import { LocalAgentRawLogHost } from "../../../src/modules/host/local-agent-raw-log.ts"
 import { LocalAgentOperationsHost } from "../../../src/modules/host/local-agent-operations.ts"
+import { SshServerHost } from "../../../src/modules/host/ssh-server.ts"
 import { SSHConnectionsHost } from "../../../src/modules/host/ssh-connections.ts"
 import { ResticWorkspaceAdmin } from "../../../src/modules/host/termux-restic-admin.ts"
 import { TermuxFileRoots } from "../../../src/modules/host/termux-file-roots.ts"
@@ -28,10 +29,11 @@ export function createTermuxAdminContext() {
   const rawAgentLog = new LocalAgentRawLogHost()
   const localAgentOperations = new LocalAgentOperationsHost()
   const sshConnections = new SSHConnectionsHost()
+  const sshServer = new SshServerHost(services)
   const restic = new ResticWorkspaceAdmin(files)
   const fileRoots = new TermuxFileRoots()
   const terminal = new TermuxTerminal()
-  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, restic, fileRoots, terminal }
+  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, sshServer, restic, fileRoots, terminal }
 }
 
 export type TermuxAdminContext = ReturnType<typeof createTermuxAdminContext>

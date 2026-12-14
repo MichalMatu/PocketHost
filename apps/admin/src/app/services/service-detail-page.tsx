@@ -6,7 +6,7 @@ import { ActivePublicationsPanel } from "@/app/sites/static-public-access-panel"
 import { CloudflareAccountPanel } from "@/app/termux/cloudflare-account-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
-import { LocalAgentOperationsPanel } from "@/app/local-agent/operations-panel"
+import { SshServerPanel } from "@/app/termux/ssh-server-panel"
 import { ServiceNavigation } from "./service-navigation"
 import { diagnosticServices, type DiagnosticServiceId } from "@/config/service-workspaces"
 
@@ -33,10 +33,7 @@ export default function ServiceDetailPage({ service: selectedService }: {
         <CloudflareTunnelPanel refreshToken={refreshToken} />
         <ActivePublicationsPanel refreshToken={refreshToken} />
       </>}
-      {service === "ssh" && <>
-        <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />
-        <ProtectedServicePanel service="sshd" refreshToken={refreshToken} />
-      </>}
+      {service === "ssh" && <SshServerPanel refreshToken={refreshToken} />}
       {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}
   </StandardPageLayout>
 }

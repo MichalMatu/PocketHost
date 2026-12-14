@@ -18,7 +18,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const services = [
   ["cloudflare", "cloudflare-diagnostics"],
-  ["ssh", "ssh-diagnostics"],
+  ["ssh", "ssh-server"],
   ["mqtt", "mqtt-diagnostics"],
 ] as const
 
@@ -34,7 +34,8 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
   </MemoryRouter>)
   await waitFor(() => expect(fetchMock.mock.calls.some(call =>
     String(call[0]).includes("/api/v1/termux-admin?mode=" + mode))).toBe(true))
-  expect(screen.getAllByText("Protected · read-only").length).toBeGreaterThan(0)
+  if (service !== "ssh") expect(screen.getAllByText("Protected · read-only").length).toBeGreaterThan(0)
+  else expect(screen.getByText("SSH Server")).toBeTruthy()
   expect(screen.queryByRole("link", { name: "All services" })).toBeNull()
   const navigation = screen.getByRole("navigation", { name: "Service sections" })
   expect(navigation.parentElement?.firstElementChild).toBe(navigation)
@@ -151,4 +152,18 @@ it("reads separate Static, Node and Python inventories without publishing", asyn
   expect(screen.getByText("Active tunnels")).toBeTruthy()
   expect(screen.queryByText("0 of 8 active publications")).toBeNull()
   expect(screen.queryByRole("button", { name: "Unpublish" })).toBeNull()
+})
+
+it("shows unconfigured SSH with private-LAN settings and no automatic write", async () => {
+  const state = { version: 1, addresses: ["192.168.0.16"], installed: true, keysAvailable: true,
+    hostKeyAvailable: true, username: "u0_a123", system: "stopped", state: "not-configured",
+    address: null, port: 8022, autostart: null, listener: "unverified" }
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => state }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><ServiceDetailPage service="ssh" /></MemoryRouter>)
+  const save = await screen.findByRole("button", { name: "Save configuration" }) as HTMLButtonElement
+  await waitFor(() => expect(save.disabled).toBe(false))
+  expect(screen.queryByRole("button", { name: "Start SSH" })).toBeNull()
+  expect((screen.getByLabelText("Port") as HTMLInputElement).value).toBe("8022")
+  expect(fetcher).toHaveBeenCalledTimes(1)
 })
