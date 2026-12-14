@@ -13,7 +13,7 @@ fail() { printf "PocketHost installation refused: %s\n" "$*" >&2; exit 1; }
 [ "$#" -eq 0 ] || fail "usage: sh install.sh (set POCKETHOST_REF for a release tag)"
 [ "${PREFIX:-}" = "$EXPECTED_PREFIX" ] && [ "${HOME:-}" = "$EXPECTED_HOME" ] || fail "official Termux installation required"
 [ "$(id -u)" -ne 0 ] || fail "do not install as root"
-command -v pkg >/dev/null 2>&1 || fail "Termux pkg manager is missing"
+command -v apt-get >/dev/null 2>&1 || fail "Termux APT manager is missing"
 case "$REF" in
   main | v[0-9]*.[0-9]*.[0-9]*) ;;
   *) fail "ref must be main or an explicit vX.Y.Z release tag" ;;
@@ -34,9 +34,11 @@ printf "Requesting Termux wake-lock for continuous hosting...\n"
 if ! "$EXPECTED_PREFIX/bin/termux-wake-lock"; then
   printf "Warning: Termux wake-lock request failed; screen-off operation is not assured.\n" >&2
 fi
-printf "Installing PocketHost prerequisites using Termux pkg...\n"
-pkg install -y git curl nodejs python termux-services python-pip
-for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
+printf "Refreshing signed Termux package indexes...\n"
+"$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update || fail "package index refresh incomplete"
+printf "Installing PocketHost standard prerequisites...\n"
+"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install git curl nodejs python termux-services python-pip ttyd restic openssh cloudflared mosquitto || fail "standard package installation incomplete; inspect APT output"
+for binary in git node npm python3 pip sv sv-enable service-daemon curl ttyd restic ssh cloudflared mosquitto; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
 node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)" || fail "Node.js 22+ is required"
@@ -69,7 +71,7 @@ printf "Bootstrapping owned panel services...\n"
 (cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" ops/termux/cold-bootstrap-standalone.mjs "$SHA")
 printf "\nPocketHost installed successfully.\n"
 printf "Open in the Android browser: http://127.0.0.1:8787/\n"
-printf "Panel health: verified (HTTP 200). Local Agent: ready to configure.\n"
+printf "Panel health: verified (HTTP 200). Standard tools: verified. Local Agent: ready to configure.\n"
 printf "Source: %s\n" "$SHA"
 printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n"
 printf "Next: connect GitHub, then configure Local Agent.\n"

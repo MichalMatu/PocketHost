@@ -8,6 +8,8 @@ const bootstrap = readFileSync(
   'utf8',
 );
 const owner = readFileSync(new URL('../../ops/termux/panel-owner.mjs', import.meta.url), 'utf8');
+const packageInstall = '"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install';
+const packageRefresh = '"$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update';
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
 const panelService = readFileSync(
   new URL('../../ops/termux/panel-service.sh', import.meta.url),
@@ -26,7 +28,7 @@ test('clean install checks Termux identity and existing ownership before modifyi
     'lan-gateway.json',
   ]) {
     assert.ok(
-      installer.indexOf(item) > 0 && installer.indexOf(item) < installer.indexOf('pkg install -y'),
+      installer.indexOf(item) > 0 && installer.indexOf(item) < installer.indexOf(packageRefresh),
     );
   }
   assert.match(installer, /checkout exists; refusing to overwrite or upgrade/);
@@ -35,7 +37,8 @@ test('clean install checks Termux identity and existing ownership before modifyi
 
 test('clean install pins repo origin, npm lockfiles and only PocketHost runit services', () => {
   assert.match(installer, /github\.com\/MichalMatu\/PocketHost\.git/);
-  assert.match(installer, /pkg install -y git curl nodejs python termux-services python-pip/);
+  assert.ok(installer.indexOf(packageInstall) > installer.indexOf(packageRefresh));
+  assert.ok(installer.includes(packageInstall + ' git curl nodejs python termux-services python-pip ttyd restic openssh cloudflared mosquitto'));
   assert.equal((installer.match(/npm ci --ignore-scripts/g) || []).length, 2);
   assert.match(installer, /cold-bootstrap-standalone\.mjs/);
   assert.match(installer, /existing enabled\/unknown services/);
@@ -73,7 +76,7 @@ test('installer explains activation and prints verified first-run instructions',
 test('hosting requests the Termux wake-lock after identity checks and at owned panel startup', () => {
   const request = installer.indexOf('$EXPECTED_PREFIX/bin/termux-wake-lock');
   assert.ok(request > installer.indexOf('stale watchdog stage requires inspection'));
-  assert.ok(request < installer.indexOf('pkg install -y'));
+  assert.ok(request < installer.indexOf(packageRefresh));
   assert.ok(panelService.includes('"$root/ops/termux/panel-owner.mjs" "$root" "$$" || exit 111'));
   assert.ok(
     panelService.indexOf('$PREFIX/bin/termux-wake-lock') > panelService.indexOf('panel-owner.mjs'),
@@ -91,11 +94,11 @@ test('hosting requests the Termux wake-lock after identity checks and at owned p
 test('cold bootstrap prepares and qualifies shared hosting before starting the panel', () => {
   assert.ok(
     installer.indexOf('existing Python profile requires inspection') <
-      installer.indexOf('pkg install -y'),
+      installer.indexOf(packageRefresh),
   );
   assert.ok(
     installer.indexOf('existing Python selection requires inspection') <
-      installer.indexOf('pkg install -y'),
+      installer.indexOf(packageRefresh),
   );
   assert.match(bootstrap, /hosting-preparation\.ts/);
   const preparation = bootstrap.indexOf('await prepareHostingRuntime(hostingPlan)');
@@ -103,4 +106,13 @@ test('cold bootstrap prepares and qualifies shared hosting before starting the p
   assert.ok(preparation > bootstrap.indexOf('  createOwnedState();'));
   assert.ok(selection > preparation);
   assert.ok(selection < bootstrap.indexOf("report.stage = 'agent-prepare'"));
+});
+
+test('standard tools must start successfully before state creation and service activation', () => {
+  const verify = bootstrap.indexOf('await verifyStandardHostTools()');
+  assert.ok(verify > bootstrap.indexOf("report.stage = 'standard-tools-verify'"));
+  assert.ok(verify < bootstrap.indexOf('  createOwnedState();'));
+  assert.ok(verify < bootstrap.indexOf("report.stage = 'agent-prepare'"));
+  assert.ok(installer.indexOf(packageRefresh) < installer.indexOf(packageInstall));
+  assert.match(installer, /standard package installation incomplete/);
 });

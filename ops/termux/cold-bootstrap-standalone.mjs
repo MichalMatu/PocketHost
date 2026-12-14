@@ -20,7 +20,10 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import net from 'node:net';
-import { planHostingHostPackages } from '../../src/modules/host/hosting-host-prerequisites.ts';
+import {
+  planHostingHostPackages,
+  verifyStandardHostTools,
+} from '../../src/modules/host/hosting-host-prerequisites.ts';
 import {
   prepareHostingRuntime,
   selectPreparedPythonProfile,
@@ -186,6 +189,9 @@ async function main() {
   for (const port of [8787, 18878, 18879]) await freePort(port);
   const before = externalStates();
   const admin = root + '/apps/admin';
+  report.stage = 'standard-tools-verify';
+  console.error('Verifying standard Termux tools and shared-library compatibility...');
+  await verifyStandardHostTools();
   createOwnedState();
   report.stage = 'hosting-prepare';
   console.error('Preparing standard hosting runtimes (Termux and Debian Python)...');

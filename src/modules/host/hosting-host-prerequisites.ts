@@ -15,6 +15,49 @@ const BASE = ['git', 'curl', 'python', 'python-pip', 'termux-services'] as const
 const APT = '/data/data/com.termux/files/usr/bin/apt-get';
 const LIMIT = 64000;
 
+// Standard shipped tools; installation is distinct from enabling their services.
+// Keep this runtime contract shared by fresh bootstrap and explicit Packages repair.
+export const STANDARD_HOST_TOOLS = [
+  { package: 'ttyd', binary: 'ttyd', argv: ['--version'] },
+  { package: 'restic', binary: 'restic', argv: ['version'] },
+  { package: 'openssh', binary: 'ssh', argv: ['-V'] },
+  { package: 'cloudflared', binary: 'cloudflared', argv: ['--version'] },
+  { package: 'mosquitto', binary: 'mosquitto', argv: ['-h'] },
+] as const;
+
+/** Read-only: package presence, clean dpkg state and real executable startup.
+ * No daemon start, user configuration, package mutation or implicit publication.
+ */
+export async function verifyStandardHostTools(run: Exec = executeFixed): Promise<void> {
+  const evidence = await readInstalledTermuxPackageEvidence(run);
+  if (evidence.state !== 'available') throw new Error('Standard package inventory unavailable');
+  const installed = new Set(evidence.packages.map(({ name }) => name));
+  const missing = STANDARD_HOST_TOOLS.filter(({ package: name }) => !installed.has(name));
+  if (missing.length)
+    throw new Error('Missing standard packages: ' + missing.map(({ package: name }) => name).join(', '));
+  const options = {
+    timeout: 15000,
+    maxBuffer: LIMIT,
+    outputLimit: LIMIT,
+    env: { ...process.env, LC_ALL: 'C' },
+  };
+  const bin = '/data/data/com.termux/files/usr/bin/';
+  const audit = await run(bin + 'dpkg', ['--audit'], options);
+  if (audit.exit !== 0 || audit.output.trim()) throw new Error('Package state requires reconciliation');
+  const dependencies = await run(APT, ['-s', 'check'], options);
+  if (dependencies.exit !== 0 || dependencies.output.length >= LIMIT)
+    throw new Error('Package dependencies require reconciliation');
+  for (const { binary, argv } of STANDARD_HOST_TOOLS) {
+    try {
+      const result = await run(bin + binary, [...argv], options);
+      if (result.exit !== 0 || !result.output.trim() || result.output.length >= LIMIT)
+        throw new Error('Unverified executable');
+    } catch {
+      throw new Error('Standard tool runtime failed: ' + binary);
+    }
+  }
+}
+
 type HostPackagePlan = {
   state:
     | 'unavailable'
