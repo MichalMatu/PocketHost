@@ -5,14 +5,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { PanelAuth } from '../../src/modules/host/panel-auth.ts';
-import { createPanelAuthBoundary, hasPanelOwnerSession } from '../../src/modules/host/panel-auth-http.ts';
+import {
+  createPanelAuthBoundary,
+  hasPanelOwnerSession,
+} from '../../src/modules/host/panel-auth-http.ts';
 import {
   PANEL_SESSION_COOKIE,
   panelSessionCookies,
   readPanelSessionCookie,
   withoutPanelSessionCookie,
   withoutPanelSetCookie,
-} from '../../src/modules/host/panel-auth-cookies.mjs';
+} from '../../src/modules/host/panel-auth-cookies.ts';
 
 const FIRST = 'synthetic-http-fixture-first';
 const NEXT = 'synthetic-http-fixture-next';
@@ -24,8 +27,16 @@ test('reserved session cookies are scoped, duplicate credentials rejected, hoste
   assert.match(cookies[0], /Path=\/api\/v1; HttpOnly; SameSite=Strict/);
   assert.match(cookies[1], /Path=\/terminal\/; HttpOnly; SameSite=Strict/);
   assert.equal(readPanelSessionCookie(PANEL_SESSION_COOKIE + '=' + token), token);
-  assert.equal(readPanelSessionCookie(PANEL_SESSION_COOKIE + '=' + token + '; ' + PANEL_SESSION_COOKIE + '=' + token), null);
-  assert.equal(withoutPanelSessionCookie('app=ok; ' + PANEL_SESSION_COOKIE + '=' + token), 'app=ok');
+  assert.equal(
+    readPanelSessionCookie(
+      PANEL_SESSION_COOKIE + '=' + token + '; ' + PANEL_SESSION_COOKIE + '=' + token,
+    ),
+    null,
+  );
+  assert.equal(
+    withoutPanelSessionCookie('app=ok; ' + PANEL_SESSION_COOKIE + '=' + token),
+    'app=ok',
+  );
   assert.deepEqual(withoutPanelSetCookie(['app=ok; Path=/', cookies[0]]), ['app=ok; Path=/']);
   assert.ok(panelSessionCookies(null).every((cookie) => cookie.includes('Max-Age=0')));
   assert.ok(panelSessionCookies(token, true).every((cookie) => cookie.endsWith('; Secure')));
@@ -51,44 +62,91 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   boundary = createPanelAuthBoundary(auth, port);
   const api = '/api/v1/panel-auth';
   const get = (path, headers = {}) => fetch(origin + path, { headers });
-  const post = (path, data, headers = {}) => fetch(origin + path, {
-    method: 'POST',
-    headers: {
-      Origin: origin,
-      'Content-Type': 'application/json',
-      'X-PocketHost-Intent': 'panel-auth',
-      'X-PocketHost-Lan-Proxy': '1',
-      ...headers,
-    },
-    body: JSON.stringify(data),
-  });
+  const post = (path, data, headers = {}) =>
+    fetch(origin + path, {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-PocketHost-Intent': 'panel-auth',
+        'X-PocketHost-Lan-Proxy': '1',
+        ...headers,
+      },
+      body: JSON.stringify(data),
+    });
   assert.equal((await get('/api/v1/sites')).status, 200);
   assert.equal((await post(api + '/setup', { username: 'owner', password: FIRST })).status, 409);
   await auth.initializeLocal('owner', FIRST);
-  for (const path of ['/api/v1/sites', '/api/v1/termux-admin?mode=files', '/terminal/', '/@fs/private']) {
+  for (const path of [
+    '/api/v1/sites',
+    '/api/v1/termux-admin?mode=files',
+    '/terminal/',
+    '/@fs/private',
+  ]) {
     assert.equal((await get(path)).status, 401);
   }
   assert.equal((await get('/dashboard')).status, 200);
   assert.equal((await get(api + '/status')).status, 200);
-  assert.equal((await post('/api/v1/termux-admin', {}, {
-    'X-PocketHost-Agent-Intent': 'termux-owner-agent',
-    'X-PocketHost-Intent': 'termux-admin',
-  })).status, 401);
-  assert.equal((await post(api + '/login', { username: 'owner', password: FIRST }, { Origin: 'http://example.test' })).status, 403);
-  assert.equal((await post(api + '/login', { username: 'owner', password: FIRST }, { 'X-PocketHost-Lan-Proxy': '0' })).status, 403);
+  assert.equal(
+    (
+      await post(
+        '/api/v1/termux-admin',
+        {},
+        {
+          'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+          'X-PocketHost-Intent': 'termux-admin',
+        },
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await post(
+        api + '/login',
+        { username: 'owner', password: FIRST },
+        { Origin: 'http://example.test' },
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await post(
+        api + '/login',
+        { username: 'owner', password: FIRST },
+        { 'X-PocketHost-Lan-Proxy': '0' },
+      )
+    ).status,
+    403,
+  );
   assert.equal((await post(api + '/login', { username: 'owner', password: NEXT })).status, 401);
   const login = await post(api + '/login', { username: 'owner', password: FIRST });
   assert.equal(login.status, 200);
   const loginBody = await login.json();
-  assert.deepEqual(loginBody, { state: 'configured', authenticated: true, localControl: false, username: 'owner' });
+  assert.deepEqual(loginBody, {
+    state: 'configured',
+    authenticated: true,
+    localControl: false,
+    username: 'owner',
+  });
   const cookie = login.headers.getSetCookie()[0].split(';')[0];
   const headers = { Cookie: cookie };
   assert.deepEqual(await (await get('/api/v1/sites', headers)).json(), { owner: true });
   assert.deepEqual(await (await get('/terminal/', headers)).json(), { owner: true });
-  assert.equal((await post('/api/v1/sites', {}, { ...headers, Origin: 'http://example.test' })).status, 401);
+  assert.equal(
+    (await post('/api/v1/sites', {}, { ...headers, Origin: 'http://example.test' })).status,
+    401,
+  );
   assert.equal((await post('/api/v1/sites', {}, headers)).status, 200);
-  assert.equal((await post(api + '/password', { currentPassword: NEXT, newPassword: FIRST }, headers)).status, 401);
-  assert.equal((await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT }, headers)).status, 200);
+  assert.equal(
+    (await post(api + '/password', { currentPassword: NEXT, newPassword: FIRST }, headers)).status,
+    401,
+  );
+  assert.equal(
+    (await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT }, headers)).status,
+    200,
+  );
   assert.equal((await get('/api/v1/sites', headers)).status, 401);
   assert.equal((await post(api + '/login', { username: 'owner', password: FIRST })).status, 401);
   const next = await post(api + '/login', { username: 'owner', password: NEXT });

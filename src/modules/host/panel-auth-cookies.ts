@@ -5,20 +5,22 @@ export const PANEL_SESSION_COOKIE = 'pockethost_panel_session';
 const SESSION = /^[a-f0-9]{64}$/;
 const PATHS = ['/api/v1', '/terminal/'];
 
-function name(part) {
+function name(part: string) {
   const end = part.indexOf('=');
   return end < 0 ? '' : part.slice(0, end).trim();
 }
 
-export function readPanelSessionCookie(header) {
+export function readPanelSessionCookie(header: unknown) {
   if (typeof header !== 'string') return null;
   const matches = header.split(';').filter((part) => name(part) === PANEL_SESSION_COOKIE);
   if (matches.length !== 1) return null;
-  const value = matches[0].slice(matches[0].indexOf('=') + 1).trim();
+  const match = matches[0];
+  if (!match) return null;
+  const value = match.slice(match.indexOf('=') + 1).trim();
   return SESSION.test(value) ? value : null;
 }
 
-export function withoutPanelSessionCookie(header) {
+export function withoutPanelSessionCookie(header: unknown) {
   if (typeof header !== 'string') return undefined;
   const kept = header
     .split(';')
@@ -28,7 +30,7 @@ export function withoutPanelSessionCookie(header) {
   return kept.length ? kept.join('; ') : undefined;
 }
 
-export function withoutPanelSetCookie(header) {
+export function withoutPanelSetCookie(header: string | string[] | undefined) {
   if (!header) return undefined;
   const kept = (Array.isArray(header) ? header : [header]).filter(
     (part) => name(part) !== PANEL_SESSION_COOKIE,
@@ -36,7 +38,7 @@ export function withoutPanelSetCookie(header) {
   return kept.length ? kept : undefined;
 }
 
-export function panelSessionCookies(token, secure = false) {
+export function panelSessionCookies(token: string | null, secure = false) {
   if (token !== null && !SESSION.test(token)) throw new Error('Invalid session');
   return PATHS.map(
     (path) =>

@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { PanelAuth } from './panel-auth.ts';
-import { panelSessionCookies, readPanelSessionCookie } from './panel-auth-cookies.mjs';
+import { panelSessionCookies, readPanelSessionCookie } from './panel-auth-cookies.ts';
 
 const API = '/api/v1/panel-auth';
 const OWNER_REQUESTS = new WeakSet<IncomingMessage>();
@@ -55,7 +55,12 @@ const SHELL = new Set([
   '/settings/platform',
   '/settings/appearance',
 ]);
-const BOOT_ASSETS = new Set(['/@vite/client', '/@react-refresh', '/favicon.png', '/favicon-dark.png']);
+const BOOT_ASSETS = new Set([
+  '/@vite/client',
+  '/@react-refresh',
+  '/favicon.png',
+  '/favicon-dark.png',
+]);
 function anonymousShell(path: string, method: string | undefined) {
   if (method !== 'GET' && method !== 'HEAD') return false;
   return (
@@ -133,9 +138,10 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
 
   function state(request: IncomingMessage, touch = false) {
     const current = auth.state();
-    const user = current === 'configured'
-      ? auth.authenticate(readPanelSessionCookie(request.headers.cookie), touch)
-      : null;
+    const user =
+      current === 'configured'
+        ? auth.authenticate(readPanelSessionCookie(request.headers.cookie), touch)
+        : null;
     return {
       state: current,
       authenticated: user !== null,
@@ -254,8 +260,10 @@ export function createPanelAuthBoundary(auth: PanelAuth, port = 8787) {
     const path = route(request.url);
     if (!path?.startsWith('/terminal/')) return false;
     if (auth.state() === 'unconfigured') return true;
-    return admitted(request, true) &&
-      auth.authenticate(readPanelSessionCookie(request.headers.cookie)) !== null;
+    return (
+      admitted(request, true) &&
+      auth.authenticate(readPanelSessionCookie(request.headers.cookie)) !== null
+    );
   }
 
   return { middleware, terminalUpgradeAllowed };
