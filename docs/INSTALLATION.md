@@ -9,7 +9,7 @@ purpose: Clean installation of PocketHost from a new official Termux instance
 
 Use the single installer command in the [root README](../README.md) on a **fresh official Termux** Android installation. It installs required Termux and npm dependencies, creates `~/Projects/PocketHost-Standalone`, then uses the same guarded ownership markers and two panel runit service contracts as the existing A8 prototype. The A8-specific `cold-bootstrap-a8.mjs` and its live checkout are **not** invoked.
 
-> **Current acceptance: FRESH_INSTALL_INCOMPLETE (FR-04D3, OPEN).** Standard dependency preparation and the actual ttyd HTTP/WebSocket probe are implemented and qualified incrementally on A8. A full run on a genuinely clean official Termux base remains unverified. See [FR-04D3 acceptance contract](FRESH_INSTALL_ACCEPTANCE.md#fr-04d3--complete-fresh-install--required-runtime-readiness). Do not use manual recovery as the target normal workflow.
+> **Current acceptance: FRESH_INSTALL_INCOMPLETE (FR-04D3-PHYSICAL, DEFERRED_BY_OWNER).** Standard dependency preparation and the actual ttyd HTTP/WebSocket probe are implemented and qualified incrementally on A8. A full run on a genuinely clean official Termux base remains unverified. See [FR-04D3 acceptance contract](FRESH_INSTALL_ACCEPTANCE.md#fr-04d3--complete-fresh-install--required-runtime-readiness). Do not use manual recovery as the target normal workflow.
 
 ## Fresh Termux package preparation
 
