@@ -65,7 +65,9 @@ function readConsoleParent(pid: number): ConsoleParent {
   const parent = Number(fields[1]);
   const name = stat.slice(stat.indexOf('(') + 1, stat.lastIndexOf(')'));
   if (name === 'com.termux') {
-    const command = readFileSync(proc + '/cmdline').toString('utf8').split('\0')[0];
+    const command = readFileSync(proc + '/cmdline')
+      .toString('utf8')
+      .split('\0')[0];
     return { parent, kind: command === 'com.termux' ? 'app' : 'other' };
   }
   const shells = ['bash', 'sh', 'dash', 'zsh', 'fish', 'login', 'termux-login'];

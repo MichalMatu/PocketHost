@@ -85,14 +85,23 @@ test('native console admission requires positive bounded Termux ancestry', () =>
     [20, { parent: 30, kind: 'shell' }],
     [30, { parent: 1, kind: 'app' }],
   ]);
-  assert.equal(hasNativeConsoleAncestry(10, (pid) => local.get(pid)), true);
+  assert.equal(
+    hasNativeConsoleAncestry(10, (pid) => local.get(pid)),
+    true,
+  );
   for (const kind of ['other', undefined]) {
     const remote = new Map(local);
     remote.set(20, { parent: 30, kind });
-    assert.equal(hasNativeConsoleAncestry(10, (pid) => remote.get(pid)), false);
+    assert.equal(
+      hasNativeConsoleAncestry(10, (pid) => remote.get(pid)),
+      false,
+    );
   }
   local.set(20, { parent: 10, kind: 'shell' });
-  assert.equal(hasNativeConsoleAncestry(10, (pid) => local.get(pid)), false);
+  assert.equal(
+    hasNativeConsoleAncestry(10, (pid) => local.get(pid)),
+    false,
+  );
   assert.equal(
     hasNativeConsoleAncestry(10, () => {
       throw new Error('unreadable process');
