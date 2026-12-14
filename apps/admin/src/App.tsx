@@ -6,6 +6,7 @@ import { RootFallback, RootLayout, RouteLoadError } from "@/components/router/ro
 import { routes } from "@/config/routes"
 import { useEffect } from "react"
 import { initGTM } from "@/utils/analytics"
+import { PanelAuthGate } from "@/app/security/panel-auth-gate"
 
 // Get basename from environment (for deployment) or use empty string for development
 const basename = import.meta.env.VITE_BASENAME || ""
@@ -33,7 +34,7 @@ function App() {
       <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
         <SidebarConfigProvider>
           <Toaster>
-            <RouterProvider router={router} />
+            <PanelAuthGate><RouterProvider router={router} /></PanelAuthGate>
           </Toaster>
         </SidebarConfigProvider>
       </ThemeProvider>

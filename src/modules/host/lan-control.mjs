@@ -1,6 +1,7 @@
 import os from 'node:os';
 import net from 'node:net';
 import { startLanGateway } from './lan-gateway.mjs';
+export { startLocalAdminGateway } from './lan-gateway.mjs';
 
 /** Only exact private addresses assigned to this host are selectable. */
 export function availableLanInterfaces(interfaces = os.networkInterfaces()) {

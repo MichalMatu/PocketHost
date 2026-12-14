@@ -1,4 +1,6 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+import { hasPanelOwnerSession } from './panel-auth-http.ts';
 import {
   closeSync,
   fsyncSync,
@@ -26,9 +28,9 @@ export function hostingOwnerAccess(mode: string | undefined, secret: string) {
   return {
     mode: (trusted ? 'trusted-lan' : 'protected') as HostingAccessMode,
     configured,
-    authorized(submitted: unknown): boolean {
+    authorized(submitted: unknown, request?: IncomingMessage): boolean {
       if (!validMode) return false;
-      if (trusted) return true;
+      if (trusted || (request && hasPanelOwnerSession(request))) return true;
       return (
         configured &&
         typeof submitted === 'string' &&
@@ -68,6 +70,7 @@ export function hostingSecurityStatus(
   localControl: boolean,
   env: NodeJS.ProcessEnv = process.env,
   selected: HostingModeSelection = selectedMode(),
+  request?: IncomingMessage,
 ) {
   const mode = env.POCKETHOST_NODE_ACCESS_MODE;
   const access = hostingOwnerAccess(mode, env.POCKETHOST_NODE_OWNER_TOKEN ?? '');
@@ -77,7 +80,7 @@ export function hostingSecurityStatus(
     selectedMode: selected,
     policyValid: valid && selected !== 'invalid',
     configured: access.configured,
-    authorized: access.authorized(submitted),
+    authorized: access.authorized(submitted, request),
     nodeEnabled:
       env.POCKETHOST_ENABLE_OWNED_SITE_DEV === '1' &&
       env.POCKETHOST_ENABLE_NODE_HOSTING_DEV === '1',

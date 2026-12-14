@@ -514,6 +514,37 @@ describe('H3 runit service enrollment UI', () => {
 });
 
 describe('H3 unified package inventory', () => {
+  it('opens the requested ttyd catalog entry without installing automatically', async () => {
+    const calls = vi.fn(async (url: string, options?: RequestInit) => ({
+      ok: options?.method === 'GET',
+      json: async () => url.includes('mode=packages')
+        ? { packages: [], truncated: false }
+        : { packages: [{ name: 'ttyd', description: 'Web terminal' }], truncated: false },
+    }));
+    vi.stubGlobal('fetch', calls);
+    render(<PackageManager initialPackage="ttyd" />);
+    expect(await screen.findByRole('button', { name: 'Preview install' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Available' }).getAttribute('aria-selected')).toBe('true');
+    expect(calls.mock.calls.every(call => call[1]?.method === 'GET')).toBe(true);
+  });
+
+  it('searches missing packages directly from installed inventory and explains download 404', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
+      if (options?.method === 'POST') return {
+        ok: false, status: 409, json: async () => ({ reason: 'apt-download-not-found' }),
+      };
+      return { ok: true, json: async () => url.includes('mode=packages')
+        ? { packages: [], truncated: false }
+        : { packages: [{ name: 'ttyd', description: 'Web terminal' }], truncated: false } };
+    }));
+    render(<PackageManager />);
+    await user.type(screen.getByLabelText('Search packages'), 'ttyd');
+    await user.click(screen.getByRole('button', { name: 'Search catalog' }));
+    await user.click(await screen.findByText('Web terminal'));
+    await user.click(await screen.findByRole('button', { name: 'Preview install' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Use Check updates, then preview again');
+  });
   it('shows one installed list, filters it and searches the apt catalog separately', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {

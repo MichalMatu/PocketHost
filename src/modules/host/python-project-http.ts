@@ -119,7 +119,7 @@ export function createPythonProjectHttpApi(
     )
       return send(403, { error: 'forbidden' });
     if (!workflow) return send(404, { error: 'python-projects-disabled' });
-    const authorized = access.authorized(request.headers['x-pockethost-node-owner']);
+    const authorized = access.authorized(request.headers['x-pockethost-node-owner'], request);
     if (
       await serveNamedPublications(request, response, {
         kind: 'python',

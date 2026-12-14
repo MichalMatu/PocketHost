@@ -43,3 +43,20 @@ export const OWNER_AGENT_CAPABILITIES = Object.freeze({
     'This endpoint does not perform GitHub Local Agent enrollment or task publication',
   ],
 });
+
+/** The historical typed HTTP client is available only before panel activation.
+ * The independently paired GitHub task executor never needs a panel session. */
+export function ownerAgentCapabilities(panelAuthenticated: boolean) {
+  return panelAuthenticated
+    ? {
+        ...OWNER_AGENT_CAPABILITIES,
+        loginRequired: true,
+        actions: [],
+        headers: {},
+        notes: [
+          'Direct unauthenticated HTTP commands are disabled after panel activation',
+          'Use the independently paired Local Agent GitHub task transport',
+        ],
+      }
+    : OWNER_AGENT_CAPABILITIES;
+}

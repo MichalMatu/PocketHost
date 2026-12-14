@@ -1,3 +1,4 @@
+import { usePanelAuth } from "../../security/panel-auth-client"
 import { getHostingOwnerToken, useHostingOwnerToken } from "../../security/hosting-session"
 import { useHostingToast } from "../../use-hosting-toast"
 import * as React from "react"
@@ -14,6 +15,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   const [searchParams, setSearchParams] = useSearchParams()
   const lanView = typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname)
   const token = useHostingOwnerToken()
+  const panelSession = usePanelAuth()?.status.authenticated === true
   const [accessMode, setAccessMode] = React.useState<"protected" | "trusted-lan">("protected")
   const getJson = React.useCallback((url: string, method?: "POST", body?: unknown) =>
     requestJson(url, method, body, getHostingOwnerToken()), [])
@@ -28,7 +30,7 @@ export function useNodeProjectController(routeProject?: string | null) {
   React.useEffect(() => () => { catalogRequest.current += 1 }, [])
   const [catalogReading, setCatalogReading] = React.useState(true)
   const [catalogState, setCatalogState] = React.useState<"loading" | "ready" | "disabled" | "error">("loading")
-  const ownerAuthorized = catalogState === "ready" && (accessMode === "trusted-lan" || Boolean(token))
+  const ownerAuthorized = catalogState === "ready" && (accessMode === "trusted-lan" || panelSession || Boolean(token))
   const [selectedId, setSelectedId] = React.useState("")
   // A stable refresh callback needs the actual selection, not the mount-time value.
   const selectedIdRef = React.useRef(selectedId)

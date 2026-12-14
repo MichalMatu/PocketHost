@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom"
 import SecurityPage from "@/app/security/page"
+import { PanelAuthContext } from "@/app/security/panel-auth-client"
 import ProjectsPage from "@/app/projects/page"
 import { getHostingOwnerToken, lockHostingOwner, unlockHostingOwner, type HostingSecurity } from "@/app/security/hosting-session"
 
@@ -97,4 +98,33 @@ it("cannot restore an owner session from a late response after Lock", async () =
   complete?.({ ok: true, json: async () => ({ ...protectedStatus, authorized: true }) })
   await expect(pending).rejects.toThrow("Owner session changed.")
   expect(getHostingOwnerToken()).toBe("")
+})
+
+it("uses one administrator session across Security, protected Node and Python without a legacy owner token", async () => {
+  const account = { state: "configured" as const, authenticated: true as const, localControl: false, username: "owner" }
+  const calls = vi.fn(async (url: string, options?: RequestInit) => {
+    if (header(options)) throw new Error("Unexpected legacy owner token")
+    if (url === endpoint) return { ok: true, json: async () => ({ ...protectedStatus, configured: false, authorized: true }) }
+    if (url === "/api/v1/node-projects" || url === "/api/v1/python-projects/")
+      return { ok: true, json: async () => ({ projects: [], accessMode: "protected" }) }
+    return { ok: false, status: 404 }
+  })
+  vi.stubGlobal("fetch", calls)
+  const user = userEvent.setup()
+  render(<PanelAuthContext.Provider value={{ status: account, refresh: async () => account }}>
+    <MemoryRouter initialEntries={["/security"]}>
+      <nav><Link to="/projects">Open Node</Link><Link to="/projects?runtime=python">Open Python</Link></nav>
+      <Routes><Route path="/projects" element={<ProjectsPage />} /><Route path="/security" element={<SecurityPage />} /></Routes>
+    </MemoryRouter>
+  </PanelAuthContext.Provider>)
+  await screen.findByText("Management uses your administrator session.")
+  expect(screen.queryByLabelText("Owner token")).toBeNull()
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy()
+  await user.click(screen.getByRole("link", { name: "Open Node" }))
+  await waitFor(() => expect(calls.mock.calls.some(([url]) => url === "/api/v1/node-projects")).toBe(true))
+  await user.click(screen.getByRole("link", { name: "Open Python" }))
+  await screen.findByText("No Python applications.")
+  expect(screen.queryByText("Management locked ·")).toBeNull()
+  expect(getHostingOwnerToken()).toBe("")
+  expect(calls.mock.calls.every(([, options]) => !header(options))).toBe(true)
 })

@@ -1,0 +1,71 @@
+import type { IncomingMessage, ServerResponse } from "node:http"
+import type { Plugin } from "vite"
+import { PanelAuth } from "../../../src/modules/host/panel-auth.ts"
+import { PanelApproval } from "../../../src/modules/host/panel-auth-approval.ts"
+import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
+import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
+import { startLocalAdminGateway } from "../../../src/modules/host/lan-control.mjs"
+import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
+import { terminalSocketPath } from "../../../src/modules/host/termux-terminal.ts"
+
+export function createPanelAuthPlugin(directory = productionPanelAccountDirectory, port = 8787) {
+  let auth: PanelAuth | undefined
+  let boundary: ReturnType<typeof createPanelAuthBoundary> | undefined
+  const plugin: Plugin = {
+    name: "pockethost-panel-auth",
+    apply: "serve",
+    enforce: "pre",
+    configureServer(server) {
+      const accountDirectory = directory()
+      auth = new PanelAuth(accountDirectory)
+      let localGateway: Awaited<ReturnType<typeof startLocalAdminGateway>> | undefined
+      let closed = false
+      boundary = createPanelAuthBoundary(auth, port, () => !!localGateway && !closed, new PanelApproval(accountDirectory))
+      server.httpServer?.once("listening", () => {
+        void startLocalAdminGateway(port).then(async gateway => {
+          if (closed) await gateway.close()
+          else localGateway = gateway
+        }).catch(() => console.warn("Local administrator origin unavailable"))
+      })
+      server.httpServer?.once("close", () => {
+        closed = true
+        void localGateway?.close().catch(() => console.warn("Local administrator origin close unconfirmed"))
+      })
+      server.middlewares.use((request, response, next) => {
+        void boundary!.middleware(request, response, next).catch(() => {
+          if (response.headersSent) { response.destroy(); return }
+          response.statusCode = 503
+          response.setHeader("Cache-Control", "no-store")
+          response.end('{"error":"panel-auth-unavailable"}')
+        })
+      })
+    },
+  }
+
+  function terminalBypass(request: IncomingMessage, response?: ServerResponse) {
+    if (!auth || !boundary) return false
+    const token = readPanelSessionCookie(request.headers.cookie)
+    const preActivation = auth.state() === "unconfigured"
+    if (response ? !preActivation && !hasPanelOwnerSession(request) : !boundary.terminalUpgradeAllowed(request))
+      return false
+    // ttyd is not the management session authority; never forward its cookie.
+    const cookie = withoutPanelSessionCookie(request.headers.cookie)
+    if (cookie) request.headers.cookie = cookie
+    else delete request.headers.cookie
+    if (!response) {
+      // Existing upgraded streams must not survive activation or session revocation.
+      const socket = request.socket
+      const timer = setInterval(() => {
+        if (!auth || (preActivation ? auth.state() !== "unconfigured" : !auth.authenticate(token, false)))
+          socket.destroy()
+      }, 1000)
+      timer.unref()
+      socket.once("close", () => clearInterval(timer))
+    }
+    return undefined
+  }
+
+  // Match the exact installed Vite proxy target verified on A8. No TCP listener.
+  const terminalTarget = { protocol: "http:", host: "localhost", hostname: "localhost", port: 80, socketPath: terminalSocketPath() }
+  return { plugin, terminalBypass, terminalTarget }
+}

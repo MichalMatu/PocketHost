@@ -2,7 +2,6 @@ import { usePageReadRegistration } from "@/contexts/page-read-context"
 import * as React from "react"
 import { ContentLoading } from "@/components/content-loading"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { Badge } from "@/components/ui/badge"
@@ -42,8 +41,8 @@ async function command(name: "start" | "stop"): Promise<Status> {
 }
 
 export function TermuxTerminalPanel({
-  detected, detectionError = false, refreshToken = 0,
-}: { detected?: boolean; detectionError?: boolean; refreshToken?: number }) {
+  detected, detectionError = false, refreshToken = 0, onInstall,
+}: { detected?: boolean; detectionError?: boolean; refreshToken?: number; onInstall?: () => void }) {
   const [status, setStatus] = React.useState<Status | null>(null)
   const [error, setError] = React.useState("")
   const [busy, setBusy] = React.useState(false)
@@ -112,11 +111,7 @@ export function TermuxTerminalPanel({
     </p>}
     {detected === false && !detectionError && !observedRunning && status?.running === false && <div role="status" className="space-y-2 rounded-md border p-4 text-sm">
       <p><strong>Terminal unavailable:</strong> <code>ttyd</code> is not installed in Termux.</p>
-      <p>
-        Open <Link to="/packages" className="font-medium underline underline-offset-2">Packages & Software</Link>,
-        select Available, search for <code>ttyd</code>, then Preview install and Confirm.
-        Return here and use Refresh. Companion and Shizuku are not required.
-      </p>
+      <Button disabled={!onInstall} onClick={onInstall}>Install ttyd</Button>
     </div>}
     <div className="flex flex-wrap gap-2">
       {running

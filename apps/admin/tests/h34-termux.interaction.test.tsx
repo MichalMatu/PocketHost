@@ -303,6 +303,17 @@ describe("Termux filesystem and administration", () => {
     expect(posts).not.toHaveBeenCalled()
   })
 
+  it("opens the install flow for missing ttyd on click", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true, json: async () => ({ terminal: { running: false, url: null } }),
+    })))
+    const onInstall = vi.fn()
+    render(<TermuxTerminalPanel detected={false} onInstall={onInstall} />)
+    expect(onInstall).not.toHaveBeenCalled()
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Install ttyd" }))
+    expect(onInstall).toHaveBeenCalledTimes(1)
+  })
+
   it("starts a ttyd session only on click and renders one automatically visible shell", async () => {
     const user = userEvent.setup()
     const calls = vi.fn(async (url: string, options?: RequestInit) => {
@@ -511,5 +522,19 @@ describe("Termux filesystem and administration", () => {
     await screen.findByText(/Registered actions/)
     expect(screen.getByText(/Local Agent host-command client request/)).toBeTruthy()
     expect(screen.getByText(/local-http/)).toBeTruthy()
+  })
+
+  it("uses the independent GitHub task transport after panel activation without advertising a direct HTTP bypass", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({
+      ok: true, json: async () => ({
+        version: 1, loginRequired: true, transport: "local-http",
+        actions: [], path: "/api/v1/termux-admin", headers: {},
+      }),
+    })))
+    render(<AgentApiPanel />)
+    await screen.findByText(/Direct HTTP commands require panel authentication/)
+    expect(screen.getByText(/GitHub task transport/)).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Copy example" })).toBeNull()
+    expect(screen.queryByText(/Registered actions/)).toBeNull()
   })
 })

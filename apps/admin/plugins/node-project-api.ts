@@ -74,7 +74,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
       const access = nodeOwnerAccess(process.env.POCKETHOST_NODE_ACCESS_MODE,
         process.env.POCKETHOST_NODE_OWNER_TOKEN ?? "")
       const ownerAuthorized = (request: IncomingMessage) =>
-        access.authorized(request.headers["x-pockethost-node-owner"])
+        access.authorized(request.headers["x-pockethost-node-owner"], request)
       const serial = createMutationQueue()
       if (host && runtime && executionEnabled && access.authorized(process.env.POCKETHOST_NODE_OWNER_TOKEN)) {
         registerPanelHostingRecovery("node", {

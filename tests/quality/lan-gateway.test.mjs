@@ -212,6 +212,7 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
         authorizationForwarded: !!request.headers.authorization,
         intent: request.headers['x-pockethost-intent'] ?? null,
         agentIntent: request.headers['x-pockethost-agent-intent'] ?? null,
+        localAdmin: request.headers['x-pockethost-local-admin-proxy'] ?? null,
       }),
     );
   });
@@ -242,7 +243,10 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
     body = await response.json();
     assert.equal(body.authorizationForwarded, false);
     response = await request('/api/v1/termux-admin?mode=agent-capabilities', {
-      headers: { 'X-PocketHost-Agent-Intent': 'termux-owner-agent' },
+      headers: {
+        'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+        'X-PocketHost-Local-Admin-Proxy': '1',
+      },
     });
     assert.equal(response.status, 200);
     body = await response.json();
@@ -251,6 +255,7 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
       null,
       'LAN headers may not impersonate the on-device Local Agent',
     );
+    assert.equal(body.localAdmin, null);
     assert.equal(await requestWithHeaders(port, { Host: 'evil.example' }), 403);
     assert.equal(
       await requestWithHeaders(port, {
@@ -296,7 +301,11 @@ test('LAN admin opens without login but rejects foreign Host, Origin and cross-s
 });
 
 test('LAN site gateway remains read-only GET and HEAD and rejects foreign origins', async () => {
-  const backend = createServer((_request, response) => response.end('First local site'));
+  const backend = createServer((request, response) => {
+    assert.equal(request.headers.cookie, undefined);
+    response.setHeader('Set-Cookie', ['site=ok; Path=/', 'pockethost_panel_session=fixture']);
+    response.end('First local site');
+  });
   const upstream = await listen(backend);
   const gateway = createGateway({
     bind,
@@ -311,8 +320,11 @@ test('LAN site gateway remains read-only GET and HEAD and rejects foreign origin
     const health = await fetch(url + '/.well-known/pockethost-lan-health');
     assert.equal(health.status, 204);
     assert.equal(health.headers.get('x-pockethost-lan-gateway'), 'owned');
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      headers: { Cookie: 'pockethost_panel_session=' + 'a'.repeat(64) },
+    });
     assert.equal(response.status, 200);
+    assert.deepEqual(response.headers.getSetCookie(), ['site=ok; Path=/']);
     assert.match(await response.text(), /First local site/);
     assert.equal((await fetch(url, { method: 'HEAD' })).status, 200);
     assert.equal((await fetch(url, { method: 'POST' })).status, 405);
@@ -394,4 +406,45 @@ test('Python snapshot LAN deadlines are limited to exact supported routes', () =
   assert.equal(upstreamTimeoutMs(snapshot + '/restore', 'POST'), 5000);
   assert.equal(upstreamTimeoutMs(root + '/unknown', 'POST'), 5000);
   assert.equal(upstreamTimeoutMs(root, 'DELETE'), 5000);
+});
+
+test('dedicated local admin origin marks only its own requests and retains canonical upstream host', async () => {
+  const backend = createServer((request, response) => {
+    response.end(
+      JSON.stringify({
+        lan: request.headers['x-pockethost-lan-proxy'] ?? null,
+        local: request.headers['x-pockethost-local-admin-proxy'] ?? null,
+        host: request.headers.host,
+      }),
+    );
+  });
+  const upstream = await listen(backend);
+  const local = createGateway({
+    bind: '127.0.0.2',
+    mask: '255.0.0.0',
+    admin: true,
+    port: 0,
+    testUpstreamPort: upstream,
+    localAdmin: true,
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      local.once('error', reject);
+      local.listen(0, '127.0.0.2', resolve);
+    });
+    const origin = 'http://127.0.0.2:' + local.address().port;
+    const health = await fetch(origin + '/.well-known/pockethost-lan-health');
+    assert.equal(health.headers.get('x-pockethost-lan-gateway'), 'owned-local-admin');
+    const response = await fetch(origin + '/api/v1/test', {
+      headers: { 'X-PocketHost-Lan-Proxy': '1', 'X-PocketHost-Local-Admin-Proxy': 'fake' },
+    });
+    assert.deepEqual(await response.json(), {
+      lan: null,
+      local: '1',
+      host: '127.0.0.1:' + upstream,
+    });
+  } finally {
+    await close(local);
+    await close(backend);
+  }
 });

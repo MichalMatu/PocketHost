@@ -2,6 +2,7 @@ import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
+import { createPanelAuthPlugin } from "./plugins/panel-auth-api.ts"
 import { createPythonProjectHttpApi } from "../../src/modules/host/python-project-http.ts"
 import { nodeProjectApi } from "./plugins/node-project-api.ts"
 import { termuxReadOnlyApi } from "./plugins/host-snapshot-api.ts"
@@ -16,8 +17,10 @@ import { ownedSiteFleetApi } from "./plugins/site-fleet-api.ts"
 import { networkAccessApi } from "./plugins/network-access-api.ts"
 import { termuxAdminApi } from "./plugins/termux-admin-api.ts"
 
+const panelAuth = createPanelAuthPlugin()
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), termuxReadOnlyApi(), internetConnectivityApi(), dashboardTelemetryApi(), ownedSiteFleetApi(), nodeProjectApi(), observabilityApi(), shizukuCompanionApi(), remoteShellApi(),
+  plugins: [panelAuth.plugin, react(), tailwindcss(), termuxReadOnlyApi(), internetConnectivityApi(), dashboardTelemetryApi(), ownedSiteFleetApi(), nodeProjectApi(), observabilityApi(), shizukuCompanionApi(), remoteShellApi(),
     androidActionApi(), networkAccessApi(), termuxToolsApi(), termuxAdminApi(), {
       name: "pockethost-owned-python-projects",
       apply: "serve",
@@ -31,7 +34,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       // Keep /terminal as a React page; proxy only ttyd iframe/WebSocket subpaths.
-      "/terminal/": { target: "http://127.0.0.1:18798", changeOrigin: true, ws: true },
+      "/terminal/": { target: panelAuth.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass },
     },
   },
   resolve: {

@@ -17,6 +17,7 @@ const reviewedAdapters = new Map([
   ['node-sqlite-api.ts', 'node-sqlite-studio.test.mjs'],
   ['termux-admin-action.ts', 'termux-admin-api.test.mjs'],
   ['termux-admin-api.ts', 'termux-admin-api.test.mjs'],
+  ['panel-auth-api.ts', 'panel-auth-plugin.test.mjs'],
   ['termux-tools-api.ts', 'termux-shizuku-api.test.mjs'],
 ]);
 
@@ -181,6 +182,15 @@ export function planChangedChecks(
     if (file.startsWith('apps/admin/tests/') && /\.test\.(tsx|ts)$/.test(file)) {
       ui.add(file.slice('apps/admin/'.length));
       adminLint.push(file.slice('apps/admin/'.length));
+      continue;
+    }
+    if (file === 'src/modules/host/lan-control.d.mts') {
+      rootTypes = true;
+      adminTypes = true;
+      boundaries = true;
+      structure = true;
+      node.add('tests/quality/lan-gateway.test.mjs');
+      node.add('tests/quality/panel-auth-plugin.test.mjs');
       continue;
     }
     if (file === 'src/modules/host/quick-tunnel-session.d.mts') {

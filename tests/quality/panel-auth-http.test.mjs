@@ -1,0 +1,203 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { PanelAuth } from '../../src/modules/host/panel-auth.ts';
+import { hostingOwnerAccess } from '../../src/modules/host/hosting-security.ts';
+import {
+  createPanelAuthBoundary,
+  hasPanelOwnerSession,
+} from '../../src/modules/host/panel-auth-http.ts';
+import {
+  PANEL_SESSION_COOKIE,
+  panelSessionCookies,
+  readPanelSessionCookie,
+  withoutPanelSessionCookie,
+  withoutPanelSetCookie,
+} from '../../src/modules/host/panel-auth-cookies.ts';
+
+const FIRST = 'synthetic-http-fixture-first';
+const NEXT = 'synthetic-http-fixture-next';
+
+test('reserved session cookies are scoped, duplicate credentials rejected, hosted forwarding preserves unrelated cookies', () => {
+  const token = 'a'.repeat(64);
+  const cookies = panelSessionCookies(token);
+  assert.equal(cookies.length, 2);
+  assert.match(cookies[0], /Path=\/api\/v1; HttpOnly; SameSite=Strict/);
+  assert.match(cookies[1], /Path=\/terminal\/; HttpOnly; SameSite=Strict/);
+  assert.equal(readPanelSessionCookie(PANEL_SESSION_COOKIE + '=' + token), token);
+  assert.equal(
+    readPanelSessionCookie(
+      PANEL_SESSION_COOKIE + '=' + token + '; ' + PANEL_SESSION_COOKIE + '=' + token,
+    ),
+    null,
+  );
+  assert.equal(
+    withoutPanelSessionCookie('app=ok; ' + PANEL_SESSION_COOKIE + '=' + token),
+    'app=ok',
+  );
+  assert.deepEqual(withoutPanelSetCookie(['app=ok; Path=/', cookies[0]]), ['app=ok; Path=/']);
+  assert.ok(panelSessionCookies(null).every((cookie) => cookie.includes('Max-Age=0')));
+  assert.ok(panelSessionCookies(token, true).every((cookie) => cookie.endsWith('; Secure')));
+});
+
+test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofed agent requests after setup, guards cookie login and mutations', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'pockethost-panel-http-'));
+  const auth = new PanelAuth(join(root, 'account'));
+  let boundary;
+  const server = createServer((request, response) => {
+    void boundary.middleware(request, response, () => {
+      if (request.url === '/api/v1/hosting-session-fixture') {
+        const token = request.headers['x-pockethost-node-owner'];
+        response.end(
+          JSON.stringify({
+            protected: hostingOwnerAccess('protected', '').authorized(token, request),
+            invalid: hostingOwnerAccess('invalid', '').authorized(token, request),
+          }),
+        );
+        return;
+      }
+      response.setHeader('Content-Type', 'application/json');
+      response.end(JSON.stringify({ owner: hasPanelOwnerSession(request) }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    rmSync(root, { force: true, recursive: true });
+  });
+  const port = server.address().port;
+  const origin = 'http://127.0.0.1:' + port;
+  boundary = createPanelAuthBoundary(auth, port, () => true);
+  const api = '/api/v1/panel-auth';
+  const get = (path, headers = {}) =>
+    fetch(origin + path, { headers: { 'X-PocketHost-Lan-Proxy': '1', ...headers } });
+  const post = (path, data, headers = {}) =>
+    fetch(origin + path, {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-PocketHost-Intent': 'panel-auth',
+        'X-PocketHost-Lan-Proxy': '1',
+        ...headers,
+      },
+      body: JSON.stringify(data),
+    });
+  assert.equal((await get('/api/v1/sites')).status, 200);
+  assert.deepEqual(await (await get('/api/v1/hosting-session-fixture')).json(), {
+    protected: false,
+    invalid: false,
+  });
+  assert.equal((await post(api + '/activate', { username: 'owner', password: FIRST })).status, 409);
+  await auth.initializeLocal('owner', FIRST);
+  // A direct loopback caller cannot turn the historical intent header into
+  // a session. The independent GitHub executor does not use this API.
+  assert.equal(
+    (
+      await fetch(origin + '/api/v1/termux-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+          'X-PocketHost-Intent': 'termux-admin',
+        },
+        body: JSON.stringify({ action: 'package-preview' }),
+      })
+    ).status,
+    401,
+  );
+  for (const path of [
+    '/api/v1/sites',
+    '/api/v1/termux-admin?mode=files',
+    '/terminal/',
+    '/@fs/private',
+  ]) {
+    assert.equal((await get(path)).status, 401);
+  }
+  assert.equal((await get('/dashboard')).status, 200);
+  const redirect = await fetch(origin + '/dashboard?tab=overview', {
+    headers: { Accept: 'text/html' },
+    redirect: 'manual',
+  });
+  assert.equal(redirect.status, 302);
+  assert.equal(
+    redirect.headers.get('location'),
+    'http://127.0.0.2:' + port + '/dashboard?tab=overview',
+  );
+  assert.equal((await get(api + '/status')).status, 200);
+  assert.equal(
+    (
+      await post(
+        '/api/v1/termux-admin',
+        {},
+        {
+          'X-PocketHost-Agent-Intent': 'termux-owner-agent',
+          'X-PocketHost-Intent': 'termux-admin',
+        },
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (
+      await post(
+        api + '/login',
+        { username: 'owner', password: FIRST },
+        { Origin: 'http://example.test' },
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await post(
+        api + '/login',
+        { username: 'owner', password: FIRST },
+        { 'X-PocketHost-Lan-Proxy': '0' },
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await post(api + '/login', { username: 'owner', password: NEXT })).status, 401);
+  const login = await post(api + '/login', { username: 'owner', password: FIRST });
+  assert.equal(login.status, 200);
+  const loginBody = await login.json();
+  assert.deepEqual(loginBody, {
+    state: 'configured',
+    authenticated: true,
+    localControl: false,
+    username: 'owner',
+  });
+  const cookie = login.headers.getSetCookie()[0].split(';')[0];
+  const headers = { Cookie: cookie };
+  assert.equal((await fetch(origin + '/api/v1/sites', { headers })).status, 401);
+  assert.deepEqual(await (await get('/api/v1/sites', headers)).json(), { owner: true });
+  assert.deepEqual(await (await get('/api/v1/hosting-session-fixture', headers)).json(), {
+    protected: true,
+    invalid: false,
+  });
+  assert.deepEqual(await (await get('/terminal/', headers)).json(), { owner: true });
+  assert.equal(
+    (await post('/api/v1/sites', {}, { ...headers, Origin: 'http://example.test' })).status,
+    401,
+  );
+  assert.equal((await post('/api/v1/sites', {}, headers)).status, 200);
+  assert.equal(
+    (await post(api + '/password', { currentPassword: NEXT, newPassword: FIRST }, headers)).status,
+    401,
+  );
+  assert.equal(
+    (await post(api + '/password', { currentPassword: FIRST, newPassword: NEXT }, headers)).status,
+    200,
+  );
+  assert.equal((await get('/api/v1/sites', headers)).status, 401);
+  assert.equal((await post(api + '/login', { username: 'owner', password: FIRST })).status, 401);
+  const next = await post(api + '/login', { username: 'owner', password: NEXT });
+  assert.equal(next.status, 200);
+  const newCookie = next.headers.getSetCookie()[0].split(';')[0];
+  assert.equal((await post(api + '/logout', {}, { Cookie: newCookie })).status, 200);
+  assert.equal((await get('/api/v1/sites', { Cookie: newCookie })).status, 401);
+});

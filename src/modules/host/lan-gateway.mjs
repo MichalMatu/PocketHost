@@ -3,6 +3,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { lookupHostedSite } from './site-fleet-proxy.mjs';
+import { withoutPanelSetCookie } from './panel-auth-cookies.ts';
 import { startNodeLanOrigins } from './node-lan-origin.mjs';
 import { startPythonLanOrigins, configuredPythonLanContainer } from './python-lan-origin.ts';
 
@@ -89,6 +90,7 @@ export function upstreamHeaders(request, internalPort) {
   // The upstream sees loopback as the peer. Always mark LAN-originated
   // requests so an opt-in DEV API cannot mistake them for local approvals.
   delete headers['x-pockethost-lan-proxy'];
+  delete headers['x-pockethost-local-admin-proxy'];
   headers['x-pockethost-lan-proxy'] = '1';
   delete headers['x-forwarded-for'];
   delete headers.forwarded;
@@ -213,8 +215,18 @@ export function gatewayCacheControl(requestPath, method, admin) {
   return viteAsset ? 'private, no-cache' : 'no-store';
 }
 
-export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
+export function createGateway({ bind, mask, admin, port, testUpstreamPort, localAdmin = false }) {
+  if (localAdmin && (!admin || bind !== '127.0.0.2' || mask !== '255.0.0.0'))
+    throw new Error('Invalid local admin gateway');
   const upstreamPort = testUpstreamPort ?? (admin ? ADMIN_INTERNAL_PORT : null);
+  function adminHeaders(request) {
+    const headers = upstreamHeaders(request, upstreamPort);
+    if (localAdmin) {
+      delete headers['x-pockethost-lan-proxy'];
+      headers['x-pockethost-local-admin-proxy'] = '1';
+    }
+    return headers;
+  }
   const server = http.createServer((request, response) => {
     const status = requestAllowed(request, bind, port || server.address()?.port, mask, admin);
     if (status !== 200) {
@@ -226,7 +238,7 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
     if (request.method === 'GET' && request.url === '/.well-known/pockethost-lan-health') {
       response.writeHead(204, {
         'Cache-Control': 'no-store',
-        'X-PocketHost-Lan-Gateway': 'owned',
+        'X-PocketHost-Lan-Gateway': localAdmin ? 'owned-local-admin' : 'owned',
       });
       response.end();
       return;
@@ -244,9 +256,7 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
       rejected(response, 404);
       return;
     }
-    const headers = admin
-      ? upstreamHeaders(request, upstreamPort)
-      : { host: '127.0.0.1:' + destination };
+    const headers = admin ? adminHeaders(request) : { host: '127.0.0.1:' + destination };
     const upstream = http.request(
       {
         host: '127.0.0.1',
@@ -257,8 +267,14 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
         timeout: upstreamTimeoutMs(request.url, request.method),
       },
       (upstreamResponse) => {
+        const responseHeaders = { ...upstreamResponse.headers };
+        if (!admin) {
+          const cookies = withoutPanelSetCookie(responseHeaders['set-cookie']);
+          if (cookies) responseHeaders['set-cookie'] = cookies;
+          else delete responseHeaders['set-cookie'];
+        }
         response.writeHead(upstreamResponse.statusCode ?? 502, {
-          ...upstreamResponse.headers,
+          ...responseHeaders,
           'cache-control': gatewayCacheControl(request.url, request.method, admin),
         });
         upstreamResponse.pipe(response);
@@ -279,7 +295,7 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }
-    const headers = upstreamHeaders(request, upstreamPort);
+    const headers = adminHeaders(request);
     const upstream = net.connect(upstreamPort, '127.0.0.1');
     upstream.once('connect', () => {
       const lines = ['GET ' + request.url + ' HTTP/1.1'];
@@ -297,6 +313,32 @@ export function createGateway({ bind, mask, admin, port, testUpstreamPort }) {
   });
   server.on('clientError', (_err, socket) => socket.destroy());
   return server;
+}
+
+/** Dedicated browser hostname without a new service or a public listener. */
+export async function startLocalAdminGateway(port = ADMIN_INTERNAL_PORT) {
+  const bind = '127.0.0.2';
+  const server = createGateway({
+    bind,
+    mask: '255.0.0.0',
+    admin: true,
+    port,
+    testUpstreamPort: port,
+    localAdmin: true,
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, bind, () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+  return {
+    close() {
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    },
+  };
 }
 
 export async function startLanGateway(bind, { registerSignals = true } = {}) {

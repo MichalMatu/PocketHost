@@ -1,30 +1,32 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createConnection, createServer } from 'node:net';
+import { createConnection } from 'node:net';
 import { request } from 'node:http';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtempSync, rmdirSync } from 'node:fs';
-import path from 'node:path';
 import os from 'node:os';
+import { chmodSync, lstatSync, mkdirSync, mkdtempSync, rmdirSync, unlinkSync, type Stats } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 const PREFIX = '/data/data/com.termux/files/usr';
-const PORT = 18798;
+// One panel process owns its socket directory. Never reuse a previous process's listener.
+export function terminalSocketPath(): string {
+  return PREFIX + '/tmp/ph-tty-' + process.pid + '/t.sock';
+}
 const BASE = '/terminal';
 export interface TerminalPlan {
   executable: string;
   args: string[];
-  port: number;
+  socketPath: string;
   url: string;
   env: Record<string, string>;
 }
 export function terminalLaunchPlan(): TerminalPlan {
   const home = os.homedir();
+  const socketPath = terminalSocketPath();
   return {
     executable: PREFIX + '/bin/ttyd',
     args: [
       '--interface',
-      '127.0.0.1',
-      '--port',
-      String(PORT),
+      socketPath,
       '--writable',
       '--once',
       '--max-clients',
@@ -36,7 +38,7 @@ export function terminalLaunchPlan(): TerminalPlan {
       PREFIX + '/bin/bash',
       '-l',
     ],
-    port: PORT,
+    socketPath,
     url: BASE + '/',
     env: {
       HOME: home,
@@ -48,9 +50,9 @@ export function terminalLaunchPlan(): TerminalPlan {
     },
   };
 }
-function portOpen(port: number): Promise<boolean> {
+function socketOpen(path: string): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    const socket = createConnection({ host: '127.0.0.1', port });
+    const socket = createConnection({ path });
     let finished = false;
     const complete = (open: boolean) => {
       if (finished) return;
@@ -63,15 +65,28 @@ function portOpen(port: number): Promise<boolean> {
       if (finished) return;
       finished = true;
       socket.destroy();
-      reject(new Error('Terminal loopback port state unverified'));
+      reject(new Error('Terminal socket state unverified'));
     };
     socket.once('error', (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ECONNREFUSED') complete(false);
+      if (error.code === 'ECONNREFUSED' || error.code === 'ENOENT') complete(false);
       else unverified();
     });
     socket.setTimeout(400, unverified);
   });
 }
+function socketStat(path: string): Stats | null {
+  try {
+    return lstatSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+function sameIdentity(left: Stats, right: Stats): boolean {
+  return left.dev === right.dev && left.ino === right.ino && left.uid === right.uid;
+}
+
 /** Manually launched one-client ttyd; no daemon, PID adoption or autostart. */
 export class TermuxTerminal {
   private child: ChildProcess | null = null;
@@ -81,6 +96,8 @@ export class TermuxTerminal {
   private stopping: Promise<{ running: boolean; url: null }> | null = null;
 
   private readonly plan: TerminalPlan;
+  private directory: Stats | null = null;
+  private socketIdentity: Stats | null = null;
 
   constructor(plan = terminalLaunchPlan()) {
     this.plan = plan;
@@ -101,16 +118,76 @@ export class TermuxTerminal {
     return { running, url: running && this.ready && !this.stopping ? this.plan.url : null };
   }
 
-  private probePort(): Promise<boolean> {
-    return portOpen(this.plan.port);
+  private verifyDirectory(): void {
+    const current = socketStat(dirname(this.plan.socketPath));
+    if (
+      !current ||
+      !this.directory ||
+      !sameIdentity(current, this.directory) ||
+      !current.isDirectory() ||
+      (current.mode & 0o777) !== 0o700
+    )
+      throw new Error('Terminal private directory identity unverified');
   }
 
-  /** Recheck loopback reachability on demand; never adopt or stop another listener. */
+  private prepareDirectory(): void {
+    const directory = dirname(this.plan.socketPath);
+    // Exclusive creation: never remove or adopt an unknown directory or socket.
+    mkdirSync(directory, { mode: 0o700 });
+    this.directory = lstatSync(directory);
+    if (this.directory.uid !== process.getuid?.())
+      throw new Error('Terminal directory owner unverified');
+    this.verifyDirectory();
+  }
+
+  private privateSocket(): boolean {
+    this.verifyDirectory();
+    const current = socketStat(this.plan.socketPath);
+    if (!current) return false;
+    if (!current.isSocket() || current.uid !== process.getuid?.())
+      throw new Error('Terminal socket owner or type unverified');
+    if (this.socketIdentity && !sameIdentity(current, this.socketIdentity))
+      throw new Error('Terminal socket identity changed');
+    // ttyd may create 0660 regardless of umask; the exclusive 0700 parent
+    // protects it before normalization. Same-UID applications are trusted.
+    if (!this.socketIdentity) {
+      this.socketIdentity = current;
+      chmodSync(this.plan.socketPath, 0o600);
+    }
+    const after = lstatSync(this.plan.socketPath);
+    if (!sameIdentity(current, after) || (after.mode & 0o777) !== 0o600)
+      throw new Error('Terminal private socket permission unverified');
+    return true;
+  }
+
+  private async probeSocket(): Promise<boolean> {
+    return this.privateSocket() && (await socketOpen(this.plan.socketPath));
+  }
+
+  private cleanupDirectory(): void {
+    if (!this.directory) return;
+    this.verifyDirectory();
+    const socket = socketStat(this.plan.socketPath);
+    if (socket) {
+      if (
+        !socket.isSocket() ||
+        socket.uid !== process.getuid?.() ||
+        (this.socketIdentity && !sameIdentity(socket, this.socketIdentity))
+      )
+        throw new Error('Terminal cleanup ownership unconfirmed');
+      unlinkSync(this.plan.socketPath);
+    }
+    rmdirSync(dirname(this.plan.socketPath));
+    this.directory = null;
+    this.socketIdentity = null;
+  }
+
+  /** Recheck private socket reachability on demand; never adopt another listener. */
   async observeStatus(): Promise<{ running: boolean; url: string | null }> {
     const child = this.child;
     const before = this.status();
     if (!before.url) return before;
-    const open = await this.probePort().catch(() => false);
+    const open = await this.probeSocket().catch(() => false);
     const current = this.status();
     return {
       running: current.running,
@@ -159,8 +236,9 @@ export class TermuxTerminal {
   private async startOnce(
     args: string[] = this.plan.args,
   ): Promise<{ running: boolean; url: string | null }> {
-    if (await portOpen(this.plan.port))
-      throw new Error('Terminal port already in use; refusing to adopt an unknown listener');
+    // Reap a previous once-only session before creating a new exclusive directory.
+    if (this.child || this.directory) await this.stopOnce();
+    this.prepareDirectory();
     const child = spawn(this.plan.executable, args, {
       cwd: os.homedir(),
       env: this.plan.env,
@@ -171,18 +249,34 @@ export class TermuxTerminal {
       child.once('spawn', () => resolve(true));
       child.once('error', reject);
     }).catch(() => false);
-    if (!ready) throw new Error('ttyd executable is missing or could not start');
+    if (!ready) {
+      this.cleanupDirectory();
+      throw new Error('ttyd executable is missing or could not start');
+    }
     this.child = child;
+    child.once('exit', () => {
+      if (this.child !== child || this.started || this.stopping) return;
+      // Automatic --once exit: clean only the recorded owned socket/directory.
+      // On ambiguity retain ownership for a deliberate later Stop/reopen.
+      try {
+        this.cleanupDirectory();
+        this.child = null;
+        this.ready = false;
+        this.remoteProfileId = null;
+      } catch {
+        this.ready = false;
+      }
+    });
     try {
       for (let count = 0; count < 22; count++) {
         if (child.exitCode !== null || child.signalCode !== null) break;
-        if ((await portOpen(this.plan.port)) && this.childAlive()) {
+        if ((await this.probeSocket()) && this.childAlive()) {
           this.ready = true;
           return this.status();
         }
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
-      throw new Error('ttyd failed to bind its dedicated loopback port');
+      throw new Error('ttyd failed to bind its private socket');
     } catch (error) {
       // Retain the owned child if startup cleanup cannot be verified.
       await this.stopOnce();
@@ -207,10 +301,8 @@ export class TermuxTerminal {
       if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
       const deadline = performance.now() + 4000;
       while (performance.now() < deadline) {
-        if (
-          (child.exitCode !== null || child.signalCode !== null) &&
-          !(await portOpen(this.plan.port))
-        ) {
+        if (child.exitCode !== null || child.signalCode !== null) {
+          this.cleanupDirectory();
           this.child = null;
           this.ready = false;
           this.remoteProfileId = null;
@@ -220,39 +312,25 @@ export class TermuxTerminal {
       }
       throw new Error('Terminal stop unconfirmed; refresh before retrying');
     }
+    this.cleanupDirectory();
     this.remoteProfileId = null;
     return { running: false, url: null };
   }
 }
 
-/** Real fresh-install qualification: disposable, non-writable loopback ttyd,
+/** Real fresh-install qualification: disposable, non-writable private-socket ttyd,
  * fixed inert child, HTTP and WebSocket handshakes, then verified stop.
- * Never starts the owner's shell, touches the production port or adopts a listener.
+ * Never starts the owner's shell, touches the production socket or adopts a listener.
  */
 export async function verifyTerminalRuntime(): Promise<void> {
-  const listener = createServer();
-  const port = await new Promise<number>((resolve, reject) => {
-    listener.once('error', reject);
-    listener.listen(0, '127.0.0.1', () => {
-      const address = listener.address();
-      if (!address || typeof address === 'string') {
-        listener.close(() => reject(new Error('Terminal probe port unavailable')));
-        return;
-      }
-      listener.close((error) => (error ? reject(error) : resolve(address.port)));
-    });
-  });
-  if (port === PORT) throw new Error('Terminal probe port conflicts with production port');
-  const scratch = mkdtempSync(path.join(PREFIX, 'tmp', 'pockethost-terminal-probe-'));
-  const plan = terminalLaunchPlan();
+  const scratch = mkdtempSync(join(PREFIX, 'tmp', 'ph-tp-'));
+  const socketPath = join(scratch, 'owned', 't.sock');
   const terminal = new TermuxTerminal({
-    ...plan,
-    port,
+    ...terminalLaunchPlan(),
+    socketPath,
     args: [
       '--interface',
-      '127.0.0.1',
-      '--port',
-      String(port),
+      socketPath,
       '--once',
       '--max-clients',
       '1',
@@ -266,24 +344,36 @@ export async function verifyTerminalRuntime(): Promise<void> {
   });
   try {
     if (!(await terminal.start()).running) throw new Error('Terminal probe startup failed');
-    const page = await fetch('http://127.0.0.1:' + port + BASE + '/', {
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
+    await new Promise<void>((resolve, reject) => {
+      const probe = request({
+        socketPath,
+        path: BASE + '/',
+        agent: false,
+        signal: AbortSignal.timeout(5000),
+      });
+      probe.once('error', reject);
+      probe.once('response', (response) => {
+        if (response.statusCode !== 200 || !response.headers['content-type']?.includes('text/html')) {
+          response.destroy();
+          reject(new Error('Terminal probe HTTP failed'));
+          return;
+        }
+        response.once('error', reject);
+        response.once('aborted', () => reject(new Error('Terminal probe HTTP interrupted')));
+        response.once('end', resolve);
+        response.resume();
+      });
+      probe.end();
     });
-    if (page.status !== 200 || !page.headers.get('content-type')?.includes('text/html')) {
-      await page.body?.cancel();
-      throw new Error('Terminal probe HTTP failed');
-    }
-    await page.arrayBuffer();
     const key = randomBytes(16).toString('base64');
     const accept = createHash('sha1')
       .update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11')
       .digest('base64');
     await new Promise<void>((resolve, reject) => {
       const probe = request({
-        host: '127.0.0.1',
-        port,
+        socketPath,
         path: BASE + '/ws',
+        agent: false,
         signal: AbortSignal.timeout(5000),
         headers: {
           Connection: 'Upgrade',
@@ -313,17 +403,9 @@ export async function verifyTerminalRuntime(): Promise<void> {
       probe.end();
     });
   } finally {
-    await cleanupTerminalProbe(terminal, port, scratch);
+    const stopped = await terminal.stop();
+    if (stopped.running || (await socketOpen(socketPath)))
+      throw new Error('Terminal probe cleanup unconfirmed');
+    rmdirSync(scratch);
   }
-}
-
-async function cleanupTerminalProbe(
-  terminal: TermuxTerminal,
-  port: number,
-  scratch: string,
-): Promise<void> {
-  const stopped = await terminal.stop();
-  if (stopped.running || (await portOpen(port)))
-    throw new Error('Terminal probe cleanup unconfirmed');
-  rmdirSync(scratch);
 }

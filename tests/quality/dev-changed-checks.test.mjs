@@ -305,6 +305,7 @@ test('reviewed server adapters require strict root and admin types and isolated 
     ['node-sqlite-api.ts', 'node-sqlite-studio.test.mjs'],
     ['termux-admin-action.ts', 'termux-admin-api.test.mjs'],
     ['termux-admin-api.ts', 'termux-admin-api.test.mjs'],
+    ['panel-auth-api.ts', 'panel-auth-plugin.test.mjs'],
   ];
   for (const [file, suite] of mappings) {
     const plan = planChangedChecks(['apps/admin/plugins/' + file]);
@@ -361,4 +362,17 @@ test('bundled Local Agent and its exact installer paths require native qualifica
   assert.ok(command(plan, 'structure'));
   const unknown = planChangedChecks(['native/local-agent/unknown-executable.sh']);
   assert.ok(unknown.review.length);
+});
+
+test('local administrator gateway declaration requires exact runtime and type checks', () => {
+  const plan = planChangedChecks(['src/modules/host/lan-control.d.mts']);
+  assert.deepEqual(plan.review, []);
+  assert.ok(command(plan, 'root incremental typecheck'));
+  assert.ok(command(plan, 'admin incremental typecheck'));
+  assert.ok(command(plan, 'boundaries'));
+  assert.ok(command(plan, 'structure'));
+  assert.deepEqual(command(plan, 'node tests').argv.slice(2), [
+    'tests/quality/lan-gateway.test.mjs',
+    'tests/quality/panel-auth-plugin.test.mjs',
+  ]);
 });
