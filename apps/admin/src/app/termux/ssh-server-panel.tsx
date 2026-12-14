@@ -15,9 +15,11 @@ const schema = z.object({
   system: z.string(), state: z.enum(["not-configured", "stopped", "running", "unverified"]),
   address: z.string().nullable(), port: z.number().int(), autostart: z.boolean().nullable(),
   listener: z.enum(["open", "closed", "unverified"]),
+  keyMode: z.enum(["shared", "managed"]).nullable(),
+  managedKeys: z.array(z.object({ fingerprint: z.string(), label: z.string(), type: z.literal("ssh-ed25519") }).strict()).nullable(),
 }).strict()
 type Snapshot = z.infer<typeof schema>
-type Operation = "save" | "start" | "stop" | "restart" | "enable" | "disable"
+type Operation = "save" | "start" | "stop" | "restart" | "enable" | "disable" | "key-add" | "key-remove" | "key-mode"
 
 export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) {
   const [data, setData] = React.useState<Snapshot | null>(null)
@@ -27,6 +29,8 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   const [error, setError] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [copyError, setCopyError] = React.useState(false)
+  const [publicKey, setPublicKey] = React.useState("")
+  const [keyError, setKeyError] = React.useState("")
   const operationLock = React.useRef(false)
   const update = (next: Snapshot) => {
     setData(next); setAddress(next.address ?? (next.addresses.length === 1 ? next.addresses[0] ?? "" : ""))
@@ -59,29 +63,37 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   const canSave = editable && dirty && data?.installed && data.hostKeyAvailable && data.addresses.includes(address) && validPort
   const canStart = data?.state === "stopped" && !dirty && data.listener === "closed" &&
     data.keysAvailable && data.hostKeyAvailable && !!data.address && data.addresses.includes(data.address)
-  async function perform(name: Operation) {
+  async function perform(name: Operation, content?: string) {
     if (disabled || operationLock.current || (name === "save" && !canSave) || (name === "start" && !canStart)) return
     const descriptions: Record<Operation, string> = {
       save: "Save a separate PocketHost SSH configuration? Existing services and keys remain unchanged. The server stays stopped.",
-      start: "Start the dedicated private-LAN SSH server with existing Termux authorized keys? Password login is disabled.",
+      start: "Start the dedicated private-LAN SSH server with the selected authorized keys? Password login is disabled.",
       stop: "Stop the dedicated PocketHost SSH server? Active SSH sessions may disconnect.",
       restart: "Restart the dedicated PocketHost SSH server? Active sessions may disconnect.",
       enable: "Enable autostart for the dedicated SSH server?",
       disable: "Disable autostart? The dedicated service may stop.",
+      "key-add": "Authorize this public key in the PocketHost-only key set? It will permit SSH access when that set is active.",
+      "key-remove": "Remove this public key from PocketHost? Existing Termux keys and active SSH sessions are not changed.",
+      "key-mode": content === "managed" ? "Use only PocketHost keys? Existing Termux keys will no longer authorize this SSH server." : "Use existing Termux keys again? PocketHost keys remain saved but inactive.",
     }
-    if (!await confirm({ title: name === "save" ? "Save SSH configuration" : name + " SSH",
+    if (!await confirm({ title: name === "key-add" ? "Add public key" : name === "key-remove" ? "Remove public key" :
+      name === "key-mode" ? "Change key set" : name === "save" ? "Save SSH configuration" : name + " SSH",
       description: descriptions[name], confirmLabel: name === "save" ? "Save" : name === "start" ? "Start" : "Confirm" })) return
     if (operationLock.current) return
-    operationLock.current = true; setBusy(true); setError("")
+    operationLock.current = true; setBusy(true); setError(""); setKeyError("")
     try {
       update(schema.parse(await action<unknown>({ action: "ssh-server", name,
-        ...(name === "save" ? { content: JSON.stringify({ address, port: Number(port) }) } : {}) })))
+        ...(name === "save" ? { content: JSON.stringify({ address, port: Number(port) }) } : content !== undefined ? { content } : {}) })))
+      if (name === "key-add") setPublicKey("")
     } catch (failure) {
       const reason = failure instanceof Error ? failure.message : ""
       if (name === "start" && (reason === "SSH port already in use" || reason === "SSH port availability unverified")) {
         // The preflight refused before issuing a lifecycle operation.
         setData(previous => previous?.state === "stopped" ? { ...previous,
           listener: reason === "SSH port already in use" ? "open" : "unverified" } : previous)
+      } else if (name.startsWith("key-")) {
+        setKeyError("Key operation refused or unconfirmed. Check the key and refresh before retrying.")
+        setError("SSH operation unconfirmed. Refresh before retrying.")
       } else setError("SSH operation unconfirmed. Refresh before retrying.")
     }
     finally { operationLock.current = false; setBusy(false) }
@@ -107,7 +119,7 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
           <div className="space-y-2"><label htmlFor="ssh-port">Port</label>
             <Input id="ssh-port" inputMode="numeric" value={port} disabled={disabled || !editable} onChange={event => setPort(event.target.value)} />
           </div>
-          <div><p className="text-xs text-muted-foreground">Authentication</p><p>SSH keys only · {data.keysAvailable ? "existing keys available" : "authorized keys missing or unsafe"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Authentication</p><p>SSH keys only · {data.keyMode === "managed" ? "PocketHost keys" : "Termux keys"} · {data.keysAvailable ? "available" : "missing or unsafe"}</p></div>
           <div><p className="text-xs text-muted-foreground">Autostart</p><p>{data.autostart === null ? "Not configured" : data.autostart ? "Enabled" : "Disabled"}</p></div>
         </div>
         {!data.installed && <p>OpenSSH is not installed. Install it in Termux → Packages.</p>}
@@ -131,7 +143,34 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
           <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(command).then(() => setCopyError(false)).catch(() => setCopyError(true)); if (!navigator.clipboard) setCopyError(true) }}>Copy command</Button>
           {copyError && <p className="text-xs text-muted-foreground">Copy the command manually.</p>}
         </div>}
-        <p className="text-xs text-muted-foreground">System sshd: {data.system} · separate, read-only. Existing authorized keys are not changed.</p>
+        {data.keyMode !== null && <div className="space-y-3 border-t pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-medium">Public keys</h3>
+            <span className="text-xs text-muted-foreground">{data.keyMode === "managed" ? "PocketHost key set active" : "Existing Termux keys active"}</span>
+          </div>
+          {data.managedKeys === null ? <p>Key storage unavailable.</p> : <>
+            <div className="space-y-2">
+              {data.managedKeys.map(key => <div key={key.fingerprint} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                <div className="min-w-0"><p className="break-all">{key.label || key.type}</p><p className="break-all text-xs text-muted-foreground">{key.fingerprint}</p></div>
+                <Button variant="outline" disabled={disabled || (data.keyMode === "managed" && data.managedKeys?.length === 1)} onClick={() => void perform("key-remove", key.fingerprint)}>Remove</Button>
+              </div>)}
+              <label htmlFor="ssh-public-key">Ed25519 public key</label>
+              <div className="flex flex-wrap gap-2">
+                <Input id="ssh-public-key" className="flex-1" placeholder="ssh-ed25519 AAAA… label" value={publicKey} maxLength={500}
+                  disabled={disabled || data.managedKeys.length >= 20} onChange={event => setPublicKey(event.target.value)} />
+                <Button variant="outline" disabled={disabled || !publicKey.trim().startsWith("ssh-ed25519 ") || data.managedKeys.length >= 20}
+                  onClick={() => void perform("key-add", publicKey.trim())}>Add key</Button>
+              </div>
+              {keyError && <p role="alert">{keyError}</p>}
+            </div>
+            <Button variant="outline" disabled={disabled || !editable || dirty || (data.keyMode === "shared" && data.managedKeys.length === 0)}
+              onClick={() => void perform("key-mode", data.keyMode === "shared" ? "managed" : "shared")}>
+              {data.keyMode === "shared" ? "Use PocketHost keys" : "Use Termux keys"}
+            </Button>
+            {!editable && <p className="text-xs text-muted-foreground">Stop SSH and disable autostart to switch key sets.</p>}
+          </>}
+        </div>}
+        <p className="text-xs text-muted-foreground">System sshd: {data.system} · separate, read-only. Existing Termux keys are not changed.</p>
       </>}
       {dialog}
     </CardContent>

@@ -321,3 +321,16 @@ test('SSH port preflight refusal returns only an actionable fixed reason', async
   result = await api(post, body);
   assert.equal(JSON.parse(result.data).reason, 'unconfirmed');
 });
+
+
+test('SSH key operations use bounded content only and do not accept paths', async () => {
+  const calls = [];
+  const api = fixture({ sshServer: { apply(name, input) { calls.push([name, input]); return { state: 'stopped' }; } } });
+  for (const [name, content] of [['key-add', 'ssh-ed25519 fixture'], ['key-remove', 'SHA256:fixture'], ['key-mode', 'managed']]) {
+    const body = { action: 'ssh-server', name, content };
+    assert.equal((await api(post, JSON.stringify({ ...body, path: 'authorized_keys' }))).status, 409);
+    assert.equal((await api(post, JSON.stringify(body))).status, 200);
+  }
+  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'key-add', content: 'a'.repeat(501) }))).status, 409);
+  assert.equal(calls.length, 3);
+});

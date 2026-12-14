@@ -3,7 +3,7 @@ import { syncBuiltinESMExports } from 'node:module';
 import { observeRunitProcess } from '../../src/modules/host/termux-runit-process.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { parseSshSettings, sshServerConfig } from '../../src/modules/host/ssh-server.ts';
+import { parseSshSettings, sshServerConfig, parseSshPublicKey, editSshPublicKeys } from '../../src/modules/host/ssh-server.ts';
 
 test('SSH server settings accept only assigned private IPv4 addresses and unprivileged ports', () => {
   const addresses = ['192.168.0.16', '8.8.8.8'];
@@ -61,4 +61,20 @@ test('owned runit process observation accepts normally-down running services wit
     mock.mock.restore();
     syncBuiltinESMExports();
   }
+});
+
+
+test('managed Ed25519 keys use canonical public blobs, unique fingerprints and retain the last active key', () => {
+  const blob = Buffer.alloc(51, 7);
+  blob.writeUInt32BE(11, 0); blob.write('ssh-ed25519', 4); blob.writeUInt32BE(32, 15);
+  const line = 'ssh-ed25519 ' + blob.toString('base64') + ' fixture';
+  const first = parseSshPublicKey(line);
+  assert.match(first.fingerprint, /^SHA256:[A-Za-z0-9+/]{43}$/);
+  assert.equal(first.label, 'fixture');
+  assert.equal(parseSshPublicKey(line.replace('fixture', 'other')).fingerprint, first.fingerprint);
+  const keys = editSshPublicKeys([], 'key-add', line, 'shared');
+  assert.throws(() => editSshPublicKeys(keys, 'key-add', line, 'shared'));
+  assert.throws(() => editSshPublicKeys(keys, 'key-remove', first.fingerprint, 'managed'));
+  assert.deepEqual(editSshPublicKeys(keys, 'key-remove', first.fingerprint, 'shared'), []);
+  for (const invalid of ['command="sh" '+line, line+'\n'+line, '-----BEGIN OPENSSH PRIVATE KEY-----', 'ssh-ed25519 AAAA', 'ssh-rsa '+blob.toString('base64')]) assert.throws(() => parseSshPublicKey(invalid));
 });

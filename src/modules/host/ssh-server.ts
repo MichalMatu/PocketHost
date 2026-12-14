@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { accessSync, lstatSync, mkdirSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -16,7 +16,36 @@ const NAME = 'pockethost-ssh';
 const OWNER = 'PocketHost SSH v1\n';
 type Settings = { address: string; port: number };
 type State = 'not-configured' | 'stopped' | 'running' | 'unverified';
-type Operation = 'save' | 'start' | 'stop' | 'restart' | 'enable' | 'disable';
+type KeyMode = 'shared' | 'managed';
+type Operation = 'save' | 'start' | 'stop' | 'restart' | 'enable' | 'disable' | 'key-add' | 'key-remove' | 'key-mode';
+const KEY_LIMIT = 20;
+const KEY_FILE = 'pockethost_authorized_keys';
+type PublicKey = { line: string; fingerprint: string; label: string; type: 'ssh-ed25519' };
+/** Single plain OpenSSH Ed25519 public key, no options, private keys or multiple lines. */
+export function parseSshPublicKey(raw: unknown): PublicKey {
+  if (typeof raw !== 'string' || raw.length > 500 || /[\r\n\x00-\x1f\x7f]/.test(raw))
+    throw Error('Invalid SSH public key');
+  const match = /^ssh-ed25519 +([A-Za-z0-9+/]{68})(?: +([^\s].{0,79}))?$/.exec(raw.trim());
+  if (!match || !match[1]) throw Error('Invalid SSH public key');
+  const blob = Buffer.from(match[1], 'base64');
+  if (blob.length !== 51 || blob.toString('base64') !== match[1] ||
+      blob.readUInt32BE(0) !== 11 || blob.subarray(4, 15).toString('ascii') !== 'ssh-ed25519' ||
+      blob.readUInt32BE(15) !== 32) throw Error('Invalid SSH public key');
+  const label = match[2] ?? '';
+  return { type: 'ssh-ed25519', line: 'ssh-ed25519 ' + match[1] + (label ? ' ' + label : ''),
+    fingerprint: 'SHA256:' + createHash('sha256').update(blob).digest('base64').replace(/=+$/, ''), label };
+}
+export function editSshPublicKeys(keys: PublicKey[], operation: 'key-add' | 'key-remove', input: unknown, mode: KeyMode): PublicKey[] {
+  if (operation === 'key-add') {
+    const next = parseSshPublicKey(input);
+    if (keys.some(key => key.fingerprint === next.fingerprint)) throw Error('SSH key already exists');
+    if (keys.length >= KEY_LIMIT) throw Error('SSH key capacity reached');
+    return [...keys, next];
+  }
+  if (typeof input !== 'string' || !keys.some(key => key.fingerprint === input)) throw Error('SSH key not found');
+  if (mode === 'managed' && keys.length === 1) throw Error('Cannot remove the last active SSH key');
+  return keys.filter(key => key.fingerprint !== input);
+}
 const privateAddress = /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/;
 
 export function parseSshSettings(raw: unknown, addresses: readonly string[]): Settings {
@@ -74,6 +103,7 @@ export class SshServerHost {
   private readonly config = path.join(this.folder, 'sshd_config');
   private readonly home = os.homedir();
   private readonly keyFile = path.join(this.home, '.ssh/authorized_keys');
+  private readonly managedKeyFile = path.join(this.folder, KEY_FILE);
   private readonly hostKey = path.join(PREFIX, 'etc/ssh/ssh_host_ed25519_key');
   private readonly binary = path.join(PREFIX, 'bin/sshd');
   private readonly run = '#!' + PREFIX + '/bin/sh\nexec ' +
@@ -87,16 +117,28 @@ export class SshServerHost {
 
   private addresses() { return [...new Set(availableLanInterfaces().map(v => v.address))]; }
   private installed() { try { accessSync(this.binary, 1); return true; } catch { return false; } }
-  private keysAvailable() {
+  private sharedKeysAvailable() {
     try {
       checkedDirectory(path.dirname(this.keyFile));
       return (lstatSync(path.dirname(this.keyFile)).mode & 0o022) === 0 && safePrivateFile(this.keyFile);
     } catch { return false; }
   }
-  private text(settings: Settings) {
-    return sshServerConfig(settings, this.keyFile, this.hostKey, path.join(this.folder, 'sshd.pid'));
+  private managedKeys(): PublicKey[] {
+    if (absent(this.managedKeyFile)) return [];
+    const content = privateText(this.managedKeyFile);
+    const keys = content.split('\n').filter(Boolean).map(parseSshPublicKey);
+    if (keys.length > KEY_LIMIT || new Set(keys.map(key => key.fingerprint)).size !== keys.length ||
+        content !== keys.map(key => key.line + '\n').join('')) throw Error('SSH key storage unverified');
+    return keys;
   }
-  private verify(): Settings {
+  private keysAvailable(mode: KeyMode) {
+    if (mode === 'shared') return this.sharedKeysAvailable();
+    try { return this.managedKeys().length > 0; } catch { return false; }
+  }
+  private text(settings: Settings, mode: KeyMode = 'shared') {
+    return sshServerConfig(settings, mode === 'shared' ? this.keyFile : this.managedKeyFile, this.hostKey, path.join(this.folder, 'sshd.pid'));
+  }
+  private verify(): Settings & { keyMode: KeyMode } {
     for (const dir of [this.root, this.folder]) checkedDirectory(dir);
     if ((lstatSync(this.folder).mode & 0o022) !== 0 ||
         privateText(path.join(this.folder, 'owner')) !== OWNER ||
@@ -107,8 +149,10 @@ export class SshServerHost {
     const port = /^Port (\d+)$/m.exec(config)?.[1];
     if (!address || !port) throw Error('Invalid SSH configuration');
     const settings = parseSshSettings({ address, port: Number(port) }, [address]);
-    if (config !== this.text(settings)) throw Error('SSH configuration changed externally');
-    return settings;
+    const keyMode = config === this.text(settings, 'shared') ? 'shared' :
+      config === this.text(settings, 'managed') ? 'managed' : null;
+    if (!keyMode) throw Error('SSH configuration changed externally');
+    return { ...settings, keyMode };
   }
   private state(): State {
     const state = readRunitState(this.root, NAME);
@@ -127,17 +171,19 @@ export class SshServerHost {
   async inspect() {
     const addresses = this.addresses();
     const base = {
-      version: 1 as const, addresses, installed: this.installed(), keysAvailable: this.keysAvailable(),
+      version: 1 as const, addresses, installed: this.installed(), keysAvailable: this.sharedKeysAvailable(),
       hostKeyAvailable: safePrivateFile(this.hostKey), username: os.userInfo().username,
       system: readRunitState(this.root, 'sshd'),
     };
-    const empty = { address: null, port: 8022, autostart: null, listener: 'unverified' as const };
+    const empty = { address: null, port: 8022, autostart: null, listener: 'unverified' as const, keyMode: null, managedKeys: null };
     try {
       if (absent(this.folder)) return { ...base, ...empty, state: 'not-configured' as const };
       const settings = this.verify();
       const state = this.state();
       const autostart = this.autostart();
-      return { ...base, ...settings, state, autostart,
+      let managedKeys: Omit<PublicKey, 'line'>[] | null = null;
+      try { managedKeys = this.managedKeys().map(({ fingerprint, label, type }) => ({ fingerprint, label, type })); } catch { /* only the managed store is unavailable */ }
+      return { ...base, ...settings, state, autostart, managedKeys, keysAvailable: this.keysAvailable(settings.keyMode),
         listener: (state === 'running' || state === 'stopped') && addresses.includes(settings.address) ?
           await listener(settings) : 'unverified' as const };
     } catch { return { ...base, ...empty, state: 'unverified' as const }; }
@@ -150,6 +196,12 @@ export class SshServerHost {
       if (attempt < 7) await delay(350);
     }
     throw Error('SSH operation state unconfirmed');
+  }
+  private replaceConfig(settings: Settings, mode: KeyMode) {
+    const temp = path.join(this.folder, '.config-' + randomUUID());
+    writeFileSync(temp, this.text(settings, mode), { flag: 'wx', mode: 0o600 });
+    try { this.validate(temp); this.verify(); atomic(this.folder, 'sshd_config', this.text(settings, mode)); }
+    finally { unlinkSync(temp); }
   }
   async apply(operation: Operation, input?: unknown) {
     if (operation === 'save') {
@@ -169,13 +221,10 @@ export class SshServerHost {
         renameSync(stage, this.folder);
         this.admin.registerProvisioned(NAME, { target: this.folder, runSha256: digest(this.run) });
       } else {
-        this.verify();
+        const previous = this.verify();
         if (this.state() !== 'stopped' || this.autostart() !== false)
           throw Error('Stop SSH and disable autostart before changing configuration');
-        const temp = path.join(this.folder, '.config-' + randomUUID());
-        writeFileSync(temp, this.text(settings), { flag: 'wx', mode: 0o600 });
-        try { this.validate(temp); this.verify(); atomic(this.folder, 'sshd_config', this.text(settings)); }
-        finally { unlinkSync(temp); }
+        this.replaceConfig(settings, previous.keyMode);
       }
       this.verify();
       return this.waitForState('stopped');
@@ -183,9 +232,22 @@ export class SshServerHost {
     const settings = this.verify();
     const state = this.state();
     if (state === 'unverified') throw Error('SSH state unverified');
+    if (operation === 'key-add' || operation === 'key-remove') {
+      const keys = editSshPublicKeys(this.managedKeys(), operation, input, settings.keyMode);
+      this.verify();
+      atomic(this.folder, KEY_FILE, keys.map(key => key.line + '\n').join(''));
+      return this.inspect();
+    }
+    if (operation === 'key-mode') {
+      if (input !== 'shared' && input !== 'managed') throw Error('Invalid SSH key mode');
+      if (state !== 'stopped' || this.autostart() !== false) throw Error('Stop SSH and disable autostart before changing configuration');
+      if (!this.keysAvailable(input)) throw Error('SSH keys unavailable');
+      this.replaceConfig(settings, input);
+      return this.waitForState('stopped');
+    }
     if (operation === 'start' || operation === 'restart' || operation === 'enable') {
-      parseSshSettings(settings, this.addresses());
-      if (!this.keysAvailable() || !safePrivateFile(this.hostKey)) throw Error('SSH keys unavailable');
+      parseSshSettings({ address: settings.address, port: settings.port }, this.addresses());
+      if (!this.keysAvailable(settings.keyMode) || !safePrivateFile(this.hostKey)) throw Error('SSH keys unavailable');
       this.validate(this.config);
       if (operation === 'start') {
         if (state !== 'stopped') throw Error('SSH is not stopped');

@@ -157,7 +157,7 @@ it("reads separate Static, Node and Python inventories without publishing", asyn
 it("shows unconfigured SSH with private-LAN settings and no automatic write", async () => {
   const state = { version: 1, addresses: ["192.168.0.16"], installed: true, keysAvailable: true,
     hostKeyAvailable: true, username: "u0_a123", system: "stopped", state: "not-configured",
-    address: null, port: 8022, autostart: null, listener: "unverified" }
+    address: null, port: 8022, autostart: null, listener: "unverified", keyMode: null, managedKeys: null }
   const fetcher = vi.fn(async () => ({ ok: true, json: async () => state }))
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><ServiceDetailPage service="ssh" /></MemoryRouter>)
@@ -172,7 +172,7 @@ it("shows unconfigured SSH with private-LAN settings and no automatic write", as
 it("blocks a conflicting SSH port while allowing changed settings to be saved", async () => {
   const snapshot = { version: 1, addresses: ["192.168.0.16"], installed: true, keysAvailable: true,
     hostKeyAvailable: true, username: "u0_a123", system: "stopped", state: "stopped",
-    address: "192.168.0.16", port: 8022, autostart: false, listener: "open" }
+    address: "192.168.0.16", port: 8022, autostart: false, listener: "open", keyMode: "shared", managedKeys: [] }
   const fetcher = vi.fn(async () => ({ ok: true, json: async () => snapshot }))
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter><ServiceDetailPage service="ssh" /></MemoryRouter>)
@@ -184,5 +184,20 @@ it("blocks a conflicting SSH port while allowing changed settings to be saved", 
   fireEvent.change(screen.getByLabelText("Port"), { target: { value: "8023" } })
   expect(save.disabled).toBe(false)
   expect(start.disabled).toBe(true)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+
+it("keeps Termux keys active while preparing a separate PocketHost key set", async () => {
+  const snapshot = { version: 1, addresses: ["192.168.0.16"], installed: true, keysAvailable: true,
+    hostKeyAvailable: true, username: "u0_a123", system: "stopped", state: "running",
+    address: "192.168.0.16", port: 8023, autostart: true, listener: "open", keyMode: "shared",
+    managedKeys: [{ fingerprint: "SHA256:fixture", type: "ssh-ed25519", label: "Mac" }] }
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => snapshot }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter><ServiceDetailPage service="ssh" /></MemoryRouter>)
+  expect(await screen.findByText("Existing Termux keys active")).toBeTruthy()
+  expect(screen.getByText("SHA256:fixture")).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Use PocketHost keys" }) as HTMLButtonElement).disabled).toBe(true)
   expect(fetcher).toHaveBeenCalledTimes(1)
 })

@@ -111,12 +111,14 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
   }
   if (input.action === "ssh-server") {
     const name = input.name
-    if (name !== "save" && name !== "start" && name !== "stop" && name !== "restart" && name !== "enable" && name !== "disable")
+    if (name !== "save" && name !== "start" && name !== "stop" && name !== "restart" && name !== "enable" && name !== "disable" &&
+        name !== "key-add" && name !== "key-remove" && name !== "key-mode")
       throw new RangeError("Invalid SSH server operation")
-    if (Object.keys(input).some(key => !["action", "name", ...(name === "save" ? ["content"] : [])].includes(key)) ||
-        (name === "save" && (typeof input.content !== "string" || input.content.length > 200)))
+    const hasContent = name === "save" || name === "key-add" || name === "key-remove" || name === "key-mode"
+    if (Object.keys(input).some(key => !["action", "name", ...(hasContent ? ["content"] : [])].includes(key)) ||
+        (hasContent && (typeof input.content !== "string" || input.content.length > (name === "key-add" ? 500 : 200))))
       throw new RangeError("Invalid SSH server settings")
-    return context.sshServer.apply(name, name === "save" ? JSON.parse(input.content!) : undefined)
+    return context.sshServer.apply(name, name === "save" ? JSON.parse(input.content!) : hasContent ? input.content : undefined)
   }
   if (input.action === "ssh-profile") {
     if (input.name === "connect" && typeof input.path === "string" &&
