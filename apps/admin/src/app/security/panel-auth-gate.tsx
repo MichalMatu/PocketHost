@@ -83,7 +83,7 @@ export function PanelAuthGate({ children }: { children: ReactNode }) {
     }
   }, [refresh])
 
-  if (status && (status.state === "unconfigured" || status.authenticated)) {
+  if (status?.authenticated) {
     return <PanelAuthContext.Provider value={{ status, refresh }}>{children}</PanelAuthContext.Provider>
   }
   return <main className="flex min-h-svh items-center justify-center bg-background px-4 text-foreground">
@@ -99,6 +99,7 @@ export function PanelAuthGate({ children }: { children: ReactNode }) {
           <FieldError>Account storage requires local review.</FieldError>
           <Button variant="outline" onClick={() => void refresh()}>Retry</Button>
         </>}
+        {status?.state === "unconfigured" && <PanelAccountApproval action="setup" refresh={refresh} />}
         {status?.state === "configured" && <LoginForm refresh={refresh} />}
       </CardContent>
     </Card>
