@@ -6,9 +6,7 @@ import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { Input } from "@/components/ui/input"
-import { endpoint, inspect } from "./admin-actions-api"
-
-type CommandResponse = { operation: string; result: { exit: number; output: string } }
+import { inspect, requestPackage, requestHosting, type PackageKind, type HostingPlan } from "./admin-actions-api"
 
 type PackageEcosystem = "termux" | "node" | "python"
 type InstalledPackage = { name: string; version: string }
@@ -20,9 +18,6 @@ type PackageSummary = {
   observedAt: string
   updates: { state: string; candidates: string[] }
 }
-type PackageKind = "install" | "remove" | "upgrade" | "upgrade-all"
-type StandardPlan = { missingStandard: string[]; selectedVersions: Record<string, string>; state: string }
-type HostingPlan = { missingPython: string[]; selectedVersions: Record<string, string>; state: string; missingBase: string[]; versionConflicts: string[]; standard: StandardPlan }
 type SelectedPackage = { name: string; ecosystem: PackageEcosystem; version?: string; description?: string }
 type PackagePlan = { kind: PackageKind; name?: string; output: string }
 type PackageInventory = { packages: InstalledPackage[]; truncated: boolean }
@@ -130,36 +125,12 @@ export function PackageManager({
     } catch { setError("Termux catalog search failed.") }
     finally { setCatalogBusy(false) }
   }
-  const request = async (kind: PackageKind | "refresh", preview: boolean, name?: string): Promise<CommandResponse> => {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" },
-      credentials: "same-origin",
-      body: JSON.stringify({
-        action: preview ? "package-preview" : "package",
-        name: kind,
-        path: kind === "install" || kind === "remove" || kind === "upgrade" ? name : undefined,
-      }),
-    })
-    if (!response.ok) {
-      if (response.status === 409) {
-        const detail = await response.json().catch(() => null) as { reason?: string } | null
-        if (detail?.reason === "apt-download-not-found") throw new Error("Package download returned 404. Use Check updates, then preview again")
-      }
-      throw new Error("HTTP " + response.status)
-    }
-    const data = await response.json() as CommandResponse
-    if (!data?.result || typeof data.result.exit !== "number" || typeof data.result.output !== "string")
-      throw new Error("Invalid apt response")
-    if (data.result.exit !== 0) throw new Error("apt exit " + data.result.exit)
-    return data
-  }
   const preview = async (kind: PackageKind) => {
     const name = kind === "upgrade-all" ? undefined : selected?.ecosystem === "termux" ? selected.name : undefined
     if (operationBusy || catalogBusy || (kind !== "upgrade-all" && (!name || !validPackageName(name)))) return
     setOperationBusy(true); setHostingPlan(null); setPlan(null); setError(null); setMessage(null); setOutput("")
     try {
-      const data = await request(kind, true, name)
+      const data = await requestPackage(kind, true, name)
       setPlan({ kind, name, output: data.result.output })
       setOutput(data.result.output)
       setMessage("Preview ready · no changes made")
@@ -175,19 +146,6 @@ export function PackageManager({
     JSON.stringify([refreshToken, reload, ecosystem, view, selected, plan, hostingPlan, installed]),
     !operationBusy && !catalogBusy && ecosystem === "termux",
   )
-  const requestHosting = async (action: "hosting-preview" | "hosting-prepare", reviewed?: HostingPlan) => {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" },
-      credentials: "same-origin",
-      body: JSON.stringify({ action, ...(reviewed ? { content: JSON.stringify({
-        missingPython: reviewed.missingPython, selectedVersions: reviewed.selectedVersions,
-        standard: { missingStandard: reviewed.standard.missingStandard, selectedVersions: reviewed.standard.selectedVersions },
-      }) } : {}) }),
-    })
-    if (!response.ok) throw new Error("Hosting preparation requires review")
-    return response.json()
-  }
   const previewHosting = async () => {
     if (operationBusy || catalogBusy) return
     setOperationBusy(true); setHostingPlan(null); setPlan(null); setError(null); setMessage(null); setOutput("")
@@ -241,7 +199,7 @@ export function PackageManager({
     })) return
     setOperationBusy(true); setPlan(null); setError(null); setMessage(null); setOutput("")
     try {
-      const data = await request(approved.kind, false, approved.name)
+      const data = await requestPackage(approved.kind, false, approved.name)
       setOutput(data.result.output)
       setMessage("Operation completed · inventory refresh requested")
     } catch (cause) {
@@ -259,7 +217,7 @@ export function PackageManager({
     })) return
     setOperationBusy(true); setHostingPlan(null); setPlan(null); setMessage(null); setError(null); setOutput("")
     try {
-      const data = await request("refresh", false)
+      const data = await requestPackage("refresh", false)
       setOutput(data.result.output)
       setMessage("Package indexes refreshed")
     } catch (cause) {

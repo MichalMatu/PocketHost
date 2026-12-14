@@ -38,3 +38,47 @@ export async function inspect<T>(mode: string, location = ""): Promise<T> {
   if (!response.ok) throw new Error("Inventory unavailable.")
   return await response.json() as T
 }
+
+type CommandResponse = { operation: string; result: { exit: number; output: string } }
+export type PackageKind = "install" | "remove" | "upgrade" | "upgrade-all"
+type StandardPlan = { missingStandard: string[]; selectedVersions: Record<string, string>; state: string }
+export type HostingPlan = { missingPython: string[]; selectedVersions: Record<string, string>; state: string; missingBase: string[]; versionConflicts: string[]; standard: StandardPlan }
+
+export async function requestPackage(kind: PackageKind | "refresh", preview: boolean, name?: string): Promise<CommandResponse> {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" },
+    credentials: "same-origin",
+    body: JSON.stringify({
+      action: preview ? "package-preview" : "package",
+      name: kind,
+      path: kind === "install" || kind === "remove" || kind === "upgrade" ? name : undefined,
+    }),
+  })
+  if (!response.ok) {
+    if (response.status === 409) {
+      const detail = await response.json().catch(() => null) as { reason?: string } | null
+      if (detail?.reason === "apt-download-not-found") throw new Error("Package download returned 404. Use Check updates, then preview again")
+    }
+    throw new Error("HTTP " + response.status)
+  }
+  const data = await response.json() as CommandResponse
+  if (!data?.result || typeof data.result.exit !== "number" || typeof data.result.output !== "string")
+    throw new Error("Invalid apt response")
+  if (data.result.exit !== 0) throw new Error("apt exit " + data.result.exit)
+  return data
+}
+
+export async function requestHosting(action: "hosting-preview" | "hosting-prepare", reviewed?: HostingPlan) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": "termux-admin" },
+    credentials: "same-origin",
+    body: JSON.stringify({ action, ...(reviewed ? { content: JSON.stringify({
+      missingPython: reviewed.missingPython, selectedVersions: reviewed.selectedVersions,
+      standard: { missingStandard: reviewed.standard.missingStandard, selectedVersions: reviewed.standard.selectedVersions },
+    }) } : {}) }),
+  })
+  if (!response.ok) throw new Error("Hosting preparation requires review")
+  return response.json()
+}
