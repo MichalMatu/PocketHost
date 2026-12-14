@@ -4,6 +4,10 @@ import {
   planHostingHostPackages,
   prepareHostingHostPackages,
   PYTHON_HOST_PACKAGES,
+  STANDARD_HOST_TOOLS,
+  verifyStandardHostTools,
+  planStandardHostTools,
+  prepareStandardHostTools,
 } from '../../src/modules/host/hosting-host-prerequisites.ts';
 
 const base = ['git', 'curl', 'python', 'python-pip', 'termux-services', 'nodejs'];
@@ -203,4 +207,168 @@ test('an unconfirmed apply stops without automatic retry', async () => {
     /not confirmed/,
   );
   assert.equal(count, 6);
+});
+
+const standardInventory = inventory([
+  ...installed,
+  ...STANDARD_HOST_TOOLS.map(({ package: name }) => [name, '1']),
+]);
+
+test('standard tool qualification reads dpkg, checks dependencies and launches only fixed version/help probes', async () => {
+  const calls = [];
+  await verifyStandardHostTools(async (binary, args) => {
+    calls.push([binary.split('/').at(-1), args]);
+    return {
+      exit: 0,
+      output: binary.endsWith('/dpkg-query')
+        ? standardInventory
+        : binary.endsWith('/dpkg')
+          ? ''
+          : 'ok',
+    };
+  });
+  assert.deepEqual(
+    calls.map(([binary]) => binary),
+    ['dpkg-query', 'dpkg', 'apt-get', ...STANDARD_HOST_TOOLS.map(({ binary }) => binary)],
+  );
+  assert.deepEqual(calls[2][1], ['-s', 'check']);
+});
+
+test('missing standard package or broken executable prevents readiness without package mutation', async () => {
+  for (const [failure, expected] of [
+    ['missing', /Missing standard packages: ttyd/],
+    ['audit', /Package state requires reconciliation/],
+    ['dependencies', /Package dependencies require reconciliation/],
+    ['abi', /Standard tool runtime failed: ttyd/],
+  ]) {
+    await assert.rejects(
+      verifyStandardHostTools(async (binary, args) => {
+        if (binary.endsWith('/dpkg-query'))
+          return {
+            exit: 0,
+            output:
+              failure === 'missing'
+                ? standardInventory.replace('ttyd\tinstalled\t1\n', '')
+                : standardInventory,
+          };
+        if (binary.endsWith('/dpkg'))
+          return { exit: 0, output: failure === 'audit' ? 'half installed' : '' };
+        if (binary.endsWith('/apt-get')) {
+          assert.deepEqual(args, ['-s', 'check']);
+          return { exit: failure === 'dependencies' ? 1 : 0, output: 'ok' };
+        }
+        if (binary.endsWith('/ttyd') && failure === 'abi') throw new Error('missing libssl.so.4');
+        return { exit: 0, output: 'ok' };
+      }),
+      expected,
+    );
+  }
+});
+
+const standardMissing = ['restic', 'cloudflared', 'mosquitto'];
+const standardClosureVersions = {
+  cjson: '1.7.19',
+  cloudflared: '2026.12.0',
+  libmosquitto: '2.1.4-1',
+  mosquitto: '2.1.4-1',
+  restic: '0.20.0',
+};
+const standardPartial = standardInventory
+  .split('\n')
+  .filter((line) => !standardMissing.includes(line.split('\t')[0]))
+  .join('\n');
+const standardPreview = [
+  '0 upgraded, 5 newly installed, 0 to remove and 16 not upgraded.',
+  ...Object.entries(standardClosureVersions).map(
+    ([name, version]) => 'Inst ' + name + ' (' + version + ' Termux [aarch64])',
+  ),
+  ...Object.entries(standardClosureVersions).map(
+    ([name, version]) => 'Conf ' + name + ' (' + version + ' Termux [aarch64])',
+  ),
+].join('\n');
+
+test('standard tools use the exact new-only native solver closure, including dependencies', async () => {
+  const calls = [];
+  const result = await planStandardHostTools(async (binary, args) => {
+    calls.push([binary, args]);
+    if (binary.endsWith('/dpkg-query')) return { exit: 0, output: standardPartial };
+    if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+    return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
+  });
+  assert.equal(result.state, 'preview-ready');
+  assert.deepEqual(result.missingStandard, standardMissing);
+  assert.deepEqual(result.selectedVersions, standardClosureVersions);
+  assert.deepEqual(calls.at(-1)[1], [
+    '-s',
+    '--no-upgrade',
+    '--no-remove',
+    '--no-install-recommends',
+    'install',
+    ...standardMissing,
+  ]);
+});
+
+test('standard preparation rejects changed closure, upgrades, removals and partial state', async () => {
+  for (const preview of [
+    standardPreview.replace('0 upgraded', '1 upgraded'),
+    standardPreview.replace('0 to remove', '1 to remove'),
+    standardPreview.replace('Inst restic (', 'Inst restic [0.19] ('),
+    standardPreview.replace('Conf restic', 'Conf unknown'),
+  ]) {
+    const plan = await planStandardHostTools(async (binary, args) => {
+      if (binary.endsWith('/dpkg-query')) return { exit: 0, output: standardPartial };
+      if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+      return { exit: 0, output: args.includes('install') ? preview : 'ok' };
+    });
+    assert.equal(plan.state, 'review-required');
+  }
+  let applied = false;
+  await assert.rejects(
+    prepareStandardHostTools(
+      {
+        missingStandard: standardMissing,
+        selectedVersions: { ...standardClosureVersions, restic: '0.19.0' },
+      },
+      async (binary, args) => {
+        if (binary.endsWith('/dpkg-query')) return { exit: 0, output: standardPartial };
+        if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+        if (args.includes('-y')) applied = true;
+        return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
+      },
+    ),
+    /Reviewed standard package plan changed/,
+  );
+  assert.equal(applied, false);
+});
+
+test('standard preparation revalidates exact pins, applies once, checks readback and runtime', async () => {
+  const calls = [];
+  let applied = false;
+  const complete =
+    standardPartial +
+    '\n' +
+    Object.entries(standardClosureVersions)
+      .map(([name, version]) => name + '\tinstalled\t' + version)
+      .join('\n');
+  await prepareStandardHostTools(
+    {
+      missingStandard: standardMissing,
+      selectedVersions: standardClosureVersions,
+    },
+    async (binary, args) => {
+      calls.push([binary, args]);
+      if (binary.endsWith('/dpkg-query'))
+        return { exit: 0, output: applied ? complete : standardPartial };
+      if (binary.endsWith('/dpkg')) return { exit: 0, output: '' };
+      if (args.includes('-y')) applied = true;
+      return { exit: 0, output: args.includes('install') ? standardPreview : 'ok' };
+    },
+  );
+  const mutations = calls.filter(([, args]) => args.includes('-y'));
+  assert.equal(mutations.length, 1);
+  assert.deepEqual(
+    mutations[0][1].slice(5),
+    Object.entries(standardClosureVersions).map(([name, version]) => name + '=' + version),
+  );
+  assert.ok(calls.some(([binary]) => binary.endsWith('/ttyd')));
 });

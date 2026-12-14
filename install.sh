@@ -13,7 +13,7 @@ fail() { printf "PocketHost installation refused: %s\n" "$*" >&2; exit 1; }
 [ "$#" -eq 0 ] || fail "usage: sh install.sh (set POCKETHOST_REF for a release tag)"
 [ "${PREFIX:-}" = "$EXPECTED_PREFIX" ] && [ "${HOME:-}" = "$EXPECTED_HOME" ] || fail "official Termux installation required"
 [ "$(id -u)" -ne 0 ] || fail "do not install as root"
-command -v pkg >/dev/null 2>&1 || fail "Termux pkg manager is missing"
+command -v apt-get >/dev/null 2>&1 || fail "Termux APT manager is missing"
 case "$REF" in
   main | v[0-9]*.[0-9]*.[0-9]*) ;;
   *) fail "ref must be main or an explicit vX.Y.Z release tag" ;;
@@ -34,8 +34,12 @@ printf "Requesting Termux wake-lock for continuous hosting...\n"
 if ! "$EXPECTED_PREFIX/bin/termux-wake-lock"; then
   printf "Warning: Termux wake-lock request failed; screen-off operation is not assured.\n" >&2
 fi
-printf "Installing PocketHost prerequisites using Termux pkg...\n"
-pkg install -y git curl nodejs python termux-services python-pip
+printf "Refreshing signed Termux package indexes...\n"
+"$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update || fail "package index refresh incomplete"
+printf "Installing PocketHost bootstrap prerequisites...\n"
+# On a fresh Termux only, request the current OpenSSL package explicitly so
+# the native solver resolves its compatibility dependencies with the base tools.
+"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install git curl nodejs python termux-services python-pip openssl || fail "bootstrap package installation incomplete; inspect APT output"
 for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
@@ -51,6 +55,14 @@ case "$SHA" in *[!a-f0-9]* | "") fail "invalid source commit" ;; esac
 printf "Installing pinned npm dependencies...\n"
 (cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
 (cd "$ROOT/apps/admin" && npm ci --ignore-scripts --no-audit --no-fund)
+# Resolve standard tools from the same source contract used by Packages.
+# Before service registration/daemon startup; do not activate network tools.
+printf "Preparing verified standard Termux tools...\n"
+(cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" --input-type=module -e '
+  import { planStandardHostTools, prepareStandardHostTools } from "./src/modules/host/hosting-host-prerequisites.ts";
+  const plan = await planStandardHostTools();
+  await prepareStandardHostTools(plan);
+') || fail "standard package installation incomplete; inspect package plan and runtime readiness"
 # Bootstrap the two panel services and prepare the disabled bundled Agent. Never restart other services.
 export PREFIX="$EXPECTED_PREFIX" HOME="$EXPECTED_HOME" SVDIR
 [ -d "$SVDIR" ] && [ ! -L "$SVDIR" ] || fail "runit service directory unavailable"
@@ -69,7 +81,7 @@ printf "Bootstrapping owned panel services...\n"
 (cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" ops/termux/cold-bootstrap-standalone.mjs "$SHA")
 printf "\nPocketHost installed successfully.\n"
 printf "Open in the Android browser: http://127.0.0.1:8787/\n"
-printf "Panel health: verified (HTTP 200). Local Agent: ready to configure.\n"
+printf "Panel health: verified (HTTP 200). Standard tools: verified. Local Agent: ready to configure.\n"
 printf "Source: %s\n" "$SHA"
 printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n"
 printf "Next: connect GitHub, then configure Local Agent.\n"

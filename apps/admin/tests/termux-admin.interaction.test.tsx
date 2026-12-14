@@ -62,7 +62,10 @@ describe('H3 confirmed operations, no password prerequisite', () => {
 
   it('prepares hosting through the existing reviewed package workflow', async () => {
     const user = userEvent.setup();
-    const reviewed = { missingPython: ['proot'], selectedVersions: { proot: '5.1.107.105' } };
+    const reviewed = {
+      missingPython: ['proot'], selectedVersions: { proot: '5.1.107.105' },
+      standard: { missingStandard: ['restic'], selectedVersions: { restic: '0.20.0' } },
+    };
     const fetchMock = vi.fn(async (_url: string, options?: RequestInit) => {
       if (options?.method !== 'POST')
         return { ok: true, json: async () => ({ packages: [], truncated: false }) };
@@ -71,13 +74,14 @@ describe('H3 confirmed operations, no password prerequisite', () => {
         ok: true,
         json: async () =>
           body.action === 'hosting-preview'
-            ? { plan: { ...reviewed, state: 'preview-ready', missingBase: [], versionConflicts: [] } }
+            ? { plan: { ...reviewed, state: 'preview-ready', missingBase: [], versionConflicts: [], standard: { ...reviewed.standard, state: 'preview-ready' } } }
             : { state: 'runtime-qualified', profile: 'pockethost-python', restartRequired: true },
       };
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<PackageManager />);
     await user.click(screen.getByRole('button', { name: 'Prepare hosting' }));
+    await screen.findByText('restic 0.20.0');
     await user.click(await screen.findByRole('button', { name: 'Prepare reviewed runtime' }));
     expect(fetchMock.mock.calls.filter(call => call[1]?.method === 'POST')).toHaveLength(1);
     await accept(user, 'Prepare hosting');

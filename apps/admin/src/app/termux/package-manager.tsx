@@ -21,7 +21,8 @@ type PackageSummary = {
   updates: { state: string; candidates: string[] }
 }
 type PackageKind = "install" | "remove" | "upgrade" | "upgrade-all"
-type HostingPlan = { missingPython: string[]; selectedVersions: Record<string, string>; state: string; missingBase: string[]; versionConflicts: string[] }
+type StandardPlan = { missingStandard: string[]; selectedVersions: Record<string, string>; state: string }
+type HostingPlan = { missingPython: string[]; selectedVersions: Record<string, string>; state: string; missingBase: string[]; versionConflicts: string[]; standard: StandardPlan }
 type SelectedPackage = { name: string; ecosystem: PackageEcosystem; version?: string; description?: string }
 type PackagePlan = { kind: PackageKind; name?: string; output: string }
 type PackageInventory = { packages: InstalledPackage[]; truncated: boolean }
@@ -157,6 +158,7 @@ export function PackageManager({
       credentials: "same-origin",
       body: JSON.stringify({ action, ...(reviewed ? { content: JSON.stringify({
         missingPython: reviewed.missingPython, selectedVersions: reviewed.selectedVersions,
+        standard: { missingStandard: reviewed.standard.missingStandard, selectedVersions: reviewed.standard.selectedVersions },
       }) } : {}) }),
     })
     if (!response.ok) throw new Error("Hosting preparation requires review")
@@ -169,14 +171,17 @@ export function PackageManager({
       const data = await requestHosting("hosting-preview")
       const next = data?.plan as HostingPlan | undefined
       if (!next || !Array.isArray(next.missingPython) || !Array.isArray(next.missingBase) ||
-          !Array.isArray(next.versionConflicts) || !next.selectedVersions)
+          !Array.isArray(next.versionConflicts) || !next.selectedVersions ||
+          !next.standard || !Array.isArray(next.standard.missingStandard) || !next.standard.selectedVersions)
         throw new Error("Invalid hosting plan")
       if (!["preview-ready", "packages-present"].includes(next.state)) {
         const items = [...next.missingBase, ...next.versionConflicts, ...next.missingPython]
         throw new Error("Hosting packages require review" + (items.length ? ": " + items.join(", ") : ""))
       }
+      if (!["preview-ready", "packages-present"].includes(next.standard.state))
+        throw new Error("Standard packages require review" + (next.standard.missingStandard.length ? ": " + next.standard.missingStandard.join(", ") : ""))
       setHostingPlan(next)
-      setMessage(next.missingPython.length ? "Hosting package preview ready" : "Host packages present · verify Python profile")
+      setMessage(next.missingPython.length || next.standard.missingStandard.length ? "Hosting package preview ready" : "Host packages present · verify Python profile")
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Hosting preview unavailable")
     } finally { setOperationBusy(false) }
@@ -186,7 +191,7 @@ export function PackageManager({
     if (!approved || operationBusy || catalogBusy) return
     if (!await confirmation.confirm({
       title: "Prepare hosting",
-      description: "Prepare the standard Termux packages and dedicated Debian Python profile. Existing services will not restart.",
+      description: "Prepare the reviewed standard tools and dedicated Debian Python profile. No service activation is requested.",
       confirmLabel: "Prepare hosting",
       destructive: false,
     })) return
@@ -375,7 +380,10 @@ export function PackageManager({
       <p className="text-sm font-medium">Hosting runtime</p>
       <p className="text-xs text-muted-foreground">{hostingPlan.missingPython.length
         ? hostingPlan.missingPython.map(name => name + " " + hostingPlan.selectedVersions[name]).join(" · ")
-        : "Termux packages present"} · Debian 12 ARM64 · Python 3.11</p>
+        : "Termux hosting packages present"} · Debian 12 ARM64 · Python 3.11</p>
+      <p className="text-xs text-muted-foreground">{hostingPlan.standard.missingStandard.length
+        ? Object.entries(hostingPlan.standard.selectedVersions).map(([name, version]) => name + " " + version).join(" · ")
+        : "Standard tools verified"}</p>
       <Button disabled={isBusy} onClick={() => void applyHosting()}>Prepare reviewed runtime</Button>
     </div>}
     {plan && <div className="space-y-2 rounded-md border p-3">
