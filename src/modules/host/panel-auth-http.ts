@@ -68,16 +68,16 @@ const BOOT_ASSETS = new Set([
 ]);
 // These reviewed, browser-safe contracts are imported by the admin frontend
 // from outside its Vite root. Admit their exact repository paths only.
-const SHARED_BROWSER_ASSETS = new Set(
-  [
-    'node-runtime-config.ts',
-    'node-dependency-plan.ts',
-    'node-sqlite-studio.ts',
-    'python-runtime-selection.ts',
-    'python-source-plan.ts',
-    'python-data-selection.ts',
-  ].map((name) => '/@fs' + fileURLToPath(new URL('../../shared/' + name, import.meta.url))),
-);
+export const PANEL_SHARED_BROWSER_FILES = [
+  'node-runtime-config.ts',
+  'node-dependency-plan.ts',
+  'node-sqlite-studio.ts',
+  'python-runtime-selection.ts',
+  'python-source-plan.ts',
+  'python-data-selection.ts',
+].map((name) => fileURLToPath(new URL('../../shared/' + name, import.meta.url)));
+
+const SHARED_BROWSER_ASSETS = new Set(PANEL_SHARED_BROWSER_FILES.map((file) => '/@fs' + file));
 
 function sharedBrowserAsset(path: string) {
   if (!SHARED_BROWSER_ASSETS.has(path)) return false;

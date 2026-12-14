@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
-import type { Plugin } from "vite"
+import { searchForWorkspaceRoot, type Plugin } from "vite"
 import { PanelAuth } from "../../../src/modules/host/panel-auth.ts"
 import { PanelApproval } from "../../../src/modules/host/panel-auth-approval.ts"
-import { createPanelAuthBoundary, hasPanelOwnerSession } from "../../../src/modules/host/panel-auth-http.ts"
+import { createPanelAuthBoundary, hasPanelOwnerSession, PANEL_SHARED_BROWSER_FILES } from "../../../src/modules/host/panel-auth-http.ts"
 import { productionPanelAccountDirectory } from "../../../src/modules/host/panel-auth-local.ts"
 import { startLocalAdminGateway } from "../../../src/modules/host/lan-control.mjs"
 import { readPanelSessionCookie, withoutPanelSessionCookie } from "../../../src/modules/host/panel-auth-cookies.ts"
@@ -15,6 +15,20 @@ export function createPanelAuthPlugin(directory = productionPanelAccountDirector
     name: "pockethost-panel-auth",
     apply: "serve",
     enforce: "pre",
+    config(config) {
+      // Preserve Vite's normal workspace access and explicitly admit the same
+      // reviewed browser contracts before any importer has been transformed.
+      return {
+        server: {
+          fs: {
+            allow: [
+              ...(config.server?.fs?.allow ?? [searchForWorkspaceRoot(config.root ?? process.cwd())]),
+              ...PANEL_SHARED_BROWSER_FILES,
+            ],
+          },
+        },
+      }
+    },
     configureServer(server) {
       const accountDirectory = directory()
       auth = new PanelAuth(accountDirectory)
