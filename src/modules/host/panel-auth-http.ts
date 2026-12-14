@@ -174,11 +174,43 @@ export function createPanelAuthBoundary(
       send(response, 403, { error: 'forbidden' });
       return;
     }
+    if (path === API + '/setup') {
+      if (auth.state() !== 'unconfigured') {
+        send(response, 409, { error: 'account-state-changed' });
+        return;
+      }
+      try {
+        const data = await body(request);
+        if (
+          !exactKeys(data, ['username', 'password']) ||
+          typeof data.username !== 'string' ||
+          !/^[A-Za-z0-9._-]{1,64}$/.test(data.username) ||
+          !validPanelPassword(data.password)
+        )
+          throw new Error('Invalid account input');
+        const token = await auth.initializeAndLogin(data.username, data.password);
+        const user = token ? auth.authenticate(token, false) : null;
+        if (!token || !user) {
+          send(response, 409, { error: 'account-state-changed' });
+          return;
+        }
+        response.setHeader('Set-Cookie', panelSessionCookies(token));
+        send(response, 200, {
+          state: 'configured',
+          authenticated: true,
+          localControl: request.headers['x-pockethost-lan-proxy'] === undefined,
+          username: user.username,
+        });
+      } catch {
+        send(response, 400, { error: 'account-operation-refused' });
+      }
+      return;
+    }
     if (approval && (path === API + '/approval' || path === API + '/activate')) {
       try {
         const data = await body(request);
         const action = data.action;
-        if (action !== 'setup' && action !== 'recover') throw new Error('Invalid approval action');
+        if (action !== 'recover') throw new Error('Invalid approval action');
         const binding = auth.approvalBinding(action);
         if (!binding) {
           send(response, 409, { error: 'account-state-changed' });
@@ -201,8 +233,7 @@ export function createPanelAuthBoundary(
           send(response, 403, { error: 'host-approval-required' });
           return;
         }
-        if (action === 'setup') await auth.initializeLocal(data.username, data.password);
-        else await auth.recoverLocal(data.username, data.password, binding);
+        await auth.recoverLocal(data.username, data.password, binding);
         // Existing session primitives perform automatic sign-in; a throttled
         // login leaves a configured account, not an ambiguous setup retry.
         const result = await auth.login(data.username, data.password);
