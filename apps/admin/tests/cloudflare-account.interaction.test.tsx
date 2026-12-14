@@ -15,6 +15,7 @@ describe("Cloudflare account", () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ configured: true, account, zone: null, inventory }) })
     vi.stubGlobal("fetch", fetcher)
     renderWithToast(<CloudflareAccountPanel />)
+    fireEvent.click(await screen.findByRole("button", { name: "Configure Cloudflare" }))
     const token = screen.getByLabelText("API Token")
     await waitFor(() => expect((token as HTMLInputElement).disabled).toBe(false))
     expect(fetcher).toHaveBeenCalledTimes(1)

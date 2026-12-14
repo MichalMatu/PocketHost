@@ -33,9 +33,10 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
     data.config.tunnelDeclared && data.config.credentialsFileDeclared
   const hasService = data?.runit.state === "running" || data?.runit.state === "stopped"
   const localReady = binary === "available" && hasConfig && hasService
+  const absentConfig = data?.config.error === "not-found" && data.runit.state === "stopped" && !data.process && !data.runit.error && (data.logs.error === "not-found" || (data.logs.state === "ok" && data.logs.events.length === 0))
   return <Card>
     <CardHeader>
-      <CardTitle><h2>Cloudflare Tunnel / cloudflared</h2></CardTitle>
+      <CardTitle><h2>Local connector</h2></CardTitle>
       <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
@@ -45,6 +46,13 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
       </RefreshStatus>
       {!data && loading && <ContentLoading rows={3} />}
       {data && <>
+        {absentConfig ? <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-1">
+            <p className="font-medium">Local connector not configured</p>
+            <p className="text-xs text-muted-foreground">Optional if a different LAN host provides the tunnel.</p>
+          </div>
+          <p className="text-sm text-muted-foreground">cloudflared: {binary === "available" ? "installed" : binary === "missing" ? "not installed" : "unverified"}</p>
+        </div> : <>
         <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">
             {localReady ? "Local A8 connector detected · edge unverified" : "Local A8 connector not configured (optional)"}
@@ -65,12 +73,10 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
               <strong>{hasService ? "Detected" : "Not verified"}</strong>
             </div>
           </div>
-          {!localReady && <p className="text-xs text-muted-foreground">
-            A local connector is optional if another LAN host provides the tunnel.
-          </p>}
+
         </section>
         <div className="grid gap-3 sm:grid-cols-3">
-          <div><p className="text-xs text-muted-foreground">Runit status</p><p>{data.runit.state} · {data.runit.uptimeSeconds === null ? "uptime unavailable" : data.runit.uptimeSeconds + "s"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Runit status</p><p>{data.runit.state}{data.runit.uptimeSeconds === null ? "" : " · " + data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
           <div><p className="text-xs text-muted-foreground">Connections</p><p>Unverified · last log event: {data.connections.lastEvent}</p></div>
         </div>
@@ -98,6 +104,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
             <span>{event.kind}</span><span>{event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</span>
           </div>)}
         </DiagnosticSection>
+        </>}
         <p className="text-xs text-muted-foreground">Do not expose the unauthenticated admin panel to the Internet.</p>
       </>}
     </CardContent>

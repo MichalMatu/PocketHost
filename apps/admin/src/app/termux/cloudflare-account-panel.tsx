@@ -47,6 +47,7 @@ function Choice({ label, value, items, disabled, onChange, empty }: {
 }
 
 export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: number }) {
+  const [editing, setEditing] = React.useState(false)
   const [status, setStatus] = React.useState<Status | null>(null)
   const [inventory, setInventory] = React.useState<Inventory | null>(null)
   const [token, setToken] = React.useState("")
@@ -99,7 +100,7 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
         lastStatus.current = result
         setStatus(result); setAccount(result.account?.id ?? ""); setZone(result.zone?.id ?? "")
         setInventory(name === "save" ? saveSchema.parse(raw).inventory : null)
-        setToken(""); setFailed(false)
+        setToken(""); setFailed(false); setEditing(false)
         notify(name === "save" ? "Cloudflare account saved" : "Local Cloudflare configuration removed", "success")
       }
     } catch {
@@ -124,10 +125,16 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
     verified ? dirty ? "Connection verified · not saved" : "Configured locally · connection verified" :
     inventory?.accounts.length ? "Select an account and test connection" : inventory ? "No accessible Cloudflare accounts" :
     status.configured ? dirty ? "Configured locally · changes unverified" : "Configured locally · connection not verified" : "Not configured"
+  const showForm = editing || !!status?.configured || !!token || !!inventory || !!operationError
   return <Card>
     <CardHeader><CardTitle><h2>Cloudflare Account</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
       <RefreshStatus pending={reading} pageRead>{statusLabel}</RefreshStatus>
+      {!showForm && status && !failed && <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Connect an account to publish on your own domain. Temporary HTTPS does not require an account.</p>
+        <Button type="button" disabled={disabled} onClick={() => setEditing(true)}>Configure Cloudflare</Button>
+      </div>}
+      {showForm && <>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor="cloudflare-api-token">API Token</label>
@@ -144,25 +151,30 @@ export function CloudflareAccountPanel({ refreshToken = 0 }: { refreshToken?: nu
           }} />
         <p className="text-sm text-muted-foreground">Required read permissions: Account Settings, Cloudflare Tunnel, Zone.</p>
       </div>
+      <div className="grid gap-3 sm:grid-cols-2">
       <Choice label="Account" value={account} items={accounts} disabled={disabled || needsReadback || !accounts.length}
         empty="Select account" onChange={value => { setAccount(value); setZone(""); setOperationError(null) }} />
       <Choice label="Default domain (optional)" value={zone || "none"} items={[{ id: "none", name: "No default domain" }, ...zones]}
         disabled={disabled || needsReadback || !verified} empty="No default domain" onChange={value => setZone(value === "none" ? "" : value)} />
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={disabled || needsReadback || (!token && !status?.configured)}
           onClick={() => void act("test")}>Test connection</Button>
         <Button type="button" disabled={disabled || needsReadback || !verified || !dirty}
           onClick={() => void act("save")}>Save</Button>
-        <Button type="button" variant="outline" disabled={disabled || needsReadback || !status?.configured}
+        {status?.configured && <Button type="button" variant="outline" disabled={disabled || needsReadback || !status?.configured}
           onClick={() => void confirm({ title: "Remove Cloudflare configuration?",
             description: "Only the local PocketHost account configuration will be removed. Cloudflare resources will not change.",
-            confirmLabel: "Remove", destructive: true }).then(accepted => { if (accepted) return act("remove") })}>Remove</Button>
+            confirmLabel: "Remove", destructive: true }).then(accepted => { if (accepted) return act("remove") })}>Remove</Button>}
+        {!status?.configured && !needsReadback && <Button type="button" variant="outline" disabled={disabled}
+          onClick={() => { setEditing(false); setToken(""); setInventory(null); setAccount(""); setZone(""); setOperationError(null) }}>Cancel</Button>}
       </div>
-      <section className="space-y-2 border-t pt-3" aria-label="Named tunnels">
+      {verifiedInventory && verifiedInventory.tunnels.length > 0 && <section className="space-y-2 border-t pt-3" aria-label="Named tunnels">
         <h3 className="font-medium">Named tunnels</h3>
         <p className="text-sm text-muted-foreground">{verifiedInventory ? verifiedInventory.tunnels.length + " found" : "Test connection to read tunnels"}</p>
         {verifiedInventory && verifiedInventory.tunnels.map(item => <p key={item.id} className="text-sm break-words">{item.name}</p>)}
-      </section>
+      </section>}
+      </>}
       {dialog}
     </CardContent>
   </Card>

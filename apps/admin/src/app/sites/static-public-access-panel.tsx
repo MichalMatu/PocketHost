@@ -31,6 +31,42 @@ function statusLabel(item: StaticPublication): string {
   }
 }
 
+/** Combined read-only inventory; each runtime retains its existing transport. */
+export function ActivePublicationsPanel({ refreshToken = 0 }: { refreshToken?: number }) {
+  const navigate = useNavigate()
+  const site = useStaticPublications(undefined, refreshToken, true, "site")
+  const node = useStaticPublications(undefined, refreshToken, true, "node")
+  const python = useStaticPublications(undefined, refreshToken, true, "python")
+  const sources = [
+    { kind: "site", label: "Static", ...site },
+    { kind: "node", label: "Node.js", ...node },
+    { kind: "python", label: "Python", ...python },
+  ] as const
+  const pending = sources.some(source => source.foregroundPending || (!source.snapshot && !source.error))
+  usePageReadPending(pending)
+  const failed = sources.filter(source => source.error)
+  const rows = sources.flatMap(source => source.error ? [] :
+    (source.snapshot?.publications ?? []).filter(item => item.state !== "stopped").map(item => ({ item, kind: source.kind, label: source.label })))
+  const count = rows.filter(row => isActivePublication(row.item)).length
+  return <WorkspaceCard title="Active tunnels">
+    <RefreshStatus pageRead pending={pending} error={failed.length > 0}>
+      {failed.length ? "Publication state unavailable: " + failed.map(source => source.label).join(", ") :
+        pending ? "Checking publications…" : count === 0 ? "No active publications" : count + " active publications"}
+    </RefreshStatus>
+    {rows.length > 0 && <div className="divide-y">
+      {rows.map(({ item, kind, label }) => <div key={kind + ":" + item.siteId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="font-medium break-words">{item.siteName ?? item.siteId} <span className="text-xs font-normal text-muted-foreground">· {label}</span></p>
+          <p className="text-xs text-muted-foreground">{statusLabel(item)}</p>
+          {item.url && <p className="break-all text-xs text-muted-foreground">{item.url}</p>}
+        </div>
+        <Button variant="outline" size="icon" aria-label={"Manage publication for " + (item.siteName ?? item.siteId)}
+          onClick={() => void navigate(kind === "node" ? nodeDetailPath(item.siteId) + "?tab=public-access" : kind === "python" ? "/projects?runtime=python&project=" + encodeURIComponent(item.siteId) + "&tab=public-access" : siteDetailPath(item.siteId, "Public access"))}><ExternalLink aria-hidden="true" /></Button>
+      </div>)}
+    </div>}
+  </WorkspaceCard>
+}
+
 /** Static project and Cloudflare overview share one publication contract. */
 export function StaticPublicAccessPanel({ siteId, siteName, running = false, disabled = false, refreshToken = 0, visible = true, kind = "site", nodeRead, pythonToken = "" }: {
   siteId?: string; siteName?: string; running?: boolean; disabled?: boolean

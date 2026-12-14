@@ -53,6 +53,19 @@ describe("Cloudflare Tunnel protected read-only panel", () => {
     expect(feedback.classList.contains("text-destructive")).toBe(false)
     expect(screen.queryByText("site.example.com")).toBeNull()
   })
+  it("keeps an unused local connector compact", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({
+      ...sample, binary: { state: "available" },
+      runit: { state: "stopped", uptimeSeconds: null, error: null }, process: null,
+      config: { state: "unavailable", tunnelDeclared: null, credentialsFileDeclared: null, ingress: [], truncated: false, error: "not-found" },
+      connections: { ...sample.connections, lastEvent: "none" },
+      logs: { state: "unavailable", events: [], error: "not-found" },
+    }) })))
+    render(<CloudflareTunnelPanel />)
+    expect(await screen.findByText("Local connector not configured")).toBeTruthy()
+    expect(screen.queryByText(/Config diagnostic:/)).toBeNull()
+    expect(screen.queryByText(/Log diagnostic:/)).toBeNull()
+  })
   it("makes unavailable observations explicit", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false })))
     render(<CloudflareTunnelPanel />)

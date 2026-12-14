@@ -2,7 +2,7 @@ import * as React from "react"
 import { useParams } from "react-router-dom"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { StaticPublicAccessPanel } from "@/app/sites/static-public-access-panel"
+import { ActivePublicationsPanel } from "@/app/sites/static-public-access-panel"
 import { CloudflareAccountPanel } from "@/app/termux/cloudflare-account-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
@@ -31,9 +31,7 @@ export default function ServiceDetailPage({ service: selectedService }: {
       {service === "cloudflare" && <>
         <CloudflareAccountPanel refreshToken={refreshToken} />
         <CloudflareTunnelPanel refreshToken={refreshToken} />
-        <StaticPublicAccessPanel refreshToken={refreshToken} />
-        <StaticPublicAccessPanel kind="node" refreshToken={refreshToken} />
-        <StaticPublicAccessPanel kind="python" refreshToken={refreshToken} />
+        <ActivePublicationsPanel refreshToken={refreshToken} />
       </>}
       {service === "ssh" && <>
         <LocalAgentOperationsPanel scope="ssh" refreshToken={refreshToken} />
