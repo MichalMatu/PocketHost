@@ -4,6 +4,7 @@ export const termuxWorkspaceItems = [
   { label: "Files", to: "/files" },
   { label: "Terminal", to: "/terminal" },
   { label: "Backups", to: "/backups" },
+  { label: "Platform", to: "/settings/platform" },
 ] as const
 
 export function isTermuxWorkspacePath(path: string) {
@@ -11,7 +12,6 @@ export function isTermuxWorkspacePath(path: string) {
 }
 
 export const settingsWorkspaceItems = [
-  { label: "Platform", to: "/settings/platform" },
   { label: "Network access", to: "/settings/network" },
   { label: "Appearance", to: "/settings/appearance" },
 ] as const

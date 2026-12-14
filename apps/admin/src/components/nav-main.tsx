@@ -46,7 +46,7 @@ export function NavMain({
   const activePage = (url: string) => url === "/projects?runtime=python" ? pythonCatalog : url === "/projects" && pythonCatalog ? false : location.pathname === url ||
     (url === "/services/runit" && diagnosticServices.some(item => item.url === location.pathname)) ||
     (url === "/packages" && isTermuxWorkspacePath(location.pathname)) ||
-    (url === "/settings/platform" && isSettingsWorkspacePath(location.pathname)) ||
+    (url === "/settings/network" && isSettingsWorkspacePath(location.pathname)) ||
     (url === "/hosting/new" && ["/sites/new", "/projects/new"].includes(location.pathname)) ||
     ((url === "/projects" || url === "/sites") && location.pathname.startsWith(url + "/") &&
       location.pathname !== url + "/new")

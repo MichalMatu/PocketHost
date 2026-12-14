@@ -171,6 +171,25 @@ function approvedPanelAuthVite(source) {
     );
 }
 
+// Owner-approved 14 December: move Platform to Termux, keeping the legacy URL.
+// Admit only these exact replacements, not a general navigation exception.
+function approvedTermuxWorkspace(source) {
+  const platform = '  { label: "Platform", to: "/settings/platform" },\n';
+  const backups = '  { label: "Backups", to: "/backups" },\n';
+  if ([platform, backups].some((anchor) => source.split(anchor).length !== 2)) return null;
+  return source.replace(platform, '').replace(backups, backups + platform);
+}
+
+function approvedSettingsLanding(source, file) {
+  if (!source) return null;
+  const anchor =
+    file === 'apps/admin/src/config/navigation.ts'
+      ? '{ title: "Settings", url: "/settings/platform", icon: Settings }'
+      : '(url === "/settings/platform" && isSettingsWorkspacePath(location.pathname))';
+  if (source.split(anchor).length !== 2) return null;
+  return source.replace(anchor, anchor.replace('/settings/platform', '/settings/network'));
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -182,8 +201,8 @@ export function uxPathPolicy(file, status) {
     return status === 'D' ? null : 'Demo path may only be removed';
   if (approvedDemoConfigEdits.has(file))
     return status === 'M' ? null : 'Demo registration may only be removed';
-  if (approvedPythonNavigationEdits.has(file))
-    return status === 'M' ? null : 'Python navigation may only be modified exactly';
+  if (approvedPythonNavigationEdits.has(file) || file === 'apps/admin/src/config/management-workspaces.ts')
+    return status === 'M' ? null : 'Navigation may only be modified exactly';
   if (file === 'apps/admin/src/App.tsx')
     return status === 'M' ? null : 'Panel auth app integration may only be modified exactly';
   if (approvedSharedPaths.has(file))
@@ -327,6 +346,12 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         errors.push(file + ': unrelated change outside the approved config edits');
       continue;
     }
+    if (file === 'apps/admin/src/config/management-workspaces.ts') {
+      const expected = approvedTermuxWorkspace(readBefore(file));
+      if (!expected || readAfter(file) !== expected)
+        errors.push(file + ': unrelated change outside the approved Termux workspace move');
+      continue;
+    }
     if (approvedPythonNavigationEdits.has(file)) {
       const [anchor, replacement] = approvedPythonNavigationEdits.get(file);
       const before = readBefore(file);
@@ -335,9 +360,16 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/navigation.ts' ? approvedGitHubNavigation(expected) : null;
       const actual = readAfter(file);
       const securityNavigation = approvedSecurityNavigation(githubNavigation);
+      const settingsLanding = approvedSettingsLanding(
+        file === 'apps/admin/src/config/navigation.ts' ? securityNavigation : expected,
+        file,
+      );
       if (
         before.split(anchor).length !== 2 ||
-        (actual !== expected && actual !== githubNavigation && actual !== securityNavigation)
+        (actual !== expected &&
+          actual !== githubNavigation &&
+          actual !== securityNavigation &&
+          actual !== settingsLanding)
       )
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;

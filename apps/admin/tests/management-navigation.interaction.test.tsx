@@ -116,7 +116,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
     ["/github", "GitHub"], ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
     ["/shizuku?tab=phone-settings", "Android"], ["/shizuku?tab=diagnostics", "Android"],
     ["/packages", "Termux"], ["/files", "Termux"], ["/terminal", "Termux"], ["/backups", "Termux"],
-    ["/security", "Security"], ["/settings/platform", "Settings"], ["/settings/network", "Settings"], ["/settings/appearance", "Settings"],
+    ["/security", "Security"], ["/settings/platform", "Termux"], ["/settings/network", "Settings"], ["/settings/appearance", "Settings"],
     ["/hosting/new", "Add project"], ["/sites/new", "Add project"], ["/projects/new", "Add project"],
     ["/sites", "Static websites"], ["/sites/site-123", "Static websites"],
     ["/projects", "Node.js applications"], ["/projects/node-123?tab=logs", "Node.js applications"],

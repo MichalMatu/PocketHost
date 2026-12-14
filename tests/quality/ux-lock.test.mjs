@@ -392,3 +392,24 @@ test('FR-04D2 app and Vite changes admit only the exact owner-approved auth inte
     }
   }
 });
+
+test('Termux Platform relocation permits only the exact workspace and Settings landing changes', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const file of [
+    'apps/admin/src/config/management-workspaces.ts',
+    'apps/admin/src/config/navigation.ts',
+    'apps/admin/src/components/nav-main.tsx',
+  ]) {
+    const before = execFileSync(
+      'git',
+      ['show', '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7:' + file],
+      { cwd: root, encoding: 'utf8' },
+    );
+    const after = readFileSync(new URL(file, root), 'utf8');
+    const check = (candidate) =>
+      inspectUxChanges([{ file, status: 'M' }], () => before, () => candidate);
+    assert.deepEqual(check(after), []);
+    assert.ok(check(after + '\n// unrelated change\n').length);
+    assert.ok(uxPathPolicy(file, 'D'));
+  }
+});

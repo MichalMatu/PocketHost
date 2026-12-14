@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
-import { TermuxTerminalPanel } from "@/app/termux/terminal-panel"
 import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
 import type { NodeProjectController } from "@/app/projects/state/use-node-project-controller"
@@ -43,7 +42,6 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
 }) {
   const [search] = useSearchParams()
   const navigate = useNavigate()
-  const sshView = section === "terminal" && search.get("view") === "ssh"
   const [snapshot, setSnapshot] = React.useState<ObservabilitySnapshot | null>(null)
   const [tools, setTools] = React.useState<H3Tools | null>(null)
   const [capabilities, setCapabilities] = React.useState<CapabilityReport | null>(null)
@@ -57,7 +55,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
       section === "packages"
         ? getData("/api/v1/observability", parseObservabilitySnapshot, signal)
         : Promise.resolve(null),
-      (section === "backups" || (section === "terminal" && !sshView))
+      (section === "backups" || section === "terminal")
         ? getData("/api/v1/termux-tools", parseH3Tools, signal)
         : Promise.resolve(null),
       section === "packages"
@@ -74,7 +72,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
       capabilities: catalog.status === "rejected",
     })
     setReading(false)
-  }, [section, sshView])
+  }, [section])
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -134,12 +132,9 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
             </>}
           </>}
           {section === "terminal" && <>
-            <WorkspaceNavigation label="Terminal mode" active={sshView ? "/terminal?view=ssh" : "/terminal"}
-              items={[{ label: "Local shell", to: "/terminal" }, { label: "SSH connections", to: "/terminal?view=ssh" }]} />
-            <p className="text-xs text-muted-foreground">Switching views can disconnect the single-client terminal.</p>
-            {sshView ? <SSHConnectionsPanel refreshToken={sectionRefreshToken} /> : <TermuxTerminalPanel
+            <SSHConnectionsPanel
               detected={tools ? tools.tools.some(item => item.id === "ttyd" && item.state === "detected") : undefined}
-              detectionError={errors.tools} refreshToken={sectionRefreshToken} onInstall={() => void navigate("/packages?install=ttyd")} />}
+              detectionError={errors.tools} refreshToken={sectionRefreshToken} onInstall={() => void navigate("/packages?install=ttyd")} />
           </>}
     </StandardPageLayout>
   )

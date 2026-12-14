@@ -37,9 +37,9 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     expect(await screen.findByText('Owner-executable scripts: 2 / 3')).toBe(count)
     expect(within(region).getByText('Android boot permission, script ownership and reboot behavior: unverified.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
-    const navigation = screen.getByRole('navigation', { name: 'Settings sections' })
+    const navigation = screen.getByRole('navigation', { name: 'Termux sections' })
     expect(Array.from(navigation.querySelectorAll('a')).map(link => link.getAttribute('href'))).toEqual([
-      '/settings/platform', '/settings/network', '/settings/appearance',
+      '/packages', '/files', '/terminal', '/backups', '/settings/platform',
     ])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/settings/platform')
     for (const name of ['Configure LAN', 'Inspect SSH', 'Manage Runit']) {

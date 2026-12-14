@@ -3,7 +3,7 @@ import * as React from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useActionConfirmation } from "@/components/action-confirmation"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -27,7 +27,9 @@ const responseSchema = z.object({
 })
 type ResponseData = z.infer<typeof responseSchema>
 
-export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: number }) {
+export function SSHConnectionsPanel({ refreshToken = 0, detected, detectionError = false, onInstall }: {
+  refreshToken?: number; detected?: boolean; detectionError?: boolean; onInstall?: () => void
+}) {
   const fieldId = React.useId()
   const [data, setData] = React.useState<ResponseData | null>(null)
   const [selected, setSelected] = React.useState("")
@@ -94,11 +96,17 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
   const selectedProfile = data?.connections.find(item => item.id === selected)
   const activeProfile = data?.connections.find(item => item.id === data.activeSession)
   const confirmation = useActionConfirmation(
-    JSON.stringify([refreshToken, selected, selectedProfile, data?.activeSession, activeProfile, data?.terminal]),
+    JSON.stringify([refreshToken, detected, selected, selectedProfile, data?.activeSession, activeProfile, data?.terminal]),
     !busy && Boolean(data) && !error,
   )
-  const run = async (task: "save" | "delete" | "connect" | "disconnect") => {
-    if (busy || !data) return
+  const run = async (task: "save" | "delete" | "connect" | "disconnect" | "local") => {
+    if (busy || !data || error) return
+    if (task === "local" && (detected !== true || data.terminal.running || !await confirmation.confirm({
+      title: "Start terminal",
+      description: "Open an interactive Termux shell for this trusted LAN session? Commands have your Termux user\'s permissions.",
+      confirmLabel: "Start terminal",
+    }))) return
+    if (task === "connect" && (!selectedProfile || data.terminal.running)) return
     if (task === "delete" && (!selectedProfile || !await confirmation.confirm({
       title: "Delete SSH connection",
       description: "Delete saved SSH connection " + selectedProfile.name + " (" +
@@ -121,6 +129,8 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
       } else if (task === "delete") {
         await post({action: "ssh-profile", name: "delete", path: selected})
         choose("")
+      } else if (task === "local") {
+        await post({action: "terminal", name: "start"})
       } else if (task === "connect") {
         await post({action: "ssh-profile", name: "connect", path: selected})
       } else {
@@ -136,11 +146,27 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
   const activeName = data?.connections.find(x => x.id === data.activeSession)?.name
   return <Card>
     <CardHeader>
-      <CardTitle><h2>Interactive SSH connections</h2></CardTitle>
+      <CardTitle><h2>Terminal session</h2></CardTitle>
       <CardAction><Badge variant="outline">{data?.terminal.running ? data.terminal.url ? "Terminal active" : "Terminal unavailable" : data && !error ? "Disconnected" : "Unverified"}</Badge></CardAction>
-      <CardDescription>Saved host, user and port; authenticate using existing Termux SSH keys or the interactive terminal.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4 text-sm">
+      {detectionError && <p role="alert" className="text-sm text-destructive">Terminal availability could not be checked. Refresh to retry.</p>}
+      <div className="flex flex-wrap gap-2">
+        {data?.terminal.running ? <Button variant="outline" className={pageActionClass} disabled={busy || !!error}
+          onClick={() => void run("disconnect")}>Disconnect terminal</Button> : detected === false && !detectionError && data && !error
+          ? <Button disabled={!onInstall} onClick={onInstall}>Install ttyd</Button>
+          : <Button disabled={busy || !data || !!error || detected !== true} onClick={() => void run("local")}>Open local shell</Button>}
+      </div>
+      {data?.terminal.running && <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">
+          {data.activeSession ? "SSH session: " + (activeName ?? data.activeSession) :
+            "A local Termux terminal session is already active."}
+        </p>
+        {data.terminal.url === "/terminal/" ? <iframe title="PocketHost SSH interactive terminal" src="/terminal/"
+          className="h-[500px] w-full rounded-md border bg-black" loading="eager"
+          referrerPolicy="same-origin" /> : <p>Terminal listener unavailable. Refresh or disconnect the session.</p>}
+      </div>}
+      <h3 className="font-medium">SSH connections</h3>
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={fieldId + "-profile"}>Saved profile</FieldLabel>
@@ -177,18 +203,7 @@ export function SSHConnectionsPanel({ refreshToken = 0 }: { refreshToken?: numbe
           <Button variant="outline" className={pageActionClass} disabled={busy || !!error}
             onClick={() => void run("delete")}>Delete</Button>
         </>}
-        {data?.terminal.running && <Button variant="outline" className={pageActionClass} disabled={busy || !!error}
-          onClick={() => void run("disconnect")}>Disconnect terminal</Button>}
       </div>
-      {data?.terminal.running && <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
-          {data.activeSession ? "SSH session: " + (activeName ?? data.activeSession) :
-            "A local Termux terminal session is already active."}
-        </p>
-        {data.terminal.url === "/terminal/" ? <iframe title="PocketHost SSH interactive terminal" src="/terminal/"
-          className="h-[500px] w-full rounded-md border bg-black" loading="eager"
-          referrerPolicy="same-origin" /> : <p>Terminal listener unavailable. Refresh or disconnect the session.</p>}
-      </div>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {confirmation.dialog}
     </CardContent>

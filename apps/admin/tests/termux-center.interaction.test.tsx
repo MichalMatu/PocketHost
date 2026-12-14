@@ -93,6 +93,7 @@ function mount(section: "packages" | "files" | "backups" | "terminal" | "agents"
       ] } :
       url === "/api/v1/sites" ? { sites: [site] } :
       url === "/api/v1/termux-tools" ? tools :
+      url.includes("mode=ssh-connections") ? { connections: [], activeSession: null, terminal: { running: false, url: null } } :
       url.includes("mode=file-roots") ? { roots: [
         { id: "home", available: true }, { id: "prefix", available: true },
         { id: "shared", available: false },
@@ -153,7 +154,7 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("curl")
     expect(screen.getByLabelText("Search packages")).toBeTruthy()
     const navigation = screen.getByRole("navigation", { name: "Termux sections" })
-    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups"])
+    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform"])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()
@@ -304,11 +305,12 @@ describe("H3 strict read-only contracts", () => {
   it("uses the same workspace navigation for Terminal without starting a session", async () => {
     const calls = mount("terminal")
     expect(screen.getByRole("navigation", { name: "Termux sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
-    const navigation = screen.getByRole("navigation", { name: "Terminal mode" })
-    expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/terminal")
-    expect(screen.getByRole("link", { name: "SSH connections" }).getAttribute("href")).toBe("/terminal?view=ssh")
+    expect(screen.queryByRole("navigation", { name: "Terminal mode" })).toBeNull()
+    expect(screen.getByRole("heading", { name: "Terminal session" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "SSH connections" })).toBeTruthy()
     expect(screen.queryByRole("link", { name: "SSH server" })).toBeNull()
-    expect(navigation.classList.contains("bg-muted")).toBe(true)
+    expect(await screen.findByRole("button", { name: "Install ttyd" })).toBeTruthy()
+    expect(document.querySelectorAll("iframe")).toHaveLength(0)
     await waitFor(() => expect(calls.mock.calls.some(call => String(call[0]) === "/api/v1/termux-tools")).toBe(true))
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })

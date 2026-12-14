@@ -33,7 +33,7 @@ export const navGroups = [
       { title: "Android", url: "/shizuku", icon: Smartphone },
       { title: "Termux", url: "/packages", icon: Terminal },
       { title: "Security", url: "/security", icon: ShieldCheck },
-      { title: "Settings", url: "/settings/platform", icon: Settings },
+      { title: "Settings", url: "/settings/network", icon: Settings },
     ],
   },
 ]
