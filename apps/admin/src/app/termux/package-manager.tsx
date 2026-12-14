@@ -29,25 +29,26 @@ type PackageInventory = { packages: InstalledPackage[]; truncated: boolean }
 const validPackageName = (value: string) => /^[a-z0-9][a-z0-9+.-]{0,39}$/.test(value)
 
 export function PackageManager({
-  summary, summaryError = false, summaryLoading = false, refreshToken = 0, onChanged,
+  summary, summaryError = false, summaryLoading = false, refreshToken = 0, onChanged, initialPackage,
 }: {
   summary?: PackageSummary | null
   summaryError?: boolean
   summaryLoading?: boolean
   refreshToken?: number
   onChanged?: () => void
+  initialPackage?: "ttyd"
 }) {
   const [ecosystem, setEcosystem] = React.useState<PackageEcosystem>("termux")
-  const [view, setView] = React.useState<"installed" | "available">("installed")
+  const [view, setView] = React.useState<"installed" | "available">(initialPackage ? "available" : "installed")
   const [installed, setInstalled] = React.useState<PackageInventory | null>(null)
   const [loading, setLoading] = React.useState(true)
   const [reload, setReload] = React.useState(0)
-  const [query, setQuery] = React.useState("")
+  const [query, setQuery] = React.useState(initialPackage ?? "")
   const [sort, setSort] = React.useState<"name" | "version">("name")
   const [descending, setDescending] = React.useState(false)
   const [selected, setSelected] = React.useState<SelectedPackage | null>(null)
   const [found, setFound] = React.useState<{ packages: AvailablePackage[]; truncated: boolean } | null>(null)
-  const [catalogBusy, setCatalogBusy] = React.useState(false)
+  const [catalogBusy, setCatalogBusy] = React.useState(Boolean(initialPackage))
   const [operationBusy, setOperationBusy] = React.useState(false)
   const [plan, setPlan] = React.useState<PackagePlan | null>(null)
   const [hostingPlan, setHostingPlan] = React.useState<HostingPlan | null>(null)
@@ -70,6 +71,22 @@ export function PackageManager({
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [refreshToken, reload])
+
+  React.useEffect(() => {
+    if (!initialPackage) return
+    let active = true
+    void Promise.resolve().then(async () => {
+      if (!active) return
+      const result = await inspect<{ packages: AvailablePackage[]; truncated: boolean }>("search-packages", initialPackage)
+      if (!Array.isArray(result.packages) || result.packages.length > 60) throw new Error("Invalid catalog")
+      if (!active) return
+      setFound(result)
+      const exact = result.packages.find(item => item.name === initialPackage)
+      if (exact) setSelected({ ...exact, ecosystem: "termux" })
+    }).catch(() => { if (active) setError("Termux catalog search failed.") })
+      .finally(() => { if (active) setCatalogBusy(false) })
+    return () => { active = false }
+  }, [initialPackage])
 
   // Installed inventory and catalog search share an input, but switching back
   // to installed must not retain a catalog-only filter or package selection.
@@ -104,10 +121,13 @@ export function PackageManager({
     const term = query.trim().toLowerCase()
     if (catalogBusy || operationBusy || ecosystem !== "termux" || !validPackageName(term)) return
     setView("available"); setCatalogBusy(true); setError(null); setFound(null)
+    setSelected(null); setPlan(null); setHostingPlan(null); setMessage(null); setOutput("")
     try {
       const result = await inspect<{ packages: AvailablePackage[]; truncated: boolean }>("search-packages", term)
       if (!Array.isArray(result.packages) || result.packages.length > 60) throw new Error("Invalid catalog")
       setFound(result)
+      const exact = result.packages.find(item => item.name === term)
+      if (exact) setSelected({ ...exact, ecosystem: "termux" })
     } catch { setError("Termux catalog search failed.") }
     finally { setCatalogBusy(false) }
   }
@@ -122,7 +142,13 @@ export function PackageManager({
         path: kind === "install" || kind === "remove" || kind === "upgrade" ? name : undefined,
       }),
     })
-    if (!response.ok) throw new Error("HTTP " + response.status)
+    if (!response.ok) {
+      if (response.status === 409) {
+        const detail = await response.json().catch(() => null) as { reason?: string } | null
+        if (detail?.reason === "apt-download-not-found") throw new Error("Package download returned 404. Use Check updates, then preview again")
+      }
+      throw new Error("HTTP " + response.status)
+    }
     const data = await response.json() as CommandResponse
     if (!data?.result || typeof data.result.exit !== "number" || typeof data.result.output !== "string")
       throw new Error("Invalid apt response")
@@ -280,11 +306,11 @@ export function PackageManager({
         <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="Search packages" className="pl-9" placeholder={view === "available" ? "Search catalog…" : "Search packages…"}
           value={query} disabled={isBusy} onChange={event => changeQuery(event.target.value)}
-          onKeyDown={event => { if (event.key === "Enter" && ecosystem === "termux" && view === "available") void searchCatalog() }} />
+          onKeyDown={event => { if (event.key === "Enter" && ecosystem === "termux") void searchCatalog() }} />
       </div>
       {ecosystem === "termux" && <>
-        {view === "available" && <Button variant="outline" disabled={isBusy || !validPackageName(query.trim().toLowerCase())}
-          onClick={() => void searchCatalog()}>Search catalog</Button>}
+        <Button variant="outline" disabled={isBusy || !validPackageName(query.trim().toLowerCase())}
+          onClick={() => void searchCatalog()}>Search catalog</Button>
         <Button variant="outline" disabled={isBusy}
           title="Refreshes local apt metadata only; it does not install updates"
           onClick={() => void refreshIndexes()}>Check updates</Button>

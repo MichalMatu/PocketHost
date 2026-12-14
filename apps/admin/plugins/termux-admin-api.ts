@@ -84,7 +84,12 @@ export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminCo
           response.end(JSON.stringify(result))
         } catch (error) {
           response.statusCode = 409
-          if (requestedAction === "service-create") {
+          if (requestedAction === "package" || requestedAction === "package-preview") {
+            // Fixed diagnostic only; never return APT stderr, URLs or host paths.
+            const stderr = error && typeof error === "object" && "stderr" in error && typeof error.stderr === "string" ? error.stderr : ""
+            const reason = /failed to fetch[^\n]*\b404\b/i.test(stderr) ? "apt-download-not-found" : "unconfirmed"
+            response.end(JSON.stringify({ error: "operation-failed-or-refused", reason }))
+          } else if (requestedAction === "service-create") {
             // A fixed diagnostic only. Never expose host paths, source,
             // stack traces, process details or arbitrary error messages.
             const message = error instanceof Error ? error.message : ""

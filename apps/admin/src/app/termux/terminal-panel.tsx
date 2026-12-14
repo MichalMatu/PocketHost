@@ -112,11 +112,7 @@ export function TermuxTerminalPanel({
     </p>}
     {detected === false && !detectionError && !observedRunning && status?.running === false && <div role="status" className="space-y-2 rounded-md border p-4 text-sm">
       <p><strong>Terminal unavailable:</strong> <code>ttyd</code> is not installed in Termux.</p>
-      <p>
-        Open <Link to="/packages" className="font-medium underline underline-offset-2">Packages & Software</Link>,
-        select Available, search for <code>ttyd</code>, then Preview install and Confirm.
-        Return here and use Refresh. Companion and Shizuku are not required.
-      </p>
+      <Button asChild><Link to="/packages?install=ttyd">Install ttyd</Link></Button>
     </div>}
     <div className="flex flex-wrap gap-2">
       {running

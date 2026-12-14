@@ -106,7 +106,8 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
                 </span>
               </CardHeader>
               <CardContent className="space-y-3">
-                <PackageManager summary={snapshot?.packages} summaryError={errors.snapshot} summaryLoading={reading}
+                <PackageManager key={search.get("install") === "ttyd" ? "ttyd" : "inventory"}
+                  initialPackage={search.get("install") === "ttyd" ? "ttyd" : undefined} summary={snapshot?.packages} summaryError={errors.snapshot} summaryLoading={reading}
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />
               </CardContent>
             </Card>
