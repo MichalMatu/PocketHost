@@ -271,7 +271,9 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.queryByRole("link", { name: "LAN only · no login" })).toBeNull()
     const toolbar = screen.getByRole("tablist", { name: "Package views" }).closest("[data-package-view-toolbar]")
     expect(toolbar?.querySelector('[aria-label="Package ecosystems"]')).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Search catalog" })).toBeNull()
+    const searchCatalog = screen.getByRole("button", { name: "Search catalog" }) as HTMLButtonElement
+    expect(searchCatalog.disabled).toBe(true)
+    expect(screen.getAllByRole("button", { name: "Search catalog" })).toHaveLength(1)
     expect(screen.queryByText(/This trusted-LAN development panel has no login/)).toBeNull()
   })
 
