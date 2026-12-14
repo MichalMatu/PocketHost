@@ -75,7 +75,7 @@ it("fails closed on unavailable or invalid account state", async () => {
 
 it("disables login only after confirmation and restores the login screen without deleting the account", async () => {
   const development = { ...signedOut, loginRequired: false, accessAllowed: true }
-  let state = signedIn
+  let state: unknown = signedIn
   const calls = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === base + "/status") return { ok: true, json: async () => state }
     if (url === base + "/login-required") {
