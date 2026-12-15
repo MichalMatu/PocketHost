@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import os from 'node:os';
+import path from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, renameSync, readFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { inspectProvisionedNodeArchive } from '../../src/modules/host/node-archive-preflight.ts';
+import { digest, runScript, nodeLogRun } from '../../src/modules/host/node-runit-probes.ts';
+import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
+import { retireNodeProject } from '../../src/modules/host/node-project-retirement.ts';
+
+test('provisioned Node archive attests detached runtime, source and separate data; refuses tampering', async (t) => {
+  const home = mkdtempSync(path.join(os.tmpdir(), 'node-archive-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const root = path.join(home, 'projects');
+  const serviceRoot = path.join(home, 'services');
+  const logRoot = path.join(home, 'logs');
+  const nodeDataRoot = path.join(home, 'data');
+  for (const dir of [serviceRoot, logRoot, nodeDataRoot]) mkdirSync(dir, { mode: 0o700 });
+  const registerFile = path.join(home, 'registry.json');
+  const projects = new NodeProjectHost(root);
+  const project = projects.create('Archive fixture');
+  const id = project.id;
+  const staged = projects.stage(id, {
+    packageJson: { name: 'fixture', version: '1.0.0', scripts: { start: 'node server.mjs' } },
+    packageLock: { name: 'fixture', version: '1.0.0', lockfileVersion: 3,
+      packages: { '': { name: 'fixture', version: '1.0.0' } } },
+    serverSource: 'console.log("fixture")',
+  }).project;
+  const release = staged.candidateRelease;
+  const name = nodeHostingUnitName(id);
+  const service = path.join(serviceRoot, name);
+  const logs = path.join(logRoot, name);
+  const folder = path.join(root, id);
+  for (const dir of [service, logs, path.join(service, 'log'), path.join(service, 'supervise'),
+    path.join(service, 'log/supervise'), path.join(nodeDataRoot, id),
+    path.join(nodeDataRoot, id, 'db')]) mkdirSync(dir, { mode: 0o700 });
+  const put = (file, value, mode = 0o600) => writeFileSync(file, value, { mode });
+  const state = { schema: 1, owner: 'pockethost-node-runit', projectId: id, unit: name,
+    port: 19300, desired: 'stopped', activeRelease: release, lastGoodRelease: release,
+    previousGoodRelease: null, process: null, readinessNonce: 'a'.repeat(48), history: [] };
+  put(path.join(folder, '.pockethost-node-runtime.json'), JSON.stringify(state));
+  const run = runScript(path.join(folder, 'releases', release), state.port, state.readinessNonce);
+  const log = nodeLogRun(logs);
+  put(path.join(service, 'run'), run, 0o700);
+  put(path.join(service, 'log/run'), log, 0o700);
+  put(path.join(service, 'down'), '');
+  put(path.join(service, '.pockethost-node-unit.json'), JSON.stringify({
+    schema: 1, owner: state.owner, projectId: id, unit: name, port: state.port,
+    readinessNonce: state.readinessNonce, runDigest: digest(run), logDigest: digest(log),
+  }));
+  for (const name of ['supervise/ok', 'log/supervise/ok'])
+    assert.equal(spawnSync('mkfifo', [path.join(service, name)]).status, 0);
+  const file = path.join(nodeDataRoot, id, 'db/app.db');
+  put(file, 'fixture data');
+  put(path.join(logs, 'current'), 'fixture log');
+  await retireNodeProject({ root, id,
+    approval: { approved: true, expectedRevision: staged.deploymentCount,
+      expectedCandidate: release, expectedActiveRelease: release },
+    inspect: () => projects.inspect(id), record: () => state, stopped: async () => true,
+    detach: async (target) => renameSync(service, target), catalog: () => projects.list(),
+  });
+  const options = { root, serviceRoot, logRoot, registerFile, nodeDataRoot };
+  const review = () => inspectProvisionedNodeArchive(options, id);
+  const result = review();
+  assert.equal(result.state, 'attested-retained');
+  assert.equal(result.activeRelease, release);
+  assert.equal(result.dataFiles, 1);
+  assert.equal(result.portReserved, false);
+  assert.equal(readFileSync(file, 'utf8'), 'fixture data');
+  const retained = path.join(root + '-retired', id);
+  const source = path.join(retained, 'project/releases', release, 'server.mjs');
+  const original = readFileSync(source);
+  put(source, 'tampered');
+  assert.throws(review, /digest/);
+  put(source, original);
+  const other = projects.create('Other fixture');
+  put(path.join(root, other.id, '.pockethost-node-runtime.json'), JSON.stringify({
+    ...state, projectId: other.id, unit: nodeHostingUnitName(other.id),
+    activeRelease: null, lastGoodRelease: null,
+  }));
+  assert.equal(review().portReserved, true);
+  put(path.join(retained, 'unit/run'), 'changed');
+  assert.throws(review, /unit identity/);
+  assert.equal(existsSync(folder), false);
+  assert.equal(readFileSync(path.join(logs, 'current'), 'utf8'), 'fixture log');
+});

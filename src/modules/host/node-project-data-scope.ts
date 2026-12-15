@@ -1,7 +1,8 @@
 import { lstatSync, mkdirSync, opendirSync, readdirSync, realpathSync, type Stats } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NodeProjectHost } from './node-project-host.ts';
+import { NodeProjectHost, validateMarker } from './node-project-host.ts';
+import { checkedDirectory, privateText } from './node-runit-storage.ts';
 
 const PROJECT_ID = /^node-[a-f0-9]{32}$/;
 const CHILD_NAME = /^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u;
@@ -220,6 +221,27 @@ export class NodeProjectDataScope {
     if (this.projects.inspect(projectId).id !== projectId) {
       throw new Error('Node project identity mismatch');
     }
+    return this.inspectOwnedData(projectId);
+  }
+
+  /** Only a verified retained project with no active identity may authorize
+   * read-only inspection of its existing, separately keyed data directory. */
+  inspectRetained(projectId: string): NodeProjectDataScopeReport {
+    if (!PROJECT_ID.test(projectId)) throw new RangeError('Invalid Node project ID');
+    const archive = this.projectRoot + '-retired';
+    const entry = path.join(archive, projectId);
+    const folder = path.join(entry, 'project');
+    for (const dir of [this.projectRoot, archive, entry, folder]) {
+      checkedDirectory(dir);
+      if ((lstatSync(dir).mode & 0o077) !== 0) throw new Error('Untrusted Node archive');
+    }
+    if (this.stat(path.join(this.projectRoot, projectId)))
+      throw new Error('Active Node identity collision');
+    validateMarker(privateText(path.join(folder, '.pockethost-node.json'), 65536), projectId);
+    return this.inspectOwnedData(projectId);
+  }
+
+  private inspectOwnedData(projectId: string): NodeProjectDataScopeReport {
     const result: NodeProjectDataScopeReport = {
       projectId,
       state: 'not-configured',
