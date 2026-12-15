@@ -121,11 +121,15 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
     <CardHeader><CardTitle><h2>MQTT Explorer</h2></CardTitle></CardHeader>
     <CardContent className="space-y-4 text-sm">
       <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-2"><label htmlFor="mqtt-broker">Broker</label>
-          <Select value={broker} disabled={busy || active} onValueChange={v => { if (v === "local" || v === "external") { resetTarget(); setBroker(v) } }}>
-            <SelectTrigger id="mqtt-broker" className="w-full"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="local">Local broker</SelectItem><SelectItem value="external">External broker</SelectItem></SelectContent>
-          </Select>
+        <div className="space-y-2">
+          <p className="font-medium">Broker</p>
+          <div role="group" aria-label="Broker" className="flex flex-wrap gap-2">
+            {(["local", "external"] as const).map(mode => <Button key={mode} type="button"
+              variant={broker === mode ? "default" : "outline"} aria-pressed={broker === mode} disabled={busy || active}
+              onClick={() => { if (broker !== mode) { resetTarget(); setBroker(mode) } }}>
+              {mode === "local" ? "Local broker" : "External broker"}
+            </Button>)}
+          </div>
         </div>
         {broker === "external" && <>
           <div className="space-y-2"><label htmlFor="mqtt-host">Broker IPv4</label><Input id="mqtt-host" placeholder="192.168.0.100" maxLength={15} value={host} disabled={busy || active} onChange={e => { resetTarget(); setHost(e.target.value) }} /></div>
