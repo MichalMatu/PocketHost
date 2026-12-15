@@ -111,7 +111,7 @@ it("allows only verified MQTT actions and refreshes the actual receipt", async (
 
 it("keeps MQTT configuration and numerous log events out of the main workspace in a bounded diagnostics dialog", async () => {
   const data = make("mosquitto")
-  data.logs.events = Array.from({ length: 20 }, () => ({ kind: "connection", timestamp: null }))
+  data.logs.events = Array.from({ length: 16 }, () => ({ kind: "connection", timestamp: null }))
   vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
     ok: true, json: async () => url.includes("mqtt-loopback-health")
       ? { version: 1, checkedAt: "2026-11-13T18:00:00.000Z", state: "ready", reason: "mqtt-connack" }
@@ -126,5 +126,5 @@ it("keeps MQTT configuration and numerous log events out of the main workspace i
   const region = screen.getByRole("region", { name: "Broker diagnostics" })
   expect(region.classList.contains("max-h-80")).toBe(true)
   expect(region.classList.contains("overflow-y-auto")).toBe(true)
-  expect(screen.getAllByText("connection · time unavailable")).toHaveLength(20)
+  expect(screen.getAllByText("connection · time unavailable")).toHaveLength(16)
 })

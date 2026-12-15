@@ -152,6 +152,16 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
             </div>
             <div className="w-24 shrink-0">{quality(subQos, setSubQos, "Subscribe QoS", busy || active)}</div>
           </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs text-muted-foreground">Received topics</h4>
+              <span className="text-xs tabular-nums text-muted-foreground">{topics.length}</span>
+            </div>
+            <div role="group" aria-label="Received topics" tabIndex={0} className="flex h-16 min-w-0 flex-wrap content-start items-center gap-1 overflow-y-auto rounded-md border p-1">
+              <Button size="sm" variant={!topicFilter ? "secondary" : "ghost"} disabled={topics.length === 0} aria-pressed={!topicFilter} onClick={() => setTopicFilter("")}>All</Button>
+              {topics.map(t => <Button size="sm" key={t} variant={topicFilter === t ? "secondary" : "ghost"} aria-pressed={topicFilter === t} className="max-w-full" title={t} onClick={() => setTopicFilter(t)}><span className="truncate">{t}</span></Button>)}
+            </div>
+          </div>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
             <p className="min-w-0 break-words text-xs text-muted-foreground" role="status">{status} · {endpointLabel}</p>
             {active ? <Button variant="outline" disabled={busy || data?.state === "stopping"} onClick={() => void stop()}>Disconnect</Button> :
@@ -182,13 +192,6 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
             <Input aria-label="Filter MQTT messages" placeholder="Filter messages" className="w-40" value={search} onChange={e => setSearch(e.target.value)} />
             <Button variant="outline" disabled={!data} onClick={() => { if (!paused) setFrozen(data); setPaused(!paused) }}>{paused ? "Resume" : "Pause"}</Button>
             <Button variant="outline" disabled={!data} onClick={() => { setCutoff((visible?.messages ?? []).at(-1)?.sequence ?? cutoff); setTopicFilter("") }}>Clear</Button>
-          </div>
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 text-xs text-muted-foreground">Topics</span>
-          <div role="group" aria-label="Received topics" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-            <Button size="sm" variant={!topicFilter ? "secondary" : "ghost"} aria-pressed={!topicFilter} onClick={() => setTopicFilter("")} className="shrink-0">All</Button>
-            {topics.map(t => <Button size="sm" key={t} variant={topicFilter === t ? "secondary" : "ghost"} aria-pressed={topicFilter === t} className="max-w-48 shrink-0" title={t} onClick={() => setTopicFilter(t)}><span className="truncate">{t}</span></Button>)}
           </div>
         </div>
         <div role="region" aria-label="MQTT message stream" tabIndex={0} className="h-48 min-w-0 overflow-auto rounded-md border xl:h-56">
