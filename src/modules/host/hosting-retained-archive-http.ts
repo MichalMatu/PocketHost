@@ -1,6 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
+import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
+import { restoreProvisionedNodeArchive } from './node-archive-restore.ts';
+import { portFree, readUnitStatusAsync } from './node-runit-probes.ts';
 import { inspectDraftArchive, restoreDraftArchive } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
@@ -22,7 +25,7 @@ type Access = {
 export function nodeArchiveContext(
   root: string,
   roots?: { serviceRoot: string; logRoot: string },
-): Context {
+): Context & { nodeDataRoot: string } {
   const state = path.join(os.homedir(), '.local/state/pockethost');
   return {
     kind: 'node',
@@ -32,6 +35,25 @@ export function nodeArchiveContext(
     registerFile: path.join(state, 'h3-runit-registry.json'),
     nodeDataRoot: path.join(state, 'node-project-data'),
     pythonContainer: '',
+  };
+}
+
+export function nodeArchiveAccess(
+  root: string,
+  roots: { serviceRoot: string; logRoot: string } | undefined,
+  executionEnabled: boolean,
+): Pick<Access, 'context' | 'provisioned'> {
+  const context = nodeArchiveContext(root, roots);
+  return {
+    context,
+    ...(executionEnabled ? {
+      provisioned: {
+        inspect: (id: string) => inspectProvisionedNodeArchive(context, id),
+        restore: (id: string, approval: unknown) => restoreProvisionedNodeArchive({
+          ...context, free: portFree, status: readUnitStatusAsync,
+        }, id, approval),
+      },
+    } : {}),
   };
 }
 

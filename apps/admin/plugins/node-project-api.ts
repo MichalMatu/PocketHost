@@ -22,7 +22,7 @@ import path from "path"
 import os from "node:os"
 import type { IncomingMessage } from "node:http"
 import type { Plugin } from "vite"
-import { nodeArchiveContext, serveRetainedArchives } from "../../../src/modules/host/hosting-retained-archive-http.ts"
+import { nodeArchiveAccess, serveRetainedArchives } from "../../../src/modules/host/hosting-retained-archive-http.ts"
 import { readNodeProjectJson as readJson, stageNodeProject } from "../../../src/modules/host/node-project-http-body.ts"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
@@ -112,7 +112,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
           settings: (id, change) => change === undefined ? runtime!.recoverySettings(id) : serial(() => runtime!.recoverySettings(id, change)),
         })) return
         if (await serveRetainedArchives(request, response, ownerAuthorized(request), {
-          context: nodeArchiveContext(nodeRoot, roots), serialize: serial,
+          ...nodeArchiveAccess(nodeRoot, roots, executionEnabled), serialize: serial,
           readQuick: key => publications.status(key),
         })) return
         const route = request.url?.split("?")[0] ?? ""

@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
@@ -17,6 +17,7 @@ import {
   QuickTunnelRegistry,
   QuickTunnelSession,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
+import { digest, runScript, nodeLogRun, portFree } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 // Named publication runtime captures its private directory at module import.
@@ -500,4 +501,82 @@ test('an unfinished Node request body does not occupy the mutation queue', async
       'Slow fixture',
     ]);
   });
+});
+
+test('provisioned Node archive API requires exact owner and publication admission; restores down-only', async () => {
+  let published = false;
+  const publications = {
+    status: (siteId) => ({
+      siteId, state: published ? 'url-assigned' : 'stopped',
+      url: published ? 'https://node-fixture.trycloudflare.com' : null, reason: null,
+    }),
+    statuses: () => [],
+  };
+  await fixture('protected', TOKEN, async ({ call, root, serviceRoot, logRoot, startSupervisor }) => {
+    const auth = { 'x-pockethost-node-owner': TOKEN };
+    const projects = new NodeProjectHost(root);
+    const project = projects.create('Provisioned archive fixture');
+    const id = project.id;
+    const release = projects.stage(id, source).project.candidateRelease;
+    const unit = nodeHostingUnitName(id);
+    const folder = path.join(root, id);
+    const archive = root + '-retired';
+    const entry = path.join(archive, id);
+    const retired = path.join(entry, 'unit');
+    const logs = path.join(logRoot, unit);
+    let port = null;
+    for (let candidate = 19300; candidate < 19332; candidate++) {
+      if (await portFree(candidate)) { port = candidate; break; }
+    }
+    assert.notEqual(port, null, 'isolated stopped fixture needs an unused port');
+    for (const dir of [archive, entry, retired, path.join(retired, 'log'),
+      path.join(retired, 'supervise'), path.join(retired, 'log/supervise'), logs])
+      mkdirSync(dir, { mode: 0o700 });
+    const state = {
+      schema: 1, owner: 'pockethost-node-runit', projectId: id, unit, port,
+      desired: 'stopped', activeRelease: release, lastGoodRelease: release,
+      previousGoodRelease: null, process: null, readinessNonce: 'a'.repeat(48), history: [],
+    };
+    const put = (file, value, mode = 0o600) => writeFileSync(file, value, { mode });
+    const run = runScript(path.join(folder, 'releases', release), port, state.readinessNonce);
+    const log = nodeLogRun(logs);
+    put(path.join(folder, '.pockethost-node-runtime.json'), JSON.stringify(state));
+    put(path.join(retired, 'run'), run, 0o700);
+    put(path.join(retired, 'log/run'), log, 0o700);
+    put(path.join(retired, 'down'), '');
+    put(path.join(retired, '.pockethost-node-unit.json'), JSON.stringify({
+      schema: 1, owner: state.owner, projectId: id, unit, port,
+      readinessNonce: state.readinessNonce, runDigest: digest(run), logDigest: digest(log),
+    }));
+    for (const name of ['supervise/ok', 'log/supervise/ok'])
+      assert.equal(spawnSync('mkfifo', [path.join(retired, name)]).status, 0);
+    put(path.join(logs, 'current'), 'fixture log');
+    renameSync(folder, path.join(entry, 'project'));
+    const route = '/' + id;
+    assert.equal((await call(route + '/archive-revision')).status, 403);
+    const detail = await call(route + '/archive-revision', undefined, auth);
+    assert.equal(detail.status, 200);
+    assert.equal(detail.body.state, 'attested-retained');
+    const input = { approved: true, expectedRevision: detail.body.revision };
+    assert.equal((await call(route + '/restore-archive', input)).status, 403);
+    assert.equal((await call(route + '/restore-archive', { ...input, expectedRevision: 'stale' }, auth)).status, 409);
+    published = true;
+    assert.equal((await call(route + '/restore-archive', input, auth)).status, 409);
+    assert.equal(existsSync(folder), false);
+    assert.equal(existsSync(path.join(serviceRoot, unit)), false);
+    published = false;
+    // Run only the isolated supervisor. The restored unit has a down marker;
+    // no application process is started and no fixture port is bound by it.
+    await startSupervisor();
+    const restored = await call(route + '/restore-archive', input, auth);
+    assert.equal(restored.status, 200, JSON.stringify(restored.body));
+    assert.equal(restored.body.state, 'stopped');
+    const current = (await call(route + '/runtime')).body.runtime;
+    assert.equal(current.state, 'stopped');
+    assert.equal(current.activeRelease, release);
+    assert.equal(current.port, port);
+    assert.equal(readFileSync(path.join(serviceRoot, unit, 'down'), 'utf8'), '');
+    assert.equal(readFileSync(path.join(logs, 'current'), 'utf8').includes('fixture log'), true);
+    assert.equal(existsSync(entry), false);
+  }, publications);
 });
