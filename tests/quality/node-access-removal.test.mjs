@@ -5,7 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync, readdirSync, lstatSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
@@ -564,7 +564,12 @@ test('provisioned Node archive API requires exact owner and publication admissio
     }));
     for (const name of ['supervise/ok', 'log/supervise/ok'])
       assert.equal(spawnSync('mkfifo', [path.join(retired, name)]).status, 0);
-    put(path.join(logs, 'current'), 'fixture log');
+    // A real svlogd log record is newline-terminated. On discovery the logger
+    // may rename an existing current file to its timestamped rotation name.
+    const retainedLine = 'fixture log\n';
+    put(path.join(logs, 'current'), retainedLine);
+    const retainedFile = lstatSync(path.join(logs, 'current'));
+    const retainedDirectory = lstatSync(logs);
     renameSync(folder, path.join(entry, 'project'));
     const route = '/' + id;
     assert.equal((await call(route + '/archive-revision')).status, 403);
@@ -590,7 +595,21 @@ test('provisioned Node archive API requires exact owner and publication admissio
     assert.equal(current.activeRelease, release);
     assert.equal(current.port, port);
     assert.equal(readFileSync(path.join(serviceRoot, unit, 'down'), 'utf8'), '');
-    assert.equal(readFileSync(path.join(logs, 'current'), 'utf8').includes('fixture log'), true);
+    const afterLogs = lstatSync(logs);
+    assert.equal(afterLogs.dev, retainedDirectory.dev);
+    assert.equal(afterLogs.ino, retainedDirectory.ino);
+    const logFiles = readdirSync(logs).filter((name) =>
+      name === 'current' || /^@[a-f0-9]{24}\.[sut]$/.test(name),
+    );
+    assert.ok(logFiles.length > 0 && logFiles.length <= 20, 'bounded fixture log inventory');
+    const retained = logFiles.some((name) => {
+      const file = path.join(logs, name);
+      const proof = lstatSync(file);
+      return proof.isFile() && !proof.isSymbolicLink() &&
+        proof.dev === retainedFile.dev && proof.ino === retainedFile.ino &&
+        readFileSync(file, 'utf8').includes(retainedLine);
+    });
+    assert.ok(retained, 'Original log inode and complete record must survive in current or rotation: ' + JSON.stringify(logFiles));
     assert.equal(existsSync(entry), false);
   }, publications);
 });
