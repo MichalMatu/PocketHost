@@ -119,8 +119,14 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     assert.equal((await get(path)).status, 401);
   }
   assert.equal((await get('/dashboard')).status, 200);
-  // These two new UI shell paths have the same read-only admission as Dashboard.
-  for (const path of ['/termux/diagnostics', '/termux/diagnostics/processes']) {
+  // Exact UI shell paths have the same read-only admission as Dashboard.
+  for (const path of [
+    '/termux/diagnostics',
+    '/termux/diagnostics/processes',
+    '/archives',
+    '/project-backups',
+    '/backups',
+  ]) {
     assert.deepEqual(await (await get(path)).json(), { owner: false });
     assert.equal((await fetch(origin + path, { method: 'HEAD' })).status, 200);
     assert.equal((await post(path, {})).status, 401);
@@ -133,6 +139,8 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   }
   assert.equal((await get('/termux/diagnostics/unreviewed')).status, 401);
   assert.equal((await get('/termux/diagnostics/processes/extra')).status, 401);
+  assert.equal((await get('/archives/extra')).status, 401);
+  assert.equal((await get('/project-backups/extra')).status, 401);
   assert.equal((await get('/node_modules/vite/dist/client/env.mjs')).status, 200);
   assert.equal((await get('/node_modules/vite/dist/client/client.mjs')).status, 401);
   assert.equal((await get('/node_modules/vite/package.json')).status, 401);

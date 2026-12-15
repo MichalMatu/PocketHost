@@ -43,6 +43,8 @@ const SHELL = new Set([
   '/github',
   '/local-agent',
   '/security',
+  '/archives',
+  '/project-backups',
   '/backups',
   '/terminal',
   '/agents',
