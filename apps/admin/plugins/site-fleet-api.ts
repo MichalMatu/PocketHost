@@ -140,7 +140,7 @@ export function ownedSiteFleetApi(
           }
           return
         }
-        const match = /^\/(site-[a-f0-9]{32})(?:\/(logs|health|files|html|export|start|stop|restart|rollback|deploy|releases|traffic|retirement-revision|archive|restore-archive|delete-archive))?$/.exec(route)
+        const match = /^\/(site-[a-f0-9]{32})(?:\/(logs|health|files|html|export|start|stop|restart|rollback|deploy|releases|traffic|retirement-revision|archive|restore-archive|delete-archive|project-deletion-review|deletion-review|delete-project))?$/.exec(route)
         const releaseRoute = /^\/(site-[a-f0-9]{32})\/releases\/(r-[a-f0-9]{32})\/(restore|prune)$/.exec(route)
         const id = match?.[1]
         const action = match?.[2]
@@ -165,6 +165,7 @@ export function ownedSiteFleetApi(
             const result = route === "/" ? { sites: fleet.list() } :
               route === "/archived" ? { archives: fleet.listArchived() } :
               id && action === "retirement-revision" ? { revision: fleet.retirementRevision(id) } :
+              id && (action === "project-deletion-review" || action === "deletion-review") ? fleet.deletionReview(id, action === "deletion-review") :
               id && !action ? { site: fleet.inspect(id) } :
               id && action === "health" ? { healthy: await fleet.health(id) } :
               id && action === "logs" ? { logs: fleet.logs(id) } :
@@ -189,7 +190,7 @@ export function ownedSiteFleetApi(
         const remove = request.method === "DELETE" && !!id && !action
         const archiveCommand = !!id && ((request.method === "POST" &&
           ["archive", "restore-archive"].includes(action ?? "")) ||
-          (request.method === "DELETE" && action === "delete-archive"))
+          (request.method === "DELETE" && ["delete-archive", "delete-project"].includes(action ?? "")))
         const versionCommand = !!releaseRoute && (
           (request.method === "POST" && releaseRoute[3] === "restore") ||
           (request.method === "DELETE" && releaseRoute[3] === "prune")
@@ -259,6 +260,7 @@ export function ownedSiteFleetApi(
             if (archiveCommand) {
               if (action === "archive") return fleet.archive(id!, archiveApproval)
               if (action === "restore-archive") return fleet.restoreArchive(id!, archiveApproval)
+              if (action === "delete-project") return fleet.deleteProject(id!, archiveApproval)
               return fleet.deleteArchived(id!, archiveApproval)
             }
             if (remove) {

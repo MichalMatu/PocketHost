@@ -287,7 +287,16 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
     for (const route of [staticPath, nodePath, pythonPath]) {
       assert.equal((await call(route)).status, 401);
     }
+    for (const route of ['/archived', '/' + site + '/project-deletion-review']) {
+      assert.equal((await call(staticPath + route)).status, 401);
+    }
     await login();
+    const staticReview = await call(siteRoute + '/project-deletion-review');
+    assert.equal(staticReview.status, 200);
+    assert.equal(staticReview.data.name, 'Static auth fixture');
+    assert.equal((await call(siteRoute + '/delete-project', { method: 'DELETE', intent: 'owned-sites', data: {
+      approved: true, name: 'wrong', expectedRevision: staticReview.data.revision,
+    } })).status, 409);
     for (const [route, key] of [
       [staticPath, 'sites'],
       [nodePath, 'projects'],

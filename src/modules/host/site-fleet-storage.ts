@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   closeSync,
   existsSync,
@@ -130,16 +130,30 @@ export function stageStaticRelease(releases: string, files: ReadonlyArray<FleetF
 }
 
 /** Refuse foreign or linked entries before moving an owned, stopped site out of service. */
-export function verifyStaticSiteTree(folder: string): void {
+export function verifyStaticSiteTree(folder: string) {
+  const hash = createHash('sha256');
+  const device = lstatSync(folder).dev;
+  let entriesCount = 0;
+  let bytes = 0;
+  const attest = (name: string, stat: ReturnType<typeof lstatSync>) => {
+    if (stat.uid !== process.getuid?.() || stat.dev !== device || (stat.mode & 0o022) !== 0)
+      throw new Error('Unsafe or foreign site entry');
+    entriesCount += 1;
+    if (stat.isFile()) bytes += stat.size;
+    hash.update(JSON.stringify([path.relative(folder, name), stat.dev, stat.ino, stat.uid,
+      stat.mode, stat.nlink, stat.size, stat.mtimeMs, stat.ctimeMs]));
+  };
   const directory = (name: string) => {
     const stat = lstatSync(name);
     if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(name) !== name)
       throw new Error('Unsafe site directory');
+    attest(name, stat);
   };
   const file = (name: string) => {
     const stat = lstatSync(name);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1)
       throw new Error('Unsafe or linked site file');
+    attest(name, stat);
   };
   directory(folder);
   const entries = readdirSync(folder);
@@ -149,14 +163,14 @@ export function verifyStaticSiteTree(folder: string): void {
   if (entries.includes('activity.log')) file(path.join(folder, 'activity.log'));
   const releases = path.join(folder, 'releases');
   directory(releases);
-  const versions = readdirSync(releases);
+  const versions = readdirSync(releases).sort();
   if (versions.length > 16 || versions.some((name) => !RELEASE.test(name)))
     throw new Error('Unexpected release entries; removal requires review');
   let visited = 0;
   function walk(root: string, depth: number): void {
     directory(root);
     if (depth > 6) throw new Error('Unexpected site directory depth');
-    for (const entry of readdirSync(root, { withFileTypes: true })) {
+    for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
       if (++visited > 12000) throw new Error('Unexpected site tree size');
       const filename = path.join(root, entry.name);
       if (entry.isDirectory() && !entry.isSymbolicLink()) walk(filename, depth + 1);
@@ -164,6 +178,7 @@ export function verifyStaticSiteTree(folder: string): void {
     }
   }
   for (const version of versions) walk(path.join(releases, version), 0);
+  return { revision: hash.digest('hex'), entries: entriesCount, bytes };
 }
 
 export function removeStaticSiteTree(folder: string): void {

@@ -33,13 +33,11 @@ import { countStaticRelease } from './site-fleet-counts.ts';
 import { packStaticZip } from './site-fleet-zip.ts';
 import { writeAtomicReplacement } from './atomic-replacement.ts';
 import {
-  assertRemovalSnapshot,
   directory,
   fileAt,
   requireRelease,
   readStaticSiteRecord,
   readStaticSiteLogs,
-  removeStaticSiteTree,
   stageStaticRelease,
 } from './site-fleet-storage.ts';
 import {
@@ -369,29 +367,30 @@ export class SiteFleetHost {
     });
   }
 
-  async deleteArchived(id: string, approval: unknown) {
-    return this.lock(() => {
-      const result = this.archiveAdapter().deleteArchived(id, approval);
-      if (
-        this.root === path.join(os.homedir(), 'Projects', ROOT_NAME) &&
-        !discardTraffic(path.join(os.homedir(), '.local', 'state', 'pockethost', 'traffic-v1'), id)
-      )
-        throw new Error('Archive removed; traffic cleanup requires reconciliation');
+  deletionReview(id: string, archived = false) {
+    return this.archiveAdapter().deletionReview(id, archived);
+  }
+
+  private async deleteSite<T extends { deleted: string }>(id: string, job: () => Promise<T> | T) {
+    return this.lock(async () => {
+      const result = await job();
+      if (this.root === path.join(os.homedir(), 'Projects', ROOT_NAME) &&
+          !discardTraffic(path.join(os.homedir(), '.local/state/pockethost/traffic-v1'), id))
+        throw new Error('Site removed; traffic cleanup requires reconciliation');
       return result;
     });
   }
 
-  async remove(id: string, expected: unknown): Promise<{ deleted: string }> {
-    return this.lock(async () => {
-      const item = this.inspect(id);
-      if (item.state !== 'stopped' || this.record(id).process || !(await portFree(item.port)))
-        throw new Error('Stop and verify the site before removal');
-      assertRemovalSnapshot(this.inspect(id), expected);
-      removeStaticSiteTree(this.site(id));
-      if (this.root === path.join(os.homedir(), 'Projects', ROOT_NAME))
-        discardTraffic(path.join(os.homedir(), '.local', 'state', 'pockethost', 'traffic-v1'), id);
-      return { deleted: id };
-    });
+  deleteArchived(id: string, approval: unknown) {
+    return this.deleteSite(id, () => this.archiveAdapter().deleteArchived(id, approval));
+  }
+
+  deleteProject(id: string, approval: unknown) {
+    return this.deleteSite(id, () => this.archiveAdapter().deleteActive(id, approval));
+  }
+
+  remove(id: string, expected: unknown) {
+    return this.deleteSite(id, () => this.archiveAdapter().remove(id, expected, () => this.inspect(id)));
   }
 
   async create(name: string): Promise<FleetProject> {
