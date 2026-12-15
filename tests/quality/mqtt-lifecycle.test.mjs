@@ -36,8 +36,14 @@ function fixture(accepted = undefined) {
       if (args[2] === 'stop') running = false;
       if (args[2] === 'restart')
         writeFileSync(path.join(proc, 'stat'), '98 (mosquitto) ' + Array(20).fill('2').join(' '));
-      if (bin.endsWith('/sv-enable')) rmSync(path.join(unit, 'down'));
-      if (bin.endsWith('/sv-disable')) writeFileSync(path.join(unit, 'down'), '');
+      if (bin.endsWith('/sv-enable')) {
+        rmSync(path.join(unit, 'down'));
+        setTimeout(() => { running = true; }, 25);
+      }
+      if (bin.endsWith('/sv-disable')) {
+        writeFileSync(path.join(unit, 'down'), '');
+        setTimeout(() => { running = false; }, 25);
+      }
     },
     path.join(prefix, 'proc'),
   );
@@ -52,9 +58,11 @@ test('verified MQTT supports exactly the requested operations and readback', asy
     assert.equal(f.calls.length, 0);
     assert.equal((await f.host.apply('start')).state, 'running');
     assert.equal((await f.host.apply('restart')).state, 'running');
-    assert.equal((await f.host.apply('enable')).autostart, true);
-    assert.equal((await f.host.apply('disable')).autostart, false);
     assert.equal((await f.host.apply('stop')).state, 'stopped');
+    assert.deepEqual(await f.host.apply('enable'), { verified: true, state: 'running', autostart: true });
+    assert.deepEqual(await f.host.apply('disable'), { verified: true, state: 'stopped', autostart: false });
+    assert.equal(f.calls.length, 5);
+    assert.deepEqual(await f.host.apply('disable'), { verified: true, state: 'stopped', autostart: false });
     assert.equal(f.calls.length, 5);
   } finally {
     rmSync(f.prefix, { recursive: true, force: true });

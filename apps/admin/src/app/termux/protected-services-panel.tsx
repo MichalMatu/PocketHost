@@ -52,7 +52,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
   const [operationError, setOperationError] = React.useState(false)
   const [revision, setRevision] = React.useState(0)
   const perform = async (name: "start" | "stop" | "restart" | "enable" | "disable") => {
-    if (service !== "mosquitto" || !control || loading || operationLock.current) return
+    if (service !== "mosquitto" || !control || loading || mqttBusy || operationLock.current) return
     operationLock.current = true
     setOperationBusy(true)
     setOperationError(false)
@@ -61,7 +61,7 @@ function ServiceCard({ service, title, mode, refreshToken }: {
       if (!receipt || (name === "enable" || name === "disable" ? receipt.autostart !== (name === "enable") : receipt.state !== (name === "stop" ? "stopped" : "running")))
         throw Error("unverified MQTT result")
     } catch { setOperationError(true) }
-    finally { setLoading(true); setRevision(value => value + 1); setOperationBusy(false); operationLock.current = false }
+    finally { setLoading(true); setMqttBusy(true); setRevision(value => value + 1); setOperationBusy(false); operationLock.current = false }
   }
   React.useEffect(() => {
     const controller = new AbortController()
@@ -113,47 +113,81 @@ function ServiceCard({ service, title, mode, refreshToken }: {
     return () => controller.abort()
   }, [service, refreshToken, revision])
 
+  const controlsDisabled = loading || mqttBusy || operationBusy || error
+  if (service === "mosquitto") return <div className="grid items-start gap-4 xl:grid-cols-2">
+    <Card className="min-w-0">
+      <CardHeader><CardTitle><h2>{title}</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <RefreshStatus pageRead pending={loading || mqttBusy || operationBusy}>
+          {operationError ? "MQTT operation unconfirmed. Verify state before another action." : error ? `${title} diagnostics unavailable.` :
+            data ? (control ? (control.state === "running" ? "Running" : "Stopped") : "Service identity unverified · read-only") : <span className="sr-only">Reading MQTT diagnostics…</span>}
+        </RefreshStatus>
+        {!data && loading && <ContentLoading rows={2} />}
+        {control && <div className="flex flex-wrap gap-2">
+          {control.state === "stopped" && <Button disabled={controlsDisabled} onClick={() => void perform("start")}>Start</Button>}
+          {control.state === "running" && <>
+            <Button variant="outline" disabled={controlsDisabled} onClick={() => void perform("stop")}>Stop</Button>
+            <Button variant="outline" disabled={controlsDisabled} onClick={() => void perform("restart")}>Restart</Button>
+          </>}
+          <Button variant="outline" disabled={controlsDisabled} onClick={() => void perform(control.autostart ? "disable" : "enable")}>{control.autostart ? "Disable autostart" : "Enable autostart"}</Button>
+        </div>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div><p className="text-xs text-muted-foreground">Loopback probe</p><p>127.0.0.1:1883</p></div>
+          {control && <div><p className="text-xs text-muted-foreground">Autostart</p><p>{control.autostart ? "Enabled" : "Disabled"}</p></div>}
+          <div aria-label="MQTT protocol check">
+            <p className="text-xs text-muted-foreground">MQTT protocol</p>
+            <p role="status" aria-busy={mqttBusy}>{mqttBusy && !mqttProbe ? "Checking…" : mqttProbe?.state === "ready"
+              ? "Ready · CONNACK" : mqttProbe?.state === "not-ready"
+                ? control?.state === "stopped" && mqttProbe.reason === "connect-refused" ? "Offline" : "Not ready" : "Protocol check unavailable"}</p>
+          </div>
+          {data?.process && <div><p className="text-xs text-muted-foreground">Process</p><p>PID {data.process.pid}{data.process.rssMiB !== null && " · " + data.process.rssMiB + " MiB"}</p></div>}
+          {data && !control && <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state}</p></div>}
+        </div>
+        {data?.runit.error && <p className="text-xs text-muted-foreground">Runit diagnostic: {data.runit.error}</p>}
+      </CardContent>
+    </Card>
+    {data && <Card className="min-w-0">
+      <CardHeader><CardTitle><h2>Configuration &amp; logs</h2></CardTitle></CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <div className="space-y-2">
+          <h3 className="font-medium">Configuration</h3>
+          {data.config.settings.map((item, index) => <p key={index}>{item.name}: {item.value}</p>)}
+          {data.config.error === "not-found" ? <p className="text-xs text-muted-foreground">No package configuration file found.</p> :
+            data.config.error ? <p className="text-xs text-muted-foreground">Configuration could not be read.</p> :
+              data.config.settings.length === 0 ? <p className="text-xs text-muted-foreground">No explicit listener settings.</p> : null}
+          {data.config.truncated && <p className="text-xs text-muted-foreground">Configuration summary truncated.</p>}
+        </div>
+        <DiagnosticSection title="Log events" count={data.logs.error ? 0 : data.logs.events.length}>
+          {data.logs.error ? <p className="text-xs text-muted-foreground">No log source available.</p> :
+            data.logs.events.length === 0 ? <p className="text-xs text-muted-foreground">No recent events.</p> : null}
+          {data.logs.events.map((event, index) => <p key={index}>{event.kind} · {event.timestamp ? new Date(event.timestamp).toLocaleString() : "time unavailable"}</p>)}
+        </DiagnosticSection>
+      </CardContent>
+    </Card>}
+  </div>
+
   return <Card>
     <CardHeader>
       <CardTitle><h2>{title}</h2></CardTitle>
-      <CardAction><Badge variant="outline">{control ? "MQTT · verified" : "Protected · read-only"}</Badge></CardAction>
-      {service === "sshd" && <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>}
+      <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
+      <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
-      <RefreshStatus pageRead pending={loading || mqttBusy || operationBusy}>
-        {operationError ? "MQTT operation unconfirmed. Verify state before another action." : error ? `${title} diagnostics unavailable.` :
-          data ? `Observed ${new Date(data.observedAt).toLocaleString()}${control ? "" : " · read-only"}` : loading ? <span className="sr-only">Reading {title} diagnostics…</span> : null}
+      <RefreshStatus pageRead pending={loading}>
+        {error ? `${title} diagnostics unavailable.` :
+          data ? `Observed ${new Date(data.observedAt).toLocaleString()} · read-only` : loading ? <span className="sr-only">Reading {title} diagnostics…</span> : null}
       </RefreshStatus>
-      {(data || loading || service === "mosquitto") && <div className="grid gap-3 sm:grid-cols-3">
+      {(data || loading) && <div className="grid gap-3 sm:grid-cols-3">
         {!data && loading && <>
           <ContentLoading />
           <ContentLoading />
-          {service === "sshd" && <ContentLoading />}
+          <ContentLoading />
         </>}
         {data && <>
           <div><p className="text-xs text-muted-foreground">Runit</p><p>{data.runit.state}{data.runit.uptimeSeconds !== null && " · " + data.runit.uptimeSeconds + "s"}</p></div>
           <div><p className="text-xs text-muted-foreground">Process</p><p>{data.process ? "PID " + data.process.pid + " · RSS " + (data.process.rssMiB === null ? "unavailable" : data.process.rssMiB + " MiB") : "Unverified"}</p></div>
-          {service === "sshd" && <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>}
+          <div><p className="text-xs text-muted-foreground">Application health</p><p>Unverified · runit is not a health check</p></div>
         </>}
-        {service === "mosquitto" && <div aria-label="MQTT protocol check">
-          <p className="text-xs text-muted-foreground">MQTT · 127.0.0.1:1883</p>
-          <p role="status" aria-busy={mqttBusy}>{mqttBusy && !mqttProbe ? "Checking…" : mqttProbe?.state === "ready"
-            ? "Ready · CONNACK" : mqttProbe?.state === "not-ready"
-              ? "Not ready" : "Protocol check unavailable"}</p>
-          {mqttProbe && <p className="text-xs text-muted-foreground">
-            {mqttProbe.state !== "ready" && mqttProbe.reason}
-            {mqttProbe.checkedAt && (mqttProbe.state !== "ready" ? " · " : "") + new Date(mqttProbe.checkedAt).toLocaleTimeString()}
-          </p>}
-        </div>}
-      </div>}
-      {service === "mosquitto" && control && <div className="space-y-2">
-        <p>Autostart: {control.autostart ? "enabled" : "disabled"}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={loading || operationBusy || control.state !== "stopped"} onClick={() => void perform("start")}>Start</Button>
-          <Button variant="outline" disabled={loading || operationBusy || control.state !== "running"} onClick={() => void perform("stop")}>Stop</Button>
-          <Button variant="outline" disabled={loading || operationBusy || control.state !== "running"} onClick={() => void perform("restart")}>Restart</Button>
-          <Button variant="outline" disabled={loading || operationBusy} onClick={() => void perform(control.autostart ? "disable" : "enable")}>{control.autostart ? "Disable autostart" : "Enable autostart"}</Button>
-        </div>
       </div>}
       {!data && loading && <ContentLoading rows={2} />}
       {data && <>

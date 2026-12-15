@@ -98,7 +98,12 @@ it("allows only verified MQTT actions and refreshes the actual receipt", async (
   })
   vi.stubGlobal("fetch", fetcher)
   render(<ProtectedServicePanel service="mosquitto" />)
-  fireEvent.click(await screen.findByRole("button", { name: "Start" }))
+  const start = await screen.findByRole("button", { name: "Start" }) as HTMLButtonElement
+  expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
+  expect(screen.getByRole("heading", { name: "Configuration & logs" })).toBeTruthy()
+  await waitFor(() => expect(start.disabled).toBe(false))
+  fireEvent.click(start)
   await waitFor(() => expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false))
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull()
   expect(fetcher.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
 })
