@@ -41,9 +41,9 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   const ip = host.trim()
   const octets = ip.split(".")
   const [a, b, , d] = octets.map(Number)
-  const privateHost = octets.length === 4 && octets.every(n => /^(0|[1-9]\\d{0,2})$/.test(n) && Number(n) <= 255) &&
+  const privateHost = octets.length === 4 && octets.every(n => /^(0|[1-9]\d{0,2})$/.test(n) && Number(n) <= 255) &&
     (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) && d !== 0 && d !== 255
-  const externalReady = privateHost && /^\\d+$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535
+  const externalReady = privateHost && /^\d+$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535
   const target = broker === "external" && externalReady ? { host: ip, port: Number(port) } : undefined
   const eligible = broker === "local" ? available : externalReady
   const endpointLabel = broker === "local" ? "127.0.0.1:1883" : target ? target.host + ":" + target.port : "External broker"
@@ -91,7 +91,11 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   async function stop() {
     if (!sessionId || lock.current || !active) return
     lock.current = true; setBusy(true); setFeedback("")
-    try { setData(snapshot.parse(await request("stop", { id: sessionId }))) }
+    try {
+      const stopped = snapshot.parse(await request("stop", { id: sessionId }))
+      if (stopped.id !== sessionId || !sameTarget(stopped.target, data?.target) || stopped.state === "listening") throw Error("Disconnect unconfirmed")
+      setData(stopped)
+    }
     catch { setFeedback("Subscription stop unconfirmed; it expires automatically.") }
     finally { lock.current = false; setBusy(false) }
   }

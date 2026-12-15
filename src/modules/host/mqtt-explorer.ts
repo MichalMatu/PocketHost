@@ -43,7 +43,7 @@ export function mqttTopic(value: unknown, filter = false): string {
 function object(content: string | undefined, keys: string[], optionalTarget = false) {
   if (!content || Buffer.byteLength(content) > 25000) throw new RangeError('Invalid MQTT input');
   const v: unknown = JSON.parse(content);
-  if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).sort().join(',') !== [...keys, ...(optionalTarget && Object.hasOwn(v, 'target') ? ['target'] : [])].sort().join(','))
+  if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).sort().join(',') !== [...keys, ...(optionalTarget && Object.prototype.hasOwnProperty.call(v, 'target') ? ['target'] : [])].sort().join(','))
     throw new RangeError('Invalid MQTT input');
   return v as Record<string, unknown>;
 }
