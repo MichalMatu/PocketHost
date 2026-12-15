@@ -1,4 +1,5 @@
 import { hasNamedPublication } from './named-publication-runtime.ts';
+import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
 import { githubAccount, type GitHubAccountHost } from './github-account.ts';
 import { createMutationQueue } from './mutation-queue.ts';
 import { PythonProjectHost } from './python-project-host.ts';
@@ -176,8 +177,12 @@ export class PythonProjectWorkflow {
     expectedActiveRelease: string | null = null,
   ) {
     return this.serial(async () => {
-      await this.requireUnpublished(id);
-      if (hasNamedPublication(id)) throw new Error('Unpublish named domain before archiving');
+      const publications = this.publications;
+      await requireRetirementUnpublished(
+        id,
+        hasNamedPublication,
+        publications ? (key) => publications.status(key) : null,
+      );
       return expectedActiveRelease === null
         ? this.runtime.archiveUnprovisioned(
             id,

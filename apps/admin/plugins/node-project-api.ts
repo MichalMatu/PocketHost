@@ -1,6 +1,7 @@
 import { serveNamedPublications } from "../../../src/modules/host/named-publication-http.ts"
 import { hasNamedPublication, namedSnapshot } from "../../../src/modules/host/named-publication-runtime.ts"
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
+import { requireRetirementUnpublished } from "../../../src/modules/host/hosting-retirement-publication.ts"
 import { nodeReleaseReviews } from "./node-release-reviews.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { nodeOwnerAccess } from "../../../src/modules/host/node-owner-access.ts"
@@ -235,8 +236,8 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                 throw new Error("Node publication disabled or runtime unverified")
               return { publication: await (publish ? publications.start(id!) : publications.stop(id!)), enabled: publicEnabled }
             }
-            if (remove && hasNamedPublication(id!)) throw new Error("Unpublish named domain before removing the project")
-            if (remove || deploy || start || stop || restart || rollback) {
+            if (remove) await requireRetirementUnpublished(id!, hasNamedPublication, key => publications.status(key))
+            if (!remove && (deploy || start || stop || restart || rollback)) {
               const publication = await publications.status(id!)
               if (!["stopped", "failed"].includes(publication.state))
                 throw new Error("Unpublish Node project before changing runtime")

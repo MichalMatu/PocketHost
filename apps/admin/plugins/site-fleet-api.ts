@@ -11,7 +11,7 @@ import { decodeSiteFolder, decodeSiteZip, MAX_UPLOAD_BYTES } from "../../../src/
 import type { IncomingMessage } from "node:http"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
 
-class ActivePublicationConflict extends Error {}
+import { RetirementPublicationConflict as ActivePublicationConflict, requireRetirementUnpublished } from "../../../src/modules/host/hosting-retirement-publication.ts"
 
 /**
  * H2: explicit user-created STATIC sites only. All writes require an
@@ -208,12 +208,12 @@ export function ownedSiteFleetApi(
         }
         try {
           const result = await serialize(async () => {
-            if (id && remove && hasNamedPublication(id))
-              throw new ActivePublicationConflict("Unpublish named domain before removing the site")
-            const current = id && (remove || action === "stop" || action === "restart")
+            if (id && remove)
+              await requireRetirementUnpublished(id, hasNamedPublication, publication ? key => publication.status(key) : null)
+            const current = id && !remove && (action === "stop" || action === "restart")
               ? await publication?.status(id) : null
             if (current?.siteId === id && current && !["stopped", "failed"].includes(current.state) &&
-                (remove || action === "stop" || action === "restart"))
+                (action === "stop" || action === "restart"))
               throw new ActivePublicationConflict("Unpublish before stopping or replacing the site process")
             if (create) {
               const data = await body(request, 1024)
