@@ -51,7 +51,7 @@ Settings: one shared Project management section with Archive and Delete, existin
 
 **Source functional QA PASS_SCOPED; final changed-source quality and guarded rollout PASS; owner visual acceptance 16 December; CLOSED_SCOPED / ACCEPTED.**
 
-Owner explicitly deferred heavy tests and extended checks until later. Preserve documented unqualified live geometry, large dependency inventories and independent release/physical gates; do not treat them as PASS. HLC-02 remains NOT_STARTED pending next scope selection. Continue lightweight necessary delta checks and guarded rollout, not broad test campaigns.
+Owner explicitly deferred heavy tests and extended checks until later. Preserve documented unqualified live geometry, large dependency inventories and independent release/physical gates; do not treat them as PASS. HLC-02 ACTIVE following owner continuation on 16 December; [bounded read-only inventory](https://github.com/MichalMatu/pockethost-a8-agent/commit/0d96b7eb1eeb5f371920dd3a42bde1a21112eaf3) queued. Reuse existing release inventory, preparation, guarded selection and prune contracts; no implementation/deployment claimed yet. HLC-03/04 follow, P1/P2 retain value review. Continue lightweight necessary delta checks and guarded rollout, not broad test campaigns.
 
 - Static archive/restore/delete and Node/Python retained inventory and draft restore: scoped fixture QA passed.
 - Provisioned Python restore: [backend](https://github.com/MichalMatu/pockethost-a8-agent/commit/ec7b0a0f12317fe0a5f4a1c33de8eafa3fb4e572), [HTTP](https://github.com/MichalMatu/pockethost-a8-agent/commit/d604e21ab35ed75ec4ded898c9ced02780f3a1a3).
