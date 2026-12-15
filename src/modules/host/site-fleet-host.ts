@@ -27,12 +27,17 @@ export type {
   FleetFile,
   FleetRelease,
 } from './site-fleet-contract.ts';
+import { StaticProjectArchive } from './site-project-archive.ts';
 import { discardTraffic } from './traffic-store.mjs';
 import { countStaticRelease } from './site-fleet-counts.ts';
 import { packStaticZip } from './site-fleet-zip.ts';
 import { writeAtomicReplacement } from './atomic-replacement.ts';
 import {
   assertRemovalSnapshot,
+  directory,
+  fileAt,
+  requireRelease,
+  readStaticSiteRecord,
   readStaticSiteLogs,
   removeStaticSiteTree,
   stageStaticRelease,
@@ -70,30 +75,10 @@ const ID = /^site-[a-f0-9]{32}$/;
 const RELEASE = /^r-[a-f0-9]{32}$/;
 const MAX_FILE = 2 * 1024 * 1024;
 const MAX_TOTAL = 8 * 1024 * 1024;
-function directory(folder: string): void {
-  const s = lstatSync(folder);
-  if (!s.isDirectory() || s.isSymbolicLink() || realpathSync(folder) !== folder)
-    throw new Error('Site directory not canonical or linked');
-}
-function fileAt(folder: string, name: string): Buffer {
-  const filename = path.join(folder, name);
-  const stat = lstatSync(filename);
-  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_FILE)
-    throw new Error('Unsafe owned static asset');
-  return readFileSync(filename);
-}
 function atomic(folder: string, name: string, contents: string): void {
   const temporary = path.join(folder, '.' + randomUUID() + '.tmp');
   writeAtomicReplacement(temporary, path.join(folder, name), contents);
 }
-function requireRelease(root: string, release: string): string {
-  if (!RELEASE.test(release)) throw new Error('Invalid owned release identity');
-  const folder = path.join(root, 'releases', release);
-  directory(folder);
-  if (!fileAt(folder, 'index.html').length) throw new Error('Missing owned homepage');
-  return folder;
-}
-
 export class SiteFleetHost {
   private readonly root: string;
   private readonly firstPort: number;
@@ -136,53 +121,8 @@ export class SiteFleetHost {
     return path.join(this.root, id);
   }
   private record(id: string): RecordOnDisk {
-    const folder = this.site(id);
     directory(this.root);
-    directory(folder);
-    const raw = fileAt(folder, MARKER_NAME);
-    if (raw.length > 8192) throw new Error('Oversized site ownership record');
-    const m: unknown = JSON.parse(raw.toString('utf8'));
-    if (!m || typeof m !== 'object') throw new Error('Missing owner');
-    const v = m as RecordOnDisk;
-    if (
-      v.schema !== 1 ||
-      v.id !== id ||
-      v.owner !== 'pockethost-h2' ||
-      typeof v.instance !== 'string' ||
-      !/^[0-9a-f-]{36}$/.test(v.instance) ||
-      validateName(v.name) !== v.name ||
-      !Number.isSafeInteger(v.port) ||
-      v.port < this.firstPort ||
-      v.port >= this.firstPort + SITE_PORT_COUNT ||
-      (v.activeRelease !== null && !RELEASE.test(v.activeRelease)) ||
-      (v.previousRelease !== null && !RELEASE.test(v.previousRelease)) ||
-      typeof v.createdAt !== 'string' ||
-      v.createdAt.length > 40 ||
-      !Array.isArray(v.history) ||
-      v.history.length > 32 ||
-      v.history.some(
-        (h) =>
-          !h ||
-          typeof h.at !== 'string' ||
-          h.at.length > 40 ||
-          !['publish', 'rollback', 'restore', 'prune'].includes(h.action) ||
-          (h.from !== null && !RELEASE.test(h.from)) ||
-          !RELEASE.test(h.to),
-      ) ||
-      (v.process !== null &&
-        (!v.process ||
-          !Number.isSafeInteger(v.process.pid) ||
-          v.process.pid < 2 ||
-          !/^\d+$/.test(v.process.ticks) ||
-          typeof v.process.startedAt !== 'string' ||
-          v.process.startedAt.length > 40))
-    )
-      throw new Error('Invalid owned site marker');
-    if (v.recovery !== undefined) readRecoveryRecord(v.recovery, 'stopped');
-    directory(path.join(folder, 'releases'));
-    if (v.activeRelease) requireRelease(folder, v.activeRelease);
-    if (v.previousRelease) requireRelease(folder, v.previousRelease);
-    return v;
+    return readStaticSiteRecord(this.site(id), id, this.firstPort);
   }
   private save(id: string, record: RecordOnDisk): void {
     atomic(this.site(id), MARKER_NAME, JSON.stringify(record) + '\n');
@@ -402,6 +342,29 @@ export class SiteFleetHost {
       // The version is already absent from the immutable release namespace.
       // A failed wipe remains quarantined, never served or adopted.
       rmSync(quarantine, { recursive: true, force: false });
+      return this.inspect(id);
+    });
+  }
+
+  private archiveAdapter() {
+    return new StaticProjectArchive(this.root, this.firstPort, () => this.list());
+  }
+
+  retirementRevision(id: string): string {
+    return this.archiveAdapter().revision(id);
+  }
+
+  listArchived() {
+    return this.archiveAdapter().list();
+  }
+
+  async archive(id: string, approval: unknown) {
+    return this.lock(() => this.archiveAdapter().archive(id, approval));
+  }
+
+  async restoreArchive(id: string, approval: unknown) {
+    return this.lock(async () => {
+      await this.archiveAdapter().restore(id, approval);
       return this.inspect(id);
     });
   }

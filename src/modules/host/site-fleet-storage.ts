@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   openSync,
   readSync,
+  readFileSync,
   readdirSync,
   realpathSync,
   renameSync,
@@ -15,9 +16,81 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import type { FleetFile, FleetProject } from './site-fleet-contract.ts';
+import { validateName, type RecordOnDisk, type FleetFile, type FleetProject } from './site-fleet-contract.ts';
+import { readRecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 
 const RELEASE = /^r-[a-f0-9]{32}$/;
+const MARKER_NAME = '.pockethost-site.json';
+const MAX_FILE = 2 * 1024 * 1024;
+
+export function directory(folder: string): void {
+  const s = lstatSync(folder);
+  if (!s.isDirectory() || s.isSymbolicLink() || realpathSync(folder) !== folder)
+    throw new Error('Site directory not canonical or linked');
+}
+export function fileAt(folder: string, name: string): Buffer {
+  const filename = path.join(folder, name);
+  const stat = lstatSync(filename);
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_FILE)
+    throw new Error('Unsafe owned static asset');
+  return readFileSync(filename);
+}
+export function requireRelease(root: string, release: string): string {
+  if (!RELEASE.test(release)) throw new Error('Invalid owned release identity');
+  const folder = path.join(root, 'releases', release);
+  directory(folder);
+  if (!fileAt(folder, 'index.html').length) throw new Error('Missing owned homepage');
+  return folder;
+}
+
+export function readStaticSiteRecord(folder: string, id: string, firstPort: number): RecordOnDisk {
+  directory(folder);
+  const raw = fileAt(folder, MARKER_NAME);
+  if (raw.length > 8192) throw new Error('Oversized site ownership record');
+  const m: unknown = JSON.parse(raw.toString('utf8'));
+  if (!m || typeof m !== 'object') throw new Error('Missing owner');
+  const v = m as RecordOnDisk;
+  if (
+    v.schema !== 1 ||
+    v.id !== id ||
+    v.owner !== 'pockethost-h2' ||
+    typeof v.instance !== 'string' ||
+    !/^[0-9a-f-]{36}$/.test(v.instance) ||
+    validateName(v.name) !== v.name ||
+    !Number.isSafeInteger(v.port) ||
+    v.port < firstPort ||
+    v.port >= firstPort + 16 ||
+    (v.activeRelease !== null && !RELEASE.test(v.activeRelease)) ||
+    (v.previousRelease !== null && !RELEASE.test(v.previousRelease)) ||
+    typeof v.createdAt !== 'string' ||
+    v.createdAt.length > 40 ||
+    !Array.isArray(v.history) ||
+    v.history.length > 32 ||
+    v.history.some(
+      (h) =>
+        !h ||
+        typeof h.at !== 'string' ||
+        h.at.length > 40 ||
+        !['publish', 'rollback', 'restore', 'prune'].includes(h.action) ||
+        (h.from !== null && !RELEASE.test(h.from)) ||
+        !RELEASE.test(h.to),
+    ) ||
+    (v.process !== null &&
+      (!v.process ||
+        !Number.isSafeInteger(v.process.pid) ||
+        v.process.pid < 2 ||
+        !/^\d+$/.test(v.process.ticks) ||
+        typeof v.process.startedAt !== 'string' ||
+        v.process.startedAt.length > 40))
+  )
+    throw new Error('Invalid owned site marker');
+  if (v.recovery !== undefined) readRecoveryRecord(v.recovery, 'stopped');
+  directory(path.join(folder, 'releases'));
+  if (v.activeRelease) requireRelease(folder, v.activeRelease);
+  if (v.previousRelease) requireRelease(folder, v.previousRelease);
+  return v;
+}
+
 
 export function assertRemovalSnapshot(item: FleetProject, expected: unknown): void {
   if (
@@ -57,7 +130,7 @@ export function stageStaticRelease(releases: string, files: ReadonlyArray<FleetF
 }
 
 /** Refuse foreign or linked entries before moving an owned, stopped site out of service. */
-export function removeStaticSiteTree(folder: string): void {
+export function verifyStaticSiteTree(folder: string): void {
   const directory = (name: string) => {
     const stat = lstatSync(name);
     if (!stat.isDirectory() || stat.isSymbolicLink() || realpathSync(name) !== name)
@@ -91,6 +164,10 @@ export function removeStaticSiteTree(folder: string): void {
     }
   }
   for (const version of versions) walk(path.join(releases, version), 0);
+}
+
+export function removeStaticSiteTree(folder: string): void {
+  verifyStaticSiteTree(folder);
   // Commit removal by renaming first. Interrupted cleanup is inert and never served.
   const quarantine = path.join(path.dirname(folder), '.removed-' + randomUUID());
   renameSync(folder, quarantine);
