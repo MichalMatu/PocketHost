@@ -101,7 +101,7 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const call = (route, body, headers = {}) =>
+  const call = (route, body, headers = {}, method = body === undefined ? 'GET' : 'POST') =>
     new Promise((resolve, reject) => {
       const payload = body === undefined ? undefined : JSON.stringify(body);
       const req = request(
@@ -109,7 +109,7 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
           hostname: '127.0.0.1',
           port: server.address().port,
           path: route,
-          method: payload === undefined ? 'GET' : 'POST',
+          method,
           headers: {
             host: '127.0.0.1:8787',
             connection: 'close',
@@ -458,6 +458,22 @@ test('Node publication API protects reads and mutations, defaults off and blocks
       assert.equal((await call(route + '/unpublish-public', { approved: true }, auth)).status, 200);
       assert.equal(stops, 1);
       assert.equal((await call(route + '/remove', approval(p), auth)).status, 200);
+      assert.equal((await call(route + '/deletion-review')).status, 403);
+      const review = await call(route + '/deletion-review', undefined, auth);
+      assert.equal(review.status, 200);
+      const deletion = { approved: true, name: p.name, expectedRevision: review.body.revision };
+      assert.equal((await call(route + '/delete-archive', deletion, {}, 'DELETE')).status, 403);
+      assert.equal((await call(route + '/delete-archive', deletion, { ...auth, 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
+      assert.equal((await call(route + '/delete-archive', deletion, auth)).status, 404);
+      assert.equal((await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, auth, 'DELETE')).status, 409);
+      assert.equal((await call(route + '/delete-archive', { ...deletion, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
+      active = true;
+      assert.equal((await call(route + '/delete-archive', deletion, auth, 'DELETE')).status, 409);
+      active = false;
+      assert.deepEqual(await call(route + '/delete-archive', deletion, auth, 'DELETE'), {
+        status: 200, body: { deleted: p.id, revision: review.body.revision },
+      });
+      assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
     },
     publications,
   );

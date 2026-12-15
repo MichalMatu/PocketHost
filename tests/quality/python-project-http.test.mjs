@@ -66,7 +66,7 @@ async function fixture(t, enabled = true, mode = 'protected', publications = nul
     await new Promise((resolve) => server.close(resolve));
     rmSync(root, { recursive: true, force: true });
   });
-  const call = (route, body, extra = {}) =>
+  const call = (route, body, extra = {}, method = body === undefined ? 'GET' : 'POST') =>
     new Promise((resolve, reject) => {
       const payload = body === undefined ? undefined : JSON.stringify(body);
       const req = request(
@@ -74,7 +74,7 @@ async function fixture(t, enabled = true, mode = 'protected', publications = nul
           hostname: '127.0.0.1',
           port: server.address().port,
           path: route,
-          method: payload === undefined ? 'GET' : 'POST',
+          method,
           headers: {
             host: '127.0.0.1:8787',
             connection: 'close',
@@ -497,4 +497,31 @@ test('provisioned Python archive HTTP restores stopped, rejects stale or publish
   assert.equal(current.activeRelease, release);
   assert.equal(readFileSync(data, 'utf8'), 'fixture data');
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+});
+
+test('Python archived draft deletion HTTP protects owner confirmation and independent snapshots', async (t) => {
+  const { call, root, projects } = await fixture(t);
+  const a = projects.create('Delete fixture');
+  const route = '/' + a.id;
+  const auth = { 'x-pockethost-node-owner': token };
+  const backup = path.join(root, 'independent.snapshot');
+  writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+  const archived = await call(route + '/archive', {
+    expectedName: a.name, expectedCreatedAt: a.createdAt, expectedCandidate: null, approved: true,
+  });
+  assert.equal(archived.status, 200);
+  assert.equal((await call(route + '/deletion-review')).status, 403);
+  const review = await call(route + '/deletion-review', undefined, auth);
+  assert.equal(review.status, 200);
+  assert.equal(review.body.name, a.name);
+  const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
+  assert.equal((await call(route + '/delete-archive', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
+  assert.equal((await call(route + '/delete-archive', approval, { 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
+  assert.equal((await call(route + '/delete-archive', { ...approval, expectedRevision: 'stale' }, {}, 'DELETE')).status, 409);
+  assert.equal((await call(route + '/delete-archive', { ...approval, name: 'wrong' }, {}, 'DELETE')).status, 409);
+  assert.deepEqual(await call(route + '/delete-archive', approval, {}, 'DELETE'), {
+    status: 200, body: { deleted: a.id, revision: review.body.revision },
+  });
+  assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+  assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
 });

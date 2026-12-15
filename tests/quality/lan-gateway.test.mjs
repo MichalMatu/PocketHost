@@ -454,6 +454,10 @@ test('archive restore LAN deadlines cover bounded supervisor discovery on exact 
     const project = '/api/v1/' + kind + '-projects/' + kind + '-' + 'a'.repeat(32);
     assert.equal(upstreamTimeoutMs(project + '/restore-archive', 'POST'), 60000);
     assert.equal(upstreamTimeoutMs(project + '/archive-revision', 'GET'), 30000);
+    assert.equal(upstreamTimeoutMs(project + '/deletion-review', 'GET'), 30000);
+    assert.equal(upstreamTimeoutMs(project + '/delete-archive', 'DELETE'), 60000);
+    assert.notEqual(upstreamTimeoutMs(project + '/delete-archive/extra', 'DELETE'), 60000);
+    assert.notEqual(upstreamTimeoutMs(project + '/delete-archive', 'POST'), 60000);
     assert.notEqual(upstreamTimeoutMs(project + '/restore-archive/extra', 'POST'), 60000);
     assert.notEqual(upstreamTimeoutMs(project + '/restore-archive', 'GET'), 60000);
   }
