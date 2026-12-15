@@ -9,7 +9,7 @@ vi.mock("@/components/app-sidebar", () => ({
   AppSidebar: () => <nav aria-label="Sidebar">Navigation</nav>,
 }))
 vi.mock("@/components/site-header", () => ({
-  SiteHeader: ({ refreshPending }: { refreshPending?: boolean }) => <header aria-busy={Boolean(refreshPending)}>Toolbar</header>,
+  SiteHeader: ({ refreshPending, refreshDisabled }: { refreshPending?: boolean; refreshDisabled?: boolean }) => <header aria-busy={Boolean(refreshPending)}>Toolbar<button disabled={refreshDisabled}>Refresh</button></header>,
 }))
 vi.mock("@/components/site-footer", () => ({
   SiteFooter: () => <footer>Footer</footer>,
@@ -151,7 +151,9 @@ it("keeps the shared indicator active until every foreground read finishes", () 
     </BaseLayout></MemoryRouter>
   const rendered = render(view(true, true, false, true))
   const header = rendered.getByRole("banner")
+  const refresh = rendered.getByRole("button", { name: "Refresh" }) as HTMLButtonElement
   expect(header.getAttribute("aria-busy")).toBe("true")
+  expect(refresh.disabled).toBe(true)
   expect(rendered.getByText("Inventory").querySelector("svg")).toBeNull()
   expect(rendered.getByText("Local operation").querySelector("svg")).not.toBeNull()
   rendered.rerender(view(false, true, false, true))
@@ -160,6 +162,8 @@ it("keeps the shared indicator active until every foreground read finishes", () 
   expect(header.getAttribute("aria-busy")).toBe("true")
   rendered.rerender(view(false, false, false, false))
   expect(header.getAttribute("aria-busy")).toBe("false")
+  expect(refresh.disabled).toBe(false)
+  expect(rendered.getByRole("button", { name: "Refresh" })).toBe(refresh)
   rendered.rerender(view(true, false, false, false))
   expect(header.getAttribute("aria-busy")).toBe("true")
   rendered.rerender(view(false, false, false, false))

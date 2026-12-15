@@ -22,7 +22,6 @@ test('accepted shared UX, CSS, assets, dependencies and feature deletions are fr
   for (const target of [
     'apps/admin/src/index.css',
     'apps/admin/src/components/ui/button.tsx',
-    'apps/admin/src/components/layouts/base-layout.tsx',
     'apps/admin/src/contexts/page-read-context.ts',
     'apps/admin/src/lib/request.ts',
     'apps/admin/src/app/example/new.css',
@@ -41,6 +40,23 @@ test('accepted shared UX, CSS, assets, dependencies and feature deletions are fr
   assert.equal(uxPathPolicy('apps/admin/plugins/example.ts', 'A'), null);
   assert.equal(uxPathPolicy('apps/admin/tests/example.test.tsx', 'A'), null);
   assert.equal(uxPathPolicy('src/modules/host/example.ts', 'A'), null);
+});
+
+test('shared foreground refresh exception admits only the exact pending-read guard', () => {
+  const target = 'apps/admin/src/components/layouts/base-layout.tsx';
+  const before = '        refreshDisabled={refreshDisabled}\n';
+  const expected = '        refreshDisabled={Boolean(refreshDisabled || refreshPending || pendingReads)}\n';
+  const check = (after) =>
+    inspectUxChanges(
+      [{ file: target, status: 'M' }],
+      () => before,
+      () => after,
+    );
+  assert.equal(uxPathPolicy(target, 'M'), null);
+  for (const status of ['A', 'D', 'R', 'T']) assert.ok(uxPathPolicy(target, status));
+  assert.deepEqual(check(expected), []);
+  assert.ok(check(before).length);
+  assert.ok(check(expected + '// unrelated\n').length);
 });
 
 test('owner-approved confirmation paths are exact and still checked for risky UX source', () => {

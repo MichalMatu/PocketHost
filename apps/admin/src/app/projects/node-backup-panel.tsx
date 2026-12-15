@@ -212,12 +212,13 @@ function NodeBackupSession({
           {!catalogReady ? "Node project inventory not available yet." :
             autoPending ? <span className="sr-only">Reading Node backup inventory…</span> : autoReadError ?? "Node backup inventory checked."}
         </RefreshStatus>}
-        {backupStatus && <p role="status" aria-label="Node backup state" className="text-sm">
-          Restic: {backupStatus.initialized && backupStatus.repositoryPresent && backupStatus.keyPresent
-            ? "ready" : "not ready"}. Mutations: {autoPending ? "paused during refresh" : backupsEnabled ? "owner-gated" : "disabled"}.
+        {(autoInspect || backupStatus) && <p role="status" aria-label="Node backup state" className="text-sm">
+          {!backupStatus ? "Restic: unverified." :
+            "Restic: " + (repositoryReady ? "ready" : "not ready") + ". Mutations: " +
+              (autoPending ? "paused during refresh" : backupsEnabled ? "owner-gated" : "disabled") + "."}
         </p>}
       </div>
-      {backupStatus && <>
+      {(autoInspect || backupStatus) && <>
         <div className="flex flex-wrap gap-2">
           {!autoInspect && <Button variant="outline" disabled={busy || !catalogReady || !ownerAuthorized || !repositoryReady}
             onClick={() => action(async () => {
@@ -285,7 +286,7 @@ function NodeBackupSession({
             </table>
           </div> : <p className="text-sm text-muted-foreground">No listed Node snapshots.</p>}
         </>}
-        {!backupsEnabled && <p className="text-xs text-muted-foreground">
+        {backupStatus && !backupsEnabled && <p className="text-xs text-muted-foreground">
           Node backup mutations require a separate enabled DEV feature flag.
         </p>}
         <p className="text-xs text-muted-foreground">

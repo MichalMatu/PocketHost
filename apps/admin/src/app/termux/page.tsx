@@ -54,6 +54,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const [archiveBusy, setArchiveBusy] = React.useState(false)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
+    if (section !== "packages" && section !== "backups" && section !== "terminal") return
     setReading(true)
     const [observed, optional, catalog] = await Promise.allSettled([
       section === "packages"

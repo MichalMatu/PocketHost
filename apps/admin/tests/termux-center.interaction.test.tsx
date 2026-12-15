@@ -433,6 +433,23 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.map(([url]) => String(url)).sort()).toEqual(["/api/v1/node-projects/archived", "/api/v1/python-projects/archived", "/api/v1/sites/archived"])
   })
 
+  it("keeps backup controls and migration section mounted while the first status is read", async () => {
+    let finish!: (value: Record<string, unknown>) => void
+    const pending = new Promise<Record<string, unknown>>(resolve => { finish = resolve })
+    const getJson = vi.fn(() => pending)
+    render(<NodeBackupPanel standalone autoInspect catalogReady ownerAuthorized busy={false}
+      getJson={getJson} action={vi.fn()} onMessage={vi.fn()} />)
+    const create = screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement
+    const migration = screen.getByRole("region", { name: "Project migration recovery" })
+    expect(create.disabled).toBe(true)
+    await act(async () => { finish({ backup: { initialized: false, repositoryPresent: false, keyPresent: false }, backupsEnabled: true }); await pending })
+    await screen.findByText("Node backup inventory checked.")
+    expect(screen.getByRole("button", { name: "Create Node backup" })).toBe(create)
+    expect(screen.getByRole("region", { name: "Project migration recovery" })).toBe(migration)
+    expect(create.disabled).toBe(true)
+    expect(getJson).toHaveBeenCalledTimes(1)
+  })
+
   it("retains the backup inventory during refresh but pauses operations and clears failed reads", async () => {
     const snapshotId = "a".repeat(64)
     const report = { backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true }

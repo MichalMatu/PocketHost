@@ -261,6 +261,9 @@ export function uxPathPolicy(file, status) {
     return status === 'M' ? null : 'Navigation may only be modified exactly';
   if (file === 'apps/admin/src/App.tsx')
     return status === 'M' ? null : 'Panel auth app integration may only be modified exactly';
+  // Owner-approved 16 December: one exact shared foreground refresh guard.
+  if (file === 'apps/admin/src/components/layouts/base-layout.tsx')
+    return status === 'M' ? null : 'Shared refresh guard may only be modified exactly';
   if (approvedSharedPaths.has(file))
     return approvedSharedPaths.get(file) === status ? null : 'shared path status not approved';
   if (!feature.test(file)) return 'frozen admin foundation, asset or stylesheet';
@@ -365,6 +368,17 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       continue;
     }
     if (approvedDemoRemovals.has(file) || approvedSecurityRemovals.has(file)) continue;
+    if (file === 'apps/admin/src/components/layouts/base-layout.tsx') {
+      const before = readBefore(file);
+      const anchor = '        refreshDisabled={refreshDisabled}\n';
+      const expected = before.replace(
+        anchor,
+        '        refreshDisabled={Boolean(refreshDisabled || refreshPending || pendingReads)}\n',
+      );
+      if (before.split(anchor).length !== 2 || readAfter(file) !== expected)
+        errors.push(file + ': unrelated change outside the approved foreground refresh guard');
+      continue;
+    }
     if (file === 'apps/admin/src/App.tsx') {
       const expected = approvedPanelAuthApp(readBefore(file));
       if (!expected || readAfter(file) !== expected)

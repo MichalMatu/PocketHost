@@ -74,7 +74,7 @@ export function BaseLayout({ children, title, description, composition, onRefres
         onCustomize={openCustomizer}
         onResetAppearance={resetAppearance}
         onRefresh={onRefresh}
-        refreshDisabled={refreshDisabled}
+        refreshDisabled={Boolean(refreshDisabled || refreshPending || pendingReads)}
         refreshPending={Boolean(refreshPending || pendingReads)}
       />
       <div className="flex flex-1 flex-col">
