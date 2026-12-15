@@ -40,6 +40,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     const navigation = screen.getByRole('navigation', { name: 'Termux sections' })
     expect(Array.from(navigation.querySelectorAll('a')).map(link => link.getAttribute('href'))).toEqual([
       '/packages', '/files', '/terminal', '/backups', '/settings/platform',
+      '/termux/diagnostics', '/termux/diagnostics/processes',
     ])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/settings/platform')
     for (const name of ['Configure LAN', 'Inspect SSH', 'Manage Runit']) {
