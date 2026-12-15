@@ -33,10 +33,11 @@ function createRunitReadEpoch() {
 }
 
 export function RunitServiceActions({
-  refreshToken = 0, mode = "lifecycle", onRefreshDisabledChange,
+  refreshToken = 0, mode = "lifecycle", onRefreshDisabledChange, sectionNavigation,
 }: {
   refreshToken?: number; mode?: "lifecycle" | "autostart" | "combined"
   onRefreshDisabledChange?: (disabled: boolean) => void
+  sectionNavigation?: React.ReactNode
 }) {
   const [services, setServices] = React.useState<RunitEntry[] | null>(null)
   const [archived, setArchived] = React.useState<ArchivedEntry[]>([])
@@ -200,6 +201,7 @@ export function RunitServiceActions({
       </CardDescription>}
     </CardHeader>
     <CardContent className="space-y-3">
+    {sectionNavigation}
     {mode === "autostart" && services && <section className="space-y-2 border-t pt-3"
       aria-label="Runit desired state reconciliation">
       <h4 className="text-sm font-medium">Runit desired vs observed</h4>

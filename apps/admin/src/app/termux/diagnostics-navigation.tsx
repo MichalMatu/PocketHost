@@ -6,9 +6,11 @@ const sections = [
   { label: "Processes", to: "/termux/diagnostics/processes" },
 ] as const
 
-export function TermuxDiagnosticsNavigation({ active }: { active: "services" | "processes" }) {
-  return <>
-    <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active="/termux/diagnostics" />
-    <WorkspaceNavigation label="Diagnostics sections" items={sections} active={active === "services" ? sections[0].to : sections[1].to} />
-  </>
+export function TermuxDiagnosticsNavigation() {
+  return <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active="/termux/diagnostics" />
+}
+
+/** Render only inside the selected Diagnostics content card, never beside the workspace bar. */
+export function DiagnosticsSectionNavigation({ active }: { active: "services" | "processes" }) {
+  return <WorkspaceNavigation label="Diagnostics sections" items={sections} active={active === "services" ? sections[0].to : sections[1].to} />
 }

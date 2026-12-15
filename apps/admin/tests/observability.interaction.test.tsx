@@ -61,11 +61,21 @@ describe("Monitoring process presentation", () => {
     ] } }
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => observed })))
     const { container } = render(<MemoryRouter><ObservabilityPage /></MemoryRouter>)
+    const workspace = screen.getByRole("navigation", { name: "Termux sections" })
+    const assertNested = () => {
+      const section = screen.getByRole("navigation", { name: "Diagnostics sections" })
+      expect(section.closest('[data-slot="card"]')).toBe(workspace.nextElementSibling)
+      expect(workspace.closest('[data-slot="card"]')).toBeNull()
+      expect(screen.getAllByRole("navigation")).toHaveLength(2)
+      expect(within(section).getByRole("link", { name: "Processes" }).getAttribute("aria-current")).toBe("page")
+    }
+    assertNested()
     const loading = container.querySelector("[data-content-loading]")
     expect(loading?.textContent).toContain("Loading process diagnostics")
     expect(loading?.children).toHaveLength(2)
     const table = await screen.findByRole("table", { name: "Termux-visible process details" })
     expect(container.querySelector("[data-content-loading]")).toBeNull()
+    assertNested()
     expect(within(table).getAllByRole("row")[1].textContent).toContain("PocketHost panel")
     expect(screen.queryByText("Telemetry sources")).toBeNull()
     expect(screen.queryByRole("button", { name: "CPU ticks" })).toBeNull()
