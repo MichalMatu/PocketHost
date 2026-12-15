@@ -100,10 +100,31 @@ it("allows only verified MQTT actions and refreshes the actual receipt", async (
   render(<ProtectedServicePanel service="mosquitto" />)
   const start = await screen.findByRole("button", { name: "Start" }) as HTMLButtonElement
   expect(screen.queryByRole("button", { name: "Stop" })).toBeNull()
-  expect(screen.getByRole("heading", { name: "Configuration & logs" })).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Diagnostics" })).toBeTruthy()
   await waitFor(() => expect(start.disabled).toBe(false))
   fireEvent.click(start)
   await waitFor(() => expect((screen.getByRole("button", { name: "Stop" }) as HTMLButtonElement).disabled).toBe(false))
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull()
   expect(fetcher.mock.calls.filter(call => call[1]?.method === "POST")).toHaveLength(1)
+})
+
+
+it("keeps MQTT configuration and numerous log events out of the main workspace in a bounded diagnostics dialog", async () => {
+  const data = make("mosquitto")
+  data.logs.events = Array.from({ length: 20 }, () => ({ kind: "connection", timestamp: null }))
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+    ok: true, json: async () => url.includes("mqtt-loopback-health")
+      ? { version: 1, checkedAt: "2026-11-13T18:00:00.000Z", state: "ready", reason: "mqtt-connack" }
+      : { ...data, mqttLifecycle: { verified: true, state: "running", autostart: false } }
+  })))
+  render(<ProtectedServicePanel service="mosquitto" explorer />)
+  const trigger = await screen.findByRole("button", { name: "Diagnostics" })
+  expect(screen.queryByText("No explicit listener settings.")).toBeNull()
+  expect(screen.queryByText("connection · time unavailable")).toBeNull()
+  fireEvent.click(trigger)
+  expect(await screen.findByRole("heading", { name: "Configuration & logs" })).toBeTruthy()
+  const region = screen.getByRole("region", { name: "Broker diagnostics" })
+  expect(region.classList.contains("max-h-80")).toBe(true)
+  expect(region.classList.contains("overflow-y-auto")).toBe(true)
+  expect(screen.getAllByText("connection · time unavailable")).toHaveLength(20)
 })

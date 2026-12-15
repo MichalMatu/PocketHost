@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MqttExplorerPanel } from "@/app/termux/mqtt-explorer-panel"
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
@@ -63,4 +63,35 @@ it("switches to an external private broker without starting the local service or
   expect((screen.getByRole("button",{name:"Local broker"}) as HTMLButtonElement).disabled).toBe(true)
   expect(screen.getByText("Waiting for messages · 192.168.0.50:1883")).toBeTruthy()
   expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+
+it("bounds the stream, topics, and long payloads; filtering and clearing do not replace the viewport", async () => {
+  const id = "c".repeat(32)
+  const messages = Array.from({ length: 100 }, (_, i) => ({
+    sequence: i + 1, time: "2026-12-15T10:00:00Z", topic: "demo/topic/" + i % 20,
+    payload: "payload-" + i + " " + "x".repeat(1900), qos: 1, retain: false, truncated: false
+  }))
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true, json: async () => ({ version: 1, id, filter: "#", state: "listening", messages: init?.method === "POST" ? [] : messages, dropped: 5 })
+  }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<MqttExplorerPanel available />)
+  const stream = screen.getByRole("region", { name: "MQTT message stream" })
+  expect(stream.classList.contains("h-48")).toBe(true)
+  expect(stream.classList.contains("overflow-auto")).toBe(true)
+  expect(screen.getByLabelText("Payload").classList.contains("field-sizing-fixed")).toBe(true)
+  fireEvent.click(screen.getByRole("button", { name: "Subscribe", exact: true }))
+  await waitFor(() => expect(within(stream).getAllByRole("row")).toHaveLength(101), { timeout: 5000 })
+  expect(screen.getByRole("region", { name: "MQTT message stream" })).toBe(stream)
+  expect(within(stream).getAllByRole("row")[1].textContent).toContain("payload-99")
+  expect(within(stream).getByText(messages[99].payload).classList.contains("max-h-24")).toBe(true)
+  const topics = screen.getByRole("group", { name: "Received topics" })
+  expect(topics.classList.contains("overflow-x-auto")).toBe(true)
+  expect(within(topics).getAllByRole("button")).toHaveLength(21)
+  fireEvent.click(within(topics).getByRole("button", { name: "demo/topic/19", exact: true }))
+  expect(within(stream).getAllByRole("row")).toHaveLength(6)
+  fireEvent.click(screen.getByRole("button", { name: "Clear" }))
+  expect(within(stream).getAllByRole("row")).toHaveLength(1)
+  expect(screen.getByRole("region", { name: "MQTT message stream" })).toBe(stream)
 })

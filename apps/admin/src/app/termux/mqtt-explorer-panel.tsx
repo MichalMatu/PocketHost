@@ -33,6 +33,7 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   const [frozen, setFrozen] = React.useState<Snapshot | null>(null)
   const [cutoff, setCutoff] = React.useState(0)
   const [search, setSearch] = React.useState("")
+  const [topicFilter, setTopicFilter] = React.useState("")
   const [busy, setBusy] = React.useState(false)
   const [feedback, setFeedback] = React.useState("")
   const lock = React.useRef(false)
@@ -51,7 +52,7 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   const sameTarget = (observed?: z.infer<typeof targetSchema>, expected = target) =>
     observed?.host === expected?.host && observed?.port === expected?.port
   function resetTarget() {
-    setData(null); setFrozen(null); setPaused(false); setCutoff(0); setSearch(""); setFeedback("")
+    setData(null); setFrozen(null); setPaused(false); setCutoff(0); setSearch(""); setTopicFilter(""); setFeedback("")
     setTopic(""); setPayload(""); setRetain(false)
   }
   React.useEffect(() => {
@@ -84,7 +85,7 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
     try {
       const next = snapshot.parse(await request("subscribe", { filter: filter.trim(), qos: Number(subQos), ...(target ? { target } : {}) }))
       if (!sameTarget(next.target) || next.filter !== filter.trim()) throw Error("Subscription target unconfirmed")
-      setData(next); setCutoff(0); setPaused(false); setFrozen(null)
+      setData(next); setCutoff(0); setPaused(false); setFrozen(null); setTopicFilter(""); setSearch("")
     } catch { setFeedback("Subscription refused. Check the broker and topic filter.") }
     finally { lock.current = false; setBusy(false) }
   }
@@ -112,77 +113,91 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
     finally { lock.current = false; setBusy(false) }
   }
   const visible = paused ? frozen : data
-  const messages = (visible?.messages ?? []).filter(m => m.sequence > cutoff && (!search || m.topic.toLowerCase().includes(search.toLowerCase()) || m.payload.toLowerCase().includes(search.toLowerCase())))
-  const topics = [...new Set(messages.map(m => m.topic))].slice(0, 20)
-  const quality = (value: string, change: (v: string) => void, id: string, disabled = busy) => <Select value={value} onValueChange={v => { if (v !== null) change(v) }} disabled={disabled}>
-    <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{["0","1","2"].map(q => <SelectItem key={q} value={q}>QoS {q}</SelectItem>)}</SelectContent>
+  const retained = (visible?.messages ?? []).filter(m => m.sequence > cutoff)
+  const topics = [...new Set([...(topicFilter ? [topicFilter] : []), ...retained.slice().reverse().map(m => m.topic)])].slice(0, 20)
+  const messages = retained.filter(m => (!topicFilter || m.topic === topicFilter) &&
+    (!search || m.topic.toLowerCase().includes(search.toLowerCase()) || m.payload.toLowerCase().includes(search.toLowerCase()))).reverse()
+  const status = data?.state === "listening" ? (data.messages.length ? "Receiving" : "Waiting for messages") :
+    data?.state === "stopping" ? "Disconnecting…" : data?.state === "failed" ? "Disconnected · check broker" :
+      broker === "local" && !available ? "Local broker offline" : "Disconnected"
+  const quality = (value: string, change: (v: string) => void, label: string, disabled = busy) => <Select value={value} onValueChange={v => { if (v !== null) change(v) }} disabled={disabled}>
+    <SelectTrigger aria-label={label} className="w-full"><SelectValue>QoS {value}</SelectValue></SelectTrigger>
+    <SelectContent>{["0","1","2"].map(q => <SelectItem key={q} value={q}>QoS {q}</SelectItem>)}</SelectContent>
   </Select>
-  return <Card>
-    <CardHeader><CardTitle><h2>MQTT Explorer</h2></CardTitle></CardHeader>
-    <CardContent className="space-y-4 text-sm">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="space-y-2">
-          <p className="font-medium">Broker</p>
-          <div role="group" aria-label="Broker" className="flex flex-wrap gap-2">
-            {(["local", "external"] as const).map(mode => <Button key={mode} type="button"
-              variant={broker === mode ? "default" : "outline"} aria-pressed={broker === mode} disabled={busy || active}
-              onClick={() => { if (broker !== mode) { resetTarget(); setBroker(mode) } }}>
-              {mode === "local" ? "Local broker" : "External broker"}
-            </Button>)}
-          </div>
-        </div>
-        {broker === "external" && <>
-          <div className="space-y-2"><label htmlFor="mqtt-host">Broker IPv4</label><Input id="mqtt-host" placeholder="192.168.0.100" maxLength={15} value={host} disabled={busy || active} onChange={e => { resetTarget(); setHost(e.target.value) }} /></div>
-          <div className="space-y-2"><label htmlFor="mqtt-port">Broker port</label><Input id="mqtt-port" inputMode="numeric" maxLength={5} value={port} disabled={busy || active} onChange={e => { resetTarget(); setPort(e.target.value) }} /></div>
-        </>}
+  return <Card size="sm" className="min-w-0 gap-3">
+    <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+      <CardTitle><h2>MQTT Explorer</h2></CardTitle>
+      <div role="group" aria-label="Broker" className="flex flex-wrap gap-2">
+        {(["local", "external"] as const).map(mode => <Button key={mode} type="button"
+          variant={broker === mode ? "default" : "outline"} aria-pressed={broker === mode} disabled={busy || active}
+          onClick={() => { if (broker !== mode) { resetTarget(); setBroker(mode) } }}>
+          {mode === "local" ? "Local broker" : "External broker"}
+        </Button>)}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className="min-w-0 space-y-3">
+    </CardHeader>
+    <CardContent className="min-w-0 space-y-3 text-sm">
+      {broker === "external" && <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="mqtt-host" className="text-xs text-muted-foreground">Broker IPv4</label>
+        <Input id="mqtt-host" className="w-40" placeholder="192.168.0.100" maxLength={15} value={host} disabled={busy || active} onChange={e => { resetTarget(); setHost(e.target.value) }} />
+        <label htmlFor="mqtt-port" className="text-xs text-muted-foreground">Broker port</label>
+        <Input id="mqtt-port" className="w-24" inputMode="numeric" maxLength={5} value={port} disabled={busy || active} onChange={e => { resetTarget(); setPort(e.target.value) }} />
+        {!externalReady && <span className="text-xs text-muted-foreground">Private IPv4 · port 1024–65535</span>}
+      </div>}
+      <div className="grid items-stretch gap-3 lg:grid-cols-2">
+        <section aria-label="Subscribe" className="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
           <h3 className="font-medium">Subscribe</h3>
-          <div className="space-y-2"><label htmlFor="mqtt-filter">Topic filter</label>
-            <Input id="mqtt-filter" value={filter} maxLength={256} disabled={busy || active} onChange={e => setFilter(e.target.value)} />
+          <div className="flex min-w-0 items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1"><label htmlFor="mqtt-filter" className="text-xs text-muted-foreground">Topic filter</label>
+              <Input id="mqtt-filter" value={filter} maxLength={256} disabled={busy || active} onChange={e => setFilter(e.target.value)} />
+            </div>
+            <div className="w-24 shrink-0">{quality(subQos, setSubQos, "Subscribe QoS", busy || active)}</div>
           </div>
-          <div className="flex items-center gap-2">
-            {quality(subQos, setSubQos, "mqtt-sub-qos", busy || active)}
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 break-words text-xs text-muted-foreground" role="status">{status} · {endpointLabel}</p>
             {active ? <Button variant="outline" disabled={busy || data?.state === "stopping"} onClick={() => void stop()}>Disconnect</Button> :
               <Button disabled={!eligible || busy || !filter.trim()} onClick={() => void subscribe()}>Subscribe</Button>}
           </div>
-          <p className="text-xs text-muted-foreground">{data?.state === "listening" ? (data.messages.length ? "Receiving" : "Waiting for messages") : data?.state === "stopping" ? "Disconnecting…" : data?.state === "failed" ? "Disconnected · check broker" : "Disconnected"} · {endpointLabel}</p>
-          {topics.length > 0 && <div className="space-y-1"><h4 className="font-medium">Topics</h4>
-            {topics.map(t => <Button key={t} variant="ghost" className="max-w-full justify-start" onClick={() => setSearch(t)}><span className="truncate">{t}</span></Button>)}
-          </div>}
         </section>
-        <section className="min-w-0 space-y-3">
+        <section aria-label="Publish" className="flex min-w-0 flex-col gap-2 rounded-lg border p-3">
           <h3 className="font-medium">Publish</h3>
-          <div className="space-y-2"><label htmlFor="mqtt-topic">Topic</label><Input id="mqtt-topic" placeholder="devices/demo/command" value={topic} maxLength={256} disabled={busy} onChange={e => setTopic(e.target.value)} /></div>
-          <div className="space-y-2"><label htmlFor="mqtt-payload">Payload</label><Textarea id="mqtt-payload" rows={3} value={payload} maxLength={4096} disabled={busy} onChange={e => setPayload(e.target.value)} /></div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-24">{quality(pubQos, setPubQos, "mqtt-pub-qos")}</div>
+          <div className="flex min-w-0 items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1"><label htmlFor="mqtt-topic" className="text-xs text-muted-foreground">Topic</label><Input id="mqtt-topic" placeholder="devices/demo/command" value={topic} maxLength={256} disabled={busy} onChange={e => setTopic(e.target.value)} /></div>
+            <div className="w-24 shrink-0">{quality(pubQos, setPubQos, "Publish QoS")}</div>
+          </div>
+          <div className="space-y-1"><label htmlFor="mqtt-payload" className="text-xs text-muted-foreground">Payload</label><Textarea id="mqtt-payload" className="h-16 max-h-16 field-sizing-fixed resize-none overflow-y-auto" rows={2} value={payload} maxLength={4096} disabled={busy} onChange={e => setPayload(e.target.value)} /></div>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
             <Button variant="outline" aria-pressed={retain} disabled={busy} onClick={() => setRetain(value => !value)}>Retain: {retain ? "On" : "Off"}</Button>
-            <Button className="ml-auto" disabled={!eligible || busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
+            <Button disabled={!eligible || busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
           </div>
         </section>
       </div>
-      {broker === "local" && !available && !active && <p className="text-xs text-muted-foreground">Start the broker to subscribe or publish.</p>}
-      {broker === "external" && !externalReady && <p className="text-xs text-muted-foreground">Enter a private LAN IPv4 address and port (1024–65535).</p>}
-      {feedback && <p role="status" className="text-muted-foreground">{feedback}</p>}
-      <section className="space-y-2 border-t pt-3">
+      {feedback && <p role="status" className="break-words text-xs text-muted-foreground">{feedback}</p>}
+      <section className="min-w-0 space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-medium">Live messages</h3>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h3 className="font-medium">Live messages</h3>
+            <span className="text-xs tabular-nums text-muted-foreground">{messages.length}/{retained.length} · last 100{visible?.dropped ? " · " + visible.dropped + " dropped" : ""}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <Input aria-label="Filter MQTT messages" placeholder="Filter messages" className="w-40" value={search} onChange={e => setSearch(e.target.value)} />
             <Button variant="outline" disabled={!data} onClick={() => { if (!paused) setFrozen(data); setPaused(!paused) }}>{paused ? "Resume" : "Pause"}</Button>
-            <Button variant="outline" disabled={!data} onClick={() => setCutoff((visible?.messages ?? []).at(-1)?.sequence ?? cutoff)}>Clear</Button>
+            <Button variant="outline" disabled={!data} onClick={() => { setCutoff((visible?.messages ?? []).at(-1)?.sequence ?? cutoff); setTopicFilter("") }}>Clear</Button>
           </div>
         </div>
-        <div className="max-h-80 overflow-auto rounded-md border">
-          <table className="w-full text-left text-xs">
-            <thead><tr className="border-b text-muted-foreground"><th className="p-2">Time</th><th className="p-2">Topic</th><th className="p-2">Payload</th><th className="p-2">QoS</th></tr></thead>
-            <tbody>{messages.map(m => <tr key={m.sequence} className="border-b last:border-b-0"><td className="whitespace-nowrap p-2 align-top">{new Date(m.time).toLocaleTimeString()}</td><td className="break-all p-2 align-top">{m.topic}</td><td className="whitespace-pre-wrap break-all p-2 align-top">{m.payload}{m.truncated && " …"}</td><td className="whitespace-nowrap p-2 align-top">{m.qos}{m.retain ? " · R" : ""}</td></tr>)}</tbody>
-          </table>
-          {messages.length === 0 && <p className="p-3 text-xs text-muted-foreground">No messages.</p>}
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 text-xs text-muted-foreground">Topics</span>
+          <div role="group" aria-label="Received topics" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            <Button size="sm" variant={!topicFilter ? "secondary" : "ghost"} aria-pressed={!topicFilter} onClick={() => setTopicFilter("")} className="shrink-0">All</Button>
+            {topics.map(t => <Button size="sm" key={t} variant={topicFilter === t ? "secondary" : "ghost"} aria-pressed={topicFilter === t} className="max-w-48 shrink-0" title={t} onClick={() => setTopicFilter(t)}><span className="truncate">{t}</span></Button>)}
+          </div>
         </div>
-        <p className="text-xs text-muted-foreground">{messages.length} messages shown · last 100 received{visible?.dropped ? " · " + visible.dropped + " dropped" : ""}</p>
+        <div role="region" aria-label="MQTT message stream" tabIndex={0} className="h-48 min-w-0 overflow-auto rounded-md border xl:h-56">
+          <table className="w-full min-w-96 table-fixed text-left text-xs">
+            <thead className="sticky top-0 z-10 bg-card"><tr className="border-b text-muted-foreground"><th className="w-24 p-2">Time</th><th className="w-1/4 p-2">Topic</th><th className="p-2">Payload</th><th className="w-16 p-2">QoS</th></tr></thead>
+            <tbody>{messages.map(m => <tr key={m.sequence} className="border-b last:border-b-0"><td className="whitespace-nowrap p-2 align-top">{new Date(m.time).toLocaleTimeString()}</td><td className="p-2 align-top"><div className="max-h-24 overflow-y-auto break-all">{m.topic}</div></td><td className="p-2 align-top"><div className="max-h-24 overflow-y-auto whitespace-pre-wrap break-all">{m.payload}{m.truncated && " …"}</div></td><td className="whitespace-nowrap p-2 align-top">{m.qos}{m.retain ? " · R" : ""}</td></tr>)}</tbody>
+          </table>
+          {messages.length === 0 && <p className="p-3 text-xs text-muted-foreground">{retained.length ? "No matching messages." : "No messages."}</p>}
+        </div>
       </section>
       {dialog}
     </CardContent>
