@@ -13,14 +13,14 @@ purpose: Owner-approved HLC direction and bounded implementation contract
 
 Audited source `95c60561a7cc45ec649fb0ebee8d9751567cfb79`. Last attested LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`; qualified post-LIVE candidate `244ed527df464fb5a41395da39befcf672147c14` is not deployed. Reconcile the complete delta and freshly attest A8 and queue before runtime work. Existing closeout evidence is preserved in [QUALITY_GATES](QUALITY_GATES.md).
 
-| Existing implementation | Decision |
-| --- | --- |
-| [Static storage](../src/modules/host/site-fleet-storage.ts), [fleet host](../src/modules/host/site-fleet-host.ts) | Reuse immutable releases, historical selection, prune protection and owned-tree validation. Add reversible project archive. |
-| [Node retirement](../src/modules/host/node-project-retirement.ts), [Node runtime](../src/modules/host/node-runit-host.ts) | Reuse stopped-state admission, detach and lifecycle locks. Add verified restore/delete; keep rollback guards. |
-| [Python retirement](../src/modules/host/python-project-retirement.ts), [Python runtime](../src/modules/host/python-project-runtime.ts) | Reuse retirement receipts, stopped-state/port and unit ownership checks; preserve data compatibility checks. |
-| [Node backup](../src/modules/host/node-project-backup-host.ts), [Restic adapter](../src/modules/host/termux-restic-admin.ts) | Reuse native Restic invocation, verified inventory and staging. Node backup currently covers the owned Node root, not one project. |
-| [Node migration proof](../src/modules/host/node-project-migration.ts), [payload](../src/modules/host/node-migration-payload.ts), [Python snapshots](../src/modules/host/python-data-snapshot.ts) | Reuse manifests and verified data capture. Python snapshots are independently stored and size-bounded; do not silently drop them. No actual service migration. |
-| [Central Backups](../apps/admin/src/app/termux/page.tsx), [Node panel](../apps/admin/src/app/projects/node-backup-panel.tsx), [Python panel](../apps/admin/src/app/projects/python/python-backup-panel.tsx) | Replace duplicate presentation incrementally with one scope-aware view, preserving existing system operations and honest status. |
+| Existing implementation                                                                                                                                                                                     | Decision                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Static storage](../src/modules/host/site-fleet-storage.ts), [fleet host](../src/modules/host/site-fleet-host.ts)                                                                                           | Reuse immutable releases, historical selection, prune protection and owned-tree validation. Add reversible project archive.                                    |
+| [Node retirement](../src/modules/host/node-project-retirement.ts), [Node runtime](../src/modules/host/node-runit-host.ts)                                                                                   | Reuse stopped-state admission, detach and lifecycle locks. Add verified restore/delete; keep rollback guards.                                                  |
+| [Python retirement](../src/modules/host/python-project-retirement.ts), [Python runtime](../src/modules/host/python-project-runtime.ts)                                                                      | Reuse retirement receipts, stopped-state/port and unit ownership checks; preserve data compatibility checks.                                                   |
+| [Node backup](../src/modules/host/node-project-backup-host.ts), [Restic adapter](../src/modules/host/termux-restic-admin.ts)                                                                                | Reuse native Restic invocation, verified inventory and staging. Node backup currently covers the owned Node root, not one project.                             |
+| [Node migration proof](../src/modules/host/node-project-migration.ts), [payload](../src/modules/host/node-migration-payload.ts), [Python snapshots](../src/modules/host/python-data-snapshot.ts)            | Reuse manifests and verified data capture. Python snapshots are independently stored and size-bounded; do not silently drop them. No actual service migration. |
+| [Central Backups](../apps/admin/src/app/termux/page.tsx), [Node panel](../apps/admin/src/app/projects/node-backup-panel.tsx), [Python panel](../apps/admin/src/app/projects/python/python-backup-panel.tsx) | Replace duplicate presentation incrementally with one scope-aware view, preserving existing system operations and honest status.                               |
 
 External patterns: [Restic](https://restic.readthedocs.io/), [Backrest](https://github.com/garethgeorge/backrest), [Dokku](https://dokku.com/docs/), [SQLite Backup API](https://www.sqlite.org/backup.html). Existing [upstream review](UPSTREAM_REUSE_STRATEGY.md) and TermuxPanel MIT backup service at `0d6ce220885694e62707c9efd37a7af11afc3154` support selective reuse, not importing another panel, TAR engine, scheduler or Docker. No new dependency or upstream source import approved by this plan; review provenance/license before any copying.
 
@@ -62,17 +62,17 @@ Settings: one shared Project management section with Archive and Delete, existin
 
 ## Ordered work and gates
 
-| Packet | Scope |
-| --- | --- |
-| HLC-00 | Source audit, contract, reuse and scope decisions (recorded here). No runtime qualification. |
+| Packet    | Scope                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| HLC-00    | Source audit, contract, reuse and scope decisions (recorded here). No runtime qualification.                                        |
 | HLC-01 P0 | Bounded shared lifecycle; split archive/restore and delete into small execution tasks; exact fixture identity and protection tests. |
-| HLC-02 P0 | Shared release inventory and safe selectable history/prune across runtimes. |
-| HLC-03 P0 | Common per-project Restic contract, scope and staging/restore, preserve legacy access. |
-| HLC-04 P0 | Central and project backup/archive UX consolidation. |
-| HLC-05 P1 | Portable export/import using existing formats/proofs; no real migrations. |
-| HLC-06 P1 | Storage usage, manual cleanup, keep-version and explicit retention policy. |
-| HLC-07 P2 | Rename display name / duplicate with new ID and collision-safe stopped restore. |
-| HLC-QA | Mapped A8 tests and relevant visual checks for changed scope; guarded rollout and owner UX. |
+| HLC-02 P0 | Shared release inventory and safe selectable history/prune across runtimes.                                                         |
+| HLC-03 P0 | Common per-project Restic contract, scope and staging/restore, preserve legacy access.                                              |
+| HLC-04 P0 | Central and project backup/archive UX consolidation.                                                                                |
+| HLC-05 P1 | Portable export/import using existing formats/proofs; no real migrations.                                                           |
+| HLC-06 P1 | Storage usage, manual cleanup, keep-version and explicit retention policy.                                                          |
+| HLC-07 P2 | Rename display name / duplicate with new ID and collision-safe stopped restore.                                                     |
+| HLC-QA    | Mapped A8 tests and relevant visual checks for changed scope; guarded rollout and owner UX.                                         |
 
 P0 first; P1/P2 only after value review, not automatic scope expansion. Before coding HLC-01 inspect exact root and nearest scoped AGENTS, current API contracts, split data/log roots, publication and restoration paths; resolve unknown invariants. Use existing registered A8 QA, small tasks, exact SHA receipts. Test only changed behavior: draft/stopped/archived lifecycle, collision and stale revision, protected/foreign ownership, interrupted operation, backup independence, restore stopped, release selection/prune, SQLite consistency, scope filtering and visual UX. Synthetic fixtures only, no physical operations or deletion of real projects. No full QA/coverage replay; no repeat of prior passed journeys. One coherent guarded rollout if compatible with qualified post-LIVE delta; source PASS is not deployment PASS.
 

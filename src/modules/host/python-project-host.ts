@@ -165,9 +165,10 @@ export class PythonProjectHost {
     if (!PROJECT.test(id)) throw new RangeError('Invalid Python project ID');
     if (this.retainedId !== undefined && this.retainedId !== id)
       throw new Error('Retained Python identity mismatch');
-    const folder = this.retainedId === undefined
-      ? path.join(this.root, id)
-      : path.join(this.root, '.retired', id, 'project');
+    const folder =
+      this.retainedId === undefined
+        ? path.join(this.root, id)
+        : path.join(this.root, '.retired', id, 'project');
     for (const dir of [this.root, folder, path.join(folder, 'releases'), path.join(folder, 'data')])
       privateDirectory(dir);
     return folder;

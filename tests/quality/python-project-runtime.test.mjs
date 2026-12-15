@@ -19,7 +19,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
 import { inspectProvisionedPythonArchive } from '../../src/modules/host/python-archive-preflight.ts';
-import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import {
+  deleteReviewedArchive,
+  inspectArchiveDeletion,
+} from '../../src/modules/host/hosting-archive-deletion.ts';
 import { restoreProvisionedPythonArchive } from '../../src/modules/host/python-archive-restore.ts';
 import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
 import {
@@ -521,13 +524,17 @@ test('stopped Python archive retains project, SQLite sidecars, unit and logs; re
     ['once', a.id],
     ['stop', a.id],
   ]);
-  const preflight = () => inspectProvisionedPythonArchive({
-    root: projectRoot,
-    serviceRoot,
-    logRoot: path.join(root, 'logs'),
-    registerFile,
-    container: 'pockethost-python-qa',
-  }, a.id);
+  const preflight = () =>
+    inspectProvisionedPythonArchive(
+      {
+        root: projectRoot,
+        serviceRoot,
+        logRoot: path.join(root, 'logs'),
+        registerFile,
+        container: 'pockethost-python-qa',
+      },
+      a.id,
+    );
   const attested = preflight();
   assert.equal(attested.state, 'attested-retained');
   assert.equal(attested.activeRelease, first);
@@ -655,55 +662,107 @@ test(
   },
 );
 
-for (const deleting of [false, true]) test(deleting ? 'provisioned Python deletion preserves independent backup' : 'provisioned Python archive restores the same stopped runtime and data without initialization', async (t) => {
-  const { host, projects, stage, projectRoot, serviceRoot, root, registerFile, attachSupervisor, commands } = fixture(t);
-  const a = projects.create('Restore fixture');
-  const release = stage(a, null, 'a');
-  await host.provision(a.id, release, [], true);
-  await host.start(a.id, true);
-  await host.stop(a.id, true);
-  const file = path.join(projectRoot, a.id, 'data/db/app.db');
-  writeFileSync(file, 'fixture-data', { mode: 0o600 });
-  const logRoot = path.join(root, 'logs');
-  writeFileSync(path.join(logRoot, a.id, 'current'), 'fixture-log');
-  attachSupervisor(a.id);
-  await host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release);
-  const options = {
-    root: projectRoot, serviceRoot, logRoot, registerFile, container: 'pockethost-python-qa',
-    units: new PythonRunitUnit(serviceRoot, logRoot, new TermuxServiceAdmin(serviceRoot, registerFile)),
-    free: async () => true,
-    status: async () => 'down: fixture',
-  };
-  const deletion = inspectArchiveDeletion({ ...options, kind: 'python', pythonContainer: options.container }, a.id);
-  assert.deepEqual(deletion.scopes.map((item) => item.scope), ['archive']);
-  assert.equal(deletion.state, 'reviewed-retained');
-  if (deleting) {
-    const backup = path.join(root, 'independent.snapshot');
-    writeFileSync(backup, 'backup', { mode: 0o600 });
-    assert.deepEqual(deleteReviewedArchive({ ...options, kind: 'python', pythonContainer: options.container }, a.id, {
-      approved: true, name: a.name, expectedRevision: deletion.revision,
-    }), { deleted: a.id, revision: deletion.revision });
-    assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
-    assert.equal(readFileSync(backup, 'utf8'), 'backup');
-    assert.deepEqual(commands, [['once', a.id], ['stop', a.id]]);
-    return;
-  }
-  const review = inspectProvisionedPythonArchive(options, a.id);
-  await assert.rejects(restoreProvisionedPythonArchive(options, a.id, {
-    approved: true, expectedRevision: 'stale',
-  }), /approval changed/);
-  const approval = { approved: true, expectedRevision: review.revision };
-  const blocked = { ...options, free: async () => false };
-  await assert.rejects(restoreProvisionedPythonArchive(blocked, a.id, approval), /port or catalog/);
-  const result = await restoreProvisionedPythonArchive(options, a.id, approval);
-  assert.equal(result.state, 'stopped');
-  const restored = await host.status(a.id);
-  assert.equal(restored.state, 'stopped');
-  assert.equal(restored.activeRelease, release);
-  assert.equal(restored.lastGoodRelease, release);
-  assert.equal(restored.port, PYTHON_FIRST_PORT);
-  assert.equal(readFileSync(file, 'utf8'), 'fixture-data');
-  assert.equal(readFileSync(path.join(logRoot, a.id, 'current'), 'utf8'), 'fixture-log');
-  assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
-  assert.deepEqual(commands, [['once', a.id], ['stop', a.id]]);
-});
+for (const deleting of [false, true])
+  test(
+    deleting
+      ? 'provisioned Python deletion preserves independent backup'
+      : 'provisioned Python archive restores the same stopped runtime and data without initialization',
+    async (t) => {
+      const {
+        host,
+        projects,
+        stage,
+        projectRoot,
+        serviceRoot,
+        root,
+        registerFile,
+        attachSupervisor,
+        commands,
+      } = fixture(t);
+      const a = projects.create('Restore fixture');
+      const release = stage(a, null, 'a');
+      await host.provision(a.id, release, [], true);
+      await host.start(a.id, true);
+      await host.stop(a.id, true);
+      const file = path.join(projectRoot, a.id, 'data/db/app.db');
+      writeFileSync(file, 'fixture-data', { mode: 0o600 });
+      const logRoot = path.join(root, 'logs');
+      writeFileSync(path.join(logRoot, a.id, 'current'), 'fixture-log');
+      attachSupervisor(a.id);
+      await host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release);
+      const options = {
+        root: projectRoot,
+        serviceRoot,
+        logRoot,
+        registerFile,
+        container: 'pockethost-python-qa',
+        units: new PythonRunitUnit(
+          serviceRoot,
+          logRoot,
+          new TermuxServiceAdmin(serviceRoot, registerFile),
+        ),
+        free: async () => true,
+        status: async () => 'down: fixture',
+      };
+      const deletion = inspectArchiveDeletion(
+        { ...options, kind: 'python', pythonContainer: options.container },
+        a.id,
+      );
+      assert.deepEqual(
+        deletion.scopes.map((item) => item.scope),
+        ['archive'],
+      );
+      assert.equal(deletion.state, 'reviewed-retained');
+      if (deleting) {
+        const backup = path.join(root, 'independent.snapshot');
+        writeFileSync(backup, 'backup', { mode: 0o600 });
+        assert.deepEqual(
+          deleteReviewedArchive(
+            { ...options, kind: 'python', pythonContainer: options.container },
+            a.id,
+            {
+              approved: true,
+              name: a.name,
+              expectedRevision: deletion.revision,
+            },
+          ),
+          { deleted: a.id, revision: deletion.revision },
+        );
+        assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+        assert.equal(readFileSync(backup, 'utf8'), 'backup');
+        assert.deepEqual(commands, [
+          ['once', a.id],
+          ['stop', a.id],
+        ]);
+        return;
+      }
+      const review = inspectProvisionedPythonArchive(options, a.id);
+      await assert.rejects(
+        restoreProvisionedPythonArchive(options, a.id, {
+          approved: true,
+          expectedRevision: 'stale',
+        }),
+        /approval changed/,
+      );
+      const approval = { approved: true, expectedRevision: review.revision };
+      const blocked = { ...options, free: async () => false };
+      await assert.rejects(
+        restoreProvisionedPythonArchive(blocked, a.id, approval),
+        /port or catalog/,
+      );
+      const result = await restoreProvisionedPythonArchive(options, a.id, approval);
+      assert.equal(result.state, 'stopped');
+      const restored = await host.status(a.id);
+      assert.equal(restored.state, 'stopped');
+      assert.equal(restored.activeRelease, release);
+      assert.equal(restored.lastGoodRelease, release);
+      assert.equal(restored.port, PYTHON_FIRST_PORT);
+      assert.equal(readFileSync(file, 'utf8'), 'fixture-data');
+      assert.equal(readFileSync(path.join(logRoot, a.id, 'current'), 'utf8'), 'fixture-log');
+      assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+      assert.deepEqual(commands, [
+        ['once', a.id],
+        ['stop', a.id],
+      ]);
+    },
+  );

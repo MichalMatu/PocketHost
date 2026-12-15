@@ -10,7 +10,11 @@ import {
   verifyArchiveReleases,
 } from './python-project-retirement.ts';
 import { inspectPythonProjectData } from './python-project-data.ts';
-import { PYTHON_ARCHIVE_INTENT, PYTHON_SWITCH_INTENT, type PythonRunitUnit } from './python-runit-unit.ts';
+import {
+  PYTHON_ARCHIVE_INTENT,
+  PYTHON_SWITCH_INTENT,
+  type PythonRunitUnit,
+} from './python-runit-unit.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
 import { readRecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 
@@ -24,8 +28,7 @@ type Options = {
 
 function privateDirectory(folder: string): void {
   checkedDirectory(folder);
-  if ((lstatSync(folder).mode & 0o077) !== 0)
-    throw new Error('Unsafe retained Python directory');
+  if ((lstatSync(folder).mode & 0o077) !== 0) throw new Error('Unsafe retained Python directory');
 }
 
 /** Read-only admission evidence, not permission to move data or recreate a unit.
@@ -69,8 +72,11 @@ function inspectProvisionedPython(options: Options, id: string, units?: PythonRu
     (live
       ? JSON.stringify(units.verify(id)) !== JSON.stringify(record) ||
         registration?.runSha256 !== record.runDigest
-      : complete.archived !== id || receipt.schema !== 1 || receipt.id !== id ||
-        receipt.port !== state.port || receipt.activeRelease !== state.selected ||
+      : complete.archived !== id ||
+        receipt.schema !== 1 ||
+        receipt.id !== id ||
+        receipt.port !== state.port ||
+        receipt.activeRelease !== state.selected ||
         JSON.stringify(receipt.unit) !== JSON.stringify(record) ||
         receipt.registration?.name !== id ||
         receipt.registration?.target !== path.join(serviceRoot, id) ||
@@ -84,8 +90,9 @@ function inspectProvisionedPython(options: Options, id: string, units?: PythonRu
     digest(privateText(path.join(unit, 'run'))) !== record.runDigest ||
     digest(privateText(path.join(unit, 'log/run'))) !== record.logDigest ||
     privateText(path.join(unit, 'down'), 64) !== '' ||
-    (live ? !absent(path.join(unit, PYTHON_ARCHIVE_INTENT)) :
-      privateText(path.join(unit, PYTHON_ARCHIVE_INTENT)) !== state.digest + '\n') ||
+    (live
+      ? !absent(path.join(unit, PYTHON_ARCHIVE_INTENT))
+      : privateText(path.join(unit, PYTHON_ARCHIVE_INTENT)) !== state.digest + '\n') ||
     !absent(path.join(unit, PYTHON_SWITCH_INTENT)) ||
     !absent(path.join(unit, 'python-session.jsonl')) ||
     !absent(path.join(unit, '.h3-standalone-lifecycle.lock')) ||
@@ -110,9 +117,15 @@ function inspectProvisionedPython(options: Options, id: string, units?: PythonRu
   const project = projects.inspect(id);
   if (!live && receipt.candidateRelease !== project.candidateRelease)
     throw new Error('Python archive candidate changed');
-  verifyArchiveReleases(projects, folder, id, container, state.port, [
-    state.selected, state.lastGood, state.previousGood, project.candidateRelease,
-  ], target);
+  verifyArchiveReleases(
+    projects,
+    folder,
+    id,
+    container,
+    state.port,
+    [state.selected, state.lastGood, state.previousGood, project.candidateRelease],
+    target,
+  );
   const spec = projects.launchSpec(id, state.selected, state.port, container);
   if (digest(JSON.stringify(originalPythonSpec(spec, folder, target)) + '\n') !== state.digest)
     throw new Error('Python archived launch plan changed');
@@ -123,19 +136,31 @@ function inspectProvisionedPython(options: Options, id: string, units?: PythonRu
     const stat = lstatSync(file);
     return [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs];
   };
-  const revision = digest(JSON.stringify([
-    project, state, receipt, record,
-    absent(lifecycleFile) ? null : privateText(lifecycleFile, 4096),
-    projects.releaseIds(id).map((release) => [
-      release,
-      digest(privateText(path.join(folder, 'releases', release, '.pockethost-python-source.json'), 2 * 1024 * 1024)),
+  const revision = digest(
+    JSON.stringify([
+      project,
+      state,
+      receipt,
+      record,
+      absent(lifecycleFile) ? null : privateText(lifecycleFile, 4096),
+      projects
+        .releaseIds(id)
+        .map((release) => [
+          release,
+          digest(
+            privateText(
+              path.join(folder, 'releases', release, '.pockethost-python-source.json'),
+              2 * 1024 * 1024,
+            ),
+          ),
+        ]),
+      data.files.map((file) => [file.path, identity(path.join(folder, 'data', file.path))]),
+      data.directories,
+      identity(folder),
+      identity(logs),
+      ...(live ? [registration, 'active'] : []),
     ]),
-    data.files.map((file) => [file.path, identity(path.join(folder, 'data', file.path))]),
-    data.directories,
-    identity(folder),
-    identity(logs),
-    ...(live ? [registration, 'active'] : []),
-  ]));
+  );
   const active = new PythonProjectHost(root).list();
   const reserved = active.some((item) => {
     if (live && item.id === id) return false;
@@ -167,14 +192,20 @@ export function inspectProvisionedPythonArchive(options: Options, id: string) {
 
 /** Read-only admission; does not detach a unit or delete any data. */
 export async function inspectStoppedProvisionedPython(
-  options: Options & { units: PythonRunitUnit; free: typeof portFree; status: typeof readUnitStatusAsync },
+  options: Options & {
+    units: PythonRunitUnit;
+    free: typeof portFree;
+    status: typeof readUnitStatusAsync;
+  },
   id: string,
 ) {
   const first = inspectProvisionedPython(options, id, options.units);
   const unit = path.join(options.serviceRoot, id);
-  if (first.portReserved ||
-      !(await options.status(unit, performance.now() + 2000))?.startsWith('down: ') ||
-      !(await options.free(first.port)))
+  if (
+    first.portReserved ||
+    !(await options.status(unit, performance.now() + 2000))?.startsWith('down: ') ||
+    !(await options.free(first.port))
+  )
     throw new Error('Python deletion requires verified stopped unit and unoccupied port');
   const current = inspectProvisionedPython(options, id, options.units);
   if (first.revision !== current.revision || current.portReserved)

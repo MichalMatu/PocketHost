@@ -5,7 +5,17 @@ import { spawn, spawnSync } from 'node:child_process';
 import { EventEmitter, once } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync, readdirSync, lstatSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  renameSync,
+  readdirSync,
+  lstatSync,
+} from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
@@ -16,7 +26,12 @@ import {
   QuickTunnelRegistry,
   QuickTunnelSession,
 } from '../../src/modules/host/quick-tunnel-session.mjs';
-import { digest, runScript, nodeLogRun, portFree } from '../../src/modules/host/node-runit-probes.ts';
+import {
+  digest,
+  runScript,
+  nodeLogRun,
+  portFree,
+} from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 // Named publication runtime captures its private directory at module import.
@@ -451,15 +466,40 @@ test('Node publication API protects reads and mutations, defaults off and blocks
       assert.equal(review.status, 200);
       const deletion = { approved: true, name: p.name, expectedRevision: review.body.revision };
       assert.equal((await call(route + '/delete-archive', deletion, {}, 'DELETE')).status, 403);
-      assert.equal((await call(route + '/delete-archive', deletion, { ...auth, 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
+      assert.equal(
+        (
+          await call(
+            route + '/delete-archive',
+            deletion,
+            { ...auth, 'x-pockethost-intent': '' },
+            'DELETE',
+          )
+        ).status,
+        403,
+      );
       assert.equal((await call(route + '/delete-archive', deletion, auth)).status, 404);
-      assert.equal((await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, auth, 'DELETE')).status, 409);
-      assert.equal((await call(route + '/delete-archive', { ...deletion, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
+      assert.equal(
+        (await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, auth, 'DELETE'))
+          .status,
+        409,
+      );
+      assert.equal(
+        (
+          await call(
+            route + '/delete-archive',
+            { ...deletion, expectedRevision: 'stale' },
+            auth,
+            'DELETE',
+          )
+        ).status,
+        409,
+      );
       active = true;
       assert.equal((await call(route + '/delete-archive', deletion, auth, 'DELETE')).status, 409);
       active = false;
       assert.deepEqual(await call(route + '/delete-archive', deletion, auth, 'DELETE'), {
-        status: 200, body: { deleted: p.id, revision: review.body.revision },
+        status: 200,
+        body: { deleted: p.id, revision: review.body.revision },
       });
       assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
     },
@@ -525,158 +565,247 @@ test('provisioned Node archive API requires exact owner and publication admissio
   let published = false;
   const publications = {
     status: (siteId) => ({
-      siteId, state: published ? 'url-assigned' : 'stopped',
-      url: published ? 'https://node-fixture.trycloudflare.com' : null, reason: null,
+      siteId,
+      state: published ? 'url-assigned' : 'stopped',
+      url: published ? 'https://node-fixture.trycloudflare.com' : null,
+      reason: null,
     }),
     statuses: () => [],
   };
-  await fixture('protected', TOKEN, async ({ call, root, serviceRoot, logRoot, startSupervisor }) => {
-    const auth = { 'x-pockethost-node-owner': TOKEN };
-    const projects = new NodeProjectHost(root);
-    const project = projects.create('Provisioned archive fixture');
-    const id = project.id;
-    const release = projects.stage(id, source).project.candidateRelease;
-    const unit = nodeHostingUnitName(id);
-    const folder = path.join(root, id);
-    const archive = root + '-retired';
-    const entry = path.join(archive, id);
-    const retired = path.join(entry, 'unit');
-    const logs = path.join(logRoot, unit);
-    let port = null;
-    for (let candidate = 19300; candidate < 19332; candidate++) {
-      if (await portFree(candidate)) { port = candidate; break; }
-    }
-    assert.notEqual(port, null, 'isolated stopped fixture needs an unused port');
-    for (const dir of [archive, entry, retired, path.join(retired, 'log'),
-      path.join(retired, 'supervise'), path.join(retired, 'log/supervise'), logs])
-      mkdirSync(dir, { mode: 0o700 });
-    const state = {
-      schema: 1, owner: 'pockethost-node-runit', projectId: id, unit, port,
-      desired: 'stopped', activeRelease: release, lastGoodRelease: release,
-      previousGoodRelease: null, process: null, readinessNonce: 'a'.repeat(48), history: [],
-    };
-    const put = (file, value, mode = 0o600) => writeFileSync(file, value, { mode });
-    const run = runScript(path.join(folder, 'releases', release), port, state.readinessNonce);
-    const log = nodeLogRun(logs);
-    put(path.join(folder, '.pockethost-node-runtime.json'), JSON.stringify(state));
-    put(path.join(retired, 'run'), run, 0o700);
-    put(path.join(retired, 'log/run'), log, 0o700);
-    put(path.join(retired, 'down'), '');
-    put(path.join(retired, '.pockethost-node-unit.json'), JSON.stringify({
-      schema: 1, owner: state.owner, projectId: id, unit, port,
-      readinessNonce: state.readinessNonce, runDigest: digest(run), logDigest: digest(log),
-    }));
-    for (const name of ['supervise/ok', 'log/supervise/ok'])
-      assert.equal(spawnSync('mkfifo', [path.join(retired, name)]).status, 0);
-    // A real svlogd log record is newline-terminated. On discovery the logger
-    // may rename an existing current file to its timestamped rotation name.
-    const retainedLine = 'fixture log\n';
-    put(path.join(logs, 'current'), retainedLine);
-    const retainedFile = lstatSync(path.join(logs, 'current'));
-    const retainedDirectory = lstatSync(logs);
-    renameSync(folder, path.join(entry, 'project'));
-    const route = '/' + id;
-    assert.equal((await call(route + '/archive-revision')).status, 403);
-    const detail = await call(route + '/archive-revision', undefined, auth);
-    assert.equal(detail.status, 200);
-    assert.equal(detail.body.state, 'attested-retained');
-    const input = { approved: true, expectedRevision: detail.body.revision };
-    assert.equal((await call(route + '/restore-archive', input)).status, 403);
-    assert.equal((await call(route + '/restore-archive', { ...input, expectedRevision: 'stale' }, auth)).status, 409);
-    published = true;
-    assert.equal((await call(route + '/restore-archive', input, auth)).status, 409);
-    assert.equal(existsSync(folder), false);
-    assert.equal(existsSync(path.join(serviceRoot, unit)), false);
-    published = false;
-    // Run only the isolated supervisor. The restored unit has a down marker;
-    // no application process is started and no fixture port is bound by it.
-    await startSupervisor();
-    const restored = await call(route + '/restore-archive', input, auth);
-    assert.equal(restored.status, 200, JSON.stringify(restored.body));
-    assert.equal(restored.body.state, 'stopped');
-    const current = (await call(route + '/runtime')).body.runtime;
-    assert.equal(current.state, 'stopped');
-    assert.equal(current.activeRelease, release);
-    assert.equal(current.port, port);
-    assert.equal(readFileSync(path.join(serviceRoot, unit, 'down'), 'utf8'), '');
-    const afterLogs = lstatSync(logs);
-    assert.equal(afterLogs.dev, retainedDirectory.dev);
-    assert.equal(afterLogs.ino, retainedDirectory.ino);
-    const logFiles = readdirSync(logs).filter((name) =>
-      name === 'current' || /^@[a-f0-9]{24}\.[sut]$/.test(name),
-    );
-    assert.ok(logFiles.length > 0 && logFiles.length <= 20, 'bounded fixture log inventory');
-    const retained = logFiles.some((name) => {
-      const file = path.join(logs, name);
-      const proof = lstatSync(file);
-      return proof.isFile() && !proof.isSymbolicLink() &&
-        proof.dev === retainedFile.dev && proof.ino === retainedFile.ino &&
-        readFileSync(file, 'utf8').includes(retainedLine);
-    });
-    assert.ok(retained, 'Original log inode and complete record must survive in current or rotation: ' + JSON.stringify(logFiles));
-    assert.equal(existsSync(entry), false);
-    const deletionReview = await call(route + '/project-deletion-review', undefined, auth);
-    assert.equal(deletionReview.status, 200, JSON.stringify(deletionReview.body));
-    assert.equal(deletionReview.body.state, 'reviewed-stopped');
-    const deletion = { approved: true, name: project.name, expectedRevision: deletionReview.body.revision };
-    assert.equal((await call(route + '/delete-project', deletion, {}, 'DELETE')).status, 403);
-    assert.equal((await call(route + '/delete-project', { ...deletion, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
-    published = true;
-    assert.equal((await call(route + '/delete-project', deletion, auth, 'DELETE')).status, 409);
-    published = false;
-    assert.equal(existsSync(folder), true);
-    const deleted = await call(route + '/delete-project', deletion, auth, 'DELETE');
-    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
-    assert.equal(existsSync(folder), false);
-    assert.equal(existsSync(path.join(serviceRoot, unit)), false);
-    if (deleted.body.state === 'archived-review-required') {
-      // The real logger may change its files during detachment. Never report
-      // that case as deletion; the exact project and log remain retained.
-      assert.equal(deleted.body.archived, id);
-      assert.equal(existsSync(path.join(entry, 'project')), true);
-      assert.equal(existsSync(logs), true);
-      assert.equal((await call('/archived', undefined, auth)).body.archives[0].id, id);
-    } else {
-      assert.deepEqual(deleted.body, { deleted: id, revision: deletion.expectedRevision });
+  await fixture(
+    'protected',
+    TOKEN,
+    async ({ call, root, serviceRoot, logRoot, startSupervisor }) => {
+      const auth = { 'x-pockethost-node-owner': TOKEN };
+      const projects = new NodeProjectHost(root);
+      const project = projects.create('Provisioned archive fixture');
+      const id = project.id;
+      const release = projects.stage(id, source).project.candidateRelease;
+      const unit = nodeHostingUnitName(id);
+      const folder = path.join(root, id);
+      const archive = root + '-retired';
+      const entry = path.join(archive, id);
+      const retired = path.join(entry, 'unit');
+      const logs = path.join(logRoot, unit);
+      let port = null;
+      for (let candidate = 19300; candidate < 19332; candidate++) {
+        if (await portFree(candidate)) {
+          port = candidate;
+          break;
+        }
+      }
+      assert.notEqual(port, null, 'isolated stopped fixture needs an unused port');
+      for (const dir of [
+        archive,
+        entry,
+        retired,
+        path.join(retired, 'log'),
+        path.join(retired, 'supervise'),
+        path.join(retired, 'log/supervise'),
+        logs,
+      ])
+        mkdirSync(dir, { mode: 0o700 });
+      const state = {
+        schema: 1,
+        owner: 'pockethost-node-runit',
+        projectId: id,
+        unit,
+        port,
+        desired: 'stopped',
+        activeRelease: release,
+        lastGoodRelease: release,
+        previousGoodRelease: null,
+        process: null,
+        readinessNonce: 'a'.repeat(48),
+        history: [],
+      };
+      const put = (file, value, mode = 0o600) => writeFileSync(file, value, { mode });
+      const run = runScript(path.join(folder, 'releases', release), port, state.readinessNonce);
+      const log = nodeLogRun(logs);
+      put(path.join(folder, '.pockethost-node-runtime.json'), JSON.stringify(state));
+      put(path.join(retired, 'run'), run, 0o700);
+      put(path.join(retired, 'log/run'), log, 0o700);
+      put(path.join(retired, 'down'), '');
+      put(
+        path.join(retired, '.pockethost-node-unit.json'),
+        JSON.stringify({
+          schema: 1,
+          owner: state.owner,
+          projectId: id,
+          unit,
+          port,
+          readinessNonce: state.readinessNonce,
+          runDigest: digest(run),
+          logDigest: digest(log),
+        }),
+      );
+      for (const name of ['supervise/ok', 'log/supervise/ok'])
+        assert.equal(spawnSync('mkfifo', [path.join(retired, name)]).status, 0);
+      // A real svlogd log record is newline-terminated. On discovery the logger
+      // may rename an existing current file to its timestamped rotation name.
+      const retainedLine = 'fixture log\n';
+      put(path.join(logs, 'current'), retainedLine);
+      const retainedFile = lstatSync(path.join(logs, 'current'));
+      const retainedDirectory = lstatSync(logs);
+      renameSync(folder, path.join(entry, 'project'));
+      const route = '/' + id;
+      assert.equal((await call(route + '/archive-revision')).status, 403);
+      const detail = await call(route + '/archive-revision', undefined, auth);
+      assert.equal(detail.status, 200);
+      assert.equal(detail.body.state, 'attested-retained');
+      const input = { approved: true, expectedRevision: detail.body.revision };
+      assert.equal((await call(route + '/restore-archive', input)).status, 403);
+      assert.equal(
+        (await call(route + '/restore-archive', { ...input, expectedRevision: 'stale' }, auth))
+          .status,
+        409,
+      );
+      published = true;
+      assert.equal((await call(route + '/restore-archive', input, auth)).status, 409);
+      assert.equal(existsSync(folder), false);
+      assert.equal(existsSync(path.join(serviceRoot, unit)), false);
+      published = false;
+      // Run only the isolated supervisor. The restored unit has a down marker;
+      // no application process is started and no fixture port is bound by it.
+      await startSupervisor();
+      const restored = await call(route + '/restore-archive', input, auth);
+      assert.equal(restored.status, 200, JSON.stringify(restored.body));
+      assert.equal(restored.body.state, 'stopped');
+      const current = (await call(route + '/runtime')).body.runtime;
+      assert.equal(current.state, 'stopped');
+      assert.equal(current.activeRelease, release);
+      assert.equal(current.port, port);
+      assert.equal(readFileSync(path.join(serviceRoot, unit, 'down'), 'utf8'), '');
+      const afterLogs = lstatSync(logs);
+      assert.equal(afterLogs.dev, retainedDirectory.dev);
+      assert.equal(afterLogs.ino, retainedDirectory.ino);
+      const logFiles = readdirSync(logs).filter(
+        (name) => name === 'current' || /^@[a-f0-9]{24}\.[sut]$/.test(name),
+      );
+      assert.ok(logFiles.length > 0 && logFiles.length <= 20, 'bounded fixture log inventory');
+      const retained = logFiles.some((name) => {
+        const file = path.join(logs, name);
+        const proof = lstatSync(file);
+        return (
+          proof.isFile() &&
+          !proof.isSymbolicLink() &&
+          proof.dev === retainedFile.dev &&
+          proof.ino === retainedFile.ino &&
+          readFileSync(file, 'utf8').includes(retainedLine)
+        );
+      });
+      assert.ok(
+        retained,
+        'Original log inode and complete record must survive in current or rotation: ' +
+          JSON.stringify(logFiles),
+      );
       assert.equal(existsSync(entry), false);
-      assert.equal(existsSync(logs), false);
-    }
-  }, publications);
+      const deletionReview = await call(route + '/project-deletion-review', undefined, auth);
+      assert.equal(deletionReview.status, 200, JSON.stringify(deletionReview.body));
+      assert.equal(deletionReview.body.state, 'reviewed-stopped');
+      const deletion = {
+        approved: true,
+        name: project.name,
+        expectedRevision: deletionReview.body.revision,
+      };
+      assert.equal((await call(route + '/delete-project', deletion, {}, 'DELETE')).status, 403);
+      assert.equal(
+        (
+          await call(
+            route + '/delete-project',
+            { ...deletion, expectedRevision: 'stale' },
+            auth,
+            'DELETE',
+          )
+        ).status,
+        409,
+      );
+      published = true;
+      assert.equal((await call(route + '/delete-project', deletion, auth, 'DELETE')).status, 409);
+      published = false;
+      assert.equal(existsSync(folder), true);
+      const deleted = await call(route + '/delete-project', deletion, auth, 'DELETE');
+      assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+      assert.equal(existsSync(folder), false);
+      assert.equal(existsSync(path.join(serviceRoot, unit)), false);
+      if (deleted.body.state === 'archived-review-required') {
+        // The real logger may change its files during detachment. Never report
+        // that case as deletion; the exact project and log remain retained.
+        assert.equal(deleted.body.archived, id);
+        assert.equal(existsSync(path.join(entry, 'project')), true);
+        assert.equal(existsSync(logs), true);
+        assert.equal((await call('/archived', undefined, auth)).body.archives[0].id, id);
+      } else {
+        assert.deepEqual(deleted.body, { deleted: id, revision: deletion.expectedRevision });
+        assert.equal(existsSync(entry), false);
+        assert.equal(existsSync(logs), false);
+      }
+    },
+    publications,
+  );
 });
 
 test('Node direct draft deletion API requires owner, publication admission and exact revision', async () => {
   let published = false;
   const publications = {
     status: (siteId) => ({
-      siteId, state: published ? 'url-assigned' : 'stopped',
-      url: published ? 'https://fixture.trycloudflare.com' : null, reason: null,
+      siteId,
+      state: published ? 'url-assigned' : 'stopped',
+      url: published ? 'https://fixture.trycloudflare.com' : null,
+      reason: null,
     }),
     statuses: () => [],
   };
-  await fixture('protected', TOKEN, async ({ call, root, home }) => {
-    const auth = { 'x-pockethost-node-owner': TOKEN };
-    const created = await call('/', { name: 'Direct deletion fixture' }, auth);
-    assert.equal(created.status, 201);
-    const p = created.body.project;
-    const route = '/' + p.id;
-    const backup = path.join(home, 'independent.snapshot');
-    writeFileSync(backup, 'fixture backup', { mode: 0o600 });
-    assert.equal((await call(route + '/project-deletion-review')).status, 403);
-    const review = await call(route + '/project-deletion-review', undefined, auth);
-    assert.equal(review.status, 200);
-    const approval = { approved: true, name: p.name, expectedRevision: review.body.revision };
-    assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 403);
-    assert.equal((await call(route + '/delete-project', approval, { ...auth, origin: 'https://foreign.invalid' }, 'DELETE')).status, 403);
-    assert.equal((await call(route + '/delete-project', { ...approval, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
-    published = true;
-    assert.equal((await call(route + '/delete-project', approval, auth, 'DELETE')).status, 409);
-    assert.equal(existsSync(path.join(root, p.id)), true);
-    published = false;
-    assert.deepEqual(await call(route + '/delete-project', approval, auth, 'DELETE'), {
-      status: 200, body: { deleted: p.id, revision: review.body.revision },
-    });
-    assert.equal(existsSync(path.join(root, p.id)), false);
-    assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
-    assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
-  }, publications);
+  await fixture(
+    'protected',
+    TOKEN,
+    async ({ call, root, home }) => {
+      const auth = { 'x-pockethost-node-owner': TOKEN };
+      const created = await call('/', { name: 'Direct deletion fixture' }, auth);
+      assert.equal(created.status, 201);
+      const p = created.body.project;
+      const route = '/' + p.id;
+      const backup = path.join(home, 'independent.snapshot');
+      writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+      assert.equal((await call(route + '/project-deletion-review')).status, 403);
+      const review = await call(route + '/project-deletion-review', undefined, auth);
+      assert.equal(review.status, 200);
+      const approval = { approved: true, name: p.name, expectedRevision: review.body.revision };
+      assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 403);
+      assert.equal(
+        (
+          await call(
+            route + '/delete-project',
+            approval,
+            { ...auth, origin: 'https://foreign.invalid' },
+            'DELETE',
+          )
+        ).status,
+        403,
+      );
+      assert.equal(
+        (
+          await call(
+            route + '/delete-project',
+            { ...approval, expectedRevision: 'stale' },
+            auth,
+            'DELETE',
+          )
+        ).status,
+        409,
+      );
+      published = true;
+      assert.equal((await call(route + '/delete-project', approval, auth, 'DELETE')).status, 409);
+      assert.equal(existsSync(path.join(root, p.id)), true);
+      published = false;
+      assert.deepEqual(await call(route + '/delete-project', approval, auth, 'DELETE'), {
+        status: 200,
+        body: { deleted: p.id, revision: review.body.revision },
+      });
+      assert.equal(existsSync(path.join(root, p.id)), false);
+      assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+      assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
+    },
+    publications,
+  );
 });

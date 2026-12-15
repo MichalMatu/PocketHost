@@ -17,7 +17,12 @@ import {
   type Stats,
 } from 'node:fs';
 import path from 'node:path';
-import { validateName, type RecordOnDisk, type FleetFile, type FleetProject } from './site-fleet-contract.ts';
+import {
+  validateName,
+  type RecordOnDisk,
+  type FleetFile,
+  type FleetProject,
+} from './site-fleet-contract.ts';
 import { readRecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 
 const RELEASE = /^r-[a-f0-9]{32}$/;
@@ -92,7 +97,6 @@ export function readStaticSiteRecord(folder: string, id: string, firstPort: numb
   return v;
 }
 
-
 export function assertRemovalSnapshot(item: FleetProject, expected: unknown): void {
   if (
     !expected ||
@@ -141,8 +145,19 @@ export function verifyStaticSiteTree(folder: string) {
       throw new Error('Unsafe or foreign site entry');
     entriesCount += 1;
     if (stat.isFile()) bytes += stat.size;
-    hash.update(JSON.stringify([path.relative(folder, name), stat.dev, stat.ino, stat.uid,
-      stat.mode, stat.nlink, stat.size, stat.mtimeMs, stat.ctimeMs]));
+    hash.update(
+      JSON.stringify([
+        path.relative(folder, name),
+        stat.dev,
+        stat.ino,
+        stat.uid,
+        stat.mode,
+        stat.nlink,
+        stat.size,
+        stat.mtimeMs,
+        stat.ctimeMs,
+      ]),
+    );
   };
   const directory = (name: string) => {
     const stat = lstatSync(name);
@@ -171,7 +186,9 @@ export function verifyStaticSiteTree(folder: string) {
   function walk(root: string, depth: number): void {
     directory(root);
     if (depth > 6) throw new Error('Unexpected site directory depth');
-    for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+    for (const entry of readdirSync(root, { withFileTypes: true }).sort((a, b) =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    )) {
       if (++visited > 12000) throw new Error('Unexpected site tree size');
       const filename = path.join(root, entry.name);
       if (entry.isDirectory() && !entry.isSymbolicLink()) walk(filename, depth + 1);

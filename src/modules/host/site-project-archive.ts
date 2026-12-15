@@ -4,7 +4,13 @@ import path from 'node:path';
 import { absent } from './node-runit-storage.ts';
 import { readRecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 import { portFree } from './site-fleet-runtime-probes.ts';
-import { assertRemovalSnapshot, directory, readStaticSiteRecord, removeStaticSiteTree, verifyStaticSiteTree } from './site-fleet-storage.ts';
+import {
+  assertRemovalSnapshot,
+  directory,
+  readStaticSiteRecord,
+  removeStaticSiteTree,
+  verifyStaticSiteTree,
+} from './site-fleet-storage.ts';
 import type { FleetProject, RecordOnDisk } from './site-fleet-contract.ts';
 
 const ID = /^site-[a-f0-9]{32}$/;
@@ -133,24 +139,38 @@ export class StaticProjectArchive {
     stopped(item.record);
     if (archived && !absent(this.folder(id))) throw new Error('Project identity collision');
     const tree = verifyStaticSiteTree(source);
-    const revision = createHash('sha256').update(JSON.stringify([
-      id, archived, item.summary.revision, tree.revision,
-    ])).digest('hex');
+    const revision = createHash('sha256')
+      .update(JSON.stringify([id, archived, item.summary.revision, tree.revision]))
+      .digest('hex');
     return {
-      id, kind: 'static' as const, name: item.summary.name, layout: 'provisioned' as const,
-      revision, scopes: [{ scope: archived ? 'archive' : 'project', entries: tree.entries, bytes: tree.bytes }],
-      entries: tree.entries, bytes: tree.bytes,
-      state: archived ? 'reviewed-retained' as const : 'reviewed-stopped' as const,
+      id,
+      kind: 'static' as const,
+      name: item.summary.name,
+      layout: 'provisioned' as const,
+      revision,
+      scopes: [
+        { scope: archived ? 'archive' : 'project', entries: tree.entries, bytes: tree.bytes },
+      ],
+      entries: tree.entries,
+      bytes: tree.bytes,
+      state: archived ? ('reviewed-retained' as const) : ('reviewed-stopped' as const),
     };
   }
 
   private approveDeletion(id: string, approval: unknown, archived: boolean) {
     const reviewed = this.deletionReview(id, archived);
-    if (!approval || typeof approval !== 'object' || Array.isArray(approval) ||
-        Object.keys(approval).sort().join(',') !== 'approved,expectedRevision,name' ||
-        !('approved' in approval) || approval.approved !== true ||
-        !('name' in approval) || approval.name !== reviewed.name ||
-        !('expectedRevision' in approval) || approval.expectedRevision !== reviewed.revision)
+    if (
+      !approval ||
+      typeof approval !== 'object' ||
+      Array.isArray(approval) ||
+      Object.keys(approval).sort().join(',') !== 'approved,expectedRevision,name' ||
+      !('approved' in approval) ||
+      approval.approved !== true ||
+      !('name' in approval) ||
+      approval.name !== reviewed.name ||
+      !('expectedRevision' in approval) ||
+      approval.expectedRevision !== reviewed.revision
+    )
       throw new Error('Explicit project name and current deletion revision required');
     return reviewed;
   }
@@ -178,8 +198,11 @@ export class StaticProjectArchive {
   // Existing H2 compatibility entry point. New UI uses exact named review.
   async remove(id: string, expected: unknown, inspect: () => FleetProject) {
     const item = inspect();
-    if (item.state !== 'stopped' || readEntry(this.folder(id), id, this.firstPort).record.process ||
-        !(await portFree(item.port)))
+    if (
+      item.state !== 'stopped' ||
+      readEntry(this.folder(id), id, this.firstPort).record.process ||
+      !(await portFree(item.port))
+    )
       throw new Error('Stop and verify the site before removal');
     assertRemovalSnapshot(inspect(), expected);
     removeStaticSiteTree(this.folder(id));

@@ -20,11 +20,14 @@ type Options = {
 
 function privateDirectory(folder: string): void {
   checkedDirectory(folder);
-  if ((lstatSync(folder).mode & 0o077) !== 0)
-    throw new Error('Untrusted archive directory');
+  if ((lstatSync(folder).mode & 0o077) !== 0) throw new Error('Untrusted archive directory');
 }
 
-function draft(options: Options, id: string, purpose: 'restore' | 'delete' | 'active-delete' = 'restore') {
+function draft(
+  options: Options,
+  id: string,
+  purpose: 'restore' | 'delete' | 'active-delete' = 'restore',
+) {
   const { kind, root, serviceRoot, logRoot, registerFile } = options;
   if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
     throw new RangeError('Invalid archived project identity');
@@ -81,7 +84,8 @@ function draft(options: Options, id: string, purpose: 'restore' | 'delete' | 'ac
       hash.update(JSON.stringify(verified.source));
     }
     name = project.name;
-    if (purpose === 'restore' && new NodeProjectHost(root).list().length >= 8) throw new Error('Node project limit reached');
+    if (purpose === 'restore' && new NodeProjectHost(root).list().length >= 8)
+      throw new Error('Node project limit reached');
     // Detached data remains keyed by ID; never copy, reassign or delete it.
     if (!options.nodeDataRoot) throw new Error('Node data root is required');
     if (!absent(options.nodeDataRoot)) {
@@ -99,7 +103,8 @@ function draft(options: Options, id: string, purpose: 'restore' | 'delete' | 'ac
     for (const release of releases) {
       const dir = path.join(releasesRoot, release);
       if (
-        readdirSync(dir).sort().join(',') !== '.pockethost-python-source.json,environment.json,source' ||
+        readdirSync(dir).sort().join(',') !==
+          '.pockethost-python-source.json,environment.json,source' ||
         projects.inspectRelease(id, release, options.pythonContainer).preparation !== 'not-prepared'
       )
         throw new Error('Python archive preparation requires reconciliation');
@@ -108,7 +113,8 @@ function draft(options: Options, id: string, purpose: 'restore' | 'delete' | 'ac
     const candidate = project.candidateRelease;
     if (candidate === null ? releases.length !== 0 : !releases.includes(candidate))
       throw new Error('Python archive candidate changed');
-    if (purpose === 'restore' && new PythonProjectHost(root).list().length >= 8) throw new Error('Python project limit reached');
+    if (purpose === 'restore' && new PythonProjectHost(root).list().length >= 8)
+      throw new Error('Python project limit reached');
   }
   return { folder, entry, target, summary: { id, kind, name, revision: hash.digest('hex') } };
 }

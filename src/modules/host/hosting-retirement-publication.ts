@@ -17,11 +17,7 @@ export async function requireRetirementUnpublished(
   // Null is reserved for an explicitly disabled publication adapter.
   if (!readQuick) return;
   const status = await readQuick(id);
-  if (
-    status.siteId !== id ||
-    !['stopped', 'failed'].includes(status.state) ||
-    status.url !== null
-  )
+  if (status.siteId !== id || !['stopped', 'failed'].includes(status.state) || status.url !== null)
     throw new RetirementPublicationConflict('Unpublish before retiring the project');
   // Reobserve the named registry after the asynchronous Quick status read.
   if (hasNamed(id))

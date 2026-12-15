@@ -2,26 +2,52 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, linkSync, symlinkSync, unlinkSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  linkSync,
+  symlinkSync,
+  unlinkSync,
+} from 'node:fs';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
-import { deleteReviewedArchive, inspectArchiveDeletion, inspectActiveDraftDeletion, deleteReviewedActiveDraft } from '../../src/modules/host/hosting-archive-deletion.ts';
+import {
+  deleteReviewedArchive,
+  inspectArchiveDeletion,
+  inspectActiveDraftDeletion,
+  deleteReviewedActiveDraft,
+} from '../../src/modules/host/hosting-archive-deletion.ts';
 
 function fixture(t, kind) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'hlc-delete-review-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   for (const name of ['projects', 'services', 'logs', 'registry', 'data', 'backups'])
     mkdirSync(path.join(home, name), { mode: 0o700 });
-  const options = { kind, root: path.join(home, 'projects'), serviceRoot: path.join(home, 'services'),
-    logRoot: path.join(home, 'logs'), registerFile: path.join(home, 'registry/services.json'),
-    nodeDataRoot: path.join(home, 'data'), pythonContainer: 'pockethost-python-qa' };
-  const host = kind === 'node' ? new NodeProjectHost(options.root) : new PythonProjectHost(options.root);
+  const options = {
+    kind,
+    root: path.join(home, 'projects'),
+    serviceRoot: path.join(home, 'services'),
+    logRoot: path.join(home, 'logs'),
+    registerFile: path.join(home, 'registry/services.json'),
+    nodeDataRoot: path.join(home, 'data'),
+    pythonContainer: 'pockethost-python-qa',
+  };
+  const host =
+    kind === 'node' ? new NodeProjectHost(options.root) : new PythonProjectHost(options.root);
   const item = host.create('Archived fixture');
   const archive = kind === 'node' ? options.root + '-retired' : path.join(options.root, '.retired');
   mkdirSync(archive, { mode: 0o700 });
   const entry = path.join(archive, item.id);
   if (kind === 'node') mkdirSync(entry, { mode: 0o700 });
-  renameSync(path.join(options.root, item.id), kind === 'node' ? path.join(entry, 'project') : entry);
+  renameSync(
+    path.join(options.root, item.id),
+    kind === 'node' ? path.join(entry, 'project') : entry,
+  );
   const backup = path.join(home, 'backups', item.id + '.snapshot');
   writeFileSync(backup, 'independent-backup', { mode: 0o600 });
   return { options, host, item, entry, backup };
@@ -37,7 +63,10 @@ test('Node archive deletion review binds separate data identity and excludes bac
   const review = () => inspectArchiveDeletion(options, item.id);
   const first = review();
   assert.equal(first.name, item.name);
-  assert.deepEqual(first.scopes.map((scope) => scope.scope), ['archive', 'data']);
+  assert.deepEqual(
+    first.scopes.map((scope) => scope.scope),
+    ['archive', 'data'],
+  );
   assert.equal(review().revision, first.revision);
   writeFileSync(file, 'new data');
   assert.notEqual(review().revision, first.revision);
@@ -94,8 +123,14 @@ for (const kind of ['node', 'python']) {
     }
     const review = inspectArchiveDeletion(options, item.id);
     const approval = { approved: true, name: item.name, expectedRevision: review.revision };
-    assert.throws(() => deleteReviewedArchive(options, item.id, { ...approval, name: 'wrong' }), /name and current/);
-    assert.throws(() => deleteReviewedArchive(options, item.id, { ...approval, expectedRevision: 'stale' }), /name and current/);
+    assert.throws(
+      () => deleteReviewedArchive(options, item.id, { ...approval, name: 'wrong' }),
+      /name and current/,
+    );
+    assert.throws(
+      () => deleteReviewedArchive(options, item.id, { ...approval, expectedRevision: 'stale' }),
+      /name and current/,
+    );
     assert.equal(existsSync(entry), true);
     assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
     const result = deleteReviewedArchive(options, item.id, approval);
@@ -112,9 +147,15 @@ test('interrupted archive deletion intent blocks repeat operation and restore ad
   const { options, item, entry, backup } = fixture(t, 'node');
   const review = inspectArchiveDeletion(options, item.id);
   writeFileSync(path.join(entry, '.delete-intent.json'), '{}', { mode: 0o600 });
-  assert.throws(() => deleteReviewedArchive(options, item.id, {
-    approved: true, name: item.name, expectedRevision: review.revision,
-  }), /reconciliation/);
+  assert.throws(
+    () =>
+      deleteReviewedArchive(options, item.id, {
+        approved: true,
+        name: item.name,
+        expectedRevision: review.revision,
+      }),
+    /reconciliation/,
+  );
   assert.equal(existsSync(path.join(entry, 'project')), true);
   assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
 });
@@ -127,7 +168,11 @@ for (const kind of ['node', 'python']) {
     const review = inspectActiveDraftDeletion(options, project.id);
     assert.equal(review.scopes[0].scope, 'project');
     const approval = { approved: true, name: project.name, expectedRevision: review.revision };
-    assert.throws(() => deleteReviewedActiveDraft(options, project.id, { ...approval, expectedRevision: 'stale' }), /name and current/);
+    assert.throws(
+      () =>
+        deleteReviewedActiveDraft(options, project.id, { ...approval, expectedRevision: 'stale' }),
+      /name and current/,
+    );
     assert.equal(existsSync(folder), true);
     // An unresolved runtime operation or foreign artifact must block all deletion.
     const extra = path.join(folder, 'unknown');
@@ -135,11 +180,21 @@ for (const kind of ['node', 'python']) {
     assert.throws(() => inspectActiveDraftDeletion(options, project.id), /never-provisioned/);
     unlinkSync(extra);
     const current = inspectActiveDraftDeletion(options, project.id);
-    assert.deepEqual(deleteReviewedActiveDraft(options, project.id, { ...approval, expectedRevision: current.revision }), {
-      deleted: project.id, revision: current.revision,
-    });
+    assert.deepEqual(
+      deleteReviewedActiveDraft(options, project.id, {
+        ...approval,
+        expectedRevision: current.revision,
+      }),
+      {
+        deleted: project.id,
+        revision: current.revision,
+      },
+    );
     assert.equal(existsSync(folder), false);
-    assert.equal(host.list().some((item) => item.id === project.id), false);
+    assert.equal(
+      host.list().some((item) => item.id === project.id),
+      false,
+    );
     assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
   });
 }

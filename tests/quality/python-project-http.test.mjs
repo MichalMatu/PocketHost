@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, closeSync, openSync, constants, existsSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  readFileSync,
+  writeFileSync,
+  closeSync,
+  openSync,
+  constants,
+  existsSync,
+} from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,7 +29,13 @@ const headers = {
   'x-pockethost-node-owner': token,
 };
 
-async function fixture(t, enabled = true, mode = 'protected', publications = null, runtimeOptions = {}) {
+async function fixture(
+  t,
+  enabled = true,
+  mode = 'protected',
+  publications = null,
+  runtimeOptions = {},
+) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'python-http-'));
   const projectRoot = path.join(root, 'projects');
   for (const dir of ['services', 'logs']) mkdirSync(path.join(root, dir), { mode: 0o700 });
@@ -222,9 +238,15 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   assert.equal(archives.body.archives[0].id, id);
   const archiveDetails = await call('/' + id + '/archive-revision', undefined, auth);
   assert.equal(archiveDetails.status, 200);
-  assert.equal((await call('/' + id + '/restore-archive', {
-    approved: true, expectedRevision: archiveDetails.body.revision,
-  })).status, 200);
+  assert.equal(
+    (
+      await call('/' + id + '/restore-archive', {
+        approved: true,
+        expectedRevision: archiveDetails.body.revision,
+      })
+    ).status,
+    200,
+  );
   assert.equal((await call('/')).body.projects[0].candidateRelease, release);
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
 });
@@ -419,109 +441,172 @@ test('Python publication requires owned access, approval and ready target, with 
   assert.equal((await call('/publication', undefined, access)).body.publications.length, 0);
 });
 
-for (const directDelete of [false, true]) test(directDelete ? 'provisioned Python direct deletion API preserves snapshot and rejects stale or published project' : 'provisioned Python archive HTTP restores stopped, rejects stale or published archive', async (t) => {
-  const fds = [];
-  t.after(() => { for (const fd of fds.splice(0)) closeSync(fd); });
-  let published = false;
-  const publications = {
-    status: (siteId) => ({
-      siteId, state: published ? 'url-assigned' : 'stopped',
-      url: published ? 'https://fixture.trycloudflare.com' : null, reason: null,
-    }),
-    statuses: () => [],
-  };
-  const { call, root, projectRoot, projects, runtime } = await fixture(t, true, 'protected', publications, {
-    free: async () => true,
-    lifecycleEffects: { status: async () => 'down: fixture', portFree: async () => true },
-    retirementRun: async () => {
-      for (const fd of fds.splice(0)) closeSync(fd);
-      return { exit: 0, output: '' };
+for (const directDelete of [false, true])
+  test(
+    directDelete
+      ? 'provisioned Python direct deletion API preserves snapshot and rejects stale or published project'
+      : 'provisioned Python archive HTTP restores stopped, rejects stale or published archive',
+    async (t) => {
+      const fds = [];
+      t.after(() => {
+        for (const fd of fds.splice(0)) closeSync(fd);
+      });
+      let published = false;
+      const publications = {
+        status: (siteId) => ({
+          siteId,
+          state: published ? 'url-assigned' : 'stopped',
+          url: published ? 'https://fixture.trycloudflare.com' : null,
+          reason: null,
+        }),
+        statuses: () => [],
+      };
+      const { call, root, projectRoot, projects, runtime } = await fixture(
+        t,
+        true,
+        'protected',
+        publications,
+        {
+          free: async () => true,
+          lifecycleEffects: { status: async () => 'down: fixture', portFree: async () => true },
+          retirementRun: async () => {
+            for (const fd of fds.splice(0)) closeSync(fd);
+            return { exit: 0, output: '' };
+          },
+        },
+      );
+      const a = projects.create('Provisioned restore fixture');
+      const staged = projects.stage(a.id, null, {
+        ...selection,
+        files: { 'server.py': Buffer.from('print(1)') },
+        runtime: {
+          source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
+          profile: 'debian12-arm64',
+          guestPackages: [],
+          entrypointArgs: [],
+          initializationArgs: null,
+        },
+        http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
+        data: {
+          layout: 'environment',
+          bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }],
+        },
+        frontend: null,
+        environment: {},
+      });
+      const release = staged.candidateRelease;
+      const folder = path.join(projectRoot, a.id, 'releases', release);
+      mkdirSync(path.join(folder, 'venv'), { mode: 0o700 });
+      mkdirSync(path.join(folder, 'venv/bin'), { mode: 0o700 });
+      writeFileSync(path.join(folder, 'venv/bin/python'), '', { mode: 0o700 });
+      writeFileSync(
+        path.join(folder, '.python-venv-prepared.json'),
+        JSON.stringify({
+          profile: 'debian12-arm64',
+          requirementsSha256: null,
+        }),
+        { mode: 0o600 },
+      );
+      const provisioned = await runtime.provision(a.id, release, [], true);
+      const data = path.join(projectRoot, a.id, 'data/db/app.db');
+      writeFileSync(data, 'fixture data', { mode: 0o600 });
+      for (const relative of ['supervise', 'log/supervise']) {
+        const dir = path.join(root, 'services', a.id, relative);
+        mkdirSync(dir, { mode: 0o700 });
+        const fifo = path.join(dir, 'ok');
+        assert.equal(spawnSync('mkfifo', [fifo]).status, 0);
+        fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
+      }
+      const route = '/' + a.id;
+      if (directDelete) {
+        const auth = { 'x-pockethost-node-owner': token };
+        const backup = path.join(root, 'independent.snapshot');
+        writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+        assert.equal((await call(route + '/project-deletion-review')).status, 403);
+        const review = await call(route + '/project-deletion-review', undefined, auth);
+        assert.equal(review.status, 200, JSON.stringify(review.body));
+        assert.equal(review.body.state, 'reviewed-stopped');
+        const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
+        assert.equal(
+          (
+            await call(
+              route + '/delete-project',
+              approval,
+              { 'x-pockethost-node-owner': '' },
+              'DELETE',
+            )
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await call(
+              route + '/delete-project',
+              { ...approval, expectedRevision: 'stale' },
+              {},
+              'DELETE',
+            )
+          ).status,
+          409,
+        );
+        published = true;
+        assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 409);
+        published = false;
+        assert.equal(readFileSync(data, 'utf8'), 'fixture data');
+        assert.deepEqual(await call(route + '/delete-project', approval, {}, 'DELETE'), {
+          status: 200,
+          body: { deleted: a.id, revision: review.body.revision },
+        });
+        assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+        assert.equal(existsSync(path.join(root, 'services', a.id)), false);
+        assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+        assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
+        return;
+      }
+      assert.equal(
+        (
+          await call(route + '/archive', {
+            expectedName: a.name,
+            expectedCreatedAt: a.createdAt,
+            expectedCandidate: release,
+            expectedActiveRelease: release,
+            approved: true,
+          })
+        ).status,
+        200,
+      );
+      const auth = { 'x-pockethost-node-owner': token };
+      const inventory = await call('/archived', undefined, auth);
+      assert.equal(inventory.body.archives[0].layout, 'provisioned');
+      assert.equal((await call(route + '/archive-revision')).status, 403);
+      const detail = await call(route + '/archive-revision', undefined, auth);
+      assert.equal(detail.status, 200);
+      assert.equal(detail.body.state, 'attested-retained');
+      const approval = { approved: true, expectedRevision: detail.body.revision };
+      assert.equal(
+        (await call(route + '/restore-archive', approval, { 'x-pockethost-node-owner': 'wrong' }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await call(route + '/restore-archive', { ...approval, expectedRevision: 'stale' })).status,
+        409,
+      );
+      published = true;
+      assert.equal((await call(route + '/restore-archive', approval)).status, 409);
+      assert.equal(existsSync(data), false);
+      published = false;
+      const restored = await call(route + '/restore-archive', approval);
+      assert.equal(restored.status, 200);
+      assert.equal(restored.body.state, 'stopped');
+      const current = (await call(route)).body.project;
+      assert.equal(current.port, provisioned.port);
+      assert.equal(current.state, 'stopped');
+      assert.equal(current.activeRelease, release);
+      assert.equal(readFileSync(data, 'utf8'), 'fixture data');
+      assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
     },
-  });
-  const a = projects.create('Provisioned restore fixture');
-  const staged = projects.stage(a.id, null, {
-    ...selection,
-    files: { 'server.py': Buffer.from('print(1)') },
-    runtime: {
-      source: { entrypoint: 'server.py', requirementsFile: null, frontendDirectory: null },
-      profile: 'debian12-arm64', guestPackages: [], entrypointArgs: [], initializationArgs: null,
-    },
-    http: { hostEnvironment: 'HOST', portEnvironment: 'PORT', readinessPath: '/health' },
-    data: { layout: 'environment', bindings: [{ environment: 'DB_URL', path: 'db/app.db', format: 'sqlite-url' }] },
-    frontend: null,
-    environment: {},
-  });
-  const release = staged.candidateRelease;
-  const folder = path.join(projectRoot, a.id, 'releases', release);
-  mkdirSync(path.join(folder, 'venv'), { mode: 0o700 });
-  mkdirSync(path.join(folder, 'venv/bin'), { mode: 0o700 });
-  writeFileSync(path.join(folder, 'venv/bin/python'), '', { mode: 0o700 });
-  writeFileSync(path.join(folder, '.python-venv-prepared.json'), JSON.stringify({
-    profile: 'debian12-arm64', requirementsSha256: null,
-  }), { mode: 0o600 });
-  const provisioned = await runtime.provision(a.id, release, [], true);
-  const data = path.join(projectRoot, a.id, 'data/db/app.db');
-  writeFileSync(data, 'fixture data', { mode: 0o600 });
-  for (const relative of ['supervise', 'log/supervise']) {
-    const dir = path.join(root, 'services', a.id, relative);
-    mkdirSync(dir, { mode: 0o700 });
-    const fifo = path.join(dir, 'ok');
-    assert.equal(spawnSync('mkfifo', [fifo]).status, 0);
-    fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
-  }
-  const route = '/' + a.id;
-  if (directDelete) {
-    const auth = { 'x-pockethost-node-owner': token };
-    const backup = path.join(root, 'independent.snapshot');
-    writeFileSync(backup, 'fixture backup', { mode: 0o600 });
-    assert.equal((await call(route + '/project-deletion-review')).status, 403);
-    const review = await call(route + '/project-deletion-review', undefined, auth);
-    assert.equal(review.status, 200, JSON.stringify(review.body));
-    assert.equal(review.body.state, 'reviewed-stopped');
-    const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
-    assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
-    assert.equal((await call(route + '/delete-project', { ...approval, expectedRevision: 'stale' }, {}, 'DELETE')).status, 409);
-    published = true;
-    assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 409);
-    published = false;
-    assert.equal(readFileSync(data, 'utf8'), 'fixture data');
-    assert.deepEqual(await call(route + '/delete-project', approval, {}, 'DELETE'), {
-      status: 200, body: { deleted: a.id, revision: review.body.revision },
-    });
-    assert.equal(existsSync(path.join(projectRoot, a.id)), false);
-    assert.equal(existsSync(path.join(root, 'services', a.id)), false);
-    assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
-    assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
-    return;
-  }
-  assert.equal((await call(route + '/archive', {
-    expectedName: a.name, expectedCreatedAt: a.createdAt,
-    expectedCandidate: release, expectedActiveRelease: release, approved: true,
-  })).status, 200);
-  const auth = { 'x-pockethost-node-owner': token };
-  const inventory = await call('/archived', undefined, auth);
-  assert.equal(inventory.body.archives[0].layout, 'provisioned');
-  assert.equal((await call(route + '/archive-revision')).status, 403);
-  const detail = await call(route + '/archive-revision', undefined, auth);
-  assert.equal(detail.status, 200);
-  assert.equal(detail.body.state, 'attested-retained');
-  const approval = { approved: true, expectedRevision: detail.body.revision };
-  assert.equal((await call(route + '/restore-archive', approval, { 'x-pockethost-node-owner': 'wrong' })).status, 403);
-  assert.equal((await call(route + '/restore-archive', { ...approval, expectedRevision: 'stale' })).status, 409);
-  published = true;
-  assert.equal((await call(route + '/restore-archive', approval)).status, 409);
-  assert.equal(existsSync(data), false);
-  published = false;
-  const restored = await call(route + '/restore-archive', approval);
-  assert.equal(restored.status, 200);
-  assert.equal(restored.body.state, 'stopped');
-  const current = (await call(route)).body.project;
-  assert.equal(current.port, provisioned.port);
-  assert.equal(current.state, 'stopped');
-  assert.equal(current.activeRelease, release);
-  assert.equal(readFileSync(data, 'utf8'), 'fixture data');
-  assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
-});
+  );
 
 test('Python archived draft deletion HTTP protects owner confirmation and independent snapshots', async (t) => {
   const { call, root, projects } = await fixture(t);
@@ -531,7 +616,10 @@ test('Python archived draft deletion HTTP protects owner confirmation and indepe
   const backup = path.join(root, 'independent.snapshot');
   writeFileSync(backup, 'fixture backup', { mode: 0o600 });
   const archived = await call(route + '/archive', {
-    expectedName: a.name, expectedCreatedAt: a.createdAt, expectedCandidate: null, approved: true,
+    expectedName: a.name,
+    expectedCreatedAt: a.createdAt,
+    expectedCandidate: null,
+    approved: true,
   });
   assert.equal(archived.status, 200);
   assert.equal((await call(route + '/deletion-review')).status, 403);
@@ -539,12 +627,34 @@ test('Python archived draft deletion HTTP protects owner confirmation and indepe
   assert.equal(review.status, 200);
   assert.equal(review.body.name, a.name);
   const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
-  assert.equal((await call(route + '/delete-archive', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
-  assert.equal((await call(route + '/delete-archive', approval, { 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
-  assert.equal((await call(route + '/delete-archive', { ...approval, expectedRevision: 'stale' }, {}, 'DELETE')).status, 409);
-  assert.equal((await call(route + '/delete-archive', { ...approval, name: 'wrong' }, {}, 'DELETE')).status, 409);
+  assert.equal(
+    (await call(route + '/delete-archive', approval, { 'x-pockethost-node-owner': '' }, 'DELETE'))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await call(route + '/delete-archive', approval, { 'x-pockethost-intent': '' }, 'DELETE'))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await call(
+        route + '/delete-archive',
+        { ...approval, expectedRevision: 'stale' },
+        {},
+        'DELETE',
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await call(route + '/delete-archive', { ...approval, name: 'wrong' }, {}, 'DELETE')).status,
+    409,
+  );
   assert.deepEqual(await call(route + '/delete-archive', approval, {}, 'DELETE'), {
-    status: 200, body: { deleted: a.id, revision: review.body.revision },
+    status: 200,
+    body: { deleted: a.id, revision: review.body.revision },
   });
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
   assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
@@ -561,11 +671,23 @@ test('Python direct draft deletion API requires owner and exact confirmation', a
   const review = await call(route + '/project-deletion-review', undefined, auth);
   assert.equal(review.status, 200);
   const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
-  assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
-  assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
-  assert.equal((await call(route + '/delete-project', { ...approval, name: 'wrong' }, {}, 'DELETE')).status, 409);
+  assert.equal(
+    (await call(route + '/delete-project', approval, { 'x-pockethost-node-owner': '' }, 'DELETE'))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await call(route + '/delete-project', approval, { 'x-pockethost-intent': '' }, 'DELETE'))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await call(route + '/delete-project', { ...approval, name: 'wrong' }, {}, 'DELETE')).status,
+    409,
+  );
   assert.deepEqual(await call(route + '/delete-project', approval, {}, 'DELETE'), {
-    status: 200, body: { deleted: a.id, revision: review.body.revision },
+    status: 200,
+    body: { deleted: a.id, revision: review.body.revision },
   });
   assert.deepEqual(projects.list(), []);
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);

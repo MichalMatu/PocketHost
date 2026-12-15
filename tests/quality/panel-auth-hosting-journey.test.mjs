@@ -294,9 +294,20 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
     const staticReview = await call(siteRoute + '/project-deletion-review');
     assert.equal(staticReview.status, 200);
     assert.equal(staticReview.data.name, 'Static auth fixture');
-    assert.equal((await call(siteRoute + '/delete-project', { method: 'DELETE', intent: 'owned-sites', data: {
-      approved: true, name: 'wrong', expectedRevision: staticReview.data.revision,
-    } })).status, 409);
+    assert.equal(
+      (
+        await call(siteRoute + '/delete-project', {
+          method: 'DELETE',
+          intent: 'owned-sites',
+          data: {
+            approved: true,
+            name: 'wrong',
+            expectedRevision: staticReview.data.revision,
+          },
+        })
+      ).status,
+      409,
+    );
     for (const [route, key] of [
       [staticPath, 'sites'],
       [nodePath, 'projects'],
@@ -311,10 +322,21 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
     const secondRoute = staticPath + '/' + second.data.site.id;
     const review = await call(secondRoute + '/project-deletion-review');
     assert.equal(review.status, 200);
-    const approval = { approved: true, name: review.data.name, expectedRevision: review.data.revision };
-    assert.deepEqual((await call(secondRoute + '/delete-project', {
-      method: 'DELETE', intent: 'owned-sites', data: approval,
-    })).data, { deleted: second.data.site.id, revision: approval.expectedRevision });
+    const approval = {
+      approved: true,
+      name: review.data.name,
+      expectedRevision: review.data.revision,
+    };
+    assert.deepEqual(
+      (
+        await call(secondRoute + '/delete-project', {
+          method: 'DELETE',
+          intent: 'owned-sites',
+          data: approval,
+        })
+      ).data,
+      { deleted: second.data.site.id, revision: approval.expectedRevision },
+    );
     assert.equal((await call(staticPath)).data.sites.length, 1);
     assert.equal(
       (await call('/api/v1/panel-auth/logout', { method: 'POST', intent: 'panel-auth', data: {} }))

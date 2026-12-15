@@ -499,7 +499,11 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
   const fleet = new SiteFleetHost(path.join(tmp, 'managed'), port);
-  const plugin = ownedSiteFleetApi(() => fleet, () => {}, () => new QuickTunnelRegistry());
+  const plugin = ownedSiteFleetApi(
+    () => fleet,
+    () => {},
+    () => new QuickTunnelRegistry(),
+  );
   const intent = {
     origin: 'http://127.0.0.1:8787',
     'x-pockethost-intent': 'owned-sites',
@@ -528,9 +532,17 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
     assert.equal((await call(target + '/archive', 'POST', intent, approval)).status, 200);
     const other = json(await call('/', 'POST', intent, '{"name":"Other fixture"}')).site;
     assert.equal(other.port, retained.port);
-    const wrong = JSON.stringify({ approved: true, expectedRevision: revision, name: 'Other fixture' });
+    const wrong = JSON.stringify({
+      approved: true,
+      expectedRevision: revision,
+      name: 'Other fixture',
+    });
     assert.equal((await call(target + '/delete-archive', 'DELETE', intent, wrong)).status, 409);
-    const deletion = JSON.stringify({ approved: true, expectedRevision: revision, name: retained.name });
+    const deletion = JSON.stringify({
+      approved: true,
+      expectedRevision: revision,
+      name: retained.name,
+    });
     const deleted = await call(target + '/delete-archive', 'DELETE', intent, deletion);
     assert.equal(deleted.status, 200);
     assert.deepEqual(json(deleted), { deleted: id });

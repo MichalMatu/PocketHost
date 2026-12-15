@@ -5,8 +5,7 @@ import { attestRetiredPythonSupervisors } from './python-project-retirement.ts';
 
 function privateDirectory(folder: string) {
   checkedDirectory(folder);
-  if ((lstatSync(folder).mode & 0o077) !== 0)
-    throw new Error('Unsafe retained hosting directory');
+  if ((lstatSync(folder).mode & 0o077) !== 0) throw new Error('Unsafe retained hosting directory');
 }
 
 /** Generated unit metadata only. Never traverse a project, log or backup tree.
@@ -19,8 +18,12 @@ function verifyHostingUnitTree(unit: string, markers: readonly string[], detache
       if (!allowed.has(name)) throw new Error('Unexpected retired hosting unit artifact');
       const file = path.join(folder, name);
       const stat = lstatSync(file);
-      if (stat.uid !== process.getuid?.() || stat.nlink !== 1 || stat.isSymbolicLink() ||
-          (!stat.isFile() && !(fifo && stat.isFIFO())))
+      if (
+        stat.uid !== process.getuid?.() ||
+        stat.nlink !== 1 ||
+        stat.isSymbolicLink() ||
+        (!stat.isFile() && !(fifo && stat.isFIFO()))
+      )
         throw new Error('Unsafe retired hosting unit artifact');
     }
   };
@@ -41,7 +44,6 @@ function verifyHostingUnitTree(unit: string, markers: readonly string[], detache
   walk(path.join(log, 'supervise'), supervisor, true);
   if (detached) attestRetiredPythonSupervisors(unit);
 }
-
 
 export function verifyRetiredHostingUnitTree(unit: string, markers: readonly string[]) {
   verifyHostingUnitTree(unit, markers, true);

@@ -142,7 +142,10 @@ export function verifyArchiveReleases(
       if (!absent(initialized)) {
         const receipt = JSON.parse(privateText(initialized));
         const spec = projects.launchSpec(id, release, port, container);
-        if (receipt.digest !== digest(JSON.stringify(originalPythonSpec(spec, folder, originalFolder)) + '\n'))
+        if (
+          receipt.digest !==
+          digest(JSON.stringify(originalPythonSpec(spec, folder, originalFolder)) + '\n')
+        )
           throw new Error('Python archive initialization receipt changed');
         allowed.add('.python-initialized.json');
       }

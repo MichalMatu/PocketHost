@@ -16,8 +16,7 @@ type ArchiveEntry = {
 
 function privateDirectory(folder: string): void {
   checkedDirectory(folder);
-  if ((lstatSync(folder).mode & 0o077) !== 0)
-    throw new Error('Untrusted archive directory');
+  if ((lstatSync(folder).mode & 0o077) !== 0) throw new Error('Untrusted archive directory');
 }
 
 function metadata(folder: string, id: string, kind: Runtime) {

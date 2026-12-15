@@ -2,11 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
 import { retireNodeProject } from '../../src/modules/host/node-project-retirement.ts';
-import { inspectDraftArchive, restoreDraftArchive } from '../../src/modules/host/hosting-draft-restore.ts';
+import {
+  inspectDraftArchive,
+  restoreDraftArchive,
+} from '../../src/modules/host/hosting-draft-restore.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 
 function fixture(t, kind) {
@@ -99,7 +110,8 @@ test('HLC restores untouched staged Python source without provisioning', (t) => 
   });
   assert.equal(projects.inspect(project.id).candidateRelease, staged.candidateRelease);
   assert.equal(
-    projects.inspectRelease(project.id, staged.candidateRelease, options.pythonContainer).preparation,
+    projects.inspectRelease(project.id, staged.candidateRelease, options.pythonContainer)
+      .preparation,
     'not-prepared',
   );
   assert.equal(existsSync(path.join(options.serviceRoot, project.id)), false);
@@ -114,7 +126,10 @@ test('HLC rejects incomplete Python archive before touching active catalog', (t)
   mkdirSync(archive, { mode: 0o700 });
   renameSync(path.join(options.root, project.id), path.join(archive, project.id));
   writeFileSync(path.join(archive, project.id, 'retirement.json'), '{}', { mode: 0o600 });
-  assert.throws(() => restoreDraftArchive(options, project.id, approve('bad')), /never-provisioned/);
+  assert.throws(
+    () => restoreDraftArchive(options, project.id, approve('bad')),
+    /never-provisioned/,
+  );
   assert.deepEqual(projects.list(), []);
   assert.equal(existsSync(path.join(archive, project.id, 'retirement.json')), true);
 });
@@ -155,7 +170,10 @@ test('HLC restores staged Node releases with prior candidate and refuses changed
   const original = readFileSync(filename);
   const revision = inspectDraftArchive(options, created.id).revision;
   writeFileSync(filename, 'tampered');
-  assert.throws(() => restoreDraftArchive(options, created.id, approve(revision)), /digest mismatch/);
+  assert.throws(
+    () => restoreDraftArchive(options, created.id, approve(revision)),
+    /digest mismatch/,
+  );
   assert.deepEqual(projects.list(), []);
   writeFileSync(filename, original);
   assert.deepEqual(restoreDraftArchive(options, created.id, approve(revision)), {

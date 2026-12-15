@@ -374,8 +374,10 @@ export class SiteFleetHost {
   private async deleteSite<T extends { deleted: string }>(id: string, job: () => Promise<T> | T) {
     return this.lock(async () => {
       const result = await job();
-      if (this.root === path.join(os.homedir(), 'Projects', ROOT_NAME) &&
-          !discardTraffic(path.join(os.homedir(), '.local/state/pockethost/traffic-v1'), id))
+      if (
+        this.root === path.join(os.homedir(), 'Projects', ROOT_NAME) &&
+        !discardTraffic(path.join(os.homedir(), '.local/state/pockethost/traffic-v1'), id)
+      )
         throw new Error('Site removed; traffic cleanup requires reconciliation');
       return result;
     });
@@ -390,7 +392,9 @@ export class SiteFleetHost {
   }
 
   remove(id: string, expected: unknown) {
-    return this.deleteSite(id, () => this.archiveAdapter().remove(id, expected, () => this.inspect(id)));
+    return this.deleteSite(id, () =>
+      this.archiveAdapter().remove(id, expected, () => this.inspect(id)),
+    );
   }
 
   async create(name: string): Promise<FleetProject> {

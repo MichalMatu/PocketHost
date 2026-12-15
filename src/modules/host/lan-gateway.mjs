@@ -116,11 +116,24 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   // A restored down-only unit must be discovered by runsvdir before success.
   // Match exact archive routes; leave unrelated request budgets unchanged.
   if (requestPath === route && typeof route === 'string') {
-    const archive = /^\/api\/v1\/(node-projects\/node|python-projects\/python)-[a-f0-9]{32}\/(archive-revision|restore-archive|deletion-review|delete-archive|project-deletion-review|delete-project)$/.exec(route);
+    const archive =
+      /^\/api\/v1\/(node-projects\/node|python-projects\/python)-[a-f0-9]{32}\/(archive-revision|restore-archive|deletion-review|delete-archive|project-deletion-review|delete-project)$/.exec(
+        route,
+      );
     if (method === 'POST' && archive?.[2] === 'restore-archive') return 60000;
-    if (method === 'DELETE' && (archive?.[2] === 'delete-archive' || archive?.[2] === 'delete-project')) return 60000;
-    if (method === 'GET' && (archive?.[2] === 'archive-revision' || archive?.[2] === 'deletion-review' || archive?.[2] === 'project-deletion-review' ||
-        route === '/api/v1/python-projects/archived')) return 30000;
+    if (
+      method === 'DELETE' &&
+      (archive?.[2] === 'delete-archive' || archive?.[2] === 'delete-project')
+    )
+      return 60000;
+    if (
+      method === 'GET' &&
+      (archive?.[2] === 'archive-revision' ||
+        archive?.[2] === 'deletion-review' ||
+        archive?.[2] === 'project-deletion-review' ||
+        route === '/api/v1/python-projects/archived')
+    )
+      return 30000;
   }
   if (requestPath?.startsWith('/api/v1/sites')) return 30000;
   // Owner-approved Node installs, builds and runit lifecycle are longer than

@@ -36,7 +36,10 @@ test('HLC Static archive roundtrip retains ID, release history and stopped inten
   assert.equal(fleet.listArchived()[0].revision, revision);
   assert.equal(fleet.listArchived()[0].releases, 2);
   assert.equal(
-    readFileSync(path.join(root, '.retired', site.id, 'releases', latest.activeRelease, 'index.html'), 'utf8'),
+    readFileSync(
+      path.join(root, '.retired', site.id, 'releases', latest.activeRelease, 'index.html'),
+      'utf8',
+    ),
     '<h1>Two</h1>',
   );
   const restored = await fleet.restoreArchive(site.id, approve(revision));
@@ -59,7 +62,10 @@ test('HLC Static archive refuses stale approval and linked files', async (t) => 
   writeFileSync(foreign, 'keep');
   const link = path.join(root, site.id, 'activity.log');
   symlinkSync(foreign, link);
-  await assert.rejects(fleet.archive(site.id, approve(fleet.retirementRevision(site.id))), /linked/);
+  await assert.rejects(
+    fleet.archive(site.id, approve(fleet.retirementRevision(site.id))),
+    /linked/,
+  );
   assert.equal(readFileSync(foreign, 'utf8'), 'keep');
   rmSync(link);
   assert.equal(fleet.list()[0].id, site.id);
@@ -91,13 +97,18 @@ test('Static named deletion binds the full tree and preserves independent backup
   assert.equal(review.scopes[0].scope, 'project');
   assert.equal(review.state, 'reviewed-stopped');
   const approval = { approved: true, name: site.name, expectedRevision: review.revision };
-  await assert.rejects(fleet.deleteProject(site.id, { ...approval, name: 'wrong' }), /current deletion revision/);
+  await assert.rejects(
+    fleet.deleteProject(site.id, { ...approval, name: 'wrong' }),
+    /current deletion revision/,
+  );
   writeFileSync(file, '<h1>Two changed</h1>');
   await assert.rejects(fleet.deleteProject(site.id, approval), /current deletion revision/);
   assert.equal(readFileSync(file, 'utf8'), '<h1>Two changed</h1>');
   const current = fleet.deletionReview(site.id);
-  assert.deepEqual(await fleet.deleteProject(site.id, { ...approval, expectedRevision: current.revision }),
-    { deleted: site.id, revision: current.revision });
+  assert.deepEqual(
+    await fleet.deleteProject(site.id, { ...approval, expectedRevision: current.revision }),
+    { deleted: site.id, revision: current.revision },
+  );
   assert.equal(existsSync(path.join(root, site.id)), false);
   assert.equal(readFileSync(backup, 'utf8'), 'keep');
 });
@@ -111,10 +122,18 @@ test('Static archived deletion uses its own review, not restore revision or old 
   assert.equal(other.port, site.port);
   const review = fleet.deletionReview(site.id, true);
   assert.equal(review.scopes[0].scope, 'archive');
-  await assert.rejects(fleet.deleteArchived(site.id, { approved: true, name: site.name, expectedRevision: revision }),
-    /current deletion revision/);
-  assert.deepEqual(await fleet.deleteArchived(site.id, { approved: true, name: site.name, expectedRevision: review.revision }),
-    { deleted: site.id, revision: review.revision });
+  await assert.rejects(
+    fleet.deleteArchived(site.id, { approved: true, name: site.name, expectedRevision: revision }),
+    /current deletion revision/,
+  );
+  assert.deepEqual(
+    await fleet.deleteArchived(site.id, {
+      approved: true,
+      name: site.name,
+      expectedRevision: review.revision,
+    }),
+    { deleted: site.id, revision: review.revision },
+  );
   assert.equal(existsSync(path.join(root, '.retired', site.id)), false);
   assert.equal(fleet.list()[0].id, other.id);
 });

@@ -30,28 +30,35 @@ export async function readNodeProjectJson(
 /** Existing HTTP staging contract, separated from route orchestration. */
 export function stageNodeProject(host: NodeProjectHost, id: string, input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new RangeError('Invalid staged Node source')
+    throw new RangeError('Invalid staged Node source');
   }
-  const body = input as Record<string, unknown>
-  if (![
-        'expectedCandidate,expectedRevision,packageJson,packageLock,serverSource',
-        'expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource',
-        'assetFiles,expectedCandidate,expectedRevision,packageJson,packageLock,serverSource',
-        'assetFiles,expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource',
-      ].includes(Object.keys(body).sort().join(',')) ||
-      (body.expectedCandidate !== null &&
-       (typeof body.expectedCandidate !== 'string' ||
+  const body = input as Record<string, unknown>;
+  if (
+    ![
+      'expectedCandidate,expectedRevision,packageJson,packageLock,serverSource',
+      'expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource',
+      'assetFiles,expectedCandidate,expectedRevision,packageJson,packageLock,serverSource',
+      'assetFiles,expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource',
+    ].includes(Object.keys(body).sort().join(',')) ||
+    (body.expectedCandidate !== null &&
+      (typeof body.expectedCandidate !== 'string' ||
         !/^r-[a-f0-9]{32}$/.test(body.expectedCandidate))) ||
-      !Number.isSafeInteger(body.expectedRevision) ||
-      (body.expectedRevision as number) < 0 ||
-      (body.expectedRevision as number) > 30) {
-    throw new RangeError('Invalid Node source revision')
+    !Number.isSafeInteger(body.expectedRevision) ||
+    (body.expectedRevision as number) < 0 ||
+    (body.expectedRevision as number) > 30
+  ) {
+    throw new RangeError('Invalid Node source revision');
   }
-  return host.stage(id, {
-    packageJson: body.packageJson,
-    packageLock: body.packageLock,
-    serverSource: body.serverSource,
-    ...(body.extraFiles === undefined ? {} : { extraFiles: body.extraFiles }),
-    ...(body.assetFiles === undefined ? {} : { assetFiles: body.assetFiles }),
-  }, body.expectedCandidate as string | null, body.expectedRevision as number)
+  return host.stage(
+    id,
+    {
+      packageJson: body.packageJson,
+      packageLock: body.packageLock,
+      serverSource: body.serverSource,
+      ...(body.extraFiles === undefined ? {} : { extraFiles: body.extraFiles }),
+      ...(body.assetFiles === undefined ? {} : { assetFiles: body.assetFiles }),
+    },
+    body.expectedCandidate as string | null,
+    body.expectedRevision as number,
+  );
 }

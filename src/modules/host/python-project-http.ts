@@ -141,7 +141,8 @@ export function createPythonProjectHttpApi(
       })
     )
       return;
-    if (await serveRetainedArchives(request, response, authorized, workflow.archiveAccess())) return;
+    if (await serveRetainedArchives(request, response, authorized, workflow.archiveAccess()))
+      return;
     const route = request.url ?? '';
     const match =
       /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(

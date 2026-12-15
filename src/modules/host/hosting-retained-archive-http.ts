@@ -4,7 +4,14 @@ import os from 'node:os';
 import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
 import { restoreProvisionedNodeArchive } from './node-archive-restore.ts';
 import { portFree, readUnitStatusAsync } from './node-runit-probes.ts';
-import { inspectArchiveDeletion, deleteReviewedArchive, inspectActiveDraftDeletion, deleteReviewedActiveDraft, inspectStoppedProjectDeletion, deleteStoppedProject } from './hosting-archive-deletion.ts';
+import {
+  inspectArchiveDeletion,
+  deleteReviewedArchive,
+  inspectActiveDraftDeletion,
+  deleteReviewedActiveDraft,
+  inspectStoppedProjectDeletion,
+  deleteStoppedProject,
+} from './hosting-archive-deletion.ts';
 import { inspectDraftArchive, restoreDraftArchive } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
@@ -54,35 +61,57 @@ export function nodeArchiveAccess(
   const stoppedOptions = { ...context, free: portFree, status: readUnitStatusAsync };
   return {
     context,
-    ...(executionEnabled ? {
-      provisioned: {
-        inspect: (id: string) => inspectProvisionedNodeArchive(context, id),
-        ...(retire ? {
-          inspectStopped: (id: string) => inspectStoppedProjectDeletion(stoppedOptions, id),
-          deleteStopped: (id: string, approval: unknown) => deleteStoppedProject(stoppedOptions, id, approval, (reviewed) => {
-            const project = new NodeProjectHost(root).inspect(id);
-            if (project.name !== reviewed.name || project.candidateRelease !== reviewed.candidateRelease)
-              throw new Error('Node project changed before retirement');
-            return retire(id, { approved: true, expectedRevision: project.deploymentCount,
-              expectedCandidate: reviewed.candidateRelease, expectedActiveRelease: reviewed.activeRelease });
-          }),
-        } : {}),
-        restore: (id: string, approval: unknown) => restoreProvisionedNodeArchive({
-          ...context, free: portFree, status: readUnitStatusAsync,
-        }, id, approval),
-      },
-    } : {}),
+    ...(executionEnabled
+      ? {
+          provisioned: {
+            inspect: (id: string) => inspectProvisionedNodeArchive(context, id),
+            ...(retire
+              ? {
+                  inspectStopped: (id: string) => inspectStoppedProjectDeletion(stoppedOptions, id),
+                  deleteStopped: (id: string, approval: unknown) =>
+                    deleteStoppedProject(stoppedOptions, id, approval, (reviewed) => {
+                      const project = new NodeProjectHost(root).inspect(id);
+                      if (
+                        project.name !== reviewed.name ||
+                        project.candidateRelease !== reviewed.candidateRelease
+                      )
+                        throw new Error('Node project changed before retirement');
+                      return retire(id, {
+                        approved: true,
+                        expectedRevision: project.deploymentCount,
+                        expectedCandidate: reviewed.candidateRelease,
+                        expectedActiveRelease: reviewed.activeRelease,
+                      });
+                    }),
+                }
+              : {}),
+            restore: (id: string, approval: unknown) =>
+              restoreProvisionedNodeArchive(
+                {
+                  ...context,
+                  free: portFree,
+                  status: readUnitStatusAsync,
+                },
+                id,
+                approval,
+              ),
+          },
+        }
+      : {}),
   };
 }
 
 function adapter(access: Access, id: string) {
   const { context } = access;
-  const entry = listRetainedProjectArchives(context.root, context.kind).find((item) => item.id === id);
+  const entry = listRetainedProjectArchives(context.root, context.kind).find(
+    (item) => item.id === id,
+  );
   if (!entry || entry.state !== 'retained') throw new Error('Archive requires reconciliation');
-  if (entry.layout === 'draft') return {
-    inspect: () => inspectDraftArchive(context, id),
-    restore: (approval: unknown) => restoreDraftArchive(context, id, approval),
-  };
+  if (entry.layout === 'draft')
+    return {
+      inspect: () => inspectDraftArchive(context, id),
+      restore: (approval: unknown) => restoreDraftArchive(context, id, approval),
+    };
   if (entry.layout === 'provisioned' && access.provisioned) {
     const provisioned = access.provisioned;
     return {
@@ -96,10 +125,11 @@ function adapter(access: Access, id: string) {
 function activeDeletionAdapter(access: Access, id: string) {
   const { context } = access;
   const marker = path.join(context.root, id, '.pockethost-' + context.kind + '-runtime.json');
-  if (absent(marker)) return {
-    inspect: () => inspectActiveDraftDeletion(context, id),
-    remove: (approval: unknown) => deleteReviewedActiveDraft(context, id, approval),
-  };
+  if (absent(marker))
+    return {
+      inspect: () => inspectActiveDraftDeletion(context, id),
+      remove: (approval: unknown) => deleteReviewedActiveDraft(context, id, approval),
+    };
   const stopped = access.provisioned;
   if (!stopped?.inspectStopped || !stopped.deleteStopped)
     throw new Error('Stopped project deletion unavailable');
@@ -121,7 +151,9 @@ export async function serveRetainedArchives(
   const { context, serialize, readQuick } = access;
   const route = request.url ?? '';
   const match = new RegExp(
-    '^/(' + context.kind + '-[a-f0-9]{32})/(archive-revision|restore-archive|deletion-review|delete-archive|project-deletion-review|delete-project)$',
+    '^/(' +
+      context.kind +
+      '-[a-f0-9]{32})/(archive-revision|restore-archive|deletion-review|delete-archive|project-deletion-review|delete-project)$',
   ).exec(route);
   if (route !== '/archived' && !match) return false;
   const send = (status: number, body: unknown) => {
@@ -144,7 +176,8 @@ export async function serveRetainedArchives(
       send(200, await activeDeletionAdapter(access, match[1]!).inspect());
     } else if (
       (request.method === 'POST' && match?.[2] === 'restore-archive') ||
-      (request.method === 'DELETE' && (match?.[2] === 'delete-archive' || match?.[2] === 'delete-project'))
+      (request.method === 'DELETE' &&
+        (match?.[2] === 'delete-archive' || match?.[2] === 'delete-project'))
     ) {
       if (
         !request.headers.origin ||
@@ -159,7 +192,8 @@ export async function serveRetainedArchives(
       const id = match[1]!;
       const result = await serialize(async () => {
         await requireRetirementUnpublished(id, hasNamedPublication, readQuick);
-        if (match[2] === 'delete-project') return activeDeletionAdapter(access, id).remove(approval);
+        if (match[2] === 'delete-project')
+          return activeDeletionAdapter(access, id).remove(approval);
         const admitted = adapter(access, id);
         return match[2] === 'delete-archive'
           ? deleteReviewedArchive(context, id, approval)

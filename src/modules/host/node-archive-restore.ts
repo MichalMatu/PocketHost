@@ -1,8 +1,26 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { closeSync, lstatSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  lstatSync,
+  mkdirSync,
+  openSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  rmdirSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { absent, checkedDirectory, privateText, atomic } from './node-runit-storage.ts';
-import { digest, nodeLogRun, pollOwnedNode, runScript, type portFree, type readUnitStatusAsync } from './node-runit-probes.ts';
+import {
+  digest,
+  nodeLogRun,
+  pollOwnedNode,
+  runScript,
+  type portFree,
+  type readUnitStatusAsync,
+} from './node-runit-probes.ts';
 import { stored, RUNTIME_MARKER, UNIT_MARKER } from './node-runit-records.ts';
 import { NodeProjectHost, readVerifiedNodeRelease } from './node-project-host.ts';
 import { NodeProjectDataScope } from './node-project-data-scope.ts';
@@ -28,7 +46,11 @@ function privateDirectory(folder: string) {
 /** Same-ID stopped restore. Existing data/log paths remain untouched.
  * No process launch, package preparation, backup mutation or implicit publication.
  * A durable intent fences partial restoration; only generated metadata is removed. */
-export async function restoreProvisionedNodeArchive(options: Options, id: string, approval: unknown) {
+export async function restoreProvisionedNodeArchive(
+  options: Options,
+  id: string,
+  approval: unknown,
+) {
   const { root, serviceRoot, logRoot, registerFile, nodeDataRoot, free, status } = options;
   privateDirectory(root);
   const lock = path.join(root, '.node-ports.lock');
@@ -39,13 +61,22 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       const review = () => inspectProvisionedNodeArchive(options, id);
       const first = review();
       if (
-        !approval || typeof approval !== 'object' || Array.isArray(approval) ||
+        !approval ||
+        typeof approval !== 'object' ||
+        Array.isArray(approval) ||
         Object.keys(approval).sort().join(',') !== 'approved,expectedRevision' ||
-        !('approved' in approval) || approval.approved !== true ||
-        !('expectedRevision' in approval) || approval.expectedRevision !== first.revision
-      ) throw new Error('Node archive approval changed');
-      if (first.portReserved || first.catalogFull || readRunitRegistry(registerFile).length >= MAX_MANAGED ||
-          !(await free(first.port)))
+        !('approved' in approval) ||
+        approval.approved !== true ||
+        !('expectedRevision' in approval) ||
+        approval.expectedRevision !== first.revision
+      )
+        throw new Error('Node archive approval changed');
+      if (
+        first.portReserved ||
+        first.catalogFull ||
+        readRunitRegistry(registerFile).length >= MAX_MANAGED ||
+        !(await free(first.port))
+      )
         throw new Error('Node archive port or catalog unavailable');
       const current = review();
       if (current.revision !== first.revision || current.portReserved || current.catalogFull)
@@ -69,19 +100,34 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       const environment = config.persistentData
         ? { ...config.environment, POCKETHOST_DATA_DIR: path.join(nodeDataRoot, id) }
         : config.environment;
-      const run = runScript(path.join(target, 'releases', state.activeRelease),
-        state.port, state.readinessNonce, environment);
+      const run = runScript(
+        path.join(target, 'releases', state.activeRelease),
+        state.port,
+        state.readinessNonce,
+        environment,
+      );
       const log = nodeLogRun(logs);
       const marker = {
-        schema: 1, owner: 'pockethost-node-runit', projectId: id, unit: state.unit,
-        port: state.port, readinessNonce: state.readinessNonce,
-        runDigest: digest(run), logDigest: digest(log),
+        schema: 1,
+        owner: 'pockethost-node-runit',
+        projectId: id,
+        unit: state.unit,
+        port: state.port,
+        readinessNonce: state.readinessNonce,
+        runDigest: digest(run),
+        logDigest: digest(log),
       };
-      if (run !== privateText(path.join(oldUnit, 'run')) || log !== privateText(path.join(oldUnit, 'log/run')))
+      if (
+        run !== privateText(path.join(oldUnit, 'run')) ||
+        log !== privateText(path.join(oldUnit, 'log/run'))
+      )
         throw new Error('Node archived launch identity changed');
       const intent = path.join(entry, 'restore-intent.json');
-      writeFileSync(intent, JSON.stringify({ id, revision: first.revision }) + '\n',
-        { flag: 'wx', mode: 0o600, flush: true });
+      writeFileSync(intent, JSON.stringify({ id, revision: first.revision }) + '\n', {
+        flag: 'wx',
+        mode: 0o600,
+        flush: true,
+      });
       const stage = path.join(serviceRoot, '.node-restore-' + randomUUID());
       mkdirSync(stage, { mode: 0o700 });
       mkdirSync(path.join(stage, 'log'), { mode: 0o700 });
@@ -97,22 +143,38 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       admin.registerProvisioned(state.unit, { target: service, runSha256: marker.runDigest });
       const verifyStopped = () => {
         checkedDirectory(service);
-        return admin.isRegistered(state.unit) &&
+        return (
+          admin.isRegistered(state.unit) &&
           privateText(path.join(service, 'down'), 64) === '' &&
           digest(privateText(path.join(service, 'run'))) === marker.runDigest &&
           digest(privateText(path.join(service, 'log/run'))) === marker.logDigest &&
-          JSON.stringify(JSON.parse(privateText(path.join(service, UNIT_MARKER)))) === JSON.stringify(marker);
+          JSON.stringify(JSON.parse(privateText(path.join(service, UNIT_MARKER)))) ===
+            JSON.stringify(marker)
+        );
       };
-      const stopped = await pollOwnedNode(async (deadline) =>
-        (await status(service, deadline))?.startsWith('down:') && (await free(state.port)) &&
-        verifyStopped() ? true : null, 120, 30000);
+      const stopped = await pollOwnedNode(
+        async (deadline) =>
+          (await status(service, deadline))?.startsWith('down:') &&
+          (await free(state.port)) &&
+          verifyStopped()
+            ? true
+            : null,
+        120,
+        30000,
+      );
       if (!stopped) throw new Error('Restored Node unit stopped readback unconfirmed');
       const afterLogs = privateDirectory(logs);
       const afterProject = privateDirectory(folder);
-      if (afterLogs.ino !== logProof.ino || afterLogs.dev !== logProof.dev ||
-          afterProject.ino !== projectProof.ino || afterProject.dev !== projectProof.dev ||
-          !absent(target) || !verifyStopped() ||
-          JSON.stringify(new NodeProjectDataScope(root, nodeDataRoot).inspectRetained(id)) !== JSON.stringify(data))
+      if (
+        afterLogs.ino !== logProof.ino ||
+        afterLogs.dev !== logProof.dev ||
+        afterProject.ino !== projectProof.ino ||
+        afterProject.dev !== projectProof.dev ||
+        !absent(target) ||
+        !verifyStopped() ||
+        JSON.stringify(new NodeProjectDataScope(root, nodeDataRoot).inspectRetained(id)) !==
+          JSON.stringify(data)
+      )
         throw new Error('Node retained identity changed');
       readVerifiedNodeRelease(folder, state.activeRelease);
       verifyRetiredHostingUnitTree(oldUnit, [UNIT_MARKER]);
@@ -125,8 +187,11 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       if (!absent(folder) || moved.ino !== projectProof.ino || moved.dev !== projectProof.dev)
         throw new Error('Node project move unconfirmed');
       const projects = new NodeProjectHost(root);
-      if (projects.inspect(id).id !== id ||
-          JSON.stringify(stored(privateText(path.join(target, RUNTIME_MARKER)), id)) !== JSON.stringify(state))
+      if (
+        projects.inspect(id).id !== id ||
+        JSON.stringify(stored(privateText(path.join(target, RUNTIME_MARKER)), id)) !==
+          JSON.stringify(state)
+      )
         throw new Error('Node restored catalog readback unconfirmed');
       const result = { restored: id, state: 'stopped' as const, revision: first.revision };
       atomic(target, '.pockethost-node-restore.json', JSON.stringify(result) + '\n');
@@ -135,8 +200,14 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       rmdirSync(entry);
       if (!absent(entry)) throw new Error('Node restore archive cleanup unconfirmed');
       return result;
-    } finally { registryUnlock(); }
+    } finally {
+      registryUnlock();
+    }
   } finally {
-    try { releaseRecoveryLock(fd, lock); } finally { closeSync(fd); }
+    try {
+      releaseRecoveryLock(fd, lock);
+    } finally {
+      closeSync(fd);
+    }
   }
 }
