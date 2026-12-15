@@ -30,19 +30,19 @@ function render(ui: React.ReactElement) {
 async function unlockNodeOwner() {
   const fetchOriginal = globalThis.fetch
   vi.stubGlobal("fetch", (url: RequestInfo | URL, options?: RequestInit) => {
-    if (String(url) === "/api/v1/node-projects/owner-session") {
+    if (String(url) === "/api/v1/termux-admin?mode=hosting-security") {
       expect((options?.headers as Record<string, string>)["X-PocketHost-Node-Owner"])
         .toBe(OWNER_TOKEN)
       return Promise.resolve({ ok: true, json: async () => ({
-        configured: true, authorized: true,
+        configured: true, authorized: true, mode: "protected", selectedMode: "protected", policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false,
       }) })
     }
     return fetchOriginal(url, options)
   })
   const user = userEvent.setup()
-  await user.type(await screen.findByLabelText("Node owner token"), OWNER_TOKEN)
+  await user.type(await screen.findByLabelText("Owner token"), OWNER_TOKEN)
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
-  await screen.findByText("Owner authenticated for Node management.")
+  await screen.findByText("Owner access unlocked.")
 }
 
 it.each(["restored", "conflict", "readback-drift"] as const)(

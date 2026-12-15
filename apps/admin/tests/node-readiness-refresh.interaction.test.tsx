@@ -114,8 +114,13 @@ it("invalidates a prior local Node preview and rejects a different running relea
         candidateRelease: activeRelease, previousCandidate: null,
         deploymentCount: 1, createdAt: "2026-11-22T10:00:00Z",
       }] }) }
-    if (url.endsWith("/owner-session"))
-      return { ok: true, json: async () => ({ configured: true, authorized: true }) }
+    if (url === "/api/v1/termux-admin?mode=hosting-security") {
+      expect((options?.headers as Record<string, string>)["X-PocketHost-Node-Owner"]).toBe("A".repeat(40))
+      return { ok: true, json: async () => ({
+        configured: true, authorized: true, mode: "protected", selectedMode: "protected",
+        policyValid: true, nodeEnabled: true, pythonEnabled: true, localControl: false, restartRequired: false,
+      }) }
+    }
     if (url.endsWith("/releases"))
       return { ok: true, json: async () => ({ releases: [] }) }
     if (url.endsWith("/runtime"))
@@ -144,9 +149,9 @@ it("invalidates a prior local Node preview and rejects a different running relea
   await user.click(await screen.findByRole("button", { name: "Preview fixture" }))
   await waitFor(() => expect(screen.getByLabelText("Node runtime summary").textContent)
     .toContain("running"))
-  await user.type(screen.getByLabelText("Node owner token"), "A".repeat(40))
+  await user.type(screen.getByLabelText("Owner token"), "A".repeat(40))
   await user.click(screen.getByRole("button", { name: "Unlock management" }))
-  await screen.findByText("Owner authenticated for Node management.")
+  await screen.findByText("Owner access unlocked.")
   const button = screen.getByRole("button", { name: "Preview local response" })
   await user.click(button)
   await waitFor(() => expect(screen.getByLabelText("Local Node response").textContent)
