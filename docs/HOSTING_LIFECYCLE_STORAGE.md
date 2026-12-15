@@ -7,11 +7,11 @@ purpose: Owner-approved HLC direction and bounded implementation contract
 
 # Hosting Lifecycle & Storage Management (HLC)
 
-**HLC-00: architecture contract recorded. HLC-01: IN_PROGRESS (archive/restore source QA passed; permanent deletion review in progress).** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
+**HLC-00: architecture contract recorded. HLC-01: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
 
 ## Source baseline and reuse decisions
 
-Audited source `95c60561a7cc45ec649fb0ebee8d9751567cfb79`. Last attested LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`; qualified post-LIVE candidate `244ed527df464fb5a41395da39befcf672147c14` is not deployed. Reconcile the complete delta and freshly attest A8 and queue before runtime work. Existing closeout evidence is preserved in [QUALITY_GATES](QUALITY_GATES.md).
+Audited source `95c60561a7cc45ec649fb0ebee8d9751567cfb79`. Previous LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`; qualified management baseline `244ed527df464fb5a41395da39befcf672147c14` included in the guarded rollout of current LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. Existing closeout evidence is preserved in [QUALITY_GATES](QUALITY_GATES.md).
 
 | Existing implementation                                                                                                                                                                                     | Decision                                                                                                                                                       |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,7 +49,7 @@ Settings: one shared Project management section with Archive and Delete, existin
 
 ## Current HLC-01 checkpoint
 
-**Source functional QA PASS_SCOPED; final changed-source quality gates pending. NOT_DEPLOYED.**
+**Source functional QA PASS_SCOPED; final changed-source quality and guarded rollout PASS; DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.**
 
 - Static archive/restore/delete and Node/Python retained inventory and draft restore: scoped fixture QA passed.
 - Provisioned Python restore: [backend](https://github.com/MichalMatu/pockethost-a8-agent/commit/ec7b0a0f12317fe0a5f4a1c33de8eafa3fb4e572), [HTTP](https://github.com/MichalMatu/pockethost-a8-agent/commit/d604e21ab35ed75ec4ded898c9ced02780f3a1a3).
@@ -58,7 +58,7 @@ Settings: one shared Project management section with Archive and Delete, existin
 - Shared Project management: [Node/Python V2 (46/47)](https://github.com/MichalMatu/pockethost-a8-agent/commit/225257a76c0cb55009bd9ef88c7a3ba150de09ce), [V3 remaining test PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/168e3bf480d9d7949abb6234e77e87220639e963), [Static PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/858b8bf68820495c59119a76dd036c20d484312d). Archived projects in Backups & Recovery: [three focused UI files and admin types PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/4ee4838d9b907a1a200001c11c905b53f921aa00).
 - Generated dependency symlinks are reviewed as opaque entries below verified Node release node_modules or Python release venv only; unlink without traversal; external targets remain untouched. Data/source/log links, foreign entries, hardlinks and exceeded inventory budgets remain refused. [backend types and three focused test files PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/e660c160fe7064304035edc2845ff5646a9b9e52). Hardlink fixture may skip when Android disallows creation.
 - [A8 read-only tree audit](https://github.com/MichalMatu/pockethost-a8-agent/commit/120d6276094a6e947329670a0d428546ba3aa9a6): one active Static (6 entries), Node (9), Python (4); zero archives. No unsafe entries observed. Large real dependency trees, real retained projects and owner visual acceptance not qualified by this observation. Synthetic fixtures, not owner project deletion.
-- Last functional candidate: `1ff9aafe8a16670afb9ef5e926a453801e3420b2`. LIVE remains `36c76b208c4f921207fcacfd1b051f74ea7bdde0` per task guards. Reconcile entire LIVE-to-candidate delta; final quality, visual and guarded rollout remain pending. HLC-02 not started. Earlier failed receipts remain in private execution history.
+- Last functional candidate `1ff9aafe8a16670afb9ef5e926a453801e3420b2`; final exact source `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. [Quality V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/cbb5bfd79561632c63c949c1cc3c6a2cc24c2546): root types and five focused test files, changed format, docs, root lint, Markdown lint. [Preflight PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/b7bcfb16b797ad18fb737a36cb5837c4ae289580): full LIVE delta (87 files), UX-LOCK 264 paths, dependencies, rollback and protected services. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/df2904a3722d0a8fcdc8c22d9b5fea3c240531e2): three archive inventory endpoints on local and LAN, empty archives, existing fixture identities and SSH/MQTT preserved, raw origin denied. No owner-project lifecycle mutation. No full regression or coverage replay. Owner visual acceptance and real large dependency inventories remain NOT_RUN; HLC-02 not started. Earlier failed receipts remain in private execution history.
 
 ## Ordered work and gates
 
