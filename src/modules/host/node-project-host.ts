@@ -360,7 +360,7 @@ function verifySourceLayout(
   }
 }
 
-function validateMarker(raw: string, id: string): NodeProjectRecord {
+export function validateMarker(raw: string, id: string): NodeProjectRecord {
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('Invalid Node marker');
