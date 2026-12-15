@@ -3,7 +3,7 @@ import { lstatSync, readdirSync } from 'node:fs';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { NodeProjectHost, readVerifiedNodeRelease, validateMarker } from './node-project-host.ts';
 import { NodeProjectDataScope } from './node-project-data-scope.ts';
-import { digest, nodeLogRun, runScript } from './node-runit-probes.ts';
+import { digest, nodeLogRun, runScript, type portFree, type readUnitStatusAsync } from './node-runit-probes.ts';
 import { stored, RUNTIME_MARKER, UNIT_MARKER } from './node-runit-records.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
 import { attestRetiredPythonSupervisors as attestRetiredSupervisors } from './python-project-retirement.ts';
@@ -28,25 +28,30 @@ function privateDirectory(folder: string) {
 /** Read-only admission. Legacy archives have no completion receipt: only
  * exact detached unit/source/data identities are eligible for further review.
  * No runtime registration or data move is performed here. */
-export function inspectProvisionedNodeArchive(options: Options, id: string) {
+function inspectProvisionedNode(options: Options, id: string, live: boolean) {
   if (!/^node-[a-f0-9]{32}$/.test(id)) throw new RangeError('Invalid Node archive identity');
   const { root, serviceRoot, logRoot, registerFile, nodeDataRoot } = options;
   const entry = path.join(root + '-retired', id);
-  const folder = path.join(entry, 'project');
-  const unit = path.join(entry, 'unit');
   const name = nodeHostingUnitName(id);
+  const folder = live ? path.join(root, id) : path.join(entry, 'project');
+  const unit = live ? path.join(serviceRoot, name) : path.join(entry, 'unit');
   const logs = path.join(logRoot, name);
-  for (const dir of [root, root + '-retired', entry, folder, unit, logs, path.join(unit, 'log')])
+  for (const dir of [root, ...(live ? [] : [root + '-retired', entry]), folder, unit, logs, path.join(unit, 'log')])
     privateDirectory(dir);
   checkedDirectory(serviceRoot);
   checkedDirectory(logRoot);
-  if (
-    !absent(path.join(root, id)) ||
-    !absent(path.join(serviceRoot, name)) ||
-    readRunitRegistry(registerFile).some((item) => item.name === name) ||
-    readdirSync(entry).sort().join(',') !== 'project,unit' ||
-    !absent(path.join(folder, '.node-runtime.lock'))
-  ) throw new Error('Node archive incomplete or identity collision');
+  const registration = readRunitRegistry(registerFile).find((item) => item.name === name);
+  if (!absent(path.join(folder, '.node-runtime.lock')) ||
+      (live
+        ? !absent(entry) || !registration || registration.target !== unit
+        : !absent(path.join(root, id)) || !absent(path.join(serviceRoot, name)) ||
+          !!registration || readdirSync(entry).sort().join(',') !== 'project,unit'))
+    throw new Error('Node archive incomplete or identity collision');
+  if (live && !absent(root + '-retired')) {
+    privateDirectory(root + '-retired');
+    if (readdirSync(root + '-retired').length >= 32)
+      throw new Error('Node retirement capacity unavailable');
+  }
   const project = validateMarker(privateText(path.join(folder, '.pockethost-node.json'), 65536), id);
   const state = stored(privateText(path.join(folder, RUNTIME_MARKER)), id);
   if (state.desired !== 'stopped' || state.process !== null || state.recovery?.pending ||
@@ -63,7 +68,8 @@ export function inspectProvisionedNodeArchive(options: Options, id: string) {
   const verified = releases.map((release) => [release, readVerifiedNodeRelease(folder, release)] as const);
   const selected = verified.find(([release]) => release === state.activeRelease)![1];
   const config = parseNodeRuntimeConfig(JSON.parse(selected.source.manifest));
-  const data = new NodeProjectDataScope(root, nodeDataRoot).inspectRetained(id);
+  const dataScope = new NodeProjectDataScope(root, nodeDataRoot);
+  const data = live ? dataScope.inspect(id) : dataScope.inspectRetained(id);
   if (config.persistentData && (data.state !== 'owned-private' ||
       Object.values(data.categories).some((category) => category.directoryCount < 1)))
     throw new Error('Retained Node data storage incomplete');
@@ -77,6 +83,7 @@ export function inspectProvisionedNodeArchive(options: Options, id: string) {
     marker.schema !== 1 || marker.owner !== 'pockethost-node-runit' ||
     marker.projectId !== id || marker.unit !== name || marker.port !== state.port ||
     marker.readinessNonce !== state.readinessNonce ||
+    (live && registration?.runSha256 !== marker.runDigest) ||
     digest(run) !== marker.runDigest ||
     digest(log) !== marker.logDigest || log !== nodeLogRun(logs) ||
     run !== runScript(path.join(root, id, 'releases', state.activeRelease), state.port,
@@ -85,9 +92,10 @@ export function inspectProvisionedNodeArchive(options: Options, id: string) {
     (lstatSync(path.join(unit, 'run')).mode & 0o111) === 0 ||
     (lstatSync(path.join(unit, 'log/run')).mode & 0o111) === 0
   ) throw new Error('Retired Node unit identity changed');
-  attestRetiredSupervisors(unit);
+  if (!live) attestRetiredSupervisors(unit);
   const active = new NodeProjectHost(root).list();
   const reserved = active.some((item) => {
+    if (live && item.id === id) return false;
     const file = path.join(root, item.id, RUNTIME_MARKER);
     return !absent(file) && stored(privateText(file), item.id).port === state.port;
   });
@@ -95,6 +103,7 @@ export function inspectProvisionedNodeArchive(options: Options, id: string) {
   const revision = digest(JSON.stringify([
     project, state, marker, verified.map(([release, proof]) => [release, digest(JSON.stringify(proof.source))]),
     data, stat.dev, stat.ino, stat.mtimeMs,
+    ...(live ? [registration, 'active'] : []),
   ]));
   return {
     id, name: project.name, revision, port: state.port, portReserved: reserved,
@@ -104,4 +113,27 @@ export function inspectProvisionedNodeArchive(options: Options, id: string) {
     dataFiles: data.fileCount, dataBytes: data.totalBytes,
     state: 'attested-retained' as const,
   };
+}
+
+export function inspectProvisionedNodeArchive(options: Options, id: string) {
+  return inspectProvisionedNode(options, id, false);
+}
+
+/** Read-only admission for a future archive-then-delete operation.
+ * Active registry and stopped unit are proven independently. This is not a
+ * delete approval: exact content inventory and detach readback remain required. */
+export async function inspectStoppedProvisionedNode(
+  options: Options & { free: typeof portFree; status: typeof readUnitStatusAsync },
+  id: string,
+) {
+  const first = inspectProvisionedNode(options, id, true);
+  const service = path.join(options.serviceRoot, nodeHostingUnitName(id));
+  if (first.portReserved ||
+      !(await options.status(service, performance.now() + 2000))?.startsWith('down: ') ||
+      !(await options.free(first.port)))
+    throw new Error('Node deletion requires verified stopped unit and unoccupied port');
+  const current = inspectProvisionedNode(options, id, true);
+  if (first.revision !== current.revision || current.portReserved)
+    throw new Error('Node stopped project changed during review');
+  return { ...current, state: 'attested-stopped' as const };
 }

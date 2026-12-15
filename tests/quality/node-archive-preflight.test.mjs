@@ -6,9 +6,9 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, renameSync, readFileSync
 import { spawnSync } from 'node:child_process';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { restoreProvisionedNodeArchive } from '../../src/modules/host/node-archive-restore.ts';
-import { readRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
+import { readRunitRegistry, writeRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
 import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
-import { inspectProvisionedNodeArchive } from '../../src/modules/host/node-archive-preflight.ts';
+import { inspectProvisionedNodeArchive, inspectStoppedProvisionedNode } from '../../src/modules/host/node-archive-preflight.ts';
 import { digest, runScript, nodeLogRun } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { retireNodeProject } from '../../src/modules/host/node-project-retirement.ts';
@@ -58,6 +58,26 @@ for (const deleting of [false, true]) test(deleting ? 'provisioned Node deletion
   const file = path.join(nodeDataRoot, id, 'db/app.db');
   put(file, 'fixture data');
   put(path.join(logs, 'current'), 'fixture log');
+  const preflight = { root, serviceRoot, logRoot, registerFile, nodeDataRoot,
+    free: async () => true, status: async () => 'down: fixture' };
+  const registry = [{ name, target: service, addedAt: '2026-12-15T00:00:00Z', runSha256: digest(run) }];
+  await assert.rejects(inspectStoppedProvisionedNode(preflight, id), /collision/);
+  writeRunitRegistry(registerFile, registry);
+  const ready = await inspectStoppedProvisionedNode(preflight, id);
+  assert.equal(ready.state, 'attested-stopped');
+  assert.equal(ready.activeRelease, release);
+  assert.equal(ready.portReserved, false);
+  await assert.rejects(inspectStoppedProvisionedNode({ ...preflight, status: async () => 'run: fixture' }, id), /stopped/);
+  await assert.rejects(inspectStoppedProvisionedNode({ ...preflight, free: async () => false }, id), /unoccupied/);
+  put(path.join(service, 'run'), 'changed');
+  await assert.rejects(inspectStoppedProvisionedNode(preflight, id), /unit identity/);
+  put(path.join(service, 'run'), run);
+  assert.equal(existsSync(folder), true);
+  assert.equal(existsSync(service), true);
+  assert.equal(readFileSync(file, 'utf8'), 'fixture data');
+  assert.deepEqual(readRunitRegistry(registerFile), registry);
+  // Existing retirement fixture detaches by rename, not a real service operation.
+  writeRunitRegistry(registerFile, []);
   await retireNodeProject({ root, id,
     approval: { approved: true, expectedRevision: staged.deploymentCount,
       expectedCandidate: release, expectedActiveRelease: release },
