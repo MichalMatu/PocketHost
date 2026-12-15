@@ -17,6 +17,7 @@ The current tree holds **maintained reference documents** only. Retired checkpoi
 - [GitHub integration](GITHUB_INTEGRATION.md), [Python Hosting plan](PYTHON_HOSTING_PLAN.md).
 - [Historical 6 December night handoff (Git archive)](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/HANDOFF_NIGHT_2026-12-06.md).
 
+- [Hosting Lifecycle & Storage Management](HOSTING_LIFECYCLE_STORAGE.md).
 - [Node Hosting](NODE_HOSTING_LAN_MVP.md), [runit services](S1_RUNIT_REUSE.md), [historical MVP integration and Restic evidence](MVP_INTEGRATION_CHECKLIST.md).
 - [Test Lab](TEST_LAB.md), [off-device recovery design](P1_OFF_DEVICE_RESTIC_PLAN.md), [shared tunnel proposal](CLOUDFLARE_SHARED_TUNNEL_MVP.md).
 - [Navigation and screen map](NAVIGATION_MAP.md), [visual composition standard](VISUAL_COMPOSITION_STANDARD.md).
