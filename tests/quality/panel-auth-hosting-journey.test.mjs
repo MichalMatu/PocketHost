@@ -306,6 +306,16 @@ test('one actual HTTP owner session creates and stages isolated Static, Node and
       assert.equal(result.status, 200);
       assert.equal(result.data[key].length, 1);
     }
+    const second = await create(staticPath, 'owned-sites', 'Disposable deletion fixture');
+    assert.equal(second.status, 201);
+    const secondRoute = staticPath + '/' + second.data.site.id;
+    const review = await call(secondRoute + '/project-deletion-review');
+    assert.equal(review.status, 200);
+    const approval = { approved: true, name: review.data.name, expectedRevision: review.data.revision };
+    assert.deepEqual((await call(secondRoute + '/delete-project', {
+      method: 'DELETE', intent: 'owned-sites', data: approval,
+    })).data, { deleted: second.data.site.id, revision: approval.expectedRevision });
+    assert.equal((await call(staticPath)).data.sites.length, 1);
     assert.equal(
       (await call('/api/v1/panel-auth/logout', { method: 'POST', intent: 'panel-auth', data: {} }))
         .status,

@@ -14,6 +14,7 @@ import {
   renameSync,
   rmSync,
   writeFileSync,
+  type Stats,
 } from 'node:fs';
 import path from 'node:path';
 import { validateName, type RecordOnDisk, type FleetFile, type FleetProject } from './site-fleet-contract.ts';
@@ -135,7 +136,7 @@ export function verifyStaticSiteTree(folder: string) {
   const device = lstatSync(folder).dev;
   let entriesCount = 0;
   let bytes = 0;
-  const attest = (name: string, stat: ReturnType<typeof lstatSync>) => {
+  const attest = (name: string, stat: Stats) => {
     if (stat.uid !== process.getuid?.() || stat.dev !== device || (stat.mode & 0o022) !== 0)
       throw new Error('Unsafe or foreign site entry');
     entriesCount += 1;
