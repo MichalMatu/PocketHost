@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, lstatSync, openSync, readdirSync, renameSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
-import { NodeProjectHost, validateMarker } from './node-project-host.ts';
+import { NodeProjectHost, readVerifiedNodeRelease, validateMarker } from './node-project-host.ts';
 import { PythonProjectHost } from './python-project-host.ts';
 import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-file-attestation.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
@@ -61,12 +61,19 @@ function draft(options: Options, id: string) {
   const hash = createHash('sha256').update(marker).update(JSON.stringify(releases));
   let name: string;
   if (kind === 'node') {
-    // The existing source store expects root/id, while Node retirement wraps
-    // the project in an extra directory. Do not temporarily activate source
-    // just to verify it. This increment admits only empty Node drafts.
     const project = validateMarker(marker, id);
-    if (releases.length || project.candidateRelease || project.previousCandidate || project.history.length)
-      throw new Error('Staged Node archive requires full release attestation');
+    if (
+      [project.candidateRelease, project.previousCandidate].some(
+        (release) => release !== null && !releases.includes(release),
+      ) ||
+      (project.candidateRelease === null && releases.length !== 0)
+    )
+      throw new Error('Node archive candidate changed');
+    // Reuse the live source verifier without exposing the archive as active.
+    for (const release of releases) {
+      const verified = readVerifiedNodeRelease(folder, release);
+      hash.update(JSON.stringify(verified.source));
+    }
     name = project.name;
     if (new NodeProjectHost(root).list().length >= 8) throw new Error('Node project limit reached');
     // Detached data remains keyed by ID; never copy, reassign or delete it.

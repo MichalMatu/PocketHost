@@ -118,3 +118,51 @@ test('HLC rejects incomplete Python archive before touching active catalog', (t)
   assert.deepEqual(projects.list(), []);
   assert.equal(existsSync(path.join(archive, project.id, 'retirement.json')), true);
 });
+
+test('HLC restores staged Node releases with prior candidate and refuses changed source', async (t) => {
+  const options = fixture(t, 'node');
+  const projects = new NodeProjectHost(options.root);
+  const created = projects.create('Staged Node fixture');
+  const source = (version) => ({
+    packageJson: { name: 'node-fixture', version, scripts: { start: 'node server.mjs' } },
+    packageLock: {
+      name: 'node-fixture',
+      version,
+      lockfileVersion: 3,
+      packages: { '': { name: 'node-fixture', version } },
+    },
+    serverSource: 'console.log("fixture");',
+  });
+  const first = projects.stage(created.id, source('1.0.0')).project;
+  const second = projects.stage(created.id, source('1.0.1')).project;
+  await retireNodeProject({
+    root: options.root,
+    id: created.id,
+    approval: {
+      approved: true,
+      expectedRevision: second.deploymentCount,
+      expectedCandidate: second.candidateRelease,
+      expectedActiveRelease: null,
+    },
+    inspect: () => projects.inspect(created.id),
+    record: () => null,
+    stopped: async () => false,
+    detach: async () => assert.fail('Unexpected runtime detach'),
+    catalog: () => projects.list(),
+  });
+  const archive = path.join(options.root + '-retired', created.id, 'project');
+  const filename = path.join(archive, 'releases', first.candidateRelease, 'server.mjs');
+  const original = readFileSync(filename);
+  const revision = inspectDraftArchive(options, created.id).revision;
+  writeFileSync(filename, 'tampered');
+  assert.throws(() => restoreDraftArchive(options, created.id, approve(revision)), /digest mismatch/);
+  assert.deepEqual(projects.list(), []);
+  writeFileSync(filename, original);
+  assert.deepEqual(restoreDraftArchive(options, created.id, approve(revision)), {
+    restored: created.id,
+    state: 'not-provisioned',
+  });
+  assert.deepEqual(projects.inspect(created.id), second);
+  assert.equal(projects.candidates(created.id).length, 2);
+  assert.equal(projects.restoreCandidate(created.id).candidateRelease, first.candidateRelease);
+});
