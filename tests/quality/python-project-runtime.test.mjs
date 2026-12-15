@@ -19,6 +19,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
 import { inspectProvisionedPythonArchive } from '../../src/modules/host/python-archive-preflight.ts';
+import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { restoreProvisionedPythonArchive } from '../../src/modules/host/python-archive-restore.ts';
 import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
 import {
@@ -693,6 +694,9 @@ test('provisioned Python archive restores the same stopped runtime and data with
     free: async () => true,
     status: async () => 'down: fixture',
   };
+  const deletion = inspectArchiveDeletion({ ...options, kind: 'python', pythonContainer: options.container }, a.id);
+  assert.deepEqual(deletion.scopes.map((item) => item.scope), ['archive']);
+  assert.equal(deletion.state, 'reviewed-retained');
   const review = inspectProvisionedPythonArchive(options, a.id);
   await assert.rejects(restoreProvisionedPythonArchive(options, a.id, {
     approved: true, expectedRevision: 'stale',

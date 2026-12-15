@@ -24,7 +24,7 @@ function privateDirectory(folder: string): void {
     throw new Error('Untrusted archive directory');
 }
 
-function draft(options: Options, id: string) {
+function draft(options: Options, id: string, purpose: 'restore' | 'delete' = 'restore') {
   const { kind, root, serviceRoot, logRoot, registerFile } = options;
   if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
     throw new RangeError('Invalid archived project identity');
@@ -75,7 +75,7 @@ function draft(options: Options, id: string) {
       hash.update(JSON.stringify(verified.source));
     }
     name = project.name;
-    if (new NodeProjectHost(root).list().length >= 8) throw new Error('Node project limit reached');
+    if (purpose === 'restore' && new NodeProjectHost(root).list().length >= 8) throw new Error('Node project limit reached');
     // Detached data remains keyed by ID; never copy, reassign or delete it.
     if (!options.nodeDataRoot) throw new Error('Node data root is required');
     if (!absent(options.nodeDataRoot)) {
@@ -102,13 +102,19 @@ function draft(options: Options, id: string) {
     const candidate = project.candidateRelease;
     if (candidate === null ? releases.length !== 0 : !releases.includes(candidate))
       throw new Error('Python archive candidate changed');
-    if (new PythonProjectHost(root).list().length >= 8) throw new Error('Python project limit reached');
+    if (purpose === 'restore' && new PythonProjectHost(root).list().length >= 8) throw new Error('Python project limit reached');
   }
   return { folder, entry, target, summary: { id, kind, name, revision: hash.digest('hex') } };
 }
 
 export function inspectDraftArchive(options: Options, id: string) {
   return draft(options, id).summary;
+}
+
+/** Deletion review does not consume an active project slot. Other ownership
+ * and source checks remain identical to restore admission. */
+export function inspectDraftArchiveForDeletion(options: Options, id: string) {
+  return draft(options, id, 'delete').summary;
 }
 
 /** Caller must hold existing HTTP mutation scope and publication admission.

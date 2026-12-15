@@ -7,7 +7,7 @@ purpose: Owner-approved HLC direction and bounded implementation contract
 
 # Hosting Lifecycle & Storage Management (HLC)
 
-**HLC-00: architecture contract recorded; implementation NOT_STARTED.** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
+**HLC-00: architecture contract recorded. HLC-01: IN_PROGRESS (archive/restore source QA passed; permanent deletion review in progress).** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
 
 ## Source baseline and reuse decisions
 
@@ -46,6 +46,14 @@ One Restic engine, not necessarily one physical repository. Existing repositorie
 ### UX
 
 Settings: one shared Project management section with Archive and Delete, existing confirmation primitive, minimal meaningful text. Deployments: one release inventory with contextual actions; no extra Versions top-level tab. Backups: same scope-aware project component in each runtime, filtered by ID. Central Backups & Recovery: Projects / System / Archived, preserve existing system/workspace facilities without misleading labels; one refresh and existing loading/feedback primitives, no redundant navigation. Archive restore is distinct from backup restore. No new theme. Preserve immutable UX-LOCK; record narrowly justified exact exceptions for requested shared components, never move baseline.
+
+## Current HLC-01 checkpoint
+
+- Static archive/restore/delete API, retained Node/Python inventory and draft restore: scoped fixture QA passed.
+- Provisioned Python restore backend/API: scoped QA passed ([backend](https://github.com/MichalMatu/pockethost-a8-agent/commit/ec7b0a0f12317fe0a5f4a1c33de8eafa3fb4e572), [API](https://github.com/MichalMatu/pockethost-a8-agent/commit/d604e21ab35ed75ec4ded898c9ced02780f3a1a3)).
+- Provisioned Node restore: [backend](https://github.com/MichalMatu/pockethost-a8-agent/commit/91d0f5d081a4c3981b10d22eae261f53019f1315), [API V4](https://github.com/MichalMatu/pockethost-a8-agent/commit/769c64cd4ffee2bc4db5b969f6f14da4f1e432b8) scoped QA passed. Real isolated supervisor discovery and original log inode/record across rotation verified. Earlier failed API receipts remain retained.
+- Next: bounded read-only archive deletion inventory and explicit named revision-bound delete. Split roots and independent backups remain distinct; unknown/linked/over-budget trees require review. Deletion review is not deletion permission.
+- No HLC deployment, owner project mutation or owner visual acceptance. LIVE remains the previously attested SHA above.
 
 ## Ordered work and gates
 

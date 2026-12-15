@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { restoreProvisionedNodeArchive } from '../../src/modules/host/node-archive-restore.ts';
 import { readRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
+import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { inspectProvisionedNodeArchive } from '../../src/modules/host/node-archive-preflight.ts';
 import { digest, runScript, nodeLogRun } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
@@ -65,6 +66,9 @@ test('provisioned Node archive attests detached runtime, source and separate dat
   });
   const options = { root, serviceRoot, logRoot, registerFile, nodeDataRoot };
   const review = () => inspectProvisionedNodeArchive(options, id);
+  const deletion = inspectArchiveDeletion({ ...options, kind: 'node', pythonContainer: '' }, id);
+  assert.deepEqual(deletion.scopes.map((item) => item.scope), ['archive', 'data', 'logs']);
+  assert.equal(deletion.state, 'reviewed-retained');
   const result = review();
   assert.equal(result.state, 'attested-retained');
   assert.equal(result.activeRelease, release);
