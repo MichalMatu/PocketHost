@@ -419,7 +419,7 @@ test('Python publication requires owned access, approval and ready target, with 
   assert.equal((await call('/publication', undefined, access)).body.publications.length, 0);
 });
 
-test('provisioned Python archive HTTP restores stopped, rejects stale or published archive', async (t) => {
+for (const directDelete of [false, true]) test(directDelete ? 'provisioned Python direct deletion API preserves snapshot and rejects stale or published project' : 'provisioned Python archive HTTP restores stopped, rejects stale or published archive', async (t) => {
   const fds = [];
   t.after(() => { for (const fd of fds.splice(0)) closeSync(fd); });
   let published = false;
@@ -470,6 +470,30 @@ test('provisioned Python archive HTTP restores stopped, rejects stale or publish
     fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
   }
   const route = '/' + a.id;
+  if (directDelete) {
+    const auth = { 'x-pockethost-node-owner': token };
+    const backup = path.join(root, 'independent.snapshot');
+    writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+    assert.equal((await call(route + '/project-deletion-review')).status, 403);
+    const review = await call(route + '/project-deletion-review', undefined, auth);
+    assert.equal(review.status, 200, JSON.stringify(review.body));
+    assert.equal(review.body.state, 'reviewed-stopped');
+    const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
+    assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
+    assert.equal((await call(route + '/delete-project', { ...approval, expectedRevision: 'stale' }, {}, 'DELETE')).status, 409);
+    published = true;
+    assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 409);
+    published = false;
+    assert.equal(readFileSync(data, 'utf8'), 'fixture data');
+    assert.deepEqual(await call(route + '/delete-project', approval, {}, 'DELETE'), {
+      status: 200, body: { deleted: a.id, revision: review.body.revision },
+    });
+    assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+    assert.equal(existsSync(path.join(root, 'services', a.id)), false);
+    assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+    assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
+    return;
+  }
   assert.equal((await call(route + '/archive', {
     expectedName: a.name, expectedCreatedAt: a.createdAt,
     expectedCandidate: release, expectedActiveRelease: release, approved: true,

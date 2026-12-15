@@ -1,3 +1,4 @@
+import { inspectStoppedProjectDeletion, deleteStoppedProject } from './hosting-archive-deletion.ts';
 import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
 import { restoreProvisionedPythonArchive } from './python-archive-restore.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
@@ -93,6 +94,14 @@ export class PythonProjectWorkflow {
       context,
       provisioned: {
         inspect: (id: string) => inspectProvisionedPythonArchive(options, id),
+        inspectStopped: (id: string) => inspectStoppedProjectDeletion(options, id),
+        deleteStopped: (id: string, approval: unknown) => deleteStoppedProject(options, id, approval, (reviewed) => {
+          const project = this.projects.inspect(id);
+          if (project.name !== reviewed.name || project.candidateRelease !== reviewed.candidateRelease)
+            throw new Error('Python project changed before retirement');
+          return this.runtime.archiveProvisioned(id, reviewed.name, project.createdAt, true,
+            reviewed.candidateRelease, reviewed.activeRelease);
+        }),
         restore: (id: string, approval: unknown) => restoreProvisionedPythonArchive(options, id, approval),
       },
       serialize: this.serial,

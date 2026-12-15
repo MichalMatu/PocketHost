@@ -4,11 +4,14 @@ import os from 'node:os';
 import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
 import { restoreProvisionedNodeArchive } from './node-archive-restore.ts';
 import { portFree, readUnitStatusAsync } from './node-runit-probes.ts';
-import { inspectArchiveDeletion, deleteReviewedArchive, inspectActiveDraftDeletion, deleteReviewedActiveDraft } from './hosting-archive-deletion.ts';
+import { inspectArchiveDeletion, deleteReviewedArchive, inspectActiveDraftDeletion, deleteReviewedActiveDraft, inspectStoppedProjectDeletion, deleteStoppedProject } from './hosting-archive-deletion.ts';
 import { inspectDraftArchive, restoreDraftArchive } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
+import { absent } from './node-runit-storage.ts';
+import { NodeProjectHost } from './node-project-host.ts';
+import type { RemovalApproval } from './node-project-retirement.ts';
 import { readNodeProjectJson } from './node-project-http-body.ts';
 import type { QuickTunnelStatus } from './quick-tunnel-session.mjs';
 
@@ -20,6 +23,8 @@ type Access = {
   provisioned?: {
     inspect: (id: string) => unknown;
     restore: (id: string, approval: unknown) => Promise<unknown>;
+    inspectStopped?: (id: string) => Promise<unknown>;
+    deleteStopped?: (id: string, approval: unknown) => Promise<unknown>;
   };
 };
 
@@ -43,13 +48,25 @@ export function nodeArchiveAccess(
   root: string,
   roots: { serviceRoot: string; logRoot: string } | undefined,
   executionEnabled: boolean,
+  retire?: (id: string, approval: RemovalApproval) => Promise<unknown>,
 ): Pick<Access, 'context' | 'provisioned'> {
   const context = nodeArchiveContext(root, roots);
+  const stoppedOptions = { ...context, free: portFree, status: readUnitStatusAsync };
   return {
     context,
     ...(executionEnabled ? {
       provisioned: {
         inspect: (id: string) => inspectProvisionedNodeArchive(context, id),
+        ...(retire ? {
+          inspectStopped: (id: string) => inspectStoppedProjectDeletion(stoppedOptions, id),
+          deleteStopped: (id: string, approval: unknown) => deleteStoppedProject(stoppedOptions, id, approval, (reviewed) => {
+            const project = new NodeProjectHost(root).inspect(id);
+            if (project.name !== reviewed.name || project.candidateRelease !== reviewed.candidateRelease)
+              throw new Error('Node project changed before retirement');
+            return retire(id, { approved: true, expectedRevision: project.deploymentCount,
+              expectedCandidate: reviewed.candidateRelease, expectedActiveRelease: reviewed.activeRelease });
+          }),
+        } : {}),
         restore: (id: string, approval: unknown) => restoreProvisionedNodeArchive({
           ...context, free: portFree, status: readUnitStatusAsync,
         }, id, approval),
@@ -74,6 +91,22 @@ function adapter(access: Access, id: string) {
     };
   }
   throw new Error('Archive restore not supported for this layout');
+}
+
+function activeDeletionAdapter(access: Access, id: string) {
+  const { context } = access;
+  const marker = path.join(context.root, id, '.pockethost-' + context.kind + '-runtime.json');
+  if (absent(marker)) return {
+    inspect: () => inspectActiveDraftDeletion(context, id),
+    remove: (approval: unknown) => deleteReviewedActiveDraft(context, id, approval),
+  };
+  const stopped = access.provisioned;
+  if (!stopped?.inspectStopped || !stopped.deleteStopped)
+    throw new Error('Stopped project deletion unavailable');
+  return {
+    inspect: () => stopped.inspectStopped!(id),
+    remove: (approval: unknown) => stopped.deleteStopped!(id, approval),
+  };
 }
 
 /** Existing HTTP adapters attest host/origin before invoking this boundary.
@@ -108,7 +141,7 @@ export async function serveRetainedArchives(
       adapter(access, match[1]!); // Same retained-layout and runtime admission.
       send(200, inspectArchiveDeletion(context, match[1]!));
     } else if (request.method === 'GET' && match?.[2] === 'project-deletion-review') {
-      send(200, inspectActiveDraftDeletion(context, match[1]!));
+      send(200, await activeDeletionAdapter(access, match[1]!).inspect());
     } else if (
       (request.method === 'POST' && match?.[2] === 'restore-archive') ||
       (request.method === 'DELETE' && (match?.[2] === 'delete-archive' || match?.[2] === 'delete-project'))
@@ -126,7 +159,7 @@ export async function serveRetainedArchives(
       const id = match[1]!;
       const result = await serialize(async () => {
         await requireRetirementUnpublished(id, hasNamedPublication, readQuick);
-        if (match[2] === 'delete-project') return deleteReviewedActiveDraft(context, id, approval);
+        if (match[2] === 'delete-project') return activeDeletionAdapter(access, id).remove(approval);
         const admitted = adapter(access, id);
         return match[2] === 'delete-archive'
           ? deleteReviewedArchive(context, id, approval)

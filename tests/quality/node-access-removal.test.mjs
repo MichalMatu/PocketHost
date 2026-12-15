@@ -627,6 +627,32 @@ test('provisioned Node archive API requires exact owner and publication admissio
     });
     assert.ok(retained, 'Original log inode and complete record must survive in current or rotation: ' + JSON.stringify(logFiles));
     assert.equal(existsSync(entry), false);
+    const deletionReview = await call(route + '/project-deletion-review', undefined, auth);
+    assert.equal(deletionReview.status, 200, JSON.stringify(deletionReview.body));
+    assert.equal(deletionReview.body.state, 'reviewed-stopped');
+    const deletion = { approved: true, name: project.name, expectedRevision: deletionReview.body.revision };
+    assert.equal((await call(route + '/delete-project', deletion, {}, 'DELETE')).status, 403);
+    assert.equal((await call(route + '/delete-project', { ...deletion, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
+    published = true;
+    assert.equal((await call(route + '/delete-project', deletion, auth, 'DELETE')).status, 409);
+    published = false;
+    assert.equal(existsSync(folder), true);
+    const deleted = await call(route + '/delete-project', deletion, auth, 'DELETE');
+    assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+    assert.equal(existsSync(folder), false);
+    assert.equal(existsSync(path.join(serviceRoot, unit)), false);
+    if (deleted.body.state === 'archived-review-required') {
+      // The real logger may change its files during detachment. Never report
+      // that case as deletion; the exact project and log remain retained.
+      assert.equal(deleted.body.archived, id);
+      assert.equal(existsSync(path.join(entry, 'project')), true);
+      assert.equal(existsSync(logs), true);
+      assert.equal((await call('/archived', undefined, auth)).body.archives[0].id, id);
+    } else {
+      assert.deepEqual(deleted.body, { deleted: id, revision: deletion.expectedRevision });
+      assert.equal(existsSync(entry), false);
+      assert.equal(existsSync(logs), false);
+    }
   }, publications);
 });
 

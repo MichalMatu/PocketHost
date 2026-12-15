@@ -112,7 +112,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
           settings: (id, change) => change === undefined ? runtime!.recoverySettings(id) : serial(() => runtime!.recoverySettings(id, change)),
         })) return
         if (await serveRetainedArchives(request, response, ownerAuthorized(request), {
-          ...nodeArchiveAccess(nodeRoot, roots, executionEnabled), serialize: serial,
+          ...nodeArchiveAccess(nodeRoot, roots, executionEnabled, (id, approval) => runtime!.removeProject(id, approval)), serialize: serial,
           readQuick: key => publications.status(key),
         })) return
         const route = request.url?.split("?")[0] ?? ""

@@ -307,7 +307,7 @@ async function stoppedDeletionPlan(options: StoppedOptions, id: string) {
   if (unitProof.dev !== currentUnit.dev || unitProof.ino !== currentUnit.ino)
     throw new Error('Stopped unit identity changed');
   // No absolute paths or runtime configuration are returned to the caller.
-  return { scopes, unitProof, inventory, summary: {
+  return { scopes, unitProof, inventory, reviewed, summary: {
     id, kind, name: reviewed.name, layout: 'provisioned' as const,
     revision: hash.digest('hex'), scopes: inventory.reports,
     entries: inventory.count, bytes: inventory.bytes, state: 'reviewed-stopped' as const,
@@ -333,7 +333,7 @@ function relativeProofs(entries: ProofEntry[], folder: string) {
  * An archive that changed during detach is retained for a new explicit review.
  * Final deletion rechecks the exact archived revision under its existing locks. */
 export async function deleteStoppedProject(
-  options: StoppedOptions, id: string, approval: unknown, retire: () => Promise<unknown>,
+  options: StoppedOptions, id: string, approval: unknown, retire: (reviewed: { name: string; candidateRelease: string | null; activeRelease: string }) => Promise<unknown>,
 ) {
   const before = await stoppedDeletionPlan(options, id);
   const { summary } = before;
@@ -343,7 +343,8 @@ export async function deleteStoppedProject(
       !('name' in approval) || approval.name !== summary.name ||
       !('expectedRevision' in approval) || approval.expectedRevision !== summary.revision)
     throw new Error('Explicit stopped project name and current deletion revision required');
-  await retire();
+  if (!before.reviewed.activeRelease) throw new Error('Stopped release proof missing');
+  await retire({ name: summary.name, candidateRelease: before.reviewed.candidateRelease, activeRelease: before.reviewed.activeRelease });
   if (!absent(path.join(options.root, id)))
     throw new Error('Stopped project retirement readback unconfirmed');
   const retained = listRetainedProjectArchives(options.root, options.kind)
