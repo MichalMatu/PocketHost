@@ -31,7 +31,7 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
     finally { flight.current = false; onBusy(false) }
   }
   return <WorkspaceCard title="Project management">
-    <ProjectManagementActions name={project.name} archiveTitle="Archive Python project"
+    <ProjectManagementActions<ProjectDeletionReview> name={project.name} archiveTitle="Archive Python project"
       scope={JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port, token, refreshVersion])}
       enabled={!blocked} reviewDeletion={signal => reviewProjectDeletion(target, token, signal)}
       onArchive={() => run()} onDelete={run} />
