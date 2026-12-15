@@ -1,8 +1,9 @@
 import { useState, useRef } from "react"
-import { Button } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
-import { useActionConfirmation } from "@/components/action-confirmation"
-import { archivePythonProject, type PythonProject, type PythonCatalog } from "./python-project-client"
+import { ProjectManagementActions } from "../../hosting/project-management-actions"
+import { deleteHostingProject, reviewProjectDeletion, type ProjectDeletionReview } from "../../hosting/hosting-lifecycle-client"
+import { useHostingToast } from "../../use-hosting-toast"
+import { archivePythonProject, readPythonCatalog, type PythonProject, type PythonCatalog } from "./python-project-client"
 
 export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived, refreshVersion }: {
   project: PythonProject; token: string; enabled: boolean; onBusy: (busy: boolean) => void
@@ -10,29 +11,30 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
 }) {
   const [failedAt, setFailedAt] = useState<number | null>(null)
   const flight = useRef(false)
+  const notify = useHostingToast("success")
   const unprovisioned = project.state === "not-provisioned" && project.activeRelease === null && project.port === null
   const stopped = project.state === "stopped" && project.activeRelease !== null && project.port !== null
   const blocked = !enabled || (!unprovisioned && !stopped) || failedAt === refreshVersion
-  const confirmation = useActionConfirmation(JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port]), !blocked)
-  const archive = async () => {
+  const target = { kind: "python" as const, id: project.id, name: project.name }
+  const run = async (deletion?: ProjectDeletionReview) => {
     if (blocked || flight.current) return
-    if (!await confirmation.confirm({ title: "Archive Python project",
-      description: "Remove " + project.name + " from Hosting? Its files will be retained.",
-      confirmLabel: "Archive", destructive: true })) return
-    if (flight.current) return
     flight.current = true
     onBusy(true)
-    try { onArchived(await archivePythonProject(project, token)) }
-    catch { setFailedAt(refreshVersion) }
+    try {
+      if (!deletion) { onArchived(await archivePythonProject(project, token)); return }
+      const result = await deleteHostingProject(target, deletion, token)
+      const catalog = await readPythonCatalog(token)
+      if (catalog.projects.some(row => row.id === project.id)) throw new Error("Project still in catalog")
+      notify(result === "deleted" ? "Project permanently deleted." : "Project archived, not deleted. Review the archive before continuing.")
+      onArchived(catalog)
+    } catch { setFailedAt(refreshVersion) }
     finally { flight.current = false; onBusy(false) }
   }
-  return <WorkspaceCard title="Danger zone">
-    <p className="text-sm text-muted-foreground">Remove the project from Hosting while retaining its files, data and logs in PocketHost-PythonProjects/.retired.</p>
-    {project.state === "running" && <p className="text-sm text-muted-foreground">Stop the application before archiving.</p>}
-    {project.state === "unknown" && <p className="text-sm text-muted-foreground">The runtime must be verified before archiving.</p>}
-    {unprovisioned && project.candidateRelease && <p className="text-sm text-muted-foreground">Only untouched source releases can be archived. Prepared or partial releases require reconciliation.</p>}
-    <Button variant="destructive" disabled={blocked} onClick={() => void archive()}>Archive project</Button>
-    {failedAt === refreshVersion && <p role="alert" className="text-sm text-destructive">Archive outcome unconfirmed. Refresh the catalog before continuing.</p>}
-    {confirmation.dialog}
+  return <WorkspaceCard title="Project management">
+    <ProjectManagementActions name={project.name} archiveTitle="Archive Python project"
+      scope={JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port, token, refreshVersion])}
+      enabled={!blocked} reviewDeletion={signal => reviewProjectDeletion(target, token, signal)}
+      onArchive={() => run()} onDelete={run} />
+    {failedAt === refreshVersion && <p role="alert" className="text-sm text-destructive">Project operation unconfirmed. Refresh the catalog before continuing.</p>}
   </WorkspaceCard>
 }

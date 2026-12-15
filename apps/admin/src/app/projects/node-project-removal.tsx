@@ -1,29 +1,16 @@
-import { Button } from "@/components/ui/button"
-import { useActionConfirmation } from "@/components/action-confirmation"
+import { ProjectManagementActions } from "../hosting/project-management-actions"
+import { reviewProjectDeletion, type ProjectDeletionReview } from "../hosting/hosting-lifecycle-client"
 import type { Project, RuntimeState } from "./node-project-client"
 
-export function NodeProjectRemoval({ project, runtime, disabled, onRemove, standalone = false }: {
-  project: Project; runtime: RuntimeState | null; disabled: boolean; onRemove: () => void; standalone?: boolean
+export function NodeProjectRemoval({ project, runtime, disabled, token, onRemove, onDelete, standalone = false }: {
+  project: Project; runtime: RuntimeState | null; disabled: boolean; token: string
+  onRemove: () => void; onDelete: (review: ProjectDeletionReview) => void; standalone?: boolean
 }) {
   const stopped = runtime?.desired === "stopped" &&
     (runtime.state === "stopped" || runtime.state === "not-provisioned")
-  const confirmation = useActionConfirmation(
-    JSON.stringify([project.id, project.name, runtime]), !disabled && stopped,
-  )
-  return <section className={standalone ? "space-y-2" : "space-y-2 rounded-md border p-3"} aria-label="Archive Node project">
-    <p className="text-sm text-muted-foreground">
-      Archive this stopped project from Hosting. Source, data and logs are retained. Archived project files: File Manager → Home → PocketHost-NodeProjects-retired.
-      {!stopped && (runtime?.state === "stopped" && runtime.desired === "running"
-        ? " Confirm stopped state above first." : " Review runtime and stop the project first.")}
-    </p>
-    <Button variant="destructive" disabled={disabled || !stopped} onClick={async () => {
-      if (await confirmation.confirm({
-        title: "Archive Node project",
-        description: "Archive " + project.name + "? Source, data and logs will be retained.",
-        confirmLabel: "Archive",
-        destructive: true,
-      })) onRemove()
-    }}>Archive project</Button>
-    {confirmation.dialog}
-  </section>
+  return <ProjectManagementActions name={project.name} archiveTitle="Archive Node project"
+    scope={JSON.stringify([project.id, project.name, project.deploymentCount, project.candidateRelease, runtime, token])}
+    enabled={!disabled && stopped} standalone={standalone}
+    reviewDeletion={signal => reviewProjectDeletion({ kind: "node", id: project.id, name: project.name }, token, signal)}
+    onArchive={onRemove} onDelete={onDelete} />
 }

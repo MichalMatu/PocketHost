@@ -1,0 +1,69 @@
+import { z } from "zod"
+
+const targets = {
+  node: ["/api/v1/node-projects", "owned-node-project", "node"],
+  python: ["/api/v1/python-projects", "owned-python-project", "python"],
+} as const
+
+export type LifecycleKind = keyof typeof targets
+const revision = z.string().regex(/^[a-f0-9]{64}$/)
+const reviewSchema = z.object({
+  id: z.string(), kind: z.enum(["node", "python"]), name: z.string().min(1),
+  layout: z.enum(["draft", "provisioned"]), revision,
+  scopes: z.array(z.object({
+    scope: z.enum(["project", "data", "logs", "archive"]),
+    entries: z.number().int().nonnegative(), bytes: z.number().int().nonnegative(),
+  }).strict()).min(1).max(3),
+  entries: z.number().int().nonnegative(), bytes: z.number().int().nonnegative(),
+  state: z.enum(["reviewed-retained", "reviewed-stopped"]),
+}).strict()
+export type ProjectDeletionReview = z.infer<typeof reviewSchema>
+type Target = { kind: LifecycleKind; id: string; name: string }
+
+function address(target: Target, action: string) {
+  const [root, intent, prefix] = targets[target.kind]
+  if (!new RegExp("^" + prefix + "-[a-f0-9]{32}$").test(target.id))
+    throw new Error("Invalid project identity")
+  return { url: root + "/" + target.id + "/" + action, intent }
+}
+
+export async function reviewProjectDeletion(target: Target, token: string, signal?: AbortSignal) {
+  const { url } = address(target, "project-deletion-review")
+  const response = await fetch(url, {
+    credentials: "same-origin", cache: "no-store",
+    headers: token ? { "X-PocketHost-Node-Owner": token } : {},
+    signal: signal ?? AbortSignal.timeout(30_000),
+  })
+  if (!response.ok) throw new Error("Deletion review unavailable. Refresh and verify the stopped project.")
+  const review = reviewSchema.parse(await response.json())
+  if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name ||
+      review.scopes[0]?.scope !== "project" ||
+      review.entries !== review.scopes.reduce((sum, scope) => sum + scope.entries, 0) ||
+      review.bytes !== review.scopes.reduce((sum, scope) => sum + scope.bytes, 0))
+    throw new Error("Deletion review identity changed")
+  return review
+}
+
+export async function deleteHostingProject(target: Target, review: ProjectDeletionReview, token: string) {
+  if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name)
+    throw new Error("Deletion approval identity changed")
+  const { url, intent } = address(target, "delete-project")
+  const response = await fetch(url, {
+    method: "DELETE", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": intent,
+      ...(token ? { "X-PocketHost-Node-Owner": token } : {}) },
+    body: JSON.stringify({ approved: true, name: target.name, expectedRevision: revision.parse(review.revision) }),
+  })
+  if (!response.ok) throw new Error("Deletion outcome unconfirmed. Refresh before another operation.")
+  const receipt = z.union([
+    z.object({ deleted: z.string(), revision }).strict(),
+    z.object({ archived: z.string(), state: z.literal("archived-review-required") }).strict(),
+  ]).parse(await response.json())
+  if ("deleted" in receipt) {
+    if (receipt.deleted !== target.id || receipt.revision !== review.revision)
+      throw new Error("Deletion receipt changed")
+    return "deleted" as const
+  }
+  if (receipt.archived !== target.id) throw new Error("Archive receipt changed")
+  return "archived-review-required" as const
+}

@@ -148,7 +148,7 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
           <NodeLocalResponseBody controller={c} />
           <NodeFeedback controller={c} showDiagnostics={false} scope="runtime" />
         </WorkspaceCard>
-        <WorkspaceCard title="Danger zone"><NodeRemoveView standalone controller={c} onRemoved={onRemoved} /></WorkspaceCard>
+        <WorkspaceCard title="Project management"><NodeRemoveView standalone controller={c} onRemoved={onRemoved} /></WorkspaceCard>
       </>}</ProjectWorkspacePanel>
   </ProjectWorkspace>
 }
