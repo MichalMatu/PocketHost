@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, renameSync, readFileSync, existsSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, renameSync, readFileSync, existsSync, unlinkSync, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { restoreProvisionedNodeArchive } from '../../src/modules/host/node-archive-restore.ts';
@@ -60,6 +60,14 @@ for (const deleting of [false, true, 'direct', 'changed']) test(deleting === 'di
   put(path.join(logs, 'current'), 'fixture log');
   const preflight = { root, serviceRoot, logRoot, registerFile, nodeDataRoot,
     free: async () => true, status: async () => 'down: fixture' };
+  // Package-manager links are opaque deletion entries, never followed.
+  const dependency = path.join(folder, 'releases', release, 'node_modules');
+  mkdirSync(dependency, { mode: 0o700 });
+  mkdirSync(path.join(dependency, '.bin'), { mode: 0o700 });
+  const external = path.join(home, 'protected-target');
+  put(external, 'preserve target');
+  symlinkSync(external, path.join(dependency, '.bin', 'fixture'));
+  symlinkSync('../missing-package/bin', path.join(dependency, '.bin', 'dangling'));
   const registry = [{ name, target: service, addedAt: '2026-12-15T00:00:00Z', runSha256: digest(run) }];
   await assert.rejects(inspectStoppedProvisionedNode(preflight, id), /collision/);
   writeRunitRegistry(registerFile, registry);
@@ -114,6 +122,7 @@ for (const deleting of [false, true, 'direct', 'changed']) test(deleting === 'di
     }
     assert.equal(existsSync(folder), false);
     assert.equal(readFileSync(backup, 'utf8'), 'backup');
+    assert.equal(readFileSync(external, 'utf8'), 'preserve target');
     return;
   }
   // Existing retirement fixture detaches by rename, not a real service operation.
@@ -164,6 +173,7 @@ for (const deleting of [false, true, 'direct', 'changed']) test(deleting === 'di
     assert.equal(existsSync(path.join(nodeDataRoot, id)), false);
     assert.equal(existsSync(logs), false);
     assert.equal(readFileSync(backup, 'utf8'), 'backup');
+    assert.equal(readFileSync(external, 'utf8'), 'preserve target');
     assert.equal(projects.inspect(other.id).id, other.id);
     assert.equal(existsSync(path.join(root, other.id, '.pockethost-node-runtime.json')), true);
     return;

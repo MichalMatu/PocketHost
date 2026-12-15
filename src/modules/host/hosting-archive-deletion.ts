@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { closeSync, lstatSync, mkdirSync, openSync, opendirSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
+import { closeSync, lstatSync, mkdirSync, openSync, opendirSync, readdirSync, readlinkSync, renameSync, rmdirSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
 import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-file-attestation.ts';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { inspectActiveDraftForDeletion, inspectDraftArchiveForDeletion } from './hosting-draft-restore.ts';
@@ -36,10 +36,19 @@ function distinctRoots(roots: string[]) {
   }
 }
 
-type ProofEntry = { absolute: string; stat: Stats };
+type ProofEntry = { absolute: string; stat: Stats; link?: string };
 type Scope = { label: string; folder: string };
 
-function scanDeletionScopes(scopes: Scope[], layout: 'draft' | 'provisioned', hash: ReturnType<typeof createHash>) {
+// Admit links only below verified release dependency directories, never their targets.
+function generatedLink(kind: Options['kind'], label: string, layout: 'draft' | 'provisioned', relative: string) {
+  if (label !== 'project' && label !== 'archive') return false;
+  const wrapped = label === 'archive' && (kind === 'node' || layout === 'provisioned');
+  const name = wrapped && relative.startsWith('project/') ? relative.slice(8) : wrapped ? '' : relative;
+  const dependency = kind === 'node' ? 'node_modules' : 'venv';
+  return new RegExp('^releases/r-[a-f0-9]{32}/' + dependency + '/.+$').test(name);
+}
+
+function scanDeletionScopes(scopes: Scope[], kind: Options['kind'], layout: 'draft' | 'provisioned', hash: ReturnType<typeof createHash>) {
   const started = performance.now();
   let count = 0;
   let bytes = 0;
@@ -52,8 +61,19 @@ function scanDeletionScopes(scopes: Scope[], layout: 'draft' | 'provisioned', ha
       if (++count > MAX_ENTRIES || depth > MAX_DEPTH || performance.now() - started > MAX_MS)
         throw new Error('Archive deletion inventory budget exceeded');
       const stat = lstatSync(absolute);
-      if (stat.uid !== process.getuid?.() || stat.dev !== device || stat.isSymbolicLink())
-        throw new Error('Foreign or linked archive deletion entry');
+      if (stat.uid !== process.getuid?.() || stat.dev !== device)
+        throw new Error('Foreign archive deletion entry');
+      if (stat.isSymbolicLink()) {
+        if (!generatedLink(kind, label, layout, relative) || stat.nlink !== 1)
+          throw new Error('Foreign or linked archive deletion entry');
+        const link = readlinkSync(absolute);
+        if (!link || Buffer.byteLength(link) > 4096 || /[\u0000-\u001f\u007f]/.test(link))
+          throw new Error('Unsafe generated dependency link');
+        proofEntries.push({ absolute, stat, link });
+        hash.update(JSON.stringify([label, relative, stat.dev, stat.ino, stat.mode, stat.nlink,
+          stat.size, stat.mtimeMs, stat.ctimeMs, link]));
+        return;
+      }
       const fifo = layout === 'provisioned' && label === 'archive' &&
         /^unit\/(?:log\/)?supervise\/(?:ok|control)$/.test(relative) && stat.isFIFO();
       if (stat.isDirectory()) {
@@ -137,7 +157,7 @@ function deletionPlan(options: Options, id: string, activeDraft = false) {
   }
   if (reviewed.name !== catalog.name) throw new Error('Archive deletion name changed');
   const hash = createHash('sha256').update(JSON.stringify(activeDraft ? [kind, id, catalog.layout, reviewed.revision, 'active'] : [kind, id, catalog.layout, reviewed.revision]));
-  const { proofEntries, reports, count, bytes } = scanDeletionScopes(scopes, catalog.layout, hash);
+  const { proofEntries, reports, count, bytes } = scanDeletionScopes(scopes, kind, catalog.layout, hash);
   return { entry, archiveEntry, proofEntries, summary: { id, kind, name: reviewed.name, layout: catalog.layout,
     revision: hash.digest('hex'), scopes: reports, entries: count, bytes,
     state: 'reviewed-retained' as const } };
@@ -148,13 +168,19 @@ export function inspectArchiveDeletion(options: Options, id: string) {
   return deletionPlan(options, id).summary;
 }
 
-function removeReviewedEntry(absolute: string, before: Stats) {
+function removeReviewedEntry(absolute: string, before: Stats, link?: string) {
   checkedDirectory(path.dirname(absolute));
   const now = lstatSync(absolute);
   if (now.uid !== before.uid || now.dev !== before.dev || now.ino !== before.ino ||
-      now.mode !== before.mode || now.isSymbolicLink())
+      now.mode !== before.mode || now.isSymbolicLink() !== (link !== undefined))
     throw new Error('Archive deletion identity changed; reconciliation required');
-  if (before.isDirectory()) {
+  if (link !== undefined) {
+    if (now.nlink !== 1 || now.size !== before.size || now.mtimeMs !== before.mtimeMs ||
+        now.ctimeMs !== before.ctimeMs || readlinkSync(absolute) !== link)
+      throw new Error('Generated dependency link changed; reconciliation required');
+    // Unlink only the reviewed directory entry, never its target.
+    unlinkSync(absolute);
+  } else if (before.isDirectory()) {
     // Child removal changes directory timestamps and link counts. rmdir
     // refuses unexpected remaining entries; never recursively sweep them.
     checkedDirectory(absolute);
@@ -234,7 +260,7 @@ function deleteReviewed(options: Options, id: string, approval: unknown, activeD
       // Reversed pre-order removes children before parents. Detached data/logs
       // are removed first, while the exact archived ID remains a visible fence.
       for (const item of plan.proofEntries.reverse()) {
-        if (item.absolute !== deletionRoot) removeReviewedEntry(item.absolute, item.stat);
+        if (item.absolute !== deletionRoot) removeReviewedEntry(item.absolute, item.stat, item.link);
       }
       if (readdirSync(deletionRoot).join(',') !== '.delete-intent.json' ||
           privateText(intent) !== intentText)
@@ -299,7 +325,7 @@ async function stoppedDeletionPlan(options: StoppedOptions, id: string) {
   const hash = createHash('sha256').update(JSON.stringify([
     kind, id, 'stopped-delete', reviewed.revision, unitProof.dev, unitProof.ino,
   ]));
-  const inventory = scanDeletionScopes(scopes, 'draft', hash);
+  const inventory = scanDeletionScopes(scopes, kind, 'draft', hash);
   const after = await attest();
   if (after.revision !== reviewed.revision)
     throw new Error('Stopped deletion admission changed');
@@ -320,11 +346,11 @@ export async function inspectStoppedProjectDeletion(options: StoppedOptions, id:
 
 function relativeProofs(entries: ProofEntry[], folder: string) {
   return entries.filter((item) => item.absolute === folder || item.absolute.startsWith(folder + path.sep))
-    .map(({ absolute, stat }) => {
+    .map(({ absolute, stat, link }) => {
       const relative = path.relative(folder, absolute);
       // A same-filesystem rename changes the root ctime, not its children.
       return [relative, stat.dev, stat.ino, stat.uid, stat.mode, stat.nlink, stat.size,
-        stat.mtimeMs, relative === '' ? null : stat.ctimeMs];
+        stat.mtimeMs, relative === '' ? null : stat.ctimeMs, link ?? null];
     });
 }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, openSync, closeSync, constants } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, openSync, closeSync, constants, symlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { inspectStoppedProjectDeletion, deleteStoppedProject } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
@@ -86,6 +86,8 @@ test('stopped Python deletion admission verifies unit, registry, release and dat
   }
   const backup = path.join(root, 'independent.snapshot');
   writeFileSync(backup, 'backup', { mode: 0o600 });
+  symlinkSync('python', path.join(folder, 'venv/bin/python3'));
+  symlinkSync(backup, path.join(folder, 'venv/lib64'));
   const review = await inspectStoppedProjectDeletion(options, a.id);
   const result = await deleteStoppedProject(options, a.id, {
     approved: true, name: a.name, expectedRevision: review.revision,
