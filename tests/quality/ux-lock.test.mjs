@@ -45,7 +45,8 @@ test('accepted shared UX, CSS, assets, dependencies and feature deletions are fr
 test('shared foreground refresh exception admits only the exact pending-read guard', () => {
   const target = 'apps/admin/src/components/layouts/base-layout.tsx';
   const before = '        refreshDisabled={refreshDisabled}\n';
-  const expected = '        refreshDisabled={Boolean(refreshDisabled || refreshPending || pendingReads)}\n';
+  const expected =
+    '        refreshDisabled={Boolean(refreshDisabled || refreshPending || pendingReads)}\n';
   const check = (after) =>
     inspectUxChanges(
       [{ file: target, status: 'M' }],
