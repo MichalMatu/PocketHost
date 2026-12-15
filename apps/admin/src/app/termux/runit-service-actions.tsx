@@ -4,7 +4,7 @@ import { ContentLoading } from "@/components/content-loading"
 import { Link } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { pageActionClass } from "@/components/layouts/standard-page-layout"
+import { inventoryTableCellClass, inventoryTableHeadClass } from "@/components/inventory-table"
 import { Feedback } from "./admin-actions-feedback"
 import { action, inspect } from "./admin-actions-api"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -187,11 +187,9 @@ export function RunitServiceActions({
   return <Card>
     <CardHeader>
       <CardTitle><h2>{mode === "autostart" ? "Autostart registry" : "Runit services"}</h2></CardTitle>
-      {(mode === "combined" || !onRefreshDisabledChange) && <CardAction className="flex flex-wrap justify-end gap-2">
+      {!onRefreshDisabledChange && <CardAction className="flex flex-wrap justify-end gap-2">
         {!onRefreshDisabledChange && <Button variant="outline" disabled={busy || inventoryLoading}
           onClick={() => void refresh().catch(() => setError("Runit services unavailable"))}>Refresh services</Button>}
-        {mode === "combined" && <Button className={pageActionClass} disabled={busy || (!creatorOpen && !services)}
-          onClick={() => setCreatorOpen(open => !open)}>{creatorOpen ? "Close creator" : "Add Service"}</Button>}
       </CardAction>}
       {mode !== "combined" && <CardDescription>
       {mode === "autostart"
@@ -224,11 +222,11 @@ export function RunitServiceActions({
       {health.renderOverviewAction()}
       {health.renderOverviewSummary()}
     </div>}
-    {mode !== "autostart" && <RunitWorkerCreator
+    {mode === "lifecycle" && <RunitWorkerCreator
       busy={busy} services={services} archived={archived} creatorOpen={creatorOpen}
       setCreatorOpen={setCreatorOpen} workerName={workerName} setWorkerName={setWorkerName}
       workerTemplate={workerTemplate} setWorkerTemplate={setWorkerTemplate}
-      pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} compact={mode === "combined"} />}
+      pythonSource={pythonSource} setPythonSource={setPythonSource} createWorker={createWorker} />}
     {!services && !error && <ContentLoading label="Loading runit services…" rows={3} />}
     {services?.length === 0 && <p className="text-muted-foreground text-xs">No discoverable runit services.</p>}
     {mode !== "combined" && counts && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="PocketHost service coordination summary">
@@ -263,11 +261,29 @@ export function RunitServiceActions({
         </p>}
       </div>
     )}
-    {mode === "combined" && services && services.length > 0 && registeredRows.length === 0 && <p className="text-sm text-muted-foreground">No standalone services.</p>}
-    {registeredRows.length > 0 && <div className="divide-y">{registeredRows.map(serviceRow)}</div>}
-    {services && protectedRows.length > 0 &&
+    {mode === "combined" && services && services.length > 0 && <>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" aria-label="Runit service counts">
+        <span>{services.length} {services.length === 1 ? "service" : "services"}</span>
+        <div className="flex flex-wrap gap-3">
+          <span>{services.filter(item => item.state === "running").length} running</span>
+          <span>{services.filter(item => item.state === "stopped").length} stopped</span>
+          {services.some(item => item.state === "unknown") && <span>{services.filter(item => item.state === "unknown").length} unknown</span>}
+        </div>
+      </div>
+      <div className="overflow-auto rounded-lg border">
+        <table className="w-full text-sm" aria-label="Runit service inventory">
+          <thead className={inventoryTableHeadClass}><tr className="border-b">
+            {["Service", "Status", "Autostart", "Module"].map(label =>
+              <th key={label} scope="col" className={inventoryTableCellClass}>{label}</th>)}
+          </tr></thead>
+          <tbody>{services.map(serviceRow)}</tbody>
+        </table>
+      </div>
+    </>}
+    {mode !== "combined" && registeredRows.length > 0 && <div className="divide-y">{registeredRows.map(serviceRow)}</div>}
+    {mode !== "combined" && services && protectedRows.length > 0 &&
       <section className="space-y-2 border-t pt-3" aria-label="Protected and PocketHost-owned services">
-        <h3 className="text-sm font-medium">{mode === "combined" ? "Protected and discovered services" : "Unverified or protected services · view only"}</h3>
+        <h3 className="text-sm font-medium">Unverified or protected services · view only</h3>
         {services.some(service => service.identity === "changed") && (
           <p role="alert" className="text-xs">
             A registered unit no longer matches its recorded run script or target.
@@ -280,7 +296,7 @@ export function RunitServiceActions({
             blocked until the partial operation is inspected and reconciled.
           </p>
         )}
-        {mode !== "combined" && <p className="py-2 text-xs text-muted-foreground">Lifecycle state and autostart come from runit. Application health is independent.</p>}
+        <p className="py-2 text-xs text-muted-foreground">Lifecycle state and autostart come from runit. Application health is independent.</p>
         <div className="divide-y">{protectedRows.map(serviceRow)}</div>
       </section>}
     {mode !== "autostart" && archived.length > 0 && <section className="space-y-2 border-t pt-3"

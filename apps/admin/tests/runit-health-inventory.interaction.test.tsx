@@ -52,8 +52,7 @@ describe('S4 verified standalone worker inventory', () => {
     })));
     render(<MemoryRouter><RunitServiceActions mode="combined" /></MemoryRouter>);
     await screen.findByText('No discoverable runit services.');
-    expect(screen.getByRole('button', { name: 'Add Service' }).closest('[data-slot="card-action"]')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add Service' }).classList.contains('h-8')).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Add Service' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Refresh services' }).classList.contains('h-8')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Inspect all workers' })).toBeNull();
   });

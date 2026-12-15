@@ -1,6 +1,6 @@
 import * as React from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -29,12 +29,9 @@ describe("Runit route composition", () => {
     expect(container.querySelector("[data-content-loading]")).toBeTruthy()
     const manage = await screen.findByText("Manage test-worker")
     expect(container.querySelector("[data-content-loading]")).toBeNull()
-    const add = screen.getByRole("button", { name: "Add Service" })
-    expect(add.closest('[data-slot="card-action"]')).toBeTruthy()
-    expect(screen.getAllByRole("button", { name: "Add Service" })).toHaveLength(1)
-    fireEvent.click(add)
-    expect(screen.getByLabelText("Add standalone service")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Close creator" }))
+    expect(screen.queryByRole("button", { name: "Add Service" })).toBeNull()
+    expect(screen.queryByLabelText("Add standalone service")).toBeNull()
+    expect(screen.getByRole("table", { name: "Runit service inventory" })).toBeTruthy()
     fireEvent.click(manage)
     expect(screen.getByRole("button", { name: "Start" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
@@ -54,7 +51,7 @@ describe("Runit route composition", () => {
     expect(screen.queryByRole("navigation", { name: "Service sections" })).toBeNull()
     expect(screen.queryByRole("link", { name: "Android boot" })).toBeNull()
   })
-  it("uses a single separator between service rows and protected sections", async () => {
+  it("uses one compact table for delegated and protected services", async () => {
     const delegated = { name: "project-worker", registered: true, protected: false,
       control: "delegated", state: "running", enabled: false,
       project: { id: "node-" + "a".repeat(32), name: "Project" } }
@@ -68,15 +65,15 @@ describe("Runit route composition", () => {
     expect(screen.queryByText("project-worker")).toBeNull()
     expect(name.getAttribute("title")).toBe("project-worker")
     expect(screen.queryByText("No standalone services.")).toBeNull()
-    expect(screen.getByText("State: running · Autostart disabled")).toBeTruthy()
-    expect(screen.getByText("Project-managed · attested").tagName).toBe("SPAN")
-    const status = screen.getByLabelText("Status for project-worker")
-    expect(status.querySelectorAll('[data-slot="badge"]')).toHaveLength(0)
-    const row = name.parentElement?.parentElement
-    const list = row?.parentElement
-    expect(row?.classList.contains("border-b")).toBe(false)
-    expect(list?.classList.contains("divide-y")).toBe(true)
-    expect(list?.nextElementSibling?.classList.contains("border-t")).toBe(true)
+    const table = screen.getByRole("table", { name: "Runit service inventory" })
+    expect(within(table).getAllByRole("columnheader").map(cell => cell.textContent)).toEqual(["Service", "Status", "Autostart", "Module"])
+    expect(within(table).getAllByRole("row")).toHaveLength(3)
+    const row = name.closest("tr")!
+    expect(within(row).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["Project", "Running", "Off", "Node.js"])
+    expect(within(table).getByText("sshd").closest("tr")?.textContent).toContain("Stopped")
+    expect(screen.queryByText("Protected and discovered services")).toBeNull()
+    expect(screen.queryByText("Read-only.")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Add Service" })).toBeNull()
     expect(screen.getByRole("link", { name: "Open owning project" })).toBeTruthy()
     expect(screen.queryByText("Node project: Project")).toBeNull()
     expect(screen.queryByText("Managed by owning project.")).toBeNull()
@@ -156,5 +153,8 @@ it("links separately managed services to their owning screens without generic li
   }
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Review Projects" })).toBeNull();
+  expect(screen.queryByText("Managed separately; generic controls blocked.")).toBeNull();
+  expect(screen.getByRole("table", { name: "Runit service inventory" })).toBeTruthy();
+  expect(screen.getByLabelText("Runit service counts").textContent).toContain("1 running");
   expect(request).toHaveBeenCalledTimes(1);
 });
