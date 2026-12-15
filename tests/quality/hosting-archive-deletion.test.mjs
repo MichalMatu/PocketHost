@@ -5,7 +5,7 @@ import path from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, linkSync, symlinkSync, unlinkSync } from 'node:fs';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
-import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { deleteReviewedArchive, inspectArchiveDeletion, inspectActiveDraftDeletion, deleteReviewedActiveDraft } from '../../src/modules/host/hosting-archive-deletion.ts';
 
 function fixture(t, kind) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'hlc-delete-review-'));
@@ -118,3 +118,28 @@ test('interrupted archive deletion intent blocks repeat operation and restore ad
   assert.equal(existsSync(path.join(entry, 'project')), true);
   assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
 });
+
+for (const kind of ['node', 'python']) {
+  test(kind + ' active draft deletion requires exact confirmation and preserves backup', (t) => {
+    const { options, host, backup } = fixture(t, kind);
+    const project = host.create('Active draft fixture');
+    const folder = path.join(options.root, project.id);
+    const review = inspectActiveDraftDeletion(options, project.id);
+    assert.equal(review.scopes[0].scope, 'project');
+    const approval = { approved: true, name: project.name, expectedRevision: review.revision };
+    assert.throws(() => deleteReviewedActiveDraft(options, project.id, { ...approval, expectedRevision: 'stale' }), /name and current/);
+    assert.equal(existsSync(folder), true);
+    // An unresolved runtime operation or foreign artifact must block all deletion.
+    const extra = path.join(folder, 'unknown');
+    writeFileSync(extra, 'unknown', { mode: 0o600 });
+    assert.throws(() => inspectActiveDraftDeletion(options, project.id), /never-provisioned/);
+    unlinkSync(extra);
+    const current = inspectActiveDraftDeletion(options, project.id);
+    assert.deepEqual(deleteReviewedActiveDraft(options, project.id, { ...approval, expectedRevision: current.revision }), {
+      deleted: project.id, revision: current.revision,
+    });
+    assert.equal(existsSync(folder), false);
+    assert.equal(host.list().some((item) => item.id === project.id), false);
+    assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
+  });
+}

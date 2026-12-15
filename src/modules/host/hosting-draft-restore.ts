@@ -24,28 +24,34 @@ function privateDirectory(folder: string): void {
     throw new Error('Untrusted archive directory');
 }
 
-function draft(options: Options, id: string, purpose: 'restore' | 'delete' = 'restore') {
+function draft(options: Options, id: string, purpose: 'restore' | 'delete' | 'active-delete' = 'restore') {
   const { kind, root, serviceRoot, logRoot, registerFile } = options;
   if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
     throw new RangeError('Invalid archived project identity');
   privateDirectory(root);
   const archive = kind === 'node' ? root + '-retired' : path.join(root, '.retired');
-  privateDirectory(archive);
-  const entry = path.join(archive, id);
-  privateDirectory(entry);
-  const folder = kind === 'node' ? path.join(entry, 'project') : entry;
+  const active = purpose === 'active-delete';
   const target = path.join(root, id);
+  const entry = path.join(archive, id);
+  if (!active) {
+    privateDirectory(archive);
+    privateDirectory(entry);
+  } else {
+    if (!absent(archive)) privateDirectory(archive);
+    if (!absent(entry)) throw new Error('Project archive requires reconciliation');
+  }
+  const folder = active ? target : kind === 'node' ? path.join(entry, 'project') : entry;
   const unit = kind === 'node' ? nodeHostingUnitName(id) : id;
   checkedDirectory(serviceRoot);
   checkedDirectory(logRoot);
   if (
-    !absent(target) ||
+    (!active && !absent(target)) ||
     !absent(path.join(serviceRoot, unit)) ||
     !absent(path.join(logRoot, unit)) ||
     readRunitRegistry(registerFile).some((item) => item.name === unit)
   )
     throw new Error('Archived project identity or service collision');
-  if (kind === 'node' && readdirSync(entry).join(',') !== 'project')
+  if (!active && kind === 'node' && readdirSync(entry).join(',') !== 'project')
     throw new Error('Provisioned or incomplete archive requires reconciliation');
   privateDirectory(folder);
   const expected =
@@ -69,7 +75,7 @@ function draft(options: Options, id: string, purpose: 'restore' | 'delete' = 're
       (project.candidateRelease === null && releases.length !== 0)
     )
       throw new Error('Node archive candidate changed');
-    // Reuse the live source verifier without exposing the archive as active.
+    // Reuse the live source verifier for either exact draft location.
     for (const release of releases) {
       const verified = readVerifiedNodeRelease(folder, release);
       hash.update(JSON.stringify(verified.source));
@@ -84,7 +90,7 @@ function draft(options: Options, id: string, purpose: 'restore' | 'delete' = 're
       if (!absent(data)) privateDirectory(data);
     }
   } else {
-    const projects = new PythonProjectHost(archive);
+    const projects = new PythonProjectHost(active ? root : archive);
     const project = projects.inspect(id);
     name = project.name;
     privateDirectory(path.join(folder, 'data'));
@@ -115,6 +121,12 @@ export function inspectDraftArchive(options: Options, id: string) {
  * and source checks remain identical to restore admission. */
 export function inspectDraftArchiveForDeletion(options: Options, id: string) {
   return draft(options, id, 'delete').summary;
+}
+
+/** Never-provisioned active projects only. No service, log, archive or
+ * pending runtime state can be adopted as a draft. */
+export function inspectActiveDraftForDeletion(options: Options, id: string) {
+  return draft(options, id, 'active-delete').summary;
 }
 
 /** Caller must hold existing HTTP mutation scope and publication admission.

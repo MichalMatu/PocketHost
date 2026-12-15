@@ -1,9 +1,9 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { closeSync, lstatSync, openSync, opendirSync, readdirSync, rmdirSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
+import { closeSync, lstatSync, mkdirSync, openSync, opendirSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeFileSync, type Stats } from 'node:fs';
 import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-file-attestation.ts';
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
-import { inspectDraftArchiveForDeletion } from './hosting-draft-restore.ts';
+import { inspectActiveDraftForDeletion, inspectDraftArchiveForDeletion } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
 import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
 import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
@@ -40,20 +40,25 @@ function distinctRoots(roots: string[]) {
  * projects, backup repositories or independent snapshots. Unknown filesystem
  * layouts fail closed. Generated supervisor FIFOs are admitted only after the
  * existing unit-tree and exited-supervisor proofs have passed. */
-function deletionPlan(options: Options, id: string) {
+function deletionPlan(options: Options, id: string, activeDraft = false) {
   const { root, serviceRoot, logRoot, registerFile, kind, nodeDataRoot } = options;
   if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
     throw new RangeError('Invalid archive deletion identity');
-  const catalog = listRetainedProjectArchives(root, kind).find((item) => item.id === id);
+  const activeReview = activeDraft ? inspectActiveDraftForDeletion(options, id) : null;
+  const catalog = activeReview
+    ? { name: activeReview.name, layout: 'draft' as const, state: 'retained' as const }
+    : listRetainedProjectArchives(root, kind).find((item) => item.id === id);
   if (!catalog || catalog.state !== 'retained' || catalog.layout === 'unknown')
     throw new Error('Archive deletion requires reconciliation');
-  const entry = kind === 'node' ? path.join(root + '-retired', id) : path.join(root, '.retired', id);
-  const scopes = [{ label: 'archive', folder: entry }];
+  const archiveEntry = kind === 'node' ? path.join(root + '-retired', id) : path.join(root, '.retired', id);
+  const entry = activeDraft ? path.join(root, id) : archiveEntry;
+  const scopes = [{ label: activeDraft ? 'project' : 'archive', folder: entry }];
   let reviewed: { revision: string; name: string };
   if (kind === 'node') {
     if (!nodeDataRoot) throw new Error('Node data root required');
     distinctRoots([root, root + '-retired', serviceRoot, logRoot, nodeDataRoot]);
-    const data = new NodeProjectDataScope(root, nodeDataRoot).inspectRetained(id);
+    const dataScope = new NodeProjectDataScope(root, nodeDataRoot);
+    const data = activeDraft ? dataScope.inspect(id) : dataScope.inspectRetained(id);
     if (data.state === 'owned-private') {
       privateRoot(nodeDataRoot);
       scopes.push({ label: 'data', folder: path.join(nodeDataRoot, id) });
@@ -62,7 +67,7 @@ function deletionPlan(options: Options, id: string) {
       reviewed = inspectProvisionedNodeArchive({ root, serviceRoot, logRoot, registerFile, nodeDataRoot }, id);
       verifyRetiredHostingUnitTree(path.join(entry, 'unit'), [UNIT_MARKER]);
       scopes.push({ label: 'logs', folder: path.join(logRoot, nodeHostingUnitName(id)) });
-    } else reviewed = inspectDraftArchiveForDeletion(options, id);
+    } else reviewed = activeReview ?? inspectDraftArchiveForDeletion(options, id);
   } else {
     distinctRoots([root, serviceRoot, logRoot]);
     if (catalog.layout === 'provisioned') {
@@ -72,10 +77,10 @@ function deletionPlan(options: Options, id: string) {
       verifyRetiredHostingUnitTree(path.join(entry, 'unit'), [
         'python-launch.json', '.pockethost-python-unit.json', PYTHON_ARCHIVE_INTENT, 'python-lifecycle.json',
       ]);
-    } else reviewed = inspectDraftArchiveForDeletion(options, id);
+    } else reviewed = activeReview ?? inspectDraftArchiveForDeletion(options, id);
   }
   if (reviewed.name !== catalog.name) throw new Error('Archive deletion name changed');
-  const hash = createHash('sha256').update(JSON.stringify([kind, id, catalog.layout, reviewed.revision]));
+  const hash = createHash('sha256').update(JSON.stringify(activeDraft ? [kind, id, catalog.layout, reviewed.revision, 'active'] : [kind, id, catalog.layout, reviewed.revision]));
   const started = performance.now();
   let count = 0;
   let bytes = 0;
@@ -125,7 +130,7 @@ function deletionPlan(options: Options, id: string) {
     visit(folder, '', 0);
     return { scope: label, entries: count - beforeCount, bytes: bytes - beforeBytes };
   });
-  return { entry, proofEntries, summary: { id, kind, name: reviewed.name, layout: catalog.layout,
+  return { entry, archiveEntry, proofEntries, summary: { id, kind, name: reviewed.name, layout: catalog.layout,
     revision: hash.digest('hex'), scopes: reports, entries: count, bytes,
     state: 'reviewed-retained' as const } };
 }
@@ -160,7 +165,7 @@ function removeReviewedEntry(absolute: string, before: Stats) {
  * archived ID until all exact reviewed entries are removed. A partial failure
  * is fenced by the unknown archive layout; never replay or purge it blindly.
  * No active runtime, port, backup repository or independent snapshot is touched. */
-export function deleteReviewedArchive(options: Options, id: string, approval: unknown) {
+function deleteReviewed(options: Options, id: string, approval: unknown, activeDraft: boolean) {
   privateRoot(options.root);
   const lockPath = path.join(options.root, '.node-ports.lock');
   const rootUnlock = options.kind === 'python'
@@ -174,7 +179,7 @@ export function deleteReviewedArchive(options: Options, id: string, approval: un
   try {
     const registryUnlock = acquireStandaloneLifecycleLock(options.registerFile);
     try {
-      const plan = deletionPlan(options, id);
+      const plan = deletionPlan(options, id, activeDraft);
       const review = plan.summary;
       if (!approval || typeof approval !== 'object' || Array.isArray(approval) ||
           Object.keys(approval).sort().join(',') !== 'approved,expectedRevision,name' ||
@@ -185,20 +190,63 @@ export function deleteReviewedArchive(options: Options, id: string, approval: un
       const rootProof = plan.proofEntries.find((item) => item.absolute === plan.entry);
       if (!rootProof || !rootProof.stat.isDirectory())
         throw new Error('Archive deletion root proof missing');
-      const intent = path.join(plan.entry, '.delete-intent.json');
+      // Move only the reviewed draft into its existing inert retirement layout.
+      // No new file inventory is adopted after approval; rebase the pinned
+      // inode proofs onto the verified renamed directory.
+      let deletionRoot = plan.entry;
+      let deletionRootProof = rootProof.stat;
+      if (activeDraft) {
+        const archive = path.dirname(plan.archiveEntry);
+        if (absent(archive)) mkdirSync(archive, { mode: 0o700 });
+        const archiveProof = privateRoot(archive);
+        if (archiveProof.dev !== rootProof.stat.dev || !absent(plan.archiveEntry))
+          throw new Error('Draft deletion archive identity changed');
+        const target = options.kind === 'node'
+          ? path.join(plan.archiveEntry, 'project') : plan.archiveEntry;
+        if (options.kind === 'node') mkdirSync(plan.archiveEntry, { mode: 0o700 });
+        const current = privateRoot(plan.entry);
+        if (current.dev !== rootProof.stat.dev || current.ino !== rootProof.stat.ino ||
+            current.mtimeMs !== rootProof.stat.mtimeMs || current.ctimeMs !== rootProof.stat.ctimeMs ||
+            !absent(target))
+          throw new Error('Draft deletion source changed');
+        renameSync(plan.entry, target);
+        const moved = privateRoot(target);
+        if (!absent(plan.entry) || moved.dev !== current.dev || moved.ino !== current.ino)
+          throw new Error('Draft deletion quarantine readback unconfirmed');
+        for (const item of plan.proofEntries) {
+          if (item.absolute === plan.entry || item.absolute.startsWith(plan.entry + path.sep))
+            item.absolute = target + item.absolute.slice(plan.entry.length);
+        }
+        deletionRoot = plan.archiveEntry;
+        deletionRootProof = privateRoot(deletionRoot);
+      }
+      const intent = path.join(deletionRoot, '.delete-intent.json');
       const intentText = JSON.stringify({ schema: 1, id, revision: review.revision }) + '\n';
       writeFileSync(intent, intentText, { flag: 'wx', mode: 0o600, flush: true });
       // Reversed pre-order removes children before parents. Detached data/logs
       // are removed first, while the exact archived ID remains a visible fence.
       for (const item of plan.proofEntries.reverse()) {
-        if (item.absolute !== plan.entry) removeReviewedEntry(item.absolute, item.stat);
+        if (item.absolute !== deletionRoot) removeReviewedEntry(item.absolute, item.stat);
       }
-      if (readdirSync(plan.entry).join(',') !== '.delete-intent.json' ||
+      if (readdirSync(deletionRoot).join(',') !== '.delete-intent.json' ||
           privateText(intent) !== intentText)
         throw new Error('Archive deletion cleanup requires reconciliation');
       unlinkSync(intent);
-      removeReviewedEntry(plan.entry, rootProof.stat);
+      removeReviewedEntry(deletionRoot, deletionRootProof);
       return { deleted: id, revision: review.revision };
     } finally { registryUnlock(); }
   } finally { rootUnlock(); }
+}
+
+/** Retained archive approval is distinct from active draft approval. */
+export function deleteReviewedArchive(options: Options, id: string, approval: unknown) {
+  return deleteReviewed(options, id, approval, false);
+}
+
+export function inspectActiveDraftDeletion(options: Options, id: string) {
+  return deletionPlan(options, id, true).summary;
+}
+
+export function deleteReviewedActiveDraft(options: Options, id: string, approval: unknown) {
+  return deleteReviewed(options, id, approval, true);
 }
