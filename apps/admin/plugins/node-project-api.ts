@@ -22,7 +22,8 @@ import path from "path"
 import os from "node:os"
 import type { IncomingMessage } from "node:http"
 import type { Plugin } from "vite"
-import { readNodeProjectJson as readJson } from "../../../src/modules/host/node-project-http-body.ts"
+import { nodeArchiveContext, serveRetainedArchives } from "../../../src/modules/host/hosting-retained-archive-http.ts"
+import { readNodeProjectJson as readJson, stageNodeProject } from "../../../src/modules/host/node-project-http-body.ts"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 /** Node hosting; LAN mutations require owner access. */
@@ -109,6 +110,10 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
         if (await serveRecoverySettings(request, response, {
           kind: "node", intent: "owned-node-project", authorized: ownerAuthorized(request), enabled: executionEnabled,
           settings: (id, change) => change === undefined ? runtime!.recoverySettings(id) : serial(() => runtime!.recoverySettings(id, change)),
+        })) return
+        if (await serveRetainedArchives(request, response, ownerAuthorized(request), {
+          context: nodeArchiveContext(nodeRoot, roots), serialize: serial,
+          readQuick: key => publications.status(key),
         })) return
         const route = request.url?.split("?")[0] ?? ""
         const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|resolve-lock|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)
@@ -341,31 +346,7 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
                   Object.keys(input).join(",") !== "name") throw new RangeError("Invalid project")
               return { project: host.create((input as { name: unknown }).name) }
             }
-            if (!input || typeof input !== "object" || Array.isArray(input)) {
-              throw new RangeError("Invalid staged Node source")
-            }
-            const body = input as Record<string, unknown>
-            if (![
-                  "expectedCandidate,expectedRevision,packageJson,packageLock,serverSource",
-                  "expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource",
-                  "assetFiles,expectedCandidate,expectedRevision,packageJson,packageLock,serverSource",
-                  "assetFiles,expectedCandidate,expectedRevision,extraFiles,packageJson,packageLock,serverSource",
-                ].includes(Object.keys(body).sort().join(",")) ||
-                (body.expectedCandidate !== null &&
-                 (typeof body.expectedCandidate !== "string" ||
-                  !/^r-[a-f0-9]{32}$/.test(body.expectedCandidate))) ||
-                !Number.isSafeInteger(body.expectedRevision) ||
-                (body.expectedRevision as number) < 0 ||
-                (body.expectedRevision as number) > 30) {
-              throw new RangeError("Invalid Node source revision")
-            }
-            return host.stage(id!, {
-              packageJson: body.packageJson,
-              packageLock: body.packageLock,
-              serverSource: body.serverSource,
-              ...(body.extraFiles === undefined ? {} : { extraFiles: body.extraFiles }),
-              ...(body.assetFiles === undefined ? {} : { assetFiles: body.assetFiles }),
-            }, body.expectedCandidate as string | null, body.expectedRevision as number)
+            return stageNodeProject(host, id!, input)
           })
           if (backupOp === "create") reportDashboardOwnedEvent("owned-backup-created")
           if (backupOp === "restore") reportDashboardOwnedEvent("owned-backup-restored")

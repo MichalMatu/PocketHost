@@ -83,6 +83,15 @@ export class PythonProjectWorkflow {
     };
   }
 
+  archiveAccess() {
+    const publications = this.publications;
+    return {
+      context: this.runtime.archiveContext(),
+      serialize: this.serial,
+      readQuick: publications ? (id: string) => publications.status(id) : null,
+    };
+  }
+
   serializePublication<T>(job: () => Promise<T>): Promise<T> {
     return this.serial(job);
   }

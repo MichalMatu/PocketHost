@@ -223,6 +223,18 @@ test('protected HTTP lifecycle requires token; never-provisioned removal preserv
     assert.equal(existsSync(path.join(root + '-retired', p.id, 'project')), true);
     assert.equal(readFileSync(path.join(data, 'keep.txt'), 'utf8'), 'keep');
     assert.equal((await call('/' + p.id + '/remove', approval(p), auth)).status, 409);
+    assert.equal((await call('/archived')).status, 403);
+    const listing = await call('/archived', undefined, auth);
+    assert.equal(listing.body.archives[0].id, p.id);
+    const route = '/' + p.id;
+    const details = await call(route + '/archive-revision', undefined, auth);
+    assert.equal(details.status, 200);
+    const restore = { approved: true, expectedRevision: details.body.revision };
+    assert.equal((await call(route + '/restore-archive', restore)).status, 403);
+    assert.equal((await call(route + '/restore-archive', restore, auth)).status, 200);
+    assert.equal((await call('/')).body.projects[0].id, p.id);
+    assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+    assert.equal(readFileSync(path.join(data, 'keep.txt'), 'utf8'), 'keep');
   });
 });
 

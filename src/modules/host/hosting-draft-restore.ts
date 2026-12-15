@@ -14,7 +14,7 @@ type Options = {
   serviceRoot: string;
   logRoot: string;
   registerFile: string;
-  nodeDataRoot: string;
+  nodeDataRoot?: string;
   pythonContainer: string;
 };
 
@@ -77,6 +77,7 @@ function draft(options: Options, id: string) {
     name = project.name;
     if (new NodeProjectHost(root).list().length >= 8) throw new Error('Node project limit reached');
     // Detached data remains keyed by ID; never copy, reassign or delete it.
+    if (!options.nodeDataRoot) throw new Error('Node data root is required');
     if (!absent(options.nodeDataRoot)) {
       privateDirectory(options.nodeDataRoot);
       const data = path.join(options.nodeDataRoot, id);

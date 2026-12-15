@@ -1,3 +1,4 @@
+import { serveRetainedArchives } from './hosting-retained-archive-http.ts';
 import { namedSnapshot } from './named-publication-runtime.ts';
 import { serveNamedPublications } from './named-publication-http.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -140,6 +141,7 @@ export function createPythonProjectHttpApi(
       })
     )
       return;
+    if (await serveRetainedArchives(request, response, authorized, workflow.archiveAccess())) return;
     const route = request.url ?? '';
     const match =
       /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(

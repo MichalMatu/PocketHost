@@ -85,6 +85,17 @@ export class PythonProjectRuntime {
     this.initializeRelease = options.initialize ?? launchPythonRelease;
   }
 
+  archiveContext() {
+    return {
+      kind: 'python' as const,
+      root: this.root,
+      serviceRoot: this.services,
+      logRoot: this.logsRoot,
+      registerFile: this.registerFile,
+      pythonContainer: this.container,
+    };
+  }
+
   private folder(id: string): string {
     this.projects.inspect(id);
     return path.join(this.root, id);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -21,6 +21,7 @@ const headers = {
 async function fixture(t, enabled = true, mode = 'protected', publications = null) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'python-http-'));
   const projectRoot = path.join(root, 'projects');
+  for (const dir of ['services', 'logs']) mkdirSync(path.join(root, dir), { mode: 0o700 });
   const projects = new PythonProjectHost(projectRoot);
   const runtime = new PythonProjectRuntime({
     projectRoot,
@@ -214,6 +215,16 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
     body: { archived: id },
   });
   assert.deepEqual((await call('/')).body.projects, []);
+  assert.equal((await call('/archived')).status, 403);
+  const archives = await call('/archived', undefined, auth);
+  assert.equal(archives.body.archives[0].id, id);
+  const details = await call('/' + id + '/archive-revision', undefined, auth);
+  assert.equal(details.status, 200);
+  assert.equal((await call('/' + id + '/restore-archive', {
+    approved: true, expectedRevision: details.body.revision,
+  })).status, 200);
+  assert.equal((await call('/')).body.projects[0].candidateRelease, release);
+  assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
 });
 
 test('trusted LAN reuses existing host-selected access without a new token', async (t) => {
