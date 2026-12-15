@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
-import { Link } from "react-router-dom"
+// RouterLink is a React navigation component, not a native HTML stylesheet link.
+import { Link as RouterLink } from "react-router-dom"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { isPanelService, type RunitEntry } from "./runit-service-inventory"
@@ -122,15 +123,15 @@ export function RunitServiceRow({
         <p className="text-xs text-muted-foreground">
           Runtime state unknown. Start, Stop and Restart require a confirmed state.
         </p>}
-      {destination && <Link to={destination.to} className={buttonVariants({ variant: "link" })}>{destination.label}</Link>}
+      {destination && <RouterLink to={destination.to} className={buttonVariants({ variant: "link" })}>{destination.label}</RouterLink>}
       {service.control === "delegated" && !destination && <div className="flex flex-wrap items-center gap-2">
         {mode !== "combined" && <span className="text-xs text-muted-foreground">
           Managed by its creator. Generic runit actions are blocked to protect release identity.
         </span>}
-        <Link to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
+        <RouterLink to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
           className={buttonVariants({ variant: "link" })}>
           {service.project ? "Open owning project" : "Review Projects"}
-        </Link>
+        </RouterLink>
       </div>}
       {service.control === "standalone" && !isPanelService(service) &&
         (mode === "combined" ? <details className="basis-full">
