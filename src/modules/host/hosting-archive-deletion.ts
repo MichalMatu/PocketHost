@@ -5,10 +5,10 @@ import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-fi
 import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { inspectActiveDraftForDeletion, inspectDraftArchiveForDeletion } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
-import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
-import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
+import { inspectProvisionedNodeArchive, inspectStoppedProvisionedNode } from './node-archive-preflight.ts';
+import { inspectProvisionedPythonArchive, inspectStoppedProvisionedPython } from './python-archive-preflight.ts';
 import { NodeProjectDataScope } from './node-project-data-scope.ts';
-import { verifyRetiredHostingUnitTree } from './hosting-retired-unit.ts';
+import { verifyRetiredHostingUnitTree, verifyActiveHostingUnitTree } from './hosting-retired-unit.ts';
 import { UNIT_MARKER } from './node-runit-records.ts';
 import { PYTHON_ARCHIVE_INTENT } from './python-runit-unit.ts';
 import { nodeHostingUnitName } from '../../shared/node-hosting-projection.ts';
@@ -34,6 +34,62 @@ function distinctRoots(roots: string[]) {
         throw new Error('Overlapping archive deletion roots');
     }
   }
+}
+
+type ProofEntry = { absolute: string; stat: Stats };
+type Scope = { label: string; folder: string };
+
+function scanDeletionScopes(scopes: Scope[], layout: 'draft' | 'provisioned', hash: ReturnType<typeof createHash>) {
+  const started = performance.now();
+  let count = 0;
+  let bytes = 0;
+  const proofEntries: ProofEntry[] = [];
+  const reports = scopes.map(({ label, folder }) => {
+    const device = privateRoot(folder).dev;
+    const beforeCount = count;
+    const beforeBytes = bytes;
+    const visit = (absolute: string, relative: string, depth: number) => {
+      if (++count > MAX_ENTRIES || depth > MAX_DEPTH || performance.now() - started > MAX_MS)
+        throw new Error('Archive deletion inventory budget exceeded');
+      const stat = lstatSync(absolute);
+      if (stat.uid !== process.getuid?.() || stat.dev !== device || stat.isSymbolicLink())
+        throw new Error('Foreign or linked archive deletion entry');
+      const fifo = layout === 'provisioned' && label === 'archive' &&
+        /^unit\/(?:log\/)?supervise\/(?:ok|control)$/.test(relative) && stat.isFIFO();
+      if (stat.isDirectory()) {
+        checkedDirectory(absolute);
+        if ((stat.mode & 0o022) !== 0) throw new Error('Unsafe archive deletion directory');
+      } else {
+        if ((!stat.isFile() && !fifo) || stat.nlink !== 1 || (stat.mode & 0o022) !== 0)
+          throw new Error('Unsafe or linked archive deletion file');
+        if (stat.isFile()) bytes += stat.size;
+      }
+      proofEntries.push({ absolute, stat });
+      hash.update(JSON.stringify([label, relative, stat.dev, stat.ino, stat.mode, stat.nlink,
+        stat.size, stat.mtimeMs, stat.ctimeMs]));
+      if (!stat.isDirectory()) return;
+      const handle = opendirSync(absolute);
+      const names: string[] = [];
+      try {
+        for (let item = handle.readSync(); item; item = handle.readSync()) {
+          if (names.length + count >= MAX_ENTRIES || performance.now() - started > MAX_MS)
+            throw new Error('Archive deletion inventory budget exceeded');
+          if (/[\u0000-\u001f\u007f]/.test(item.name))
+            throw new Error('Unsafe archive deletion filename');
+          names.push(item.name);
+        }
+      } finally { handle.closeSync(); }
+      for (const name of names.sort())
+        visit(path.join(absolute, name), relative ? relative + '/' + name : name, depth + 1);
+      const after = lstatSync(absolute);
+      if (after.dev !== stat.dev || after.ino !== stat.ino || after.mtimeMs !== stat.mtimeMs ||
+          after.ctimeMs !== stat.ctimeMs)
+        throw new Error('Archive deletion inventory changed');
+    };
+    visit(folder, '', 0);
+    return { scope: label, entries: count - beforeCount, bytes: bytes - beforeBytes };
+  });
+  return { proofEntries, reports, count, bytes };
 }
 
 /** Read-only, bounded approval inventory. No traversal of links, other
@@ -81,55 +137,7 @@ function deletionPlan(options: Options, id: string, activeDraft = false) {
   }
   if (reviewed.name !== catalog.name) throw new Error('Archive deletion name changed');
   const hash = createHash('sha256').update(JSON.stringify(activeDraft ? [kind, id, catalog.layout, reviewed.revision, 'active'] : [kind, id, catalog.layout, reviewed.revision]));
-  const started = performance.now();
-  let count = 0;
-  let bytes = 0;
-  const proofEntries: { absolute: string; stat: Stats }[] = [];
-  const reports = scopes.map(({ label, folder }) => {
-    const device = privateRoot(folder).dev;
-    const beforeCount = count;
-    const beforeBytes = bytes;
-    const visit = (absolute: string, relative: string, depth: number) => {
-      if (++count > MAX_ENTRIES || depth > MAX_DEPTH || performance.now() - started > MAX_MS)
-        throw new Error('Archive deletion inventory budget exceeded');
-      const stat = lstatSync(absolute);
-      if (stat.uid !== process.getuid?.() || stat.dev !== device || stat.isSymbolicLink())
-        throw new Error('Foreign or linked archive deletion entry');
-      const fifo = catalog.layout === 'provisioned' && label === 'archive' &&
-        /^unit\/(?:log\/)?supervise\/(?:ok|control)$/.test(relative) && stat.isFIFO();
-      if (stat.isDirectory()) {
-        checkedDirectory(absolute);
-        if ((stat.mode & 0o022) !== 0) throw new Error('Unsafe archive deletion directory');
-      } else {
-        if ((!stat.isFile() && !fifo) || stat.nlink !== 1 || (stat.mode & 0o022) !== 0)
-          throw new Error('Unsafe or linked archive deletion file');
-        if (stat.isFile()) bytes += stat.size;
-      }
-      proofEntries.push({ absolute, stat });
-      hash.update(JSON.stringify([label, relative, stat.dev, stat.ino, stat.mode, stat.nlink,
-        stat.size, stat.mtimeMs, stat.ctimeMs]));
-      if (!stat.isDirectory()) return;
-      const handle = opendirSync(absolute);
-      const names: string[] = [];
-      try {
-        for (let item = handle.readSync(); item; item = handle.readSync()) {
-          if (names.length + count >= MAX_ENTRIES || performance.now() - started > MAX_MS)
-            throw new Error('Archive deletion inventory budget exceeded');
-          if (/[\u0000-\u001f\u007f]/.test(item.name))
-            throw new Error('Unsafe archive deletion filename');
-          names.push(item.name);
-        }
-      } finally { handle.closeSync(); }
-      for (const name of names.sort())
-        visit(path.join(absolute, name), relative ? relative + '/' + name : name, depth + 1);
-      const after = lstatSync(absolute);
-      if (after.dev !== stat.dev || after.ino !== stat.ino || after.mtimeMs !== stat.mtimeMs ||
-          after.ctimeMs !== stat.ctimeMs)
-        throw new Error('Archive deletion inventory changed');
-    };
-    visit(folder, '', 0);
-    return { scope: label, entries: count - beforeCount, bytes: bytes - beforeBytes };
-  });
+  const { proofEntries, reports, count, bytes } = scanDeletionScopes(scopes, catalog.layout, hash);
   return { entry, archiveEntry, proofEntries, summary: { id, kind, name: reviewed.name, layout: catalog.layout,
     revision: hash.digest('hex'), scopes: reports, entries: count, bytes,
     state: 'reviewed-retained' as const } };
@@ -249,4 +257,125 @@ export function inspectActiveDraftDeletion(options: Options, id: string) {
 
 export function deleteReviewedActiveDraft(options: Options, id: string, approval: unknown) {
   return deleteReviewed(options, id, approval, true);
+}
+
+type StoppedOptions = Options & Pick<Parameters<typeof inspectStoppedProvisionedNode>[0], 'free' | 'status'> & {
+  units?: Parameters<typeof inspectStoppedProvisionedPython>[0]['units'];
+};
+
+function stoppedScopes(options: StoppedOptions, id: string): Scope[] {
+  const { root, serviceRoot, logRoot, kind, nodeDataRoot } = options;
+  distinctRoots(kind === 'node' && nodeDataRoot
+    ? [root, root + '-retired', serviceRoot, logRoot, nodeDataRoot]
+    : [root, serviceRoot, logRoot]);
+  const unit = kind === 'node' ? nodeHostingUnitName(id) : id;
+  const scopes = [{ label: 'project', folder: path.join(root, id) }];
+  if (kind === 'node') {
+    if (!nodeDataRoot) throw new Error('Node data root required');
+    if (new NodeProjectDataScope(root, nodeDataRoot).inspect(id).state === 'owned-private')
+      scopes.push({ label: 'data', folder: path.join(nodeDataRoot, id) });
+  }
+  scopes.push({ label: 'logs', folder: path.join(logRoot, unit) });
+  return scopes;
+}
+
+async function stoppedDeletionPlan(options: StoppedOptions, id: string) {
+  const { kind, root, serviceRoot, nodeDataRoot, units } = options;
+  if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
+    throw new RangeError('Invalid project deletion identity');
+  const attest = () => {
+    if (kind === 'node' && nodeDataRoot)
+      return inspectStoppedProvisionedNode({ ...options, nodeDataRoot }, id);
+    if (kind === 'python' && units)
+      return inspectStoppedProvisionedPython({ ...options, units, container: options.pythonContainer }, id);
+    throw new Error('Stopped project adapter unavailable');
+  };
+  const reviewed = await attest();
+  const scopes = stoppedScopes(options, id);
+  const unit = path.join(serviceRoot, kind === 'node' ? nodeHostingUnitName(id) : id);
+  verifyActiveHostingUnitTree(unit, kind === 'node' ? [UNIT_MARKER] :
+    ['python-launch.json', '.pockethost-python-unit.json', 'python-lifecycle.json']);
+  const unitProof = privateRoot(unit);
+  const hash = createHash('sha256').update(JSON.stringify([
+    kind, id, 'stopped-delete', reviewed.revision, unitProof.dev, unitProof.ino,
+  ]));
+  const inventory = scanDeletionScopes(scopes, 'draft', hash);
+  const after = await attest();
+  if (after.revision !== reviewed.revision)
+    throw new Error('Stopped deletion admission changed');
+  const currentUnit = privateRoot(unit);
+  if (unitProof.dev !== currentUnit.dev || unitProof.ino !== currentUnit.ino)
+    throw new Error('Stopped unit identity changed');
+  // No absolute paths or runtime configuration are returned to the caller.
+  return { scopes, unitProof, inventory, summary: {
+    id, kind, name: reviewed.name, layout: 'provisioned' as const,
+    revision: hash.digest('hex'), scopes: inventory.reports,
+    entries: inventory.count, bytes: inventory.bytes, state: 'reviewed-stopped' as const,
+  } };
+}
+
+export async function inspectStoppedProjectDeletion(options: StoppedOptions, id: string) {
+  return (await stoppedDeletionPlan(options, id)).summary;
+}
+
+function relativeProofs(entries: ProofEntry[], folder: string) {
+  return entries.filter((item) => item.absolute === folder || item.absolute.startsWith(folder + path.sep))
+    .map(({ absolute, stat }) => {
+      const relative = path.relative(folder, absolute);
+      // A same-filesystem rename changes the root ctime, not its children.
+      return [relative, stat.dev, stat.ino, stat.uid, stat.mode, stat.nlink, stat.size,
+        stat.mtimeMs, relative === '' ? null : stat.ctimeMs];
+    });
+}
+
+/** Existing archive adapter must serialize and attest the actual retirement.
+ * Never adopt newly discovered user files after the user's confirmation.
+ * An archive that changed during detach is retained for a new explicit review.
+ * Final deletion rechecks the exact archived revision under its existing locks. */
+export async function deleteStoppedProject(
+  options: StoppedOptions, id: string, approval: unknown, retire: () => Promise<unknown>,
+) {
+  const before = await stoppedDeletionPlan(options, id);
+  const { summary } = before;
+  if (!approval || typeof approval !== 'object' || Array.isArray(approval) ||
+      Object.keys(approval).sort().join(',') !== 'approved,expectedRevision,name' ||
+      !('approved' in approval) || approval.approved !== true ||
+      !('name' in approval) || approval.name !== summary.name ||
+      !('expectedRevision' in approval) || approval.expectedRevision !== summary.revision)
+    throw new Error('Explicit stopped project name and current deletion revision required');
+  await retire();
+  if (!absent(path.join(options.root, id)))
+    throw new Error('Stopped project retirement readback unconfirmed');
+  const retained = listRetainedProjectArchives(options.root, options.kind)
+    .find((item) => item.id === id);
+  if (!retained || retained.state !== 'retained' || retained.layout !== 'provisioned')
+    throw new Error('Stopped project retirement requires reconciliation');
+  const preserved = { archived: id, state: 'archived-review-required' as const };
+  let after: ReturnType<typeof deletionPlan>;
+  try {
+    after = deletionPlan(options, id);
+    const unit = privateRoot(path.join(after.entry, 'unit'));
+    if (unit.dev !== before.unitProof.dev || unit.ino !== before.unitProof.ino)
+      return preserved;
+    const project = path.join(after.entry, 'project');
+    const logs = options.kind === 'python' ? path.join(after.entry, 'logs') :
+      path.join(options.logRoot, nodeHostingUnitName(id));
+    const data = options.nodeDataRoot ? path.join(options.nodeDataRoot, id) : null;
+    for (const scope of before.scopes) {
+      const target = scope.label === 'project' ? project : scope.label === 'logs' ? logs : data;
+      if (!target || JSON.stringify(relativeProofs(before.inventory.proofEntries, scope.folder)) !==
+          JSON.stringify(relativeProofs(after.proofEntries, target)))
+        return preserved;
+    }
+    if (options.kind === 'node' && data &&
+        !before.scopes.some((scope) => scope.label === 'data') && !absent(data))
+      return preserved;
+  } catch {
+    // No deletion attempted. A newly archived project can be reviewed again.
+    return preserved;
+  }
+  const deleted = deleteReviewedArchive(options, id, {
+    approved: true, name: summary.name, expectedRevision: after.summary.revision,
+  });
+  return { deleted: deleted.deleted, revision: summary.revision };
 }

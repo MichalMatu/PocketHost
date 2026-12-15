@@ -7,13 +7,13 @@ import { spawnSync } from 'node:child_process';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { restoreProvisionedNodeArchive } from '../../src/modules/host/node-archive-restore.ts';
 import { readRunitRegistry, writeRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
-import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { deleteReviewedArchive, inspectArchiveDeletion, inspectStoppedProjectDeletion, deleteStoppedProject } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { inspectProvisionedNodeArchive, inspectStoppedProvisionedNode } from '../../src/modules/host/node-archive-preflight.ts';
 import { digest, runScript, nodeLogRun } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { retireNodeProject } from '../../src/modules/host/node-project-retirement.ts';
 
-for (const deleting of [false, true]) test(deleting ? 'provisioned Node deletion preserves independent backup and other port owner' : 'provisioned Node archive attests detached runtime, source and separate data; refuses tampering', async (t) => {
+for (const deleting of [false, true, 'direct', 'changed']) test(deleting === 'direct' ? 'direct stopped Node deletion uses exact retained scope' : deleting === 'changed' ? 'direct stopped Node deletion retains changed data after detach' : deleting ? 'provisioned Node deletion preserves independent backup and other port owner' : 'provisioned Node archive attests detached runtime, source and separate data; refuses tampering', async (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'node-archive-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = path.join(home, 'projects');
@@ -76,6 +76,46 @@ for (const deleting of [false, true]) test(deleting ? 'provisioned Node deletion
   assert.equal(existsSync(service), true);
   assert.equal(readFileSync(file, 'utf8'), 'fixture data');
   assert.deepEqual(readRunitRegistry(registerFile), registry);
+  if (deleting === 'direct' || deleting === 'changed') {
+    const backup = path.join(home, 'independent.snapshot');
+    put(backup, 'backup');
+    const context = { ...preflight, kind: 'node', pythonContainer: '' };
+    const review = await inspectStoppedProjectDeletion(context, id);
+    let retired = false;
+    const retire = async () => {
+      retired = true;
+      return retireNodeProject({ root, id,
+        approval: { approved: true, expectedRevision: staged.deploymentCount,
+          expectedCandidate: release, expectedActiveRelease: release },
+        inspect: () => projects.inspect(id), record: () => state, stopped: async () => true,
+        detach: async (target) => {
+          renameSync(service, target);
+          writeRunitRegistry(registerFile, []);
+          if (deleting === 'changed') put(file, 'changed during detach');
+        }, catalog: () => projects.list(),
+      });
+    };
+    await assert.rejects(deleteStoppedProject(context, id, {
+      approved: true, name: project.name, expectedRevision: 'stale',
+    }, retire), /current deletion revision/);
+    assert.equal(retired, false);
+    const result = await deleteStoppedProject(context, id, {
+      approved: true, name: project.name, expectedRevision: review.revision,
+    }, retire);
+    if (deleting === 'changed') {
+      assert.deepEqual(result, { archived: id, state: 'archived-review-required' });
+      assert.equal(readFileSync(file, 'utf8'), 'changed during detach');
+      assert.equal(existsSync(path.join(root + '-retired', id)), true);
+    } else {
+      assert.deepEqual(result, { deleted: id, revision: review.revision });
+      assert.equal(existsSync(path.join(nodeDataRoot, id)), false);
+      assert.equal(existsSync(logs), false);
+      assert.equal(existsSync(path.join(root + '-retired', id)), false);
+    }
+    assert.equal(existsSync(folder), false);
+    assert.equal(readFileSync(backup, 'utf8'), 'backup');
+    return;
+  }
   // Existing retirement fixture detaches by rename, not a real service operation.
   writeRunitRegistry(registerFile, []);
   await retireNodeProject({ root, id,

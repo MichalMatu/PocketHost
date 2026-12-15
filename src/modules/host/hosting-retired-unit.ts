@@ -11,7 +11,7 @@ function privateDirectory(folder: string) {
 
 /** Generated unit metadata only. Never traverse a project, log or backup tree.
  * Unknown legacy supervisor artifacts block cleanup before any move. */
-export function verifyRetiredHostingUnitTree(unit: string, markers: readonly string[]) {
+function verifyHostingUnitTree(unit: string, markers: readonly string[], detached: boolean) {
   privateDirectory(unit);
   const walk = (folder: string, allowed: ReadonlySet<string>, fifo: boolean) => {
     privateDirectory(folder);
@@ -39,6 +39,14 @@ export function verifyRetiredHostingUnitTree(unit: string, markers: readonly str
   privateText(path.join(log, 'run'));
   walk(path.join(unit, 'supervise'), supervisor, true);
   walk(path.join(log, 'supervise'), supervisor, true);
-  attestRetiredPythonSupervisors(unit);
+  if (detached) attestRetiredPythonSupervisors(unit);
 }
 
+
+export function verifyRetiredHostingUnitTree(unit: string, markers: readonly string[]) {
+  verifyHostingUnitTree(unit, markers, true);
+}
+
+export function verifyActiveHostingUnitTree(unit: string, markers: readonly string[]) {
+  verifyHostingUnitTree(unit, markers, false);
+}

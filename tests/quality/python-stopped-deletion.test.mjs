@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, openSync, closeSync, constants } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { inspectStoppedProjectDeletion, deleteStoppedProject } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
 import { PythonProjectRuntime } from '../../src/modules/host/python-project-runtime.ts';
 import { inspectStoppedProvisionedPython } from '../../src/modules/host/python-archive-preflight.ts';
@@ -17,10 +19,16 @@ test('stopped Python deletion admission verifies unit, registry, release and dat
   const serviceRoot = path.join(root, 'services');
   const registerFile = path.join(root, 'registry/services.json');
   const projects = new PythonProjectHost(projectRoot);
+  const fds = [];
+  t.after(() => { for (const fd of fds.splice(0)) closeSync(fd); });
   const host = new PythonProjectRuntime({
     projectRoot, snapshotRoot: path.join(root, 'snapshots'), serviceRoot,
     logRoot: path.join(root, 'logs'), registerFile, container: 'pockethost-python-qa',
     free: async () => true,
+    retirementRun: async () => {
+      for (const fd of fds.splice(0)) closeSync(fd);
+      return { exit: 0, output: '' };
+    },
     lifecycleEffects: { status: async () => 'down: fixture', portFree: async () => true },
   });
   const a = projects.create('Stopped deletion fixture');
@@ -69,4 +77,21 @@ test('stopped Python deletion admission verifies unit, registry, release and dat
   assert.deepEqual(readRunitRegistry(registerFile), registry);
   assert.equal(existsSync(path.join(serviceRoot, a.id)), true);
   assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+  for (const relative of ['supervise', 'log/supervise']) {
+    const folder = path.join(serviceRoot, a.id, relative);
+    mkdirSync(folder, { mode: 0o700 });
+    const fifo = path.join(folder, 'ok');
+    assert.equal(spawnSync('mkfifo', [fifo]).status, 0);
+    fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
+  }
+  const backup = path.join(root, 'independent.snapshot');
+  writeFileSync(backup, 'backup', { mode: 0o600 });
+  const review = await inspectStoppedProjectDeletion(options, a.id);
+  const result = await deleteStoppedProject(options, a.id, {
+    approved: true, name: a.name, expectedRevision: review.revision,
+  }, () => host.archiveProvisioned(a.id, a.name, a.createdAt, true, release, release));
+  assert.deepEqual(result, { deleted: a.id, revision: review.revision });
+  assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+  assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+  assert.equal(readFileSync(backup, 'utf8'), 'backup');
 });
