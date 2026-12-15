@@ -280,7 +280,7 @@ function stoppedScopes(options: StoppedOptions, id: string): Scope[] {
 }
 
 async function stoppedDeletionPlan(options: StoppedOptions, id: string) {
-  const { kind, root, serviceRoot, nodeDataRoot, units } = options;
+  const { kind, serviceRoot, nodeDataRoot, units } = options;
   if (!new RegExp('^' + kind + '-[a-f0-9]{32}$').test(id))
     throw new RangeError('Invalid project deletion identity');
   const attest = () => {
