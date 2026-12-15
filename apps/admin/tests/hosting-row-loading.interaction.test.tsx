@@ -52,7 +52,7 @@ it.each(["/projects", "/projects/new", "/projects/backups", "/projects/diagnosti
   },
 )
 
-it("still renders the owner token for a resolved protected catalog", async () => {
+it("links a resolved protected catalog to central Security without a token input", async () => {
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
   vi.stubGlobal("fetch", vi.fn(async () => {
@@ -63,7 +63,10 @@ it("still renders the owner token for a resolved protected catalog", async () =>
   expect(screen.queryByLabelText("Node owner token")).toBeNull()
   expect(screen.getByText("Loading Node.js applications…")).toBeTruthy()
   await act(async () => { release(); await pending })
-  expect(await screen.findByLabelText("Node owner token")).toBeTruthy()
+  const security = await screen.findByRole("link", { name: "Security" })
+  expect(security.getAttribute("href")).toBe("/security")
+  expect(screen.getByText(/Management locked/)).toBeTruthy()
+  expect(screen.queryByLabelText("Node owner token")).toBeNull()
   expect(screen.queryByText("Loading Node.js applications…")).toBeNull()
 })
 
