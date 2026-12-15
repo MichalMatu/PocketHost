@@ -144,6 +144,7 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
       req.end(payload);
     });
   let supervisor;
+  let testFailure;
   try {
     await fn({
       call,
@@ -162,24 +163,37 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
         return once(supervisor, 'spawn');
       },
     });
+  } catch (error) {
+    testFailure = error;
+    throw error;
   } finally {
-    server.closeAllConnections();
-    await new Promise((resolve) => server.close(resolve));
-    await stopFixtureSupervisor(supervisor);
-    if (publicEnabled && publications) {
-      await Promise.allSettled(
-        publications
-          .statuses()
-          .filter((s) => !['stopped', 'failed'].includes(s.state))
-          .map((s) => publications.stop(s.siteId)),
-      );
+    try {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      await stopFixtureSupervisor(supervisor);
+      if (publicEnabled && publications) {
+        await Promise.allSettled(
+          publications
+            .statuses()
+            .filter((s) => !['stopped', 'failed'].includes(s.state))
+            .map((s) => publications.stop(s.siteId)),
+        );
+      }
+      // Only the private mkdtemp fixture. runsv descendants may finish writing
+      // their final status after runsvdir exits; use bounded filesystem retries.
+      rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch (cleanupError) {
+      if (testFailure) {
+        throw new AggregateError([testFailure, cleanupError],
+          'Fixture assertion and cleanup failed: ' + String(testFailure) + '; ' + String(cleanupError));
+      }
+      throw cleanupError;
+    } finally {
+      envKeys.forEach((key, i) => {
+        if (previous[i] === undefined) delete process.env[key];
+        else process.env[key] = previous[i];
+      });
     }
-    // This is the private mkdtemp fixture only, never the actual A8 registry or app data.
-    rmSync(home, { recursive: true, force: true });
-    envKeys.forEach((key, i) => {
-      if (previous[i] === undefined) delete process.env[key];
-      else process.env[key] = previous[i];
-    });
   }
 }
 
