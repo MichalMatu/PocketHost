@@ -7,13 +7,13 @@ import { spawnSync } from 'node:child_process';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { restoreProvisionedNodeArchive } from '../../src/modules/host/node-archive-restore.ts';
 import { readRunitRegistry } from '../../src/modules/host/termux-runit-registry.ts';
-import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { inspectProvisionedNodeArchive } from '../../src/modules/host/node-archive-preflight.ts';
 import { digest, runScript, nodeLogRun } from '../../src/modules/host/node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../src/shared/node-hosting-projection.ts';
 import { retireNodeProject } from '../../src/modules/host/node-project-retirement.ts';
 
-test('provisioned Node archive attests detached runtime, source and separate data; refuses tampering', async (t) => {
+for (const deleting of [false, true]) test(deleting ? 'provisioned Node deletion preserves independent backup and other port owner' : 'provisioned Node archive attests detached runtime, source and separate data; refuses tampering', async (t) => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'node-archive-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const root = path.join(home, 'projects');
@@ -92,6 +92,22 @@ test('provisioned Node archive attests detached runtime, source and separate dat
   assert.equal(existsSync(folder), false);
   assert.equal(readFileSync(path.join(logs, 'current'), 'utf8'), 'fixture log');
   put(path.join(retained, 'unit/run'), run);
+  if (deleting) {
+    const backup = path.join(home, 'independent.snapshot');
+    put(backup, 'backup');
+    const context = { ...options, kind: 'node', pythonContainer: '' };
+    const review = inspectArchiveDeletion(context, id);
+    assert.deepEqual(deleteReviewedArchive(context, id, {
+      approved: true, name: project.name, expectedRevision: review.revision,
+    }), { deleted: id, revision: review.revision });
+    assert.equal(existsSync(retained), false);
+    assert.equal(existsSync(path.join(nodeDataRoot, id)), false);
+    assert.equal(existsSync(logs), false);
+    assert.equal(readFileSync(backup, 'utf8'), 'backup');
+    assert.equal(projects.inspect(other.id).id, other.id);
+    assert.equal(existsSync(path.join(root, other.id, '.pockethost-node-runtime.json')), true);
+    return;
+  }
   const restore = { ...options, free: async () => true, status: async () => 'down: fixture' };
   const approve = { approved: true, expectedRevision: review().revision };
   await assert.rejects(restoreProvisionedNodeArchive(restore, id, approve), /port or catalog/);

@@ -19,7 +19,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
 import { inspectProvisionedPythonArchive } from '../../src/modules/host/python-archive-preflight.ts';
-import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { restoreProvisionedPythonArchive } from '../../src/modules/host/python-archive-restore.ts';
 import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
 import {
@@ -675,7 +675,7 @@ test(
   },
 );
 
-test('provisioned Python archive restores the same stopped runtime and data without initialization', async (t) => {
+for (const deleting of [false, true]) test(deleting ? 'provisioned Python deletion preserves independent backup' : 'provisioned Python archive restores the same stopped runtime and data without initialization', async (t) => {
   const { host, projects, stage, projectRoot, serviceRoot, root, registerFile, attachSupervisor, commands } = fixture(t);
   const a = projects.create('Restore fixture');
   const release = stage(a, null, 'a');
@@ -697,6 +697,17 @@ test('provisioned Python archive restores the same stopped runtime and data with
   const deletion = inspectArchiveDeletion({ ...options, kind: 'python', pythonContainer: options.container }, a.id);
   assert.deepEqual(deletion.scopes.map((item) => item.scope), ['archive']);
   assert.equal(deletion.state, 'reviewed-retained');
+  if (deleting) {
+    const backup = path.join(root, 'independent.snapshot');
+    writeFileSync(backup, 'backup', { mode: 0o600 });
+    assert.deepEqual(deleteReviewedArchive({ ...options, kind: 'python', pythonContainer: options.container }, a.id, {
+      approved: true, name: a.name, expectedRevision: deletion.revision,
+    }), { deleted: a.id, revision: deletion.revision });
+    assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+    assert.equal(readFileSync(backup, 'utf8'), 'backup');
+    assert.deepEqual(commands, [['once', a.id], ['stop', a.id]]);
+    return;
+  }
   const review = inspectProvisionedPythonArchive(options, a.id);
   await assert.rejects(restoreProvisionedPythonArchive(options, a.id, {
     approved: true, expectedRevision: 'stale',

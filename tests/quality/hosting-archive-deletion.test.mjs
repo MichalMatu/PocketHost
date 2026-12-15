@@ -5,7 +5,7 @@ import path from 'node:path';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync, linkSync, symlinkSync, unlinkSync } from 'node:fs';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
-import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { deleteReviewedArchive, inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
 
 function fixture(t, kind) {
   const home = mkdtempSync(path.join(os.tmpdir(), 'hlc-delete-review-'));
@@ -81,4 +81,40 @@ test('Node archive deletion review rejects a hardlinked backup when filesystem p
   assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
   assert.equal(existsSync(entry), true);
   unlinkSync(linked);
+});
+
+for (const kind of ['node', 'python']) {
+  test(kind + ' exact archived deletion preserves independent backup and other project', (t) => {
+    const { options, host, item, entry, backup } = fixture(t, kind);
+    const other = host.create('Preserved project');
+    const data = path.join(options.nodeDataRoot, item.id, 'db');
+    if (kind === 'node') {
+      mkdirSync(data, { recursive: true, mode: 0o700 });
+      writeFileSync(path.join(data, 'app.db'), 'fixture database', { mode: 0o600 });
+    }
+    const review = inspectArchiveDeletion(options, item.id);
+    const approval = { approved: true, name: item.name, expectedRevision: review.revision };
+    assert.throws(() => deleteReviewedArchive(options, item.id, { ...approval, name: 'wrong' }), /name and current/);
+    assert.throws(() => deleteReviewedArchive(options, item.id, { ...approval, expectedRevision: 'stale' }), /name and current/);
+    assert.equal(existsSync(entry), true);
+    assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
+    const result = deleteReviewedArchive(options, item.id, approval);
+    assert.deepEqual(result, { deleted: item.id, revision: review.revision });
+    assert.equal(existsSync(entry), false);
+    assert.equal(existsSync(path.join(options.nodeDataRoot, item.id)), false);
+    assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
+    assert.equal(host.inspect(other.id).id, other.id);
+    assert.throws(() => deleteReviewedArchive(options, item.id, approval), /reconciliation/);
+  });
+}
+
+test('interrupted archive deletion intent blocks repeat operation and restore admission', (t) => {
+  const { options, item, entry, backup } = fixture(t, 'node');
+  const review = inspectArchiveDeletion(options, item.id);
+  writeFileSync(path.join(entry, '.delete-intent.json'), '{}', { mode: 0o600 });
+  assert.throws(() => deleteReviewedArchive(options, item.id, {
+    approved: true, name: item.name, expectedRevision: review.revision,
+  }), /reconciliation/);
+  assert.equal(existsSync(path.join(entry, 'project')), true);
+  assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
 });
