@@ -7,7 +7,7 @@ purpose: Owner-approved HLC direction and bounded implementation contract
 
 # Hosting Lifecycle & Storage Management (HLC)
 
-**HLC-00: architecture contract recorded. HLC-01: DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
+**HLC-00: architecture contract recorded. HLC-01: CLOSED_SCOPED / ACCEPTED.** Owner accepted the expanded HLC direction on 15 December. FAST FLOW / MVP FIRST / 80-20 / SIMPLICITY FIRST. This is a new bounded Hosting packet, not a reopening of the management/Termux closeout or authority for other roadmap work.
 
 ## Source baseline and reuse decisions
 
@@ -49,7 +49,9 @@ Settings: one shared Project management section with Archive and Delete, existin
 
 ## Current HLC-01 checkpoint
 
-**Source functional QA PASS_SCOPED; final changed-source quality and guarded rollout PASS; DEPLOYED_SCOPED / READY_FOR_OWNER_ACCEPTANCE.**
+**Source functional QA PASS_SCOPED; final changed-source quality and guarded rollout PASS; owner visual acceptance 16 December; CLOSED_SCOPED / ACCEPTED.**
+
+Owner explicitly deferred heavy tests and extended checks until later. Preserve documented unqualified live geometry, large dependency inventories and independent release/physical gates; do not treat them as PASS. HLC-02 remains NOT_STARTED pending next scope selection. Continue lightweight necessary delta checks and guarded rollout, not broad test campaigns.
 
 - Static archive/restore/delete and Node/Python retained inventory and draft restore: scoped fixture QA passed.
 - Provisioned Python restore: [backend](https://github.com/MichalMatu/pockethost-a8-agent/commit/ec7b0a0f12317fe0a5f4a1c33de8eafa3fb4e572), [HTTP](https://github.com/MichalMatu/pockethost-a8-agent/commit/d604e21ab35ed75ec4ded898c9ced02780f3a1a3).
@@ -61,7 +63,7 @@ Settings: one shared Project management section with Archive and Delete, existin
 - Last functional candidate `1ff9aafe8a16670afb9ef5e926a453801e3420b2`; initial deployed exact source `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. [Quality V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/cbb5bfd79561632c63c949c1cc3c6a2cc24c2546): root types and five focused test files, changed format, docs, root lint, Markdown lint. [Preflight PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/b7bcfb16b797ad18fb737a36cb5837c4ae289580): full LIVE delta (87 files), UX-LOCK 264 paths, dependencies, rollback and protected services. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/df2904a3722d0a8fcdc8c22d9b5fea3c240531e2): three archive inventory endpoints on local and LAN, empty archives, existing fixture identities and SSH/MQTT preserved, raw origin denied. No owner-project lifecycle mutation. No full regression or coverage replay. Owner visual acceptance and real large dependency inventories remain NOT_RUN; HLC-02 not started. Earlier failed receipts remain in private execution history.
 
 - 16 December owner-requested final UX: three independent tabs in the same Termux menu, compact empty inventories and contextual actions. [Focused UI QA V3 PASS](https://github.com/MichalMatu/pockethost-a8-agent/blob/agent-control/.agent/hosts/pockethost-a4f991ea282c/supervisor/7a6ec712-bb39-429c-a2a9-f49a8f32984e/task-results/pockethost-hlc01-flat-backups-ux-qa-20261215-v3.json) on `48efe73cb9e7cd0f772ccad2eef8afc911e40806` (eight UI and two Node test files, lint, format, admin types). First deployment [rolled back safely](https://github.com/MichalMatu/pockethost-a8-agent/commit/3fab067266e929434481c3b14e04554446cb81f6) on missing shell route admission; exact GET/HEAD shell entries added without API authorization changes. [Focused auth QA V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/35b1b5ea70d55a237c09712ba57a1010f8a20f7e) and [guarded deployment PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/aa6bf1913288ca99dc7c543f1d7171747c2b30db) on previous LIVE `853db0861f3455147df72f54c62360fc535c48a9`. UX-LOCK 265 paths, three route shells and archive endpoints local/LAN, fixtures and protected service identities unchanged. No lifecycle mutation. Owner visual acceptance remains pending; HLC-02 not started. No full regression replay.
-- Shared foreground loading follow-up: [focused QA and deployment](QUALITY_GATES.md#16-december--shared-foreground-refresh) PASS at `ffbcac78571023262957839f382e1fcd37fdafc9`; global Refresh guard and stable Node backup controls. Live geometry for the new routes and owner visual acceptance remain NOT_RUN/PENDING.
+- Shared foreground loading follow-up: [focused QA and deployment](QUALITY_GATES.md#16-december--shared-foreground-refresh) PASS at `ffbcac78571023262957839f382e1fcd37fdafc9`; global Refresh guard and stable Node backup controls. Live geometry for the new routes remains NOT_RUN; owner visual acceptance subsequently PASS on 16 December.
 
 ## Ordered work and gates
 

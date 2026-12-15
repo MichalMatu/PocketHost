@@ -7,7 +7,7 @@ purpose: Scoped quality evidence and final release gate status
 
 # Quality gates
 
-**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `ffbcac78571023262957839f382e1fcd37fdafc9`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final HLC quality and rollout PASS; owner visual acceptance pending.
+**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `ffbcac78571023262957839f382e1fcd37fdafc9`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final scoped HLC-01 quality and rollout PASS; owner visual acceptance PASS (16 December), CLOSED_SCOPED / ACCEPTED. Owner deferred heavy tests and extended checks until later; unqualified geometry and large-inventory/release gates remain tracked, not PASS.
 
 ## 16 December — shared foreground refresh
 
