@@ -8,6 +8,7 @@ import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/ob
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
+import { ArchivedProjects } from "../hosting/archived-projects"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
 import type { NodeProjectController } from "@/app/projects/state/use-node-project-controller"
 import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
@@ -48,6 +49,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const [reading, setReading] = React.useState(section === "packages")
   const [errors, setErrors] = React.useState({ snapshot: false, tools: false, capabilities: false })
   const [sectionRefreshToken, setSectionRefreshToken] = React.useState(0)
+  const [archiveBusy, setArchiveBusy] = React.useState(false)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
     setReading(true)
@@ -85,7 +87,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const restic = tools?.tools.find(item => item.id === "restic")
 
   return (
-    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy} refreshPending={reading || nodeBackupsController?.catalogReading}
+    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy || archiveBusy} refreshPending={reading || nodeBackupsController?.catalogReading}
       onRefresh={() => {
         if (nodeBackupsController) {
           nodeBackupsController.action(async () => {
@@ -122,6 +124,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           </>}
 
           {section === "backups" && <>
+            {nodeBackupsController && <ArchivedProjects refreshVersion={sectionRefreshToken} disabled={reading || nodeBackupsController.busy} onBusy={setArchiveBusy} />}
             <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
             <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
             <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />

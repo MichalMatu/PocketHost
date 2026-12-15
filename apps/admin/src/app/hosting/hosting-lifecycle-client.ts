@@ -1,12 +1,12 @@
 import { z } from "zod"
 
-const targets = {
+export const lifecycleTargets = {
   static: ["/api/v1/sites", "owned-sites", "site"],
   node: ["/api/v1/node-projects", "owned-node-project", "node"],
   python: ["/api/v1/python-projects", "owned-python-project", "python"],
 } as const
 
-export type LifecycleKind = keyof typeof targets
+export type LifecycleKind = keyof typeof lifecycleTargets
 const revision = z.string().regex(/^[a-f0-9]{64}$/)
 const reviewSchema = z.object({
   id: z.string(), kind: z.enum(["static", "node", "python"]), name: z.string().min(1),
@@ -19,36 +19,37 @@ const reviewSchema = z.object({
   state: z.enum(["reviewed-retained", "reviewed-stopped"]),
 }).strict()
 export type ProjectDeletionReview = z.infer<typeof reviewSchema>
-type Target = { kind: LifecycleKind; id: string; name: string }
+export type LifecycleTarget = { kind: LifecycleKind; id: string; name: string }
 
-function address(target: Target, action: string) {
-  const [root, intent, prefix] = targets[target.kind]
+export function lifecycleAddress(target: LifecycleTarget, action: string) {
+  const [root, intent, prefix] = lifecycleTargets[target.kind]
   if (!new RegExp("^" + prefix + "-[a-f0-9]{32}$").test(target.id))
     throw new Error("Invalid project identity")
   return { url: root + "/" + target.id + "/" + action, intent }
 }
 
-export async function reviewProjectDeletion(target: Target, token: string, signal?: AbortSignal) {
-  const { url } = address(target, "project-deletion-review")
+export async function reviewProjectDeletion(target: LifecycleTarget, token: string, signal?: AbortSignal, archived = false) {
+  const { url } = lifecycleAddress(target, archived ? "deletion-review" : "project-deletion-review")
   const response = await fetch(url, {
     credentials: "same-origin", cache: "no-store",
     headers: token ? { "X-PocketHost-Node-Owner": token } : {},
-    signal: signal ?? AbortSignal.timeout(30_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   })
   if (!response.ok) throw new Error("Deletion review unavailable. Refresh and verify the stopped project.")
   const review = reviewSchema.parse(await response.json())
   if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name ||
-      review.scopes[0]?.scope !== "project" ||
+      review.scopes[0]?.scope !== (archived ? "archive" : "project") ||
+      (archived && review.state !== "reviewed-retained") ||
       review.entries !== review.scopes.reduce((sum, scope) => sum + scope.entries, 0) ||
       review.bytes !== review.scopes.reduce((sum, scope) => sum + scope.bytes, 0))
     throw new Error("Deletion review identity changed")
   return review
 }
 
-export async function deleteHostingProject(target: Target, review: ProjectDeletionReview, token: string) {
+export async function deleteHostingProject(target: LifecycleTarget, review: ProjectDeletionReview, token: string, archived = false) {
   if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name)
     throw new Error("Deletion approval identity changed")
-  const { url, intent } = address(target, "delete-project")
+  const { url, intent } = lifecycleAddress(target, archived ? "delete-archive" : "delete-project")
   const response = await fetch(url, {
     method: "DELETE", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json", "X-PocketHost-Intent": intent,
@@ -65,21 +66,21 @@ export async function deleteHostingProject(target: Target, review: ProjectDeleti
       throw new Error("Deletion receipt changed")
     return "deleted" as const
   }
-  if (receipt.archived !== target.id) throw new Error("Archive receipt changed")
+  if (archived || receipt.archived !== target.id) throw new Error("Archive receipt changed")
   return "archived-review-required" as const
 }
 
-export async function reviewStaticArchive(target: Target, signal: AbortSignal) {
+export async function reviewStaticArchive(target: LifecycleTarget, signal: AbortSignal) {
   if (target.kind !== "static") throw new Error("Invalid archive kind")
-  const { url } = address(target, "retirement-revision")
+  const { url } = lifecycleAddress(target, "retirement-revision")
   const response = await fetch(url, { credentials: "same-origin", cache: "no-store", signal })
   if (!response.ok) throw new Error("Archive review unavailable. Refresh before continuing.")
   return z.object({ revision }).strict().parse(await response.json()).revision
 }
 
-export async function archiveStaticProject(target: Target, expectedRevision: string) {
+export async function archiveStaticProject(target: LifecycleTarget, expectedRevision: string) {
   if (target.kind !== "static") throw new Error("Invalid archive kind")
-  const { url, intent } = address(target, "archive")
+  const { url, intent } = lifecycleAddress(target, "archive")
   const response = await fetch(url, {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json", "X-PocketHost-Intent": intent },

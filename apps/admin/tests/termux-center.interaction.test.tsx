@@ -389,7 +389,7 @@ describe("H3 strict read-only contracts", () => {
     const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.method ?? "GET").toBe("GET")
       const url = String(input)
-      const value = url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
+      const value = url.endsWith("/archived") ? { archives: [] } : url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
         url === "/api/v1/node-projects/backup" ? {
           backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true,
         } : url === "/api/v1/node-projects/backup/snapshots" ? {
@@ -403,7 +403,9 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("1 verified snapshot entries")
     expect(screen.getByText("Backup of all PocketHost-owned Node projects. Restore to isolated staging only.")).toBeTruthy()
     expect(screen.queryByText("Project recovery coverage")).toBeNull()
-    expect(calls.mock.calls.some(([url]) => String(url).startsWith("/api/v1/sites"))).toBe(false)
+    await screen.findByText("No archived projects")
+    expect(calls.mock.calls.some(([url]) => String(url) === "/api/v1/sites/archived")).toBe(true)
+    expect(calls.mock.calls.some(([url]) => String(url) === "/api/v1/sites")).toBe(false)
     expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
     expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
     expect(screen.queryByLabelText("Approve Node Restic operation")).toBeNull()
