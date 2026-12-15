@@ -109,6 +109,24 @@ export function inspectProvisionedPythonArchive(options: Options, id: string) {
   if (digest(JSON.stringify(originalPythonSpec(spec, folder, target)) + '\n') !== state.digest)
     throw new Error('Python archived launch plan changed');
   const data = inspectPythonProjectData(spec, state.dataDirectories);
+  // Bind approval to the reviewed catalog and file identities, not to an
+  // unbounded reread of mutable database contents. The restore moves inodes.
+  const identity = (file: string) => {
+    const stat = lstatSync(file);
+    return [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs];
+  };
+  const revision = digest(JSON.stringify([
+    project, state, receipt, record,
+    absent(lifecycleFile) ? null : privateText(lifecycleFile, 4096),
+    projects.releaseIds(id).map((release) => [
+      release,
+      digest(privateText(path.join(folder, 'releases', release, '.pockethost-python-source.json'), 2 * 1024 * 1024)),
+    ]),
+    data.files.map((file) => [file.path, identity(path.join(folder, 'data', file.path))]),
+    data.directories,
+    identity(folder),
+    identity(path.join(entry, 'logs')),
+  ]));
   const active = new PythonProjectHost(root).list();
   const reserved = active.some((item) => {
     const file = path.join(root, item.id, '.pockethost-python-runtime.json');
@@ -118,6 +136,7 @@ export function inspectProvisionedPythonArchive(options: Options, id: string) {
   return {
     id,
     name: project.name,
+    revision,
     port: state.port,
     portReserved: reserved,
     catalogFull: active.length >= 8,

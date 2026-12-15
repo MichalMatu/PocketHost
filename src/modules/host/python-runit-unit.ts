@@ -70,6 +70,7 @@ export class PythonRunitUnit {
     id: string,
     spec: PythonReleaseLaunchSpec,
     verifyCandidate: () => void,
+    retained?: { logs: string; lifecycle: string | null },
   ): PythonUnitRecord {
     const name = nameFor(id);
     checkedDirectory(this.serviceRoot);
@@ -97,7 +98,16 @@ export class PythonRunitUnit {
     const stage = path.join(this.serviceRoot, '.python-unit-' + randomUUID());
     mkdirSync(stage, { mode: 0o700 });
     mkdirSync(path.join(stage, 'log'), { mode: 0o700 });
-    mkdirSync(logs, { mode: 0o700 });
+    if (retained) {
+      checkedDirectory(retained.logs);
+      const proof = lstatSync(retained.logs);
+      if ((proof.mode & 0o077) !== 0 || !absent(logs))
+        throw new Error('Unverified retained Python logs');
+      renameSync(retained.logs, logs);
+      const moved = lstatSync(logs);
+      if (!absent(retained.logs) || moved.ino !== proof.ino || moved.dev !== proof.dev)
+        throw new Error('Retained Python logs move unconfirmed');
+    } else mkdirSync(logs, { mode: 0o700 });
     const write = (file: string, content: string, mode = 0o600): void => {
       writeFileSync(path.join(stage, file), content, { flag: 'wx', mode });
     };
@@ -106,6 +116,7 @@ export class PythonRunitUnit {
     write('run', run, 0o700);
     write('log/run', log, 0o700);
     write(IDENTITY, JSON.stringify(record) + '\n');
+    if (retained?.lifecycle) write('python-lifecycle.json', retained.lifecycle);
     verifyCandidate();
     if (!absent(target)) throw new Error('Python unit target appeared during provisioning');
     renameSync(stage, target);
