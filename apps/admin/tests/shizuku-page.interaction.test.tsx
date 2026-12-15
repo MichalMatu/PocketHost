@@ -122,7 +122,7 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     expect(screen.getByText("Shizuku connected · Loading Android processes…").classList.contains("sr-only")).toBe(true)
   })
 
-  it("pages applications and processes without rendering 175 rows at once", async () => {
+  it("pages applications without rendering 175 rows at once", async () => {
     mount(async url => url.endsWith("/status") ? status :
       url.endsWith("/apps") ? apps : system)
     const user = userEvent.setup()
@@ -144,6 +144,15 @@ describe("Android Shizuku UI response and bounded inventories", () => {
     expect(screen.getByText("1–1 of 1")).toBeTruthy()
     expect(screen.getByText("Example 174")).toBeTruthy()
 
+  })
+
+  it("pages processes without rendering 175 rows at once", async () => {
+    // The full application inventory is exercised separately; keep this setup focused.
+    const focusedApps = { ...apps, packages: apps.packages.slice(0, 1) }
+    mount(async url => url.endsWith("/status") ? status :
+      url.endsWith("/apps") ? focusedApps : system)
+    const user = userEvent.setup()
+    await screen.findByText("Example 0")
     await user.click(screen.getByRole("tab", { name: /Android processes/i }))
     await screen.findByText(/Showing 1–80 of 175/)
     expect(screen.queryByText("app80")).toBeNull()
