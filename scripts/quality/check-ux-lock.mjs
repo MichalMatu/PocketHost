@@ -195,10 +195,44 @@ function approvedSettingsLanding(source, file) {
 // Owner 15 December: move Runit and process diagnostics into Termux, retaining old URLs.
 // Each change is an exact replacement over a previously admitted full file.
 const diagnosticsNavigationEdits = {
-  "navigation": [["Activity, FolderOpen, GitBranch, Globe2,","FolderOpen, GitBranch, Globe2,"],["      { title: \"Monitoring\", url: \"/observability\", icon: Activity },\n",""],["{ title: \"Services\", url: \"/services/runit\", icon: ListTree }","{ title: \"Services\", url: \"/services/cloudflare\", icon: ListTree }"]],
-  "workspace": [["  { label: \"Platform\", to: \"/settings/platform\" },\n","  { label: \"Platform\", to: \"/settings/platform\" },\n  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n"],["return termuxWorkspaceItems.some(item => item.to === path)","return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)"]],
-  "routes": [["  { path: \"/observability\", lazy: page(() => import(\"@/app/observability/page\")) },","  { path: \"/observability\", element: <Navigate to=\"/termux/diagnostics/processes\" replace /> },\n  { path: \"/termux/diagnostics/processes\", lazy: page(() => import(\"@/app/observability/page\")) },"],["  { path: \"/services/runit\", lazy: page(() => import(\"@/app/services/runit-page\")) },","  { path: \"/services/runit\", element: <Navigate to=\"/termux/diagnostics\" replace /> },\n  { path: \"/termux/diagnostics\", lazy: page(() => import(\"@/app/services/runit-page\")) },"],["{ path: \"/services/health\", element: <Navigate to=\"/services/runit\" replace /> }","{ path: \"/services/health\", element: <Navigate to=\"/termux/diagnostics\" replace /> }"]],
-  "active": [["(url === \"/services/runit\" && diagnosticServices.some(item => item.url === location.pathname))","(url === \"/services/cloudflare\" && diagnosticServices.some(item => item.url === location.pathname))"]],
+  navigation: [
+    ['Activity, FolderOpen, GitBranch, Globe2,', 'FolderOpen, GitBranch, Globe2,'],
+    ['      { title: "Monitoring", url: "/observability", icon: Activity },\n', ''],
+    [
+      '{ title: "Services", url: "/services/runit", icon: ListTree }',
+      '{ title: "Services", url: "/services/cloudflare", icon: ListTree }',
+    ],
+  ],
+  workspace: [
+    [
+      '  { label: "Platform", to: "/settings/platform" },\n',
+      '  { label: "Platform", to: "/settings/platform" },\n  { label: "Diagnostics", to: "/termux/diagnostics" },\n',
+    ],
+    [
+      'return termuxWorkspaceItems.some(item => item.to === path)',
+      'return path === "/termux/diagnostics/processes" || termuxWorkspaceItems.some(item => item.to === path)',
+    ],
+  ],
+  routes: [
+    [
+      '  { path: "/observability", lazy: page(() => import("@/app/observability/page")) },',
+      '  { path: "/observability", element: <Navigate to="/termux/diagnostics/processes" replace /> },\n  { path: "/termux/diagnostics/processes", lazy: page(() => import("@/app/observability/page")) },',
+    ],
+    [
+      '  { path: "/services/runit", lazy: page(() => import("@/app/services/runit-page")) },',
+      '  { path: "/services/runit", element: <Navigate to="/termux/diagnostics" replace /> },\n  { path: "/termux/diagnostics", lazy: page(() => import("@/app/services/runit-page")) },',
+    ],
+    [
+      '{ path: "/services/health", element: <Navigate to="/services/runit" replace /> }',
+      '{ path: "/services/health", element: <Navigate to="/termux/diagnostics" replace /> }',
+    ],
+  ],
+  active: [
+    [
+      '(url === "/services/runit" && diagnosticServices.some(item => item.url === location.pathname))',
+      '(url === "/services/cloudflare" && diagnosticServices.some(item => item.url === location.pathname))',
+    ],
+  ],
 };
 function approvedDiagnosticsNavigation(source, kind) {
   if (!source) return null;
@@ -220,7 +254,10 @@ export function uxPathPolicy(file, status) {
     return status === 'D' ? null : 'Demo path may only be removed';
   if (approvedDemoConfigEdits.has(file))
     return status === 'M' ? null : 'Demo registration may only be removed';
-  if (approvedPythonNavigationEdits.has(file) || file === 'apps/admin/src/config/management-workspaces.ts')
+  if (
+    approvedPythonNavigationEdits.has(file) ||
+    file === 'apps/admin/src/config/management-workspaces.ts'
+  )
     return status === 'M' ? null : 'Navigation may only be modified exactly';
   if (file === 'apps/admin/src/App.tsx')
     return status === 'M' ? null : 'Panel auth app integration may only be modified exactly';
@@ -349,7 +386,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubRoute =
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
-      const diagnosticsRoute = approvedDiagnosticsNavigation(securityRoute, "routes");
+      const diagnosticsRoute = approvedDiagnosticsNavigation(securityRoute, 'routes');
       const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
       const privateTerminalVite = panelAuthVite?.replace(
         'target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
@@ -369,16 +406,32 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     }
     if (file === 'apps/admin/src/config/management-workspaces.ts') {
       const expected = approvedTermuxWorkspace(readBefore(file));
-      const diagnostics = approvedDiagnosticsNavigation(expected, "workspace");
+      const diagnostics = approvedDiagnosticsNavigation(expected, 'workspace');
       // Owner 15 December: flatten Runit/Processes into the same Termux bar.
       // Keep exactly the two existing route URLs; no general navigation exemption.
-      const flat = diagnostics &&
-        diagnostics.split("  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n").length === 2 &&
-        diagnostics.split("return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)").length === 2
-        ? diagnostics.replace("  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n", "  { label: \"Runit\", to: \"/termux/diagnostics\" },\n  { label: \"Processes\", to: \"/termux/diagnostics/processes\" },\n")
-          .replace("return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)", "return termuxWorkspaceItems.some(item => item.to === path)")
-        : null;
-      if (!expected || (readAfter(file) !== expected && readAfter(file) !== diagnostics && readAfter(file) !== flat))
+      const flat =
+        diagnostics &&
+        diagnostics.split('  { label: "Diagnostics", to: "/termux/diagnostics" },\n').length ===
+          2 &&
+        diagnostics.split(
+          'return path === "/termux/diagnostics/processes" || termuxWorkspaceItems.some(item => item.to === path)',
+        ).length === 2
+          ? diagnostics
+              .replace(
+                '  { label: "Diagnostics", to: "/termux/diagnostics" },\n',
+                '  { label: "Runit", to: "/termux/diagnostics" },\n  { label: "Processes", to: "/termux/diagnostics/processes" },\n',
+              )
+              .replace(
+                'return path === "/termux/diagnostics/processes" || termuxWorkspaceItems.some(item => item.to === path)',
+                'return termuxWorkspaceItems.some(item => item.to === path)',
+              )
+          : null;
+      if (
+        !expected ||
+        (readAfter(file) !== expected &&
+          readAfter(file) !== diagnostics &&
+          readAfter(file) !== flat)
+      )
         errors.push(file + ': unrelated change outside the approved Termux workspace move');
       continue;
     }
@@ -394,7 +447,10 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/navigation.ts' ? securityNavigation : expected,
         file,
       );
-      const diagnostics = approvedDiagnosticsNavigation(settingsLanding, file.endsWith("navigation.ts") ? "navigation" : "active");
+      const diagnostics = approvedDiagnosticsNavigation(
+        settingsLanding,
+        file.endsWith('navigation.ts') ? 'navigation' : 'active',
+      );
       if (
         before.split(anchor).length !== 2 ||
         (actual !== expected &&

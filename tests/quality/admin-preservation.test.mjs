@@ -124,8 +124,14 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   }
   assert.doesNotMatch(services, /url: "\/services"/);
   assert.doesNotMatch(navigation, /title: "Monitoring"|url: "\/services\/runit"/);
-  assert.match(routes, /path: "\/observability", element: <Navigate to="\/termux\/diagnostics\/processes" replace \/>/);
-  assert.match(routes, /path: "\/services\/runit", element: <Navigate to="\/termux\/diagnostics" replace \/>/);
+  assert.match(
+    routes,
+    /path: "\/observability", element: <Navigate to="\/termux\/diagnostics\/processes" replace \/>/,
+  );
+  assert.match(
+    routes,
+    /path: "\/services\/runit", element: <Navigate to="\/termux\/diagnostics" replace \/>/,
+  );
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/services-overview-page.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/hosting-workloads-page.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/termux/hosting-workloads.tsx')));
@@ -162,10 +168,16 @@ test('PocketHost dashboard is home without any sample dashboard route', () => {
 
 test('terminal React route does not get shadowed by ttyd reverse proxy', () => {
   assert.match(routes, /path: "\/terminal", lazy:/);
-  assert.match(viteConfig, /"\/terminal\/"\s*:\s*\{\s*target: panelAuth\.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth\.terminalBypass\s*\}/);
+  assert.match(
+    viteConfig,
+    /"\/terminal\/"\s*:\s*\{\s*target: panelAuth\.terminalTarget, changeOrigin: true, ws: true, bypass: panelAuth\.terminalBypass\s*\}/,
+  );
   assert.match(panelAuth, /const terminalTarget = \{[^\n]*socketPath: terminalSocketPath\(\)/);
   assert.match(termuxPage, /<SSHConnectionsPanel\b/);
   assert.doesNotMatch(termuxPage, /<TermuxTerminalPanel\b/);
   assert.doesNotMatch(viteConfig, /"\/terminal"\s*:/);
-  assert.equal([...terminalPanel.matchAll(/<iframe\b[^>]*\bsrc="\/terminal\/"(?=\s|\/?>)/g)].length, 1);
+  assert.equal(
+    [...terminalPanel.matchAll(/<iframe\b[^>]*\bsrc="\/terminal\/"(?=\s|\/?>)/g)].length,
+    1,
+  );
 });

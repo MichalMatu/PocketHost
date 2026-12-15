@@ -50,7 +50,8 @@ export class MqttLifecycle {
     procRoot = '/proc',
   ) {
     this.prefix = prefix;
-    this.expectedRunShas = typeof expectedRunSha === 'string' ? [expectedRunSha] : [...expectedRunSha];
+    this.expectedRunShas =
+      typeof expectedRunSha === 'string' ? [expectedRunSha] : [...expectedRunSha];
     this.readCommand = readCommand;
     this.writeCommand = writeCommand;
     this.procRoot = procRoot;

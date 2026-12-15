@@ -38,11 +38,15 @@ function fixture(accepted = undefined) {
         writeFileSync(path.join(proc, 'stat'), '98 (mosquitto) ' + Array(20).fill('2').join(' '));
       if (bin.endsWith('/sv-enable')) {
         rmSync(path.join(unit, 'down'));
-        setTimeout(() => { running = true; }, 25);
+        setTimeout(() => {
+          running = true;
+        }, 25);
       }
       if (bin.endsWith('/sv-disable')) {
         writeFileSync(path.join(unit, 'down'), '');
-        setTimeout(() => { running = false; }, 25);
+        setTimeout(() => {
+          running = false;
+        }, 25);
       }
     },
     path.join(prefix, 'proc'),
@@ -59,10 +63,22 @@ test('verified MQTT supports exactly the requested operations and readback', asy
     assert.equal((await f.host.apply('start')).state, 'running');
     assert.equal((await f.host.apply('restart')).state, 'running');
     assert.equal((await f.host.apply('stop')).state, 'stopped');
-    assert.deepEqual(await f.host.apply('enable'), { verified: true, state: 'running', autostart: true });
-    assert.deepEqual(await f.host.apply('disable'), { verified: true, state: 'stopped', autostart: false });
+    assert.deepEqual(await f.host.apply('enable'), {
+      verified: true,
+      state: 'running',
+      autostart: true,
+    });
+    assert.deepEqual(await f.host.apply('disable'), {
+      verified: true,
+      state: 'stopped',
+      autostart: false,
+    });
     assert.equal(f.calls.length, 5);
-    assert.deepEqual(await f.host.apply('disable'), { verified: true, state: 'stopped', autostart: false });
+    assert.deepEqual(await f.host.apply('disable'), {
+      verified: true,
+      state: 'stopped',
+      autostart: false,
+    });
     assert.equal(f.calls.length, 5);
   } finally {
     rmSync(f.prefix, { recursive: true, force: true });
@@ -82,22 +98,28 @@ test('modified run script refuses every operation without a command', async () =
   }
 });
 
-
 test('current and historical package digests are narrowly allowlisted, not arbitrary package-owned scripts', async () => {
-  assert.deepEqual([...MQTT_PACKAGE_RUN_SHAS], [
-    'e27da836e544ccbe43b7da2136ee14eb9e7aa79b867aa0959fd61e8cd8e1b766',
-    '6876e06d9f5795cae3b41dfc90826c5c58ce3f02a0d599fffd2a4bf8639aa444',
-  ]);
+  assert.deepEqual(
+    [...MQTT_PACKAGE_RUN_SHAS],
+    [
+      'e27da836e544ccbe43b7da2136ee14eb9e7aa79b867aa0959fd61e8cd8e1b766',
+      '6876e06d9f5795cae3b41dfc90826c5c58ce3f02a0d599fffd2a4bf8639aa444',
+    ],
+  );
   const f = fixture(MQTT_PACKAGE_RUN_SHAS);
   try {
     assert.equal(f.host.inspect().verified, false);
     await assert.rejects(f.host.apply('start'));
     assert.equal(f.calls.length, 0);
-  } finally { rmSync(f.prefix, { recursive: true, force: true }); }
+  } finally {
+    rmSync(f.prefix, { recursive: true, force: true });
+  }
   const exact = createHash('sha256').update('#!/bin/sh\nexec mosquitto\n').digest('hex');
   const g = fixture([...MQTT_PACKAGE_RUN_SHAS, exact]);
   try {
     assert.deepEqual(g.host.inspect(), { verified: true, state: 'stopped', autostart: false });
     assert.equal((await g.host.apply('start')).state, 'running');
-  } finally { rmSync(g.prefix, { recursive: true, force: true }); }
+  } finally {
+    rmSync(g.prefix, { recursive: true, force: true });
+  }
 });

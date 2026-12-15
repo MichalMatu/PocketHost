@@ -285,35 +285,60 @@ test('hosting security policy mutation rejects the LAN proxy and non-browser cal
   assert.equal((await api(post, body)).status, 409);
 });
 
-
 test('SSH server uses typed settings and explicit lifecycle intent', async () => {
   const calls = [];
   const snapshot = { state: 'not-configured' };
   const api = fixture({
     sshServer: {
-      inspect() { return snapshot; },
-      apply(name, input) { calls.push([name, input]); return snapshot; },
+      inspect() {
+        return snapshot;
+      },
+      apply(name, input) {
+        calls.push([name, input]);
+        return snapshot;
+      },
     },
   });
   assert.deepEqual(JSON.parse((await api({ url: '/?mode=ssh-server' })).data), snapshot);
   const settings = { address: '192.168.0.16', port: 8022 };
-  const payload = JSON.stringify({ action: 'ssh-server', name: 'save', content: JSON.stringify(settings) });
+  const payload = JSON.stringify({
+    action: 'ssh-server',
+    name: 'save',
+    content: JSON.stringify(settings),
+  });
   assert.equal((await api({ method: 'POST' }, payload)).status, 403);
-  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'start', path: 'sshd' }))).status, 409);
+  assert.equal(
+    (await api(post, JSON.stringify({ action: 'ssh-server', name: 'start', path: 'sshd' }))).status,
+    409,
+  );
   assert.deepEqual(calls, []);
   assert.equal((await api(post, payload)).status, 200);
-  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'start' }))).status, 200);
-  assert.deepEqual(calls, [['save', settings], ['start', undefined]]);
+  assert.equal(
+    (await api(post, JSON.stringify({ action: 'ssh-server', name: 'start' }))).status,
+    200,
+  );
+  assert.deepEqual(calls, [
+    ['save', settings],
+    ['start', undefined],
+  ]);
 });
-
 
 test('SSH port preflight refusal returns only an actionable fixed reason', async () => {
   let message = 'SSH port already in use';
-  const api = fixture({ sshServer: { apply() { throw Error(message); } } });
+  const api = fixture({
+    sshServer: {
+      apply() {
+        throw Error(message);
+      },
+    },
+  });
   const body = JSON.stringify({ action: 'ssh-server', name: 'start' });
   let result = await api(post, body);
   assert.equal(result.status, 409);
-  assert.deepEqual(JSON.parse(result.data), { error: 'operation-failed-or-refused', reason: 'port-in-use' });
+  assert.deepEqual(JSON.parse(result.data), {
+    error: 'operation-failed-or-refused',
+    reason: 'port-in-use',
+  });
   message = 'SSH port availability unverified';
   result = await api(post, body);
   assert.equal(JSON.parse(result.data).reason, 'port-unverified');
@@ -322,30 +347,62 @@ test('SSH port preflight refusal returns only an actionable fixed reason', async
   assert.equal(JSON.parse(result.data).reason, 'unconfirmed');
 });
 
-
 test('SSH key operations use bounded content only and do not accept paths', async () => {
   const calls = [];
-  const api = fixture({ sshServer: { apply(name, input) { calls.push([name, input]); return { state: 'stopped' }; } } });
-  for (const [name, content] of [['key-add', 'ssh-ed25519 fixture'], ['key-remove', 'SHA256:fixture'], ['key-mode', 'managed']]) {
+  const api = fixture({
+    sshServer: {
+      apply(name, input) {
+        calls.push([name, input]);
+        return { state: 'stopped' };
+      },
+    },
+  });
+  for (const [name, content] of [
+    ['key-add', 'ssh-ed25519 fixture'],
+    ['key-remove', 'SHA256:fixture'],
+    ['key-mode', 'managed'],
+  ]) {
     const body = { action: 'ssh-server', name, content };
-    assert.equal((await api(post, JSON.stringify({ ...body, path: 'authorized_keys' }))).status, 409);
+    assert.equal(
+      (await api(post, JSON.stringify({ ...body, path: 'authorized_keys' }))).status,
+      409,
+    );
     assert.equal((await api(post, JSON.stringify(body))).status, 200);
   }
-  assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'key-add', content: 'a'.repeat(501) }))).status, 409);
+  assert.equal(
+    (
+      await api(
+        post,
+        JSON.stringify({ action: 'ssh-server', name: 'key-add', content: 'a'.repeat(501) }),
+      )
+    ).status,
+    409,
+  );
   assert.equal(calls.length, 3);
 });
 
-
 test('MQTT Explorer uses the typed same-origin action and exact session GET', async () => {
   const calls = [];
-  const api = fixture({ mqttExplorer: {
-    apply(name, content) { calls.push(['apply', name, content]); return { version: 1 }; },
-    read(id) { calls.push(['read', id]); return { version: 1 }; },
-  } });
-  const input = { action: 'mqtt-explorer', name: 'subscribe', content: JSON.stringify({filter:'#',qos:0}) };
+  const api = fixture({
+    mqttExplorer: {
+      apply(name, content) {
+        calls.push(['apply', name, content]);
+        return { version: 1 };
+      },
+      read(id) {
+        calls.push(['read', id]);
+        return { version: 1 };
+      },
+    },
+  });
+  const input = {
+    action: 'mqtt-explorer',
+    name: 'subscribe',
+    content: JSON.stringify({ filter: '#', qos: 0 }),
+  };
   assert.equal((await api({ method: 'POST' }, JSON.stringify(input))).status, 403);
   assert.equal((await api(post, JSON.stringify({ ...input, path: 'remote' }))).status, 409);
   assert.deepEqual(calls, []);
   assert.equal((await api(post, JSON.stringify(input))).status, 200);
-  assert.deepEqual(calls, [['apply','subscribe',input.content]]);
+  assert.deepEqual(calls, [['apply', 'subscribe', input.content]]);
 });
