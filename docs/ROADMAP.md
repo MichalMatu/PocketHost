@@ -1,7 +1,7 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-15
 purpose: Ordered post-v1 backlog and scope boundaries
 ---
 
@@ -13,11 +13,26 @@ purpose: Ordered post-v1 backlog and scope boundaries
 
 CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED. [Current handoff](HANDOFF_NEXT_CHAT.md). CF-P04 (one-time service migration) and CF-P05 (production acceptance) are DEFERRED / SEPARATE OWNER ASSIGNMENT; they do not block further development. No production cutover or full resilience certification implied.
 
-**[Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md): CLOSED_SCOPED / ACCEPTED.** [FR-01–FR-03](FINAL_RELEASE_ACCEPTANCE.md) CLOSED, qualified and deployed. [FR-04 Fresh Install](FRESH_INSTALL_ACCEPTANCE.md) READY_FOR_OWNER_RESET; owner elected discard of A8 Termux state, no backup, then clean user journey and FR-05 product acceptance. Fresh transport, no history migration. Proposed subsequent order: [Remote Panel Access MVP](CLOUDFLARE_ROADMAP.md#remote-panel-access-and-premium--future-owner-approved-scope); remaining grouped owner fixes; standalone installation/update; off-device backup and verified restore; GitHub Auto Deploy; monitoring/notifications; shared data tools and non-HTTP Applications/Laboratory; later Premium (managed remote panel and application subdomains) after distribution/security and provider-commercial prerequisites. Remote access is a separate future assignment, not part of active LA-01–LA-04. PHP, Companion/Shizuku and other speculative features remain optional. FAST FLOW, 80/20, shared UX and existing gates apply.
+**[Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md): CLOSED_SCOPED / ACCEPTED.** [FR-01–FR-03](FINAL_RELEASE_ACCEPTANCE.md) CLOSED, qualified and deployed. [FR-04 Fresh Install](FRESH_INSTALL_ACCEPTANCE.md): FR-04A–C/D0 and source integration CLOSED_SCOPED; FR-04D1 runtime readiness and D2 auth deployed, owner journey remains OPEN. FR-04D3 physical qualification DEFERRED_BY_OWNER / NOT_RUN / P1 release blocker; preserve working A8, no reset/reinstall. FR-05 remains separate. Current management/Termux owner UX accepted and /closeup CLOSED_SCOPED, with source QA/build and read-only LIVE PASS. [Exact current handoff](HANDOFF_NEXT_CHAT.md) and [quality receipts](QUALITY_GATES.md). Next owner-requested UX corrections are a new bounded packet, not a repeat of closeout.
 
 **ST-01–ST-04 CLOSED_SCOPED, 9 December 2026.** Final exact-source QA at 4d7ace0 (237/237 files, zero ESLint warnings), guarded deployment and scoped browser review passed; merged branch retirement passed, A8 ref synchronization and owner panel acceptance PASS; CL-01–07 CLOSED_SCOPED; ST-02R is deferred to Companion/Shizuku. No new development without a concrete owner-authorized next scope. [Current acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
 
 Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
+
+## Next owner UX packet and remaining MVP work
+
+Recommended order for planning, not automatic implementation authority:
+
+1. Next chat: owner supplies additional UX observations; group coherent fixes using shared components and existing UX-LOCK policy. Reuse 15 December closeout evidence; only mapped delta QA and visual checks. No full regression/coverage replay or speculative polish.
+2. Reconcile qualified post-LIVE source and new UX changes; prefer a single guarded rollout if compatible, with existing ownership, rollback and protected-service checks. Source `244ed527df464fb5a41395da39befcf672147c14` was qualified but not deployed; last verified LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`.
+3. FR-04D, separately resumed: existing Python fixture actual lifecycle, File Manager, Terminal, monitoring, bounded test-data backup/restore. Real authenticated production session and password recovery remain unqualified; do not replay accepted Static/Node. Physical qualification deferred; no reset/reinstall.
+4. FR-05 whole-product acceptance as a separate owner scope; preserve tracked physical/recovery gaps, no retroactive reclassification of scoped MVP evidence.
+5. [Remote Panel Access MVP](CLOUDFLARE_ROADMAP.md#remote-panel-access-and-premium--future-owner-approved-scope), separate scope with authenticated remote ingress; no public admin during UX work.
+6. Standalone installer/updater and clean distribution acceptance; then off-device backup/verified recovery. Distinguish from qualified local fixture restore and earlier scoped install steps.
+7. Real GitHub Auto Deploy integration (S11 fixture PASS); optional external monitoring/notification delivery, remaining file/data tools only where needed.
+8. Non-HTTP Applications (persistent Node/Python workers), then Laboratory (bounded one-shot execution), if owner prioritizes. Premium managed remote access/subdomains later; no billing or infrastructure now.
+
+CF-P04/05 migration and real production acceptance, external MQTT, physical reboot/endurance, PHP and other optional feature scopes remain separate and deferred. No new tasks until the next UX observations are supplied. No repeat of /closeup on new chat entry.
 
 ## Completed
 

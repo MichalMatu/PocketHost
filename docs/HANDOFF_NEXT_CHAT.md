@@ -26,9 +26,18 @@ FR-01–03 CLOSED_SCOPED; FR-04A–C/D0 and source integration CLOSED_SCOPED. FR
 
 Retained fixtures: Static `site-129b464a37f74ece903ff408481ae458` / FR04D QA Static (stopped, deployed); Node `node-217e192c5d49479c93258bff3733878c` / FR04D QA Node (stopped, deployed; release `r-078b7ee02ad24658927ee9ec988fae7a`); Python `python-dddccca788494085854c45554d5ad854` / FR04D QA Python (empty). Re-attest exact name/ID/state before any mutation; do not recreate or delete automatically.
 
+## Next chat — owner UX corrections (15 December)
+
+Owner requests another group of UX corrections in a new chat after this handoff. Start by receiving the owner's specific observations/screenshots; do not invent fixes or reopen the finished closeout. Use existing shared components, stable geometry, one canonical navigation/refresh/loading pattern, minimal copy, and exact narrow UX-LOCK exceptions only where needed for the requested changes. Group coherent changes rather than micro-updates. No new framework, redesign, speculative backend or extra flows.
+
+- **Do not rerun /closeup.** Reuse immutable [quality receipts](QUALITY_GATES.md#15-december--management-and-termux-closeout): 10/10 source gates, UX-LOCK 253/253, backend 953 PASS / 3 SKIP, frontend 122/122 files and 807/807 tests, production build and final read-only LIVE PASS. Do not repeat full regression, coverage, unchanged journeys, or previous test-only fixes merely because the chat changed. Run only mandatory changed-source guards, exact impacted tests and relevant visual checks for new changes. Full release regression only at an explicitly requested later checkpoint.
+- Resolve current main, read-only re-attest LIVE and queue before acting; prior closeout is evidence, not current process state. The qualified candidate `244ed527df464fb5a41395da39befcf672147c14` includes post-LIVE source changes; LIVE was `36c76b208c4f921207fcacfd1b051f74ea7bdde0`. Reconcile the complete LIVE-to-candidate delta before a guarded rollout. Prefer one coherent rollout with the new UX corrections if safely compatible; otherwise isolate the necessary release decision. Never mark source QA as deployment.
+- No new execution task until the owner supplies the new UX observations in the new chat. After that, use standing scoped authority and FAST FLOW, not routine approval loops. FR-04D, physical qualification, FR-05, remote admin, migration and Premium remain independent.
+- Proposed sequencing and lower-priority backlog: [roadmap](ROADMAP.md#next-owner-ux-packet-and-remaining-mvp-work). Keep the existing feature scope and defer low-value polish.
+
 ## Remaining scope / gates
 
-1. **Management/Termux /closeup CLOSED_SCOPED.** Owner visual Runit accepted, source QA/build and final read-only LIVE checks passed. Any rollout of the qualified post-LIVE source is a distinct guarded step, not performed during this closeout. No routine replay.
+1. **Next: owner UX corrections in new chat.** Management/Termux /closeup remains CLOSED_SCOPED; reuse the receipts, no routine replay. A rollout of qualified post-LIVE source was not performed during closeout. See the next-chat packet above.
 2. FR-04D independently OPEN: resume Python actual lifecycle on existing fixture only when explicitly resumed; then File Manager, Terminal, monitoring, bounded backup/restore. Do not replay Static/Node or previously accepted tests.
 3. Quick/Named HTTPS require separate applicable disposable-target/Cloudflare scope; no old DNS/tunnel cutover. External GrowClip MQTT test deferred; explicit endpoint required. No real device commands.
 4. FR-04D3-PHYSICAL DEFERRED_BY_OWNER / NOT_RUN / P1 release blocker; preserve working A8, no reset/reinstall. FR-05, migration, Premium, public admin, reboot separate. Actual managed SSH key authentication and physical boot remain NOT_RUN.
