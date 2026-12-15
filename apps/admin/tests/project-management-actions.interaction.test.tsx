@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { ProjectManagementActions } from "../src/app/hosting/project-management-actions"
 import { deleteHostingProject, reviewProjectDeletion } from "../src/app/hosting/hosting-lifecycle-client"
@@ -13,9 +13,13 @@ it("reuses archive confirmation and requires exact typed name for permanent dele
   render(<ProjectManagementActions name="Fixture" archiveTitle="Archive project" scope="one"
     enabled reviewDeletion={read} onArchive={archive} onDelete={remove} />)
   fireEvent.click(screen.getByRole("button", { name: "Archive project" }))
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }))
+  const cancel = within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" })
+  await act(async () => { fireEvent.click(cancel) })
   expect(archive).not.toHaveBeenCalled()
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Delete permanently" })) })
+  const deleteAction = screen.getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement
+  await waitFor(() => expect(deleteAction.disabled).toBe(false))
+  await act(async () => { fireEvent.click(deleteAction) })
+  expect(read).toHaveBeenCalledTimes(1)
   const dialog = within(await screen.findByRole("dialog"))
   const button = dialog.getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement
   expect(button.disabled).toBe(true)
