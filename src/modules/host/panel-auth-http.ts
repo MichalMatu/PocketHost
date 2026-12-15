@@ -35,6 +35,8 @@ const SHELL = new Set([
   '/shizuku',
   '/phone-settings',
   '/termux',
+  '/termux/diagnostics',
+  '/termux/diagnostics/processes',
   '/system',
   '/packages',
   '/files',
