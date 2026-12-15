@@ -486,3 +486,55 @@ test('LAN panel close waits for owned startup and refuses new mutations', async 
   assert.equal(control.status().enabled, false);
   assert.deepEqual(errors, []);
 });
+
+test('Static archive API preserves versions, restores stopped, and deletes only confirmed archive', async (t) => {
+  flags(t, true);
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pockethost-hlc-static-api-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const socket = createSocket();
+  await new Promise((resolve, reject) => {
+    socket.once('error', reject);
+    socket.listen(0, '127.0.0.1', resolve);
+  });
+  const port = socket.address().port;
+  await new Promise((resolve) => socket.close(resolve));
+  const fleet = new SiteFleetHost(path.join(tmp, 'managed'), port);
+  const plugin = ownedSiteFleetApi(() => fleet, () => {}, () => new QuickTunnelRegistry());
+  const intent = {
+    origin: 'http://127.0.0.1:8787',
+    'x-pockethost-intent': 'owned-sites',
+    'content-type': 'application/json',
+  };
+  await withApi(plugin, '/api/v1/sites', async (call) => {
+    const id = json(await call('/', 'POST', intent, '{"name":"Archive fixture"}')).site.id;
+    const target = '/' + id;
+    const bundle = JSON.stringify({
+      files: [{ name: 'index.html', base64: Buffer.from('<h1>fixture</h1>').toString('base64') }],
+    });
+    assert.equal((await call(target + '/deploy', 'PUT', intent, bundle)).status, 200);
+    const revision = json(await call(target + '/retirement-revision')).revision;
+    const approval = JSON.stringify({ approved: true, expectedRevision: revision });
+    assert.equal((await call(target + '/archive', 'POST', {}, approval)).status, 403);
+    assert.equal((await call(target + '/archive', 'POST', intent, '{}')).status, 409);
+    assert.equal((await call(target + '/archive', 'POST', intent, approval)).status, 200);
+    assert.deepEqual(json(await call()), { sites: [] });
+    const retained = json(await call('/archived')).archives[0];
+    assert.equal(retained.id, id);
+    assert.equal(retained.releases, 1);
+    const restored = await call(target + '/restore-archive', 'POST', intent, approval);
+    assert.equal(restored.status, 200);
+    assert.equal(json(restored).site.state, 'stopped');
+    assert.equal(json(restored).site.activeRelease, retained.activeRelease);
+    assert.equal((await call(target + '/archive', 'POST', intent, approval)).status, 200);
+    const other = json(await call('/', 'POST', intent, '{"name":"Other fixture"}')).site;
+    assert.equal(other.port, retained.port);
+    const wrong = JSON.stringify({ approved: true, expectedRevision: revision, name: 'Other fixture' });
+    assert.equal((await call(target + '/delete-archive', 'DELETE', intent, wrong)).status, 409);
+    const deletion = JSON.stringify({ approved: true, expectedRevision: revision, name: retained.name });
+    const deleted = await call(target + '/delete-archive', 'DELETE', intent, deletion);
+    assert.equal(deleted.status, 200);
+    assert.deepEqual(json(deleted), { deleted: id });
+    assert.deepEqual(json(await call('/archived')), { archives: [] });
+    assert.equal(json(await call()).sites[0].id, other.id);
+  });
+});

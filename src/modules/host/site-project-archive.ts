@@ -4,7 +4,7 @@ import path from 'node:path';
 import { absent } from './node-runit-storage.ts';
 import { readRecoveryRecord } from '../../shared/hosting-recovery-record.ts';
 import { portFree } from './site-fleet-runtime-probes.ts';
-import { directory, readStaticSiteRecord, verifyStaticSiteTree } from './site-fleet-storage.ts';
+import { directory, readStaticSiteRecord, removeStaticSiteTree, verifyStaticSiteTree } from './site-fleet-storage.ts';
 import type { FleetProject, RecordOnDisk } from './site-fleet-contract.ts';
 
 const ID = /^site-[a-f0-9]{32}$/;
@@ -125,6 +125,33 @@ export class StaticProjectArchive {
     if (absent(root)) mkdirSync(root, { mode: 0o700 });
     move(source, this.folder(id, true));
     return { archived: id, revision: item.summary.revision };
+  }
+
+  deleteArchived(id: string, approval: unknown): { deleted: string } {
+    const source = this.folder(id, true);
+    const item = readEntry(source, id, this.firstPort);
+    stopped(item.record);
+    if (!absent(this.folder(id))) throw new Error('Project identity collision');
+    if (
+      !approval ||
+      typeof approval !== 'object' ||
+      Array.isArray(approval) ||
+      Object.keys(approval).sort().join(',') !== 'approved,expectedRevision,name' ||
+      !('name' in approval) ||
+      approval.name !== item.summary.name ||
+      !('approved' in approval) ||
+      !('expectedRevision' in approval)
+    )
+      throw new Error('Explicit archived project name and revision required');
+    approve(
+      { approved: approval.approved, expectedRevision: approval.expectedRevision },
+      item.summary.revision,
+    );
+    // The old port may now belong to another project. Never probe or alter
+    // that service. Only this verified inactive archive tree is removed.
+    removeStaticSiteTree(source);
+    if (!absent(source)) throw new Error('Archive deletion readback unconfirmed');
+    return { deleted: id };
   }
 
   async restore(id: string, approval: unknown): Promise<void> {

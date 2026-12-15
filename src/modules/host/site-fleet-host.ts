@@ -369,6 +369,18 @@ export class SiteFleetHost {
     });
   }
 
+  async deleteArchived(id: string, approval: unknown) {
+    return this.lock(() => {
+      const result = this.archiveAdapter().deleteArchived(id, approval);
+      if (
+        this.root === path.join(os.homedir(), 'Projects', ROOT_NAME) &&
+        !discardTraffic(path.join(os.homedir(), '.local', 'state', 'pockethost', 'traffic-v1'), id)
+      )
+        throw new Error('Archive removed; traffic cleanup requires reconciliation');
+      return result;
+    });
+  }
+
   async remove(id: string, expected: unknown): Promise<{ deleted: string }> {
     return this.lock(async () => {
       const item = this.inspect(id);

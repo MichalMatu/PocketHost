@@ -140,7 +140,7 @@ export function ownedSiteFleetApi(
           }
           return
         }
-        const match = /^\/(site-[a-f0-9]{32})(?:\/(logs|health|files|html|export|start|stop|restart|rollback|deploy|releases|traffic))?$/.exec(route)
+        const match = /^\/(site-[a-f0-9]{32})(?:\/(logs|health|files|html|export|start|stop|restart|rollback|deploy|releases|traffic|retirement-revision|archive|restore-archive|delete-archive))?$/.exec(route)
         const releaseRoute = /^\/(site-[a-f0-9]{32})\/releases\/(r-[a-f0-9]{32})\/(restore|prune)$/.exec(route)
         const id = match?.[1]
         const action = match?.[2]
@@ -163,6 +163,8 @@ export function ownedSiteFleetApi(
               return
             }
             const result = route === "/" ? { sites: fleet.list() } :
+              route === "/archived" ? { archives: fleet.listArchived() } :
+              id && action === "retirement-revision" ? { revision: fleet.retirementRevision(id) } :
               id && !action ? { site: fleet.inspect(id) } :
               id && action === "health" ? { healthy: await fleet.health(id) } :
               id && action === "logs" ? { logs: fleet.logs(id) } :
@@ -185,11 +187,14 @@ export function ownedSiteFleetApi(
           ["start", "stop", "restart", "rollback"].includes(action ?? "")
         const upload = request.method === "PUT" && !!id && action === "deploy"
         const remove = request.method === "DELETE" && !!id && !action
+        const archiveCommand = !!id && ((request.method === "POST" &&
+          ["archive", "restore-archive"].includes(action ?? "")) ||
+          (request.method === "DELETE" && action === "delete-archive"))
         const versionCommand = !!releaseRoute && (
           (request.method === "POST" && releaseRoute[3] === "restore") ||
           (request.method === "DELETE" && releaseRoute[3] === "prune")
         )
-        if (!create && !importInitial && !command && !upload && !versionCommand && !remove) {
+        if (!create && !importInitial && !command && !upload && !versionCommand && !remove && !archiveCommand) {
           response.statusCode = 404
           response.end("{}")
           return
@@ -207,8 +212,14 @@ export function ownedSiteFleetApi(
           return
         }
         try {
+          let archiveApproval: unknown
+          if (archiveCommand) {
+            if (request.url !== route || request.headers["content-type"]?.split(";")[0]?.trim() !== "application/json")
+              throw new RangeError("Archive operation requires exact route and approval")
+            archiveApproval = JSON.parse((await body(request, 1024)).toString("utf8"))
+          }
           const result = await serialize(async () => {
-            if (id && remove)
+            if (id && (remove || archiveCommand))
               await requireRetirementUnpublished(id, hasNamedPublication, publication ? key => publication.status(key) : null)
             const current = id && !remove && (action === "stop" || action === "restart")
               ? await publication?.status(id) : null
@@ -245,6 +256,11 @@ export function ownedSiteFleetApi(
               // never an automatic retry or blind directory removal.
               return fleet.deploy(created.id, files)
             }
+            if (archiveCommand) {
+              if (action === "archive") return fleet.archive(id!, archiveApproval)
+              if (action === "restore-archive") return fleet.restoreArchive(id!, archiveApproval)
+              return fleet.deleteArchived(id!, archiveApproval)
+            }
             if (remove) {
               if (request.headers["content-type"]?.split(";")[0]?.trim() !== "application/json")
                 throw new RangeError("Removal requires a site snapshot")
@@ -280,7 +296,7 @@ export function ownedSiteFleetApi(
             reportEvent("owned-release-rolled-back")
           if (action === "restart") reportEvent("owned-service-restarted")
           response.statusCode = create || importInitial ? 201 : 200
-          response.end(JSON.stringify(remove ? result : { site: result }))
+          response.end(JSON.stringify(remove || (archiveCommand && action !== "restore-archive") ? result : { site: result }))
         } catch (error) {
           response.statusCode = error instanceof RangeError || error instanceof SyntaxError ? 400 : 409
           response.end(JSON.stringify({
