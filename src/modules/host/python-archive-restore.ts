@@ -5,7 +5,7 @@ import { digest, pollOwnedNode, type portFree, type readUnitStatusAsync } from '
 import { PythonProjectHost } from './python-project-host.ts';
 import { PythonRunitUnit, PYTHON_ARCHIVE_INTENT } from './python-runit-unit.ts';
 import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
-import { attestRetiredPythonSupervisors } from './python-project-retirement.ts';
+import { verifyRetiredHostingUnitTree } from './hosting-retired-unit.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { parsePythonRuntimeRecord } from './python-project-runtime-record.ts';
 import { inspectPythonProjectData } from './python-project-data.ts';
@@ -22,40 +22,6 @@ function privateDirectory(folder: string) {
   const proof = lstatSync(folder);
   if ((proof.mode & 0o077) !== 0) throw new Error('Unsafe retained Python directory');
   return proof;
-}
-
-/** Generated unit metadata only. Never traverse a project, log or backup tree.
- * Unknown legacy supervisor artifacts block cleanup before any move. */
-function verifyRetiredUnitTree(unit: string) {
-  privateDirectory(unit);
-  const walk = (folder: string, allowed: ReadonlySet<string>, fifo: boolean) => {
-    privateDirectory(folder);
-    for (const name of readdirSync(folder)) {
-      if (!allowed.has(name)) throw new Error('Unexpected retired Python unit artifact');
-      const file = path.join(folder, name);
-      const stat = lstatSync(file);
-      if (stat.uid !== process.getuid?.() || stat.nlink !== 1 || stat.isSymbolicLink() ||
-          (!stat.isFile() && !(fifo && stat.isFIFO())))
-        throw new Error('Unsafe retired Python unit artifact');
-    }
-  };
-  const supervisor = new Set(['ok', 'control', 'lock', 'pid', 'status', 'stat']);
-  const top = new Set(['down', 'run', 'python-launch.json', '.pockethost-python-unit.json',
-    PYTHON_ARCHIVE_INTENT, 'python-lifecycle.json', 'log', 'supervise']);
-  for (const name of readdirSync(unit))
-    if (!top.has(name)) throw new Error('Unexpected retired Python unit artifact');
-  for (const name of [...top].filter((name) => !['log', 'supervise'].includes(name))) {
-    const file = path.join(unit, name);
-    if (!absent(file)) privateText(file, 256 * 1024);
-  }
-  const log = path.join(unit, 'log');
-  privateDirectory(log);
-  if (readdirSync(log).sort().join(',') !== 'run,supervise')
-    throw new Error('Unexpected retired Python log unit artifact');
-  privateText(path.join(log, 'run'));
-  walk(path.join(unit, 'supervise'), supervisor, true);
-  walk(path.join(log, 'supervise'), supervisor, true);
-  attestRetiredPythonSupervisors(unit);
 }
 
 /** Restore only the same verified ID/port. The retained wrapper remains an
@@ -86,7 +52,7 @@ export async function restoreProvisionedPythonArchive(options: Options, id: stri
       const oldUnit = path.join(entry, 'unit');
       const oldLogs = path.join(entry, 'logs');
       const service = path.join(serviceRoot, id);
-      verifyRetiredUnitTree(oldUnit);
+      verifyRetiredHostingUnitTree(oldUnit, ['python-launch.json', '.pockethost-python-unit.json', PYTHON_ARCHIVE_INTENT, 'python-lifecycle.json']);
       const lifecycleFile = path.join(oldUnit, 'python-lifecycle.json');
       const lifecycle = absent(lifecycleFile) ? null : privateText(lifecycleFile, 4096);
       const proof = privateDirectory(folder);
@@ -126,7 +92,7 @@ export async function restoreProvisionedPythonArchive(options: Options, id: stri
       const result = { restored: id, state: 'stopped' as const, revision: first.revision };
       // Retain one bounded operation receipt, not obsolete supervisor trees.
       atomic(target, '.pockethost-python-restore.json', JSON.stringify(result) + '\n');
-      verifyRetiredUnitTree(oldUnit);
+      verifyRetiredHostingUnitTree(oldUnit, ['python-launch.json', '.pockethost-python-unit.json', PYTHON_ARCHIVE_INTENT, 'python-lifecycle.json']);
       if (readdirSync(entry).sort().join(',') !== 'complete.json,retirement.json,unit')
         throw new Error('Python archive cleanup requires reconciliation');
       privateText(path.join(entry, 'complete.json'));

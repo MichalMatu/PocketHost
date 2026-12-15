@@ -108,10 +108,10 @@ export class NodeRunitHost {
     this.admin = new TermuxServiceAdmin(serviceRoot);
   }
   private context(id: string): { folder: string; unit: string; service: string } {
-    const project = this.projects.inspect(id);
-    if (project.id !== id) throw new Error('Node project mismatch');
+    this.projects.inspect(id);
     const folder = path.join(this.projectRoot, id);
-    checkedDirectory(folder);
+    if (!absent(path.join(this.projectRoot + '-retired', id, 'restore-intent.json')))
+      throw new Error('Node archive restore requires reconciliation');
     return { folder, unit: unitName(id), service: path.join(this.serviceRoot, unitName(id)) };
   }
   private record(id: string): RuntimeRecord | null {
@@ -251,8 +251,7 @@ export class NodeRunitHost {
   }
   private script(id: string, release: string, port: number, nonce: string): void {
     const { service } = this.context(id);
-    // Preserve the old digest before replacing a previously attested run
-    // script; only this trusted creator can update the registry binding.
+    // Only the trusted creator may replace the registry-bound script.
     const runFile = path.join(service, 'run');
     const previousRun = absent(runFile) ? null : privateText(runFile);
     const { folder, source: verified } = this.projects.release(id, release);
