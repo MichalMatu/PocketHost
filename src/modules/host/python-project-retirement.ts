@@ -84,6 +84,34 @@ function supervisorListening(file: string, proof: Stats): boolean {
   }
 }
 
+/** Translate only the owned filesystem fields of an attested archived spec.
+ * Never rewrite environment values, runtime selections or other app content. */
+export function originalPythonSpec(
+  spec: ReturnType<PythonProjectHost['launchSpec']>,
+  folder: string,
+  originalFolder: string,
+) {
+  const original = (name: string) => {
+    if (!name.startsWith(folder + '/')) throw new Error('Unexpected archived Python launch path');
+    return path.join(originalFolder, name.slice(folder.length + 1));
+  };
+  return {
+    ...spec,
+    sourceRoot: original(spec.sourceRoot),
+    venvRoot: original(spec.venvRoot),
+    dataRoot: original(spec.dataRoot),
+    environmentFile: original(spec.environmentFile),
+  };
+}
+
+export function attestRetiredPythonSupervisors(unit: string): void {
+  for (const name of ['supervise/ok', 'log/supervise/ok']) {
+    const file = path.join(unit, name);
+    if (supervisorListening(file, fifoProof(file)))
+      throw new Error('Retired Python supervisor still listening');
+  }
+}
+
 /** Every retained release must be an attested complete preparation or untouched
  * staged source. A surviving preparation/initialization marker is unresolved.
  */
@@ -94,6 +122,7 @@ export function verifyArchiveReleases(
   container: string,
   port: number,
   required: (string | null)[],
+  originalFolder = folder,
 ): void {
   const releases = projects.releaseIds(id);
   if (required.some((release) => release !== null && !releases.includes(release)))
@@ -113,7 +142,7 @@ export function verifyArchiveReleases(
       if (!absent(initialized)) {
         const receipt = JSON.parse(privateText(initialized));
         const spec = projects.launchSpec(id, release, port, container);
-        if (receipt.digest !== digest(JSON.stringify(spec) + '\n'))
+        if (receipt.digest !== digest(JSON.stringify(originalPythonSpec(spec, folder, originalFolder)) + '\n'))
           throw new Error('Python archive initialization receipt changed');
         allowed.add('.python-initialized.json');
       }

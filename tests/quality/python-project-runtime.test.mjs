@@ -18,6 +18,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts';
+import { inspectProvisionedPythonArchive } from '../../src/modules/host/python-archive-preflight.ts';
 import {
   PythonProjectRuntime,
   PYTHON_FIRST_PORT,
@@ -537,9 +538,30 @@ test('stopped Python archive retains project, SQLite sidecars, unit and logs; re
     ['once', a.id],
     ['stop', a.id],
   ]);
+  const preflight = () => inspectProvisionedPythonArchive({
+    root: projectRoot,
+    serviceRoot,
+    logRoot: path.join(root, 'logs'),
+    registerFile,
+    container: 'pockethost-python-qa',
+  }, a.id);
+  const attested = preflight();
+  assert.equal(attested.state, 'attested-retained');
+  assert.equal(attested.activeRelease, first);
+  assert.equal(attested.candidateRelease, next);
+  assert.equal(attested.dataFiles, 3);
+  assert.equal(attested.portReserved, false);
+  assert.equal(existsSync(path.join(projectRoot, a.id)), false);
+  assert.throws(() => new PythonProjectHost(projectRoot, a.id).create('Denied'), /read-only/);
+  const source = path.join(retained, 'project/releases', next, 'source/server.py');
+  const bytes = readFileSync(source);
+  writeFileSync(source, 'tampered');
+  assert.throws(preflight, /digest|source/i);
+  writeFileSync(source, bytes);
   const c = projects.create('Reuse port fixture');
   const third = stage(c, null, 'd');
   assert.equal((await host.provision(c.id, third, [], true)).port, PYTHON_FIRST_PORT);
+  assert.equal(preflight().portReserved, true);
   assert.equal((await host.status(b.id)).port, PYTHON_FIRST_PORT + 1);
 });
 

@@ -155,13 +155,20 @@ function environmentText(value: Record<string, string>): string {
 export class PythonProjectHost {
   private readonly root: string;
 
-  constructor(root = path.join(os.homedir(), 'PocketHost-PythonProjects')) {
+  constructor(
+    root = path.join(os.homedir(), 'PocketHost-PythonProjects'),
+    private readonly retainedId?: string,
+  ) {
     this.root = root;
   }
 
   private folder(id: string): string {
     if (!PROJECT.test(id)) throw new RangeError('Invalid Python project ID');
-    const folder = path.join(this.root, id);
+    if (this.retainedId !== undefined && this.retainedId !== id)
+      throw new Error('Retained Python identity mismatch');
+    const folder = this.retainedId === undefined
+      ? path.join(this.root, id)
+      : path.join(this.root, '.retired', id, 'project');
     for (const dir of [this.root, folder, path.join(folder, 'releases'), path.join(folder, 'data')])
       privateDirectory(dir);
     return folder;
@@ -188,6 +195,7 @@ export class PythonProjectHost {
   }
 
   list() {
+    if (this.retainedId !== undefined) throw new Error('Retained Python view is read-only');
     if (absent(this.root)) return [];
     privateDirectory(this.root);
     const ids = readdirSync(this.root)
@@ -198,6 +206,7 @@ export class PythonProjectHost {
   }
 
   create(name: unknown) {
+    if (this.retainedId !== undefined) throw new Error('Retained Python view is read-only');
     const title = nameOf(name);
     if (absent(this.root)) mkdirSync(this.root, { mode: 0o700 });
     privateDirectory(this.root);
@@ -224,6 +233,7 @@ export class PythonProjectHost {
   }
 
   private lockProject(folder: string): () => void {
+    if (this.retainedId !== undefined) throw new Error('Retained Python view is read-only');
     const rootUnlock = acquireStandaloneLifecycleLock(path.join(this.root, PROJECT_FILE));
     try {
       privateDirectory(folder);
