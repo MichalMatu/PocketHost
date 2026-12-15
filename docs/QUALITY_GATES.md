@@ -7,11 +7,15 @@ purpose: Scoped quality evidence and final release gate status
 
 # Quality gates
 
-**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final HLC quality and rollout PASS; owner visual acceptance pending.
+**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `853db0861f3455147df72f54c62360fc535c48a9`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final HLC quality and rollout PASS; owner visual acceptance pending.
+
+## 16 December — HLC-01 flat workspace closeout
+
+Exact LIVE `853db0861f3455147df72f54c62360fc535c48a9`. [UI QA V3 PASS](https://github.com/MichalMatu/pockethost-a8-agent/blob/agent-control/.agent/hosts/pockethost-a4f991ea282c/supervisor/7a6ec712-bb39-429c-a2a9-f49a8f32984e/task-results/pockethost-hlc01-flat-backups-ux-qa-20261215-v3.json): format, root/admin lint, admin types, two focused Node test files and eight UI test files. [First rollout rollback PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/3fab067266e929434481c3b14e04554446cb81f6): missing shell admission for /archives. [Auth shell QA V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/35b1b5ea70d55a237c09712ba57a1010f8a20f7e): format, structure, boundaries, root lint/types and two focused auth test files. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/aa6bf1913288ca99dc7c543f1d7171747c2b30db): UX-LOCK 265 paths, /archives, /project-backups and /backups shells, local/LAN archive inventory reads, protected services and hosting fixtures unchanged, raw-origin API denied. Owner visual acceptance pending. No real project mutation or full QA replay.
 
 ## 15 December — HLC-01 scoped rollout
 
-Exact LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. [Quality V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/cbb5bfd79561632c63c949c1cc3c6a2cc24c2546): six mapped checks. [Preflight PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/b7bcfb16b797ad18fb737a36cb5837c4ae289580): UX-LOCK 264 paths, full delta and rollback/protected guards. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/df2904a3722d0a8fcdc8c22d9b5fea3c240531e2): archive inventory reads for all three runtimes on local and LAN, preserved fixtures, account mode and protected services. Owner visual acceptance NOT_RUN; no real project deletion or full QA replay.
+Initial HLC LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. [Quality V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/cbb5bfd79561632c63c949c1cc3c6a2cc24c2546): six mapped checks. [Preflight PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/b7bcfb16b797ad18fb737a36cb5837c4ae289580): UX-LOCK 264 paths, full delta and rollback/protected guards. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/df2904a3722d0a8fcdc8c22d9b5fea3c240531e2): archive inventory reads for all three runtimes on local and LAN, preserved fixtures, account mode and protected services. Owner visual acceptance NOT_RUN; no real project deletion or full QA replay.
 
 ## 15 December — management and Termux closeout
 
