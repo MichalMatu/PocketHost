@@ -20,7 +20,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (Object.keys(input).some(key => key !== "action" && key !== "name"))
       throw new RangeError("Invalid MQTT operation input")
     const receipt = await context.protectedServices.mqttLifecycle.apply(input.name)
-    if (input.name === "stop" || input.name === "restart" || input.name === "disable") context.mqttExplorer.close()
+    if (input.name === "stop" || input.name === "restart" || input.name === "disable") context.mqttExplorer.closeLocal()
     return receipt
   }
   if (input.action === "github-account") {

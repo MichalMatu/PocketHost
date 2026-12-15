@@ -10,14 +10,18 @@ import { action } from "./admin-actions-api"
 
 const message = z.object({ sequence: z.number().int().positive(), time: z.string(), topic: z.string().max(512),
   payload: z.string().max(2048), qos: z.union([z.literal(0), z.literal(1), z.literal(2)]), retain: z.boolean(), truncated: z.boolean() }).strict()
+const targetSchema = z.object({ host: z.string(), port: z.number().int().min(1024).max(65535) }).strict()
 const snapshot = z.object({ version: z.literal(1), id: z.string().regex(/^[a-f0-9]{32}$/), filter: z.string(),
-  state: z.enum(["listening", "stopping", "closed", "failed"]), messages: z.array(message).max(100), dropped: z.number().int().nonnegative() }).strict()
+  state: z.enum(["listening", "stopping", "closed", "failed"]), messages: z.array(message).max(100), dropped: z.number().int().nonnegative(), target: targetSchema.optional() }).strict()
 type Snapshot = z.infer<typeof snapshot>
 const publication = z.object({ version: z.literal(1), published: z.literal(true), topic: z.string(),
-  qos: z.union([z.literal(0), z.literal(1), z.literal(2)]), retain: z.boolean() }).strict()
+  qos: z.union([z.literal(0), z.literal(1), z.literal(2)]), retain: z.boolean(), target: targetSchema.optional() }).strict()
 const request = (name: string, body: object) => action<unknown>({ action: "mqtt-explorer", name, content: JSON.stringify(body) })
 
 export function MqttExplorerPanel({ available }: { available: boolean }) {
+  const [broker, setBroker] = React.useState<"local" | "external">("local")
+  const [host, setHost] = React.useState("")
+  const [port, setPort] = React.useState("1883")
   const [filter, setFilter] = React.useState("#")
   const [subQos, setSubQos] = React.useState("0")
   const [topic, setTopic] = React.useState("")
@@ -34,7 +38,22 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   const lock = React.useRef(false)
   const sessionId = data?.id
   const active = data?.state === "listening" || data?.state === "stopping"
-  const { confirm, dialog } = useActionConfirmation(JSON.stringify([topic, payload, pubQos, retain]), available && !busy && !!topic.trim())
+  const ip = host.trim()
+  const octets = ip.split(".")
+  const [a, b, , d] = octets.map(Number)
+  const privateHost = octets.length === 4 && octets.every(n => /^(0|[1-9]\\d{0,2})$/.test(n) && Number(n) <= 255) &&
+    (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) && d !== 0 && d !== 255
+  const externalReady = privateHost && /^\\d+$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535
+  const target = broker === "external" && externalReady ? { host: ip, port: Number(port) } : undefined
+  const eligible = broker === "local" ? available : externalReady
+  const endpointLabel = broker === "local" ? "127.0.0.1:1883" : target ? target.host + ":" + target.port : "External broker"
+  const { confirm, dialog } = useActionConfirmation(JSON.stringify([broker, host, port, topic, payload, pubQos, retain]), eligible && !busy && !!topic.trim())
+  const sameTarget = (observed?: z.infer<typeof targetSchema>, expected = target) =>
+    observed?.host === expected?.host && observed?.port === expected?.port
+  function resetTarget() {
+    setData(null); setFrozen(null); setPaused(false); setCutoff(0); setSearch(""); setFeedback("")
+    setTopic(""); setPayload(""); setRetain(false)
+  }
   React.useEffect(() => {
     if (!sessionId || !active) return
     const controller = new AbortController()
@@ -45,10 +64,10 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
           { credentials: "same-origin", cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) })
         if (!response.ok) throw Error("unavailable")
         const next = snapshot.parse(await response.json())
-        if (!controller.signal.aborted && next.id === sessionId) {
+        if (!controller.signal.aborted && next.id === sessionId && sameTarget(next.target, data?.target)) {
           setData(previous => previous?.id === sessionId && previous.state !== "closed" ? next : previous)
           if (next.state === "listening" || next.state === "stopping") timer = setTimeout(() => void poll(), 1000)
-        }
+        } else if (!controller.signal.aborted) throw Error("Subscription identity changed")
       } catch {
         if (!controller.signal.aborted) {
           setFeedback("Subscription unavailable. Reconnect after it closes.")
@@ -60,10 +79,11 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
     return () => { controller.abort(); if (timer) clearTimeout(timer) }
   }, [sessionId, active])
   async function subscribe() {
-    if (!available || lock.current || active || !filter.trim()) return
+    if (!eligible || lock.current || active || !filter.trim()) return
     lock.current = true; setBusy(true); setFeedback("")
     try {
-      const next = snapshot.parse(await request("subscribe", { filter: filter.trim(), qos: Number(subQos) }))
+      const next = snapshot.parse(await request("subscribe", { filter: filter.trim(), qos: Number(subQos), ...(target ? { target } : {}) }))
+      if (!sameTarget(next.target) || next.filter !== filter.trim()) throw Error("Subscription target unconfirmed")
       setData(next); setCutoff(0); setPaused(false); setFrozen(null)
     } catch { setFeedback("Subscription refused. Check the broker and topic filter.") }
     finally { lock.current = false; setBusy(false) }
@@ -76,13 +96,13 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
     finally { lock.current = false; setBusy(false) }
   }
   async function publish() {
-    if (!available || lock.current || !topic.trim()) return
-    if (retain && !await confirm({ title: "Publish retained message", description: "The broker will retain this payload for future subscribers. An empty retained payload clears the retained message.", confirmLabel: "Publish retained" })) return
+    if (!eligible || lock.current || !topic.trim()) return
+    if (retain && !await confirm({ title: "Publish retained message", description: endpointLabel + ": the broker will retain this payload for future subscribers. An empty retained payload clears the retained message.", confirmLabel: "Publish retained" })) return
     if (lock.current) return
     lock.current = true; setBusy(true); setFeedback("")
     try {
-      const sent = publication.parse(await request("publish", { topic: topic.trim(), payload, qos: Number(pubQos), retain }))
-      if (sent.topic !== topic.trim() || sent.qos !== Number(pubQos) || sent.retain !== retain) throw Error("unconfirmed")
+      const sent = publication.parse(await request("publish", { topic: topic.trim(), payload, qos: Number(pubQos), retain, ...(target ? { target } : {}) }))
+      if (!sameTarget(sent.target) || sent.topic !== topic.trim() || sent.qos !== Number(pubQos) || sent.retain !== retain) throw Error("unconfirmed")
       setFeedback(sent.qos === 0 ? "Sent · QoS 0 (delivery not acknowledged)" : "Published · broker acknowledged")
     } catch { setFeedback("Publish refused or unconfirmed. Check the broker before retrying.") }
     finally { lock.current = false; setBusy(false) }
@@ -96,6 +116,18 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   return <Card>
     <CardHeader><CardTitle><h2>MQTT Explorer</h2></CardTitle></CardHeader>
     <CardContent className="space-y-4 text-sm">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-2"><label htmlFor="mqtt-broker">Broker</label>
+          <Select value={broker} disabled={busy || active} onValueChange={v => { if (v === "local" || v === "external") { resetTarget(); setBroker(v) } }}>
+            <SelectTrigger id="mqtt-broker" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="local">Local broker</SelectItem><SelectItem value="external">External broker</SelectItem></SelectContent>
+          </Select>
+        </div>
+        {broker === "external" && <>
+          <div className="space-y-2"><label htmlFor="mqtt-host">Broker IPv4</label><Input id="mqtt-host" placeholder="192.168.0.100" maxLength={15} value={host} disabled={busy || active} onChange={e => { resetTarget(); setHost(e.target.value) }} /></div>
+          <div className="space-y-2"><label htmlFor="mqtt-port">Broker port</label><Input id="mqtt-port" inputMode="numeric" maxLength={5} value={port} disabled={busy || active} onChange={e => { resetTarget(); setPort(e.target.value) }} /></div>
+        </>}
+      </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <section className="min-w-0 space-y-3">
           <h3 className="font-medium">Subscribe</h3>
@@ -105,9 +137,9 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
           <div className="flex items-center gap-2">
             {quality(subQos, setSubQos, "mqtt-sub-qos", busy || active)}
             {active ? <Button variant="outline" disabled={busy || data?.state === "stopping"} onClick={() => void stop()}>Disconnect</Button> :
-              <Button disabled={!available || busy || !filter.trim()} onClick={() => void subscribe()}>Subscribe</Button>}
+              <Button disabled={!eligible || busy || !filter.trim()} onClick={() => void subscribe()}>Subscribe</Button>}
           </div>
-          <p className="text-xs text-muted-foreground">{data?.state === "listening" ? "Listening" : data?.state === "stopping" ? "Disconnecting…" : data?.state === "failed" ? "Disconnected · check broker" : "Disconnected"} · 127.0.0.1:1883</p>
+          <p className="text-xs text-muted-foreground">{data?.state === "listening" ? (data.messages.length ? "Receiving" : "Waiting for messages") : data?.state === "stopping" ? "Disconnecting…" : data?.state === "failed" ? "Disconnected · check broker" : "Disconnected"} · {endpointLabel}</p>
           {topics.length > 0 && <div className="space-y-1"><h4 className="font-medium">Topics</h4>
             {topics.map(t => <Button key={t} variant="ghost" className="max-w-full justify-start" onClick={() => setSearch(t)}><span className="truncate">{t}</span></Button>)}
           </div>}
@@ -119,11 +151,12 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-24">{quality(pubQos, setPubQos, "mqtt-pub-qos")}</div>
             <Button variant="outline" aria-pressed={retain} disabled={busy} onClick={() => setRetain(value => !value)}>Retain: {retain ? "On" : "Off"}</Button>
-            <Button className="ml-auto" disabled={!available || busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
+            <Button className="ml-auto" disabled={!eligible || busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
           </div>
         </section>
       </div>
-      {!available && !active && <p className="text-xs text-muted-foreground">Start the broker to subscribe or publish.</p>}
+      {broker === "local" && !available && !active && <p className="text-xs text-muted-foreground">Start the broker to subscribe or publish.</p>}
+      {broker === "external" && !externalReady && <p className="text-xs text-muted-foreground">Enter a private LAN IPv4 address and port (1024–65535).</p>}
       {feedback && <p role="status" className="text-muted-foreground">{feedback}</p>}
       <section className="space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -38,3 +38,27 @@ it("blocks subscribe and publish while the broker is stopped", () => {
   expect((screen.getByRole("button",{name:"Publish",exact:true}) as HTMLButtonElement).disabled).toBe(true)
   expect(fetcher).not.toHaveBeenCalled()
 })
+
+it("switches to an external private broker without starting the local service or making automatic requests", async () => {
+  const target = {host:"192.168.0.50",port:1883}
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
+    const input = JSON.parse(String(init?.body))
+    const body = JSON.parse(input.content)
+    expect(input.name).toBe("subscribe")
+    expect(body).toEqual({filter:"#",qos:0,target})
+    return {ok:true,json:async()=>({version:1,id:"b".repeat(32),filter:"#",state:"listening",messages:[],dropped:0,target})}
+  })
+  vi.stubGlobal("fetch",fetcher)
+  render(<MqttExplorerPanel available={false} />)
+  fireEvent.click(screen.getByLabelText("Broker"))
+  fireEvent.click(await screen.findByRole("option",{name:"External broker"}))
+  fireEvent.change(screen.getByLabelText("Broker IPv4"),{target:{value:"8.8.8.8"}})
+  expect((screen.getByRole("button",{name:"Subscribe",exact:true}) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(screen.getByLabelText("Broker IPv4"),{target:{value:target.host}})
+  expect(fetcher).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole("button",{name:"Subscribe",exact:true}))
+  await screen.findByRole("button",{name:"Disconnect"})
+  expect((screen.getByLabelText("Broker IPv4") as HTMLInputElement).disabled).toBe(true)
+  expect(screen.getByText("Waiting for messages · 192.168.0.50:1883")).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
