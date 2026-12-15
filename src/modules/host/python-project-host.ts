@@ -154,12 +154,11 @@ function environmentText(value: Record<string, string>): string {
  */
 export class PythonProjectHost {
   private readonly root: string;
+  private readonly retainedId: string | undefined;
 
-  constructor(
-    root = path.join(os.homedir(), 'PocketHost-PythonProjects'),
-    private readonly retainedId?: string,
-  ) {
+  constructor(root = path.join(os.homedir(), 'PocketHost-PythonProjects'), retainedId?: string) {
     this.root = root;
+    this.retainedId = retainedId;
   }
 
   private folder(id: string): string {
