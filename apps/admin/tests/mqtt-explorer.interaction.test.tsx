@@ -18,7 +18,7 @@ it("does not connect or publish on mount and only sends explicit typed commands"
     throw Error("unexpected")
   })
   vi.stubGlobal("fetch", fetcher)
-  render(<MqttExplorerPanel />)
+  render(<MqttExplorerPanel available />)
   expect(fetcher).not.toHaveBeenCalled()
   fireEvent.change(screen.getByLabelText("Topic"), {target:{value:"demo/cmd"}})
   fireEvent.change(screen.getByLabelText("Payload"), {target:{value:"ON"}})
@@ -27,4 +27,14 @@ it("does not connect or publish on mount and only sends explicit typed commands"
   fireEvent.click(screen.getByRole("button",{name:"Subscribe",exact:true}))
   await screen.findByRole("button",{name:"Disconnect"})
   expect(fetcher).toHaveBeenCalledTimes(2)
+})
+
+it("blocks subscribe and publish while the broker is stopped", () => {
+  const fetcher = vi.fn()
+  vi.stubGlobal("fetch", fetcher)
+  render(<MqttExplorerPanel available={false} />)
+  fireEvent.change(screen.getByLabelText("Topic"), {target:{value:"demo/cmd"}})
+  expect((screen.getByRole("button",{name:"Subscribe",exact:true}) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole("button",{name:"Publish",exact:true}) as HTMLButtonElement).disabled).toBe(true)
+  expect(fetcher).not.toHaveBeenCalled()
 })

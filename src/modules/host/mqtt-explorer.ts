@@ -103,8 +103,8 @@ export class MqttExplorer {
     const child = this.launch('mosquitto_sub', ['-t', filter, '-q', String(quality), '-F', '%j', '-W', '1800']);
     const s: Session = { id: randomBytes(16).toString('hex'), filter, child, state: 'listening', messages: [], sequence: 0, dropped: 0, line: '', skipping: false };
     this.session = s;
-    child.stdin.end();
     child.stdin.on('error', () => {});
+    child.stdin.end();
     child.stderr.resume();
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk: string) => this.receive(s, chunk));

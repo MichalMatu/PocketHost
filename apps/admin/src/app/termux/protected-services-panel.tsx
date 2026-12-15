@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { action } from "./admin-actions-api"
 import { Badge } from "@/components/ui/badge"
 import { DiagnosticSection } from "./diagnostic-section"
+import { MqttExplorerPanel } from "./mqtt-explorer-panel"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { protectedServiceSchema, type ProtectedServiceDiagnostic } from "@/lib/protected-service-schema"
 
@@ -38,8 +39,8 @@ const PANELS = [
   { service: "mosquitto", title: "Mosquitto / MQTT", mode: "mqtt-diagnostics" },
 ] as const
 
-function ServiceCard({ service, title, mode, refreshToken }: {
-  service: Service; title: string; mode: string; refreshToken: number
+function ServiceCard({ service, title, mode, refreshToken, explorer = false }: {
+  service: Service; title: string; mode: string; refreshToken: number; explorer?: boolean
 }) {
   const [data, setData] = React.useState<ProtectedServiceDiagnostic | null>(null)
   const [loading, setLoading] = React.useState(true)
@@ -114,7 +115,8 @@ function ServiceCard({ service, title, mode, refreshToken }: {
   }, [service, refreshToken, revision])
 
   const controlsDisabled = loading || mqttBusy || operationBusy || error
-  if (service === "mosquitto") return <div className="grid items-start gap-4 xl:grid-cols-2">
+  if (service === "mosquitto") return <>
+    <div className="grid items-start gap-4 xl:grid-cols-2">
     <Card className="min-w-0">
       <CardHeader><CardTitle><h2>{title}</h2></CardTitle></CardHeader>
       <CardContent className="space-y-3 text-sm">
@@ -164,7 +166,9 @@ function ServiceCard({ service, title, mode, refreshToken }: {
         </DiagnosticSection>
       </CardContent>
     </Card>}
-  </div>
+    </div>
+    {explorer && <MqttExplorerPanel available={control?.state === "running" && !error && !loading && !operationBusy && !mqttBusy} />}
+  </>
 
   return <Card>
     <CardHeader>
@@ -212,11 +216,11 @@ function ServiceCard({ service, title, mode, refreshToken }: {
 }
 
 /** Each dedicated page queries only its own protected service. */
-export function ProtectedServicePanel({ service, refreshToken = 0 }: {
-  service: Service; refreshToken?: number
+export function ProtectedServicePanel({ service, refreshToken = 0, explorer = false }: {
+  service: Service; refreshToken?: number; explorer?: boolean
 }) {
   const entry = PANELS.find(item => item.service === service)
-  return entry ? <ServiceCard key={entry.service} {...entry} refreshToken={refreshToken} /> : null
+  return entry ? <ServiceCard key={entry.service} {...entry} refreshToken={refreshToken} explorer={explorer} /> : null
 }
 
 export function ProtectedServicePanels({ refreshToken = 0 }: { refreshToken?: number }) {

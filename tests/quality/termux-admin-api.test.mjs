@@ -334,3 +334,18 @@ test('SSH key operations use bounded content only and do not accept paths', asyn
   assert.equal((await api(post, JSON.stringify({ action: 'ssh-server', name: 'key-add', content: 'a'.repeat(501) }))).status, 409);
   assert.equal(calls.length, 3);
 });
+
+
+test('MQTT Explorer uses the typed same-origin action and exact session GET', async () => {
+  const calls = [];
+  const api = fixture({ mqttExplorer: {
+    apply(name, content) { calls.push(['apply', name, content]); return { version: 1 }; },
+    read(id) { calls.push(['read', id]); return { version: 1 }; },
+  } });
+  const input = { action: 'mqtt-explorer', name: 'subscribe', content: JSON.stringify({filter:'#',qos:0}) };
+  assert.equal((await api({ method: 'POST' }, JSON.stringify(input))).status, 403);
+  assert.equal((await api(post, JSON.stringify({ ...input, path: 'remote' }))).status, 409);
+  assert.deepEqual(calls, []);
+  assert.equal((await api(post, JSON.stringify(input))).status, 200);
+  assert.deepEqual(calls, [['apply','subscribe',input.content]]);
+});

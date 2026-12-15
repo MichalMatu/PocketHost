@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Checkbox } from "@/components/ui/checkbox"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { action } from "./admin-actions-api"
 
@@ -18,7 +17,7 @@ const publication = z.object({ version: z.literal(1), published: z.literal(true)
   qos: z.union([z.literal(0), z.literal(1), z.literal(2)]), retain: z.boolean() }).strict()
 const request = (name: string, body: object) => action<unknown>({ action: "mqtt-explorer", name, content: JSON.stringify(body) })
 
-export function MqttExplorerPanel() {
+export function MqttExplorerPanel({ available }: { available: boolean }) {
   const [filter, setFilter] = React.useState("#")
   const [subQos, setSubQos] = React.useState("0")
   const [topic, setTopic] = React.useState("")
@@ -35,7 +34,7 @@ export function MqttExplorerPanel() {
   const lock = React.useRef(false)
   const sessionId = data?.id
   const active = data?.state === "listening" || data?.state === "stopping"
-  const { confirm, dialog } = useActionConfirmation(JSON.stringify([topic, payload, pubQos, retain]), !busy && !!topic.trim())
+  const { confirm, dialog } = useActionConfirmation(JSON.stringify([topic, payload, pubQos, retain]), available && !busy && !!topic.trim())
   React.useEffect(() => {
     if (!sessionId || !active) return
     const controller = new AbortController()
@@ -61,7 +60,7 @@ export function MqttExplorerPanel() {
     return () => { controller.abort(); if (timer) clearTimeout(timer) }
   }, [sessionId, active])
   async function subscribe() {
-    if (lock.current || active || !filter.trim()) return
+    if (!available || lock.current || active || !filter.trim()) return
     lock.current = true; setBusy(true); setFeedback("")
     try {
       const next = snapshot.parse(await request("subscribe", { filter: filter.trim(), qos: Number(subQos) }))
@@ -77,7 +76,7 @@ export function MqttExplorerPanel() {
     finally { lock.current = false; setBusy(false) }
   }
   async function publish() {
-    if (lock.current || !topic.trim()) return
+    if (!available || lock.current || !topic.trim()) return
     if (retain && !await confirm({ title: "Publish retained message", description: "The broker will retain this payload for future subscribers. An empty retained payload clears the retained message.", confirmLabel: "Publish retained" })) return
     if (lock.current) return
     lock.current = true; setBusy(true); setFeedback("")
@@ -91,7 +90,7 @@ export function MqttExplorerPanel() {
   const visible = paused ? frozen : data
   const messages = (visible?.messages ?? []).filter(m => m.sequence > cutoff && (!search || m.topic.toLowerCase().includes(search.toLowerCase()) || m.payload.toLowerCase().includes(search.toLowerCase())))
   const topics = [...new Set(messages.map(m => m.topic))].slice(0, 20)
-  const quality = (value: string, change: (v: string) => void, id: string) => <Select value={value} onValueChange={v => { if (v !== null) change(v) }} disabled={busy}>
+  const quality = (value: string, change: (v: string) => void, id: string, disabled = busy) => <Select value={value} onValueChange={v => { if (v !== null) change(v) }} disabled={disabled}>
     <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger><SelectContent>{["0","1","2"].map(q => <SelectItem key={q} value={q}>QoS {q}</SelectItem>)}</SelectContent>
   </Select>
   return <Card>
@@ -104,9 +103,9 @@ export function MqttExplorerPanel() {
             <Input id="mqtt-filter" value={filter} maxLength={256} disabled={busy || active} onChange={e => setFilter(e.target.value)} />
           </div>
           <div className="flex items-center gap-2">
-            {quality(subQos, setSubQos, "mqtt-sub-qos")}
+            {quality(subQos, setSubQos, "mqtt-sub-qos", busy || active)}
             {active ? <Button variant="outline" disabled={busy || data?.state === "stopping"} onClick={() => void stop()}>Disconnect</Button> :
-              <Button disabled={busy || !filter.trim()} onClick={() => void subscribe()}>Subscribe</Button>}
+              <Button disabled={!available || busy || !filter.trim()} onClick={() => void subscribe()}>Subscribe</Button>}
           </div>
           <p className="text-xs text-muted-foreground">{data?.state === "listening" ? "Listening" : data?.state === "stopping" ? "Disconnecting…" : data?.state === "failed" ? "Disconnected · check broker" : "Disconnected"} · 127.0.0.1:1883</p>
           {topics.length > 0 && <div className="space-y-1"><h4 className="font-medium">Topics</h4>
@@ -119,11 +118,12 @@ export function MqttExplorerPanel() {
           <div className="space-y-2"><label htmlFor="mqtt-payload">Payload</label><Textarea id="mqtt-payload" rows={3} value={payload} maxLength={4096} disabled={busy} onChange={e => setPayload(e.target.value)} /></div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-24">{quality(pubQos, setPubQos, "mqtt-pub-qos")}</div>
-            <label className="flex items-center gap-2"><Checkbox checked={retain} disabled={busy} onCheckedChange={v => setRetain(v === true)} />Retain</label>
-            <Button className="ml-auto" disabled={busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
+            <Button variant="outline" aria-pressed={retain} disabled={busy} onClick={() => setRetain(value => !value)}>Retain: {retain ? "On" : "Off"}</Button>
+            <Button className="ml-auto" disabled={!available || busy || !topic.trim()} onClick={() => void publish()}>Publish</Button>
           </div>
         </section>
       </div>
+      {!available && !active && <p className="text-xs text-muted-foreground">Start the broker to subscribe or publish.</p>}
       {feedback && <p role="status" className="text-muted-foreground">{feedback}</p>}
       <section className="space-y-2 border-t pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
