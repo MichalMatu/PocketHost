@@ -13,6 +13,10 @@ type Access = {
   context: Context;
   serialize: <T>(job: () => Promise<T>) => Promise<T>;
   readQuick: ((id: string) => QuickTunnelStatus | Promise<QuickTunnelStatus>) | null;
+  provisioned?: {
+    inspect: (id: string) => unknown;
+    restore: (id: string, approval: unknown) => Promise<unknown>;
+  };
 };
 
 export function nodeArchiveContext(
@@ -31,9 +35,27 @@ export function nodeArchiveContext(
   };
 }
 
+function adapter(access: Access, id: string) {
+  const { context } = access;
+  const entry = listRetainedProjectArchives(context.root, context.kind).find((item) => item.id === id);
+  if (!entry || entry.state !== 'retained') throw new Error('Archive requires reconciliation');
+  if (entry.layout === 'draft') return {
+    inspect: () => inspectDraftArchive(context, id),
+    restore: (approval: unknown) => restoreDraftArchive(context, id, approval),
+  };
+  if (entry.layout === 'provisioned' && access.provisioned) {
+    const provisioned = access.provisioned;
+    return {
+      inspect: () => provisioned.inspect(id),
+      restore: (approval: unknown) => provisioned.restore(id, approval),
+    };
+  }
+  throw new Error('Archive restore not supported for this layout');
+}
+
 /** Existing HTTP adapters attest host/origin before invoking this boundary.
- * Only archive metadata and verified draft restore are exposed. A retained
- * provisioned or incomplete entry is not permission to restore or delete. */
+ * Select the exact retained layout; unknown or incomplete archives never
+ * fall back to another adapter or become restore permission. */
 export async function serveRetainedArchives(
   request: IncomingMessage,
   response: ServerResponse,
@@ -58,7 +80,7 @@ export async function serveRetainedArchives(
     if (request.method === 'GET' && route === '/archived') {
       send(200, { archives: listRetainedProjectArchives(context.root, context.kind) });
     } else if (request.method === 'GET' && match?.[2] === 'archive-revision') {
-      send(200, inspectDraftArchive(context, match[1]!));
+      send(200, adapter(access, match[1]!).inspect());
     } else if (request.method === 'POST' && match?.[2] === 'restore-archive') {
       if (
         !request.headers.origin ||
@@ -73,7 +95,7 @@ export async function serveRetainedArchives(
       const id = match[1]!;
       const result = await serialize(async () => {
         await requireRetirementUnpublished(id, hasNamedPublication, readQuick);
-        return restoreDraftArchive(context, id, approval);
+        return adapter(access, id).restore(approval);
       });
       send(200, result);
     } else send(404, { error: 'not-found' });

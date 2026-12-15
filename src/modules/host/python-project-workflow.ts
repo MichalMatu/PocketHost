@@ -1,3 +1,5 @@
+import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
+import { restoreProvisionedPythonArchive } from './python-archive-restore.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
 import { githubAccount, type GitHubAccountHost } from './github-account.ts';
@@ -85,8 +87,14 @@ export class PythonProjectWorkflow {
 
   archiveAccess() {
     const publications = this.publications;
+    const { units, free, status, ...context } = this.runtime.archiveContext();
+    const options = { ...context, container: context.pythonContainer, units, free, status };
     return {
-      context: this.runtime.archiveContext(),
+      context,
+      provisioned: {
+        inspect: (id: string) => inspectProvisionedPythonArchive(options, id),
+        restore: (id: string, approval: unknown) => restoreProvisionedPythonArchive(options, id, approval),
+      },
       serialize: this.serial,
       readQuick: publications ? (id: string) => publications.status(id) : null,
     };

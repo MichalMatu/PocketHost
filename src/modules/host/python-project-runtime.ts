@@ -93,6 +93,9 @@ export class PythonProjectRuntime {
       logRoot: this.logsRoot,
       registerFile: this.registerFile,
       pythonContainer: this.container,
+      units: this.units,
+      free: this.free,
+      status: this.unitStatus,
     };
   }
 
