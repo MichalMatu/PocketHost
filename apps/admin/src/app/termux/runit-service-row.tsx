@@ -86,7 +86,7 @@ export function RunitServiceRow({
                 : !service.enabled && service.state === "running"
                   ? "Policy/state mismatch: runit disabled, worker still running. Inspect before changing policy."
                   : "Runit policy: manual stop recorded; worker stopped. Android boot behavior not verified."
-  const workerControls = <details className="w-full">
+  const workerControls = <details className="basis-full">
           <summary className="w-fit cursor-pointer text-sm font-medium">Manage {service.name}</summary>
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-2">{lifecycleActions}</div>
