@@ -7,7 +7,11 @@ purpose: Scoped quality evidence and final release gate status
 
 # Quality gates
 
-**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final HLC quality and rollout pending.
+**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`, management/Termux /closeup CLOSED_SCOPED, FR-04D independently OPEN. HLC-01 functional QA PASS_SCOPED; [current HLC evidence](HOSTING_LIFECYCLE_STORAGE.md). Final HLC quality and rollout PASS; owner visual acceptance pending.
+
+## 15 December — HLC-01 scoped rollout
+
+Exact LIVE `7e50dfdcfbf58fe0a0e938683ae9c1b6f6458f1e`. [Quality V2 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/cbb5bfd79561632c63c949c1cc3c6a2cc24c2546): six mapped checks. [Preflight PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/b7bcfb16b797ad18fb737a36cb5837c4ae289580): UX-LOCK 264 paths, full delta and rollback/protected guards. [Guarded deploy PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/df2904a3722d0a8fcdc8c22d9b5fea3c240531e2): archive inventory reads for all three runtimes on local and LAN, preserved fixtures, account mode and protected services. Owner visual acceptance NOT_RUN; no real project deletion or full QA replay.
 
 ## 15 December — management and Termux closeout
 
