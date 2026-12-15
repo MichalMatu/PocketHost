@@ -24,6 +24,7 @@ export function termuxAdminApi(context: TermuxAdminContext = createTermuxAdminCo
     configureServer(server) {
       void restoreNamedOrigin().catch(() => console.warn("Named publication origin unavailable"))
       server.httpServer?.once("close", closeNamedOrigin)
+      server.httpServer?.once("close", () => context.mqttExplorer.close())
       server.middlewares.use("/api/v1/termux-admin", async (request, response) => {
         response.setHeader("Cache-Control", "no-store")
         response.setHeader("X-Content-Type-Options", "nosniff")

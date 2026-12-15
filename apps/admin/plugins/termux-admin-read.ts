@@ -123,6 +123,7 @@ export async function readTermuxAdmin(request: IncomingMessage, response: Server
       mode === "cloudflare-account" && url.searchParams.size === 1 ? context.cloudflare.account.status() :
       mode === "ssh-server" && url.searchParams.size === 1 ? await context.sshServer.inspect() :
       mode === "ssh-diagnostics" && url.searchParams.size === 1 ? protectedServices.inspect("sshd") :
+      mode === "mqtt-explorer" && url.searchParams.size === 2 && url.searchParams.has("name") ? context.mqttExplorer.read(url.searchParams.get("name") ?? "") :
       mode === "mqtt-diagnostics" && url.searchParams.size === 1 ? { ...protectedServices.inspect("mosquitto"), mqttLifecycle: context.protectedServices.mqttLifecycle.inspect() } :
       mode === "mqtt-loopback-health" && url.searchParams.size === 1 ?
         await inspectMqttLoopbackHealth() :

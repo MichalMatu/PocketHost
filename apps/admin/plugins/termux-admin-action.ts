@@ -12,10 +12,16 @@ import type { TermuxAdminContext, TermuxAdminInput } from "./termux-admin-contex
 /** Typed action dispatch. The HTTP adapter remains the single serialization boundary. */
 export async function runTermuxAdminAction(input: TermuxAdminInput, context: TermuxAdminContext) {
   const { files, backups, services, localAgentOperations, sshConnections, restic, fileRoots, terminal } = context
+  if (input.action === "mqtt-explorer") {
+    if (Object.keys(input).some(key => !["action", "name", "content"].includes(key))) throw new RangeError("Invalid MQTT explorer input")
+    return await context.mqttExplorer.apply(input.name, input.content)
+  }
   if (input.action === "mqtt-lifecycle") {
     if (Object.keys(input).some(key => key !== "action" && key !== "name"))
       throw new RangeError("Invalid MQTT operation input")
-    return await context.protectedServices.mqttLifecycle.apply(input.name)
+    const receipt = await context.protectedServices.mqttLifecycle.apply(input.name)
+    if (input.name === "stop" || input.name === "restart" || input.name === "disable") context.mqttExplorer.close()
+    return receipt
   }
   if (input.action === "github-account") {
     const allowed = input.name === "connect" ? ["action", "name", "content"] :

@@ -3,6 +3,7 @@ import { WorkspaceFiles, WorkspaceBackups } from "../../../src/modules/host/term
 import { TermuxServiceAdmin } from "../../../src/modules/host/termux-service-admin.ts"
 import { CloudflareTunnelDiagnosticHost } from "../../../src/modules/host/cloudflare-tunnel-diagnostics.ts"
 import { ProtectedServiceDiagnosticHost } from "../../../src/modules/host/protected-service-diagnostics.ts"
+import { MqttExplorer } from "../../../src/modules/host/mqtt-explorer.ts"
 import { ControlPlaneDiagnosticHost } from "../../../src/modules/host/control-plane-diagnostics.ts"
 import { LocalAgentLogHost } from "../../../src/modules/host/local-agent-log-diagnostics.ts"
 import { LocalAgentRawLogHost } from "../../../src/modules/host/local-agent-raw-log.ts"
@@ -24,6 +25,7 @@ export function createTermuxAdminContext() {
   const nodeRuntimeForRunit = new NodeRunitHost()
   const cloudflare = new CloudflareTunnelDiagnosticHost()
   const protectedServices = new ProtectedServiceDiagnosticHost()
+  const mqttExplorer = new MqttExplorer(() => { const s = protectedServices.mqttLifecycle.inspect(); return s.verified && s.state === "running" })
   const controlPlane = new ControlPlaneDiagnosticHost()
   const agentLogs = new LocalAgentLogHost()
   const rawAgentLog = new LocalAgentRawLogHost()
@@ -33,7 +35,7 @@ export function createTermuxAdminContext() {
   const restic = new ResticWorkspaceAdmin(files)
   const fileRoots = new TermuxFileRoots()
   const terminal = new TermuxTerminal()
-  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, sshServer, restic, fileRoots, terminal }
+  return { files, backups, services, nodeProjectsForRunit, nodeRuntimeForRunit, cloudflare, protectedServices, mqttExplorer, controlPlane, agentLogs, rawAgentLog, localAgentOperations, sshConnections, sshServer, restic, fileRoots, terminal }
 }
 
 export type TermuxAdminContext = ReturnType<typeof createTermuxAdminContext>

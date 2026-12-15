@@ -6,6 +6,7 @@ import { ActivePublicationsPanel } from "@/app/sites/static-public-access-panel"
 import { CloudflareAccountPanel } from "@/app/termux/cloudflare-account-panel"
 import { CloudflareTunnelPanel } from "@/app/termux/cloudflare-panel"
 import { ProtectedServicePanel } from "@/app/termux/protected-services-panel"
+import { MqttExplorerPanel } from "@/app/termux/mqtt-explorer-panel"
 import { SshServerPanel } from "@/app/termux/ssh-server-panel"
 import { ServiceNavigation } from "./service-navigation"
 import { diagnosticServices, type DiagnosticServiceId } from "@/config/service-workspaces"
@@ -34,6 +35,9 @@ export default function ServiceDetailPage({ service: selectedService }: {
         <ActivePublicationsPanel refreshToken={refreshToken} />
       </>}
       {service === "ssh" && <SshServerPanel refreshToken={refreshToken} />}
-      {service === "mqtt" && <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />}
+      {service === "mqtt" && <>
+        <ProtectedServicePanel service="mosquitto" refreshToken={refreshToken} />
+        <MqttExplorerPanel />
+      </>}
   </StandardPageLayout>
 }

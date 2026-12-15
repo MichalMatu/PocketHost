@@ -34,8 +34,9 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
   </MemoryRouter>)
   await waitFor(() => expect(fetchMock.mock.calls.some(call =>
     String(call[0]).includes("/api/v1/termux-admin?mode=" + mode))).toBe(true))
-  if (service !== "ssh") expect(screen.getAllByText("Protected · read-only").length).toBeGreaterThan(0)
-  else expect(screen.getByText("SSH Server")).toBeTruthy()
+  if (service === "cloudflare") expect(screen.getAllByText("Protected · read-only").length).toBeGreaterThan(0)
+  else if (service === "ssh") expect(screen.getByText("SSH Server")).toBeTruthy()
+  else expect(screen.getByRole("heading", { name: "MQTT Explorer" })).toBeTruthy()
   expect(screen.queryByRole("link", { name: "All services" })).toBeNull()
   const navigation = screen.getByRole("navigation", { name: "Service sections" })
   expect(navigation.parentElement?.firstElementChild).toBe(navigation)
