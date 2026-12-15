@@ -103,7 +103,7 @@ export function SSHConnectionsPanel({ refreshToken = 0, detected, detectionError
     if (busy || !data || error) return
     if (task === "local" && (detected !== true || data.terminal.running || !await confirmation.confirm({
       title: "Start terminal",
-      description: "Open an interactive Termux shell for this trusted LAN session? Commands have your Termux user\'s permissions.",
+      description: "Open an interactive Termux shell for this trusted LAN session? Commands have your Termux user's permissions.",
       confirmLabel: "Start terminal",
     }))) return
     if (task === "connect" && (!selectedProfile || data.terminal.running)) return

@@ -31,7 +31,7 @@ type Session = { id: string; target: Target; filter: string; child: ChildProcess
 type Launch = (name: 'mosquitto_sub' | 'mosquitto_pub', args: string[], target: Target) => ChildProcessWithoutNullStreams;
 const qos = (v: unknown): v is Qos => v === 0 || v === 1 || v === 2;
 export function mqttTopic(value: unknown, filter = false): string {
-  if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 256 || /[\u0000-\u001f\u007f]/.test(value))
+  if (typeof value !== 'string' || !value || Buffer.byteLength(value) > 256 || Array.from(value).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127))
     throw new RangeError('Invalid MQTT topic');
   const levels = value.split('/');
   if (filter ? value.startsWith('$share/') || levels.some((level, i) =>

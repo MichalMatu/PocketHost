@@ -32,4 +32,3 @@ Python later qualified within recorded scope; PHP and further runtime expansion 
 ## Backup & Migration MVP — owner approved 6 December (CLOSED_SCOPED / VISUAL_REVIEW_PARTIAL)
 
 Synthetic export/staging restore and scoped UI deployed; real user-data migration/off-device recovery not certified. FR-04 test-data backup acceptance remains open. Full evidence in [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/DEFERRED_FEATURE_SPRINTS.md).
-

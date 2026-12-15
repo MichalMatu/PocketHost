@@ -155,13 +155,13 @@ export class MqttLifecycle {
       // An unchanged policy is idempotent and must not imply a lifecycle change.
       const expected = policy === desired ? before.state : desired ? 'running' : 'stopped';
       const deadline = Date.now() + 5000;
-      do {
+      for (;;) {
         const observed = this.inspect();
         if (observed.verified && observed.autostart === desired && observed.state === expected)
           return observed;
         if (Date.now() >= deadline) break;
         await delay(350);
-      } while (true);
+      }
       throw Error('MQTT autostart readback unverified');
     }
     if (

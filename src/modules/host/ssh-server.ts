@@ -23,7 +23,7 @@ const KEY_FILE = 'pockethost_authorized_keys';
 type PublicKey = { line: string; fingerprint: string; label: string; type: 'ssh-ed25519' };
 /** Single plain OpenSSH Ed25519 public key, no options, private keys or multiple lines. */
 export function parseSshPublicKey(raw: unknown): PublicKey {
-  if (typeof raw !== 'string' || raw.length > 500 || /[\r\n\x00-\x1f\x7f]/.test(raw))
+  if (typeof raw !== 'string' || raw.length > 500 || Array.from(raw).some(char => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127))
     throw Error('Invalid SSH public key');
   const match = /^ssh-ed25519 +([A-Za-z0-9+/]{68})(?: +([^\s].{0,79}))?$/.exec(raw.trim());
   if (!match || !match[1]) throw Error('Invalid SSH public key');
