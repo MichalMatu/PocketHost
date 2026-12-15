@@ -218,10 +218,10 @@ test('HTTP preview, pinned import and catalog expose only the owned project proj
   assert.equal((await call('/archived')).status, 403);
   const archives = await call('/archived', undefined, auth);
   assert.equal(archives.body.archives[0].id, id);
-  const details = await call('/' + id + '/archive-revision', undefined, auth);
-  assert.equal(details.status, 200);
+  const archiveDetails = await call('/' + id + '/archive-revision', undefined, auth);
+  assert.equal(archiveDetails.status, 200);
   assert.equal((await call('/' + id + '/restore-archive', {
-    approved: true, expectedRevision: details.body.revision,
+    approved: true, expectedRevision: archiveDetails.body.revision,
   })).status, 200);
   assert.equal((await call('/')).body.projects[0].candidateRelease, release);
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
