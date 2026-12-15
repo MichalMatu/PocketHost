@@ -448,3 +448,14 @@ test('dedicated local admin origin marks only its own requests and retains canon
     await close(backend);
   }
 });
+
+test('archive restore LAN deadlines cover bounded supervisor discovery on exact routes', () => {
+  for (const kind of ['node', 'python']) {
+    const project = '/api/v1/' + kind + '-projects/' + kind + '-' + 'a'.repeat(32);
+    assert.equal(upstreamTimeoutMs(project + '/restore-archive', 'POST'), 60000);
+    assert.equal(upstreamTimeoutMs(project + '/archive-revision', 'GET'), 30000);
+    assert.notEqual(upstreamTimeoutMs(project + '/restore-archive/extra', 'POST'), 60000);
+    assert.notEqual(upstreamTimeoutMs(project + '/restore-archive', 'GET'), 60000);
+  }
+  assert.equal(upstreamTimeoutMs('/api/v1/python-projects/archived', 'GET'), 30000);
+});

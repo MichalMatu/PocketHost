@@ -105,7 +105,7 @@ export async function restoreProvisionedNodeArchive(options: Options, id: string
       };
       const stopped = await pollOwnedNode(async (deadline) =>
         (await status(service, deadline))?.startsWith('down:') && (await free(state.port)) &&
-        verifyStopped() ? true : null, 20, 5000);
+        verifyStopped() ? true : null, 120, 30000);
       if (!stopped) throw new Error('Restored Node unit stopped readback unconfirmed');
       const afterLogs = privateDirectory(logs);
       const afterProject = privateDirectory(folder);

@@ -81,7 +81,7 @@ export async function restoreProvisionedPythonArchive(options: Options, id: stri
           !absent(path.join(service, 'python-session.jsonl'))
         ) return null;
         return units.verify(id).configDigest === state.digest ? true : null;
-      }, 20, 5000);
+      }, 120, 30000);
       if (!stopped || recreated.configDigest !== state.digest ||
           !readRunitRegistry(registerFile).some((item) => item.name === id && item.target === service && item.runSha256 === recreated.runDigest))
         throw new Error('Restored Python unit stopped readback unconfirmed');

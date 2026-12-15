@@ -113,6 +113,14 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
     return method === 'POST' ? 240000 : 30000;
   if (/^\/api\/v1\/(?:sites|node-projects|python-projects)\/named-zones$/.test(route ?? ''))
     return 30000;
+  // A restored down-only unit must be discovered by runsvdir before success.
+  // Match exact archive routes; leave unrelated request budgets unchanged.
+  if (requestPath === route && typeof route === 'string') {
+    const archive = /^\/api\/v1\/(node-projects\/node|python-projects\/python)-[a-f0-9]{32}\/(archive-revision|restore-archive)$/.exec(route);
+    if (method === 'POST' && archive?.[2] === 'restore-archive') return 60000;
+    if (method === 'GET' && (archive?.[2] === 'archive-revision' ||
+        route === '/api/v1/python-projects/archived')) return 30000;
+  }
   if (requestPath?.startsWith('/api/v1/sites')) return 30000;
   // Owner-approved Node installs, builds and runit lifecycle are longer than
   // the generic LAN 5s budget. No other API inherits these deadlines.
