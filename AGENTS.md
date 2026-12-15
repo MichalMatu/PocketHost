@@ -21,7 +21,7 @@ Read [START_HERE](docs/START_HERE.md), [current handoff](docs/HANDOFF_NEXT_CHAT.
 
 ## FAST FLOW — owner direction (2026-12-05)
 
-Smallest exact-SHA mapped QA; defer unrelated regression, coverage/builds to explicit release checkpoint. No duplicate test-all at commit/push/deploy or automatic Git/CI hooks. Preserve foundation, operational and ownership gates. See [guarded iteration](docs/DEV_ITERATION.md#fast-flow--targeted-qa-by-default-5-december).
+Exact-SHA mapped QA; full regression, coverage and build only at explicit release checkpoints. No duplicate test-all or automatic Git/CI hooks. Preserve foundation and ownership gates. See [guarded iteration](docs/DEV_ITERATION.md#fast-flow--targeted-qa-by-default-5-december).
 
 80/20: working end-to-end MVP first; group coherent changes, defer low-value polish and nonblocking debt. One feature-local contract across runtimes (especially Public access), including status, loading, actions, errors and refresh. Preserve native components/theme, geometry, UX-LOCK and rollback.
 
@@ -37,8 +37,8 @@ Immutable baseline `0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7`; no baseline movem
 
 - Backend-first feature-local UI under `apps/admin/src/app/`, reuse native components/styles. Existing Dialog/Button/Input, shared UI/layouts, global CSS, navigation, refresh/loading, theme, assets and dependency manifests/lockfile frozen except exact admitted changes. No custom CSS, inline styles, arbitrary Tailwind values/variants, important overrides, external UI, raw HTML, style injection or copied upstream frontend.
 - Mandatory `scripts/quality/check-ux-lock.mjs` in changed-source planning, fast-flow, refresh and UI sync. No bypass via old live scripts, direct Git switch or HMR; no guard/baseline/call-site/test edits to force PASS. HOLD on failure. No runtime restart for lock-only tooling.
-- **Navigation hierarchy (owner, 15 December 2026):** only one workspace-level horizontal submenu at the top of a page. Never stack two sibling top-level tab/navigation bars. Prefer a flat workspace menu for peer sections; do not introduce a parent tab solely to group two otherwise independent pages. When a genuine secondary level is necessary, it must be visibly nested inside its selected parent section/card, using existing shared navigation primitives; preserve canonical routes, active states and one refresh control. This applies to every new or revised screen. Do not duplicate the parent menu inside the child.
-- Runit is a diagnostic inventory in MVP: one compact table, canonical owner-module links, existing standalone workers only; no general Add Service or duplicate hosting workflow on the Runit screen. Keep backend, actual identity warnings and existing worker operations intact unless separately scoped.
+- **Navigation hierarchy (owner, 15 December):** one horizontal workspace menu. Never stack sibling top-level bars; prefer flat peer sections without artificial parent tabs. Genuine secondary navigation belongs inside its selected content card/section. Reuse shared primitives, preserve canonical routes, active states and one Refresh; never duplicate parent navigation.
+- MVP Runit: one diagnostic table, owner-module links, no Add Service or duplicate hosting. Preserve backend, identity warnings and existing worker operations.
 - One feature, one canonical location; no filler, duplicate navigation/descriptions/badges/refresh controls or extra confirmation/authorization gates. Stable geometry, last verified same-scope data on refresh, honest errors. Mapped A8 tests, presentation/code-budget checks and [visual regression](docs/DEV_ITERATION.md#ux-lock-after-accepted-closeout). No redesign/unrelated cleanup.
 
 ## Safety

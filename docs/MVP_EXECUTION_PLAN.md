@@ -1,7 +1,7 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-15
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
@@ -16,7 +16,7 @@ purpose: Concise accepted MVP features and evidence boundaries
 | Static Hosting                        | Owned HTML publish, serve/update/rollback and active ZIP export→isolated reimport with matching content | Do not equate API round-trip with every browser ZIP edge case   |
 | Trusted Node Hosting                  | Create/stage/deploy/readiness/logs/update/stop/start/rollback PASS on A8                                | Source runs as Termux UID, without untrusted-code isolation     |
 | Deployments / logs / hosting overview | Owned project inventory, scoped logs and direct links verified                                          | No claim of public domain/TLS cutover                           |
-| Services S1–S4                        | Full fixed-worker owned lifecycle PASS including archive/restore/retire                                 | Arbitrary third-party workers not admitted implicitly           |
+| Services / Runit                       | Dedicated SSH lifecycle/key management, MQTT local lifecycle/explorer, Runit diagnostic inventory and existing fixed-worker lifecycle PASS | No MVP Add Service or arbitrary third-party adoption; actual external MQTT deferred |
 | Backups                               | Local encrypted Node Restic snapshot and isolated staging restore of 10/10 files verified               | Not a full-device or off-device disaster-recovery qualification |
 | MQTT, health, autostart               | Loopback MQTT and manual diagnostics PASS; 3 boot hooks observed                                        | Actual Android post-reboot recovery not qualified               |
 | G0–G2                                 | 486/486 UI, Node 469 PASS / 1 SKIP and 76.11% line coverage                                             | Current release/source SHA remain separate                      |

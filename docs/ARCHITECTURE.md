@@ -1,7 +1,7 @@
 ---
 status: accepted-with-follow-up
 owner: core
-last_reviewed: 2026-12-05
+last_reviewed: 2026-12-15
 purpose: Minimal component boundaries
 ---
 
@@ -83,15 +83,9 @@ Existing Node Hosting is HTTP-specific: fixed server.mjs launch, port pool, nonc
 
 ## Services navigation and UI ownership
 
-The Services menu links directly to individual pages; no separate landing page or redirect is retained. Separate routes and components must own
-Runit lifecycle/registration, service autostart, Node/static Hosting inventory,
-on-demand readiness/health, independent Local Agent, SSH and optional system
-services. A page only fetches its own data; no route fans out across all service APIs merely to provide navigation. In-panel settings belong next to their owning area,
-not in a monolithic Services form. External service discovery alone remains
-read-only and never confers authority. Runit boot enablement is distinct
-from Android Termux:Boot qualification, and readiness is distinct from PID
-liveness. Do not introduce extra periodic health workers or fake status
-switches for absent settings.
+Services opens Cloudflare, with SSH and MQTT as peer sections. Each module owns its own supported lifecycle, configuration, policy and readiness; Hosting owns application deployment, Local Agent its own independent transport. Termux exposes one flat workspace menu: Packages, Files, Terminal, Backups, Platform, Runit, Processes. Terminal combines the local shell and saved SSH sessions.
+
+Runit is a diagnostic inventory with state/autostart and links to canonical owner modules; the MVP screen does not create new services. Existing attested standalone worker controls, archived definitions and identity warnings remain available as applicable. Discovery alone never grants control; the underlying backend/test contracts remain intact. Processes is read-only PID/resource diagnostics. Legacy routes redirect to canonical destinations; one refresh and no duplicate service reads or management workflows. Runit policy is distinct from Android boot qualification, supervisor liveness is distinct from application readiness. Do not add a competing supervisor, periodic health workers or fake status switches.
 
 ## Current implementation boundaries and debt
 

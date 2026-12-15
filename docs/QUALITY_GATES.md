@@ -1,17 +1,21 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-15
 purpose: Scoped quality evidence and final release gate status
 ---
 
 # Quality gates
 
-**Current:** see [handoff](HANDOFF_NEXT_CHAT.md). FR-04D open; exact A8 LIVE `e3e91cf0c5dbeaaca4cbbd2c69c297c547ec3b25`. Bootstrap graph 378/378, cold modules 6/6, UX-LOCK 236/236, live API ON denial/OFF 14/14 reads, three-runtime creation and Static lifecycle PASS. Historical release coverage below is not current full regression.
+**Current:** [handoff](HANDOFF_NEXT_CHAT.md). A8 LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`, management/Termux /closeup OPEN, FR-04D independently OPEN. Historical release coverage below is not current full regression.
+
+## 15 December — management and Termux closeout
+
+Owner accepted the final compact Runit screenshot. [Exact-head QA](https://github.com/MichalMatu/pockethost-a8-agent/commit/2ec9868194dd2eb6a670b91014f37ba63daea7a6) admin types and seven UI files PASS, [LIVE](https://github.com/MichalMatu/pockethost-a8-agent/commit/104de206bf9fa178d2b38047583f0395896dbc79) UX-LOCK 253/253 PASS. Actual owned SSH lifecycle/autostart, synthetic key CRUD, MQTT loopback lifecycle and isolated roundtrip, prior navigation/HTTP and focused UI gates passed within scope. See [immutable sprint evidence](https://github.com/MichalMatu/PocketHost/blob/04d9169e980fb1b37e68736e1eebe33284cd6ecb/docs/HANDOFF_NEXT_CHAT.md). Final static/source, backend coverage (75/78/78), frontend regression and build PENDING. No actual external broker, reboot, reinstall or FR-04D completion claim.
 
 ## 13 December — FR-03 release
 
-Foundation/source gates PASS; backend 153 files, 885 PASS / 3 SKIP, lines 83.16%, branches 81.72%, functions 85.65%; native Agent PASS. Frontend 116/116 files, 772 PASS / 0 unresolved FAIL. UX-LOCK 213/213, build, guarded deploy and final readback PASS. Exact runtime SHA above; [full evidence](FINAL_RELEASE_ACCEPTANCE.md#fr-03--release-gate-pass). No fresh install or whole-product certification. Knip Android advisory blocked; existing dev-only audit/React warnings documented.
+Foundation/source gates PASS; backend 153 files, 885 PASS / 3 SKIP, lines 83.16%, branches 81.72%, functions 85.65%; native Agent PASS. Frontend 116/116 files, 772 PASS / 0 unresolved FAIL. UX-LOCK 213/213, build, guarded deploy and final readback PASS. Historical runtime `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`; [full evidence](FINAL_RELEASE_ACCEPTANCE.md#fr-03--release-gate-pass). No fresh install or whole-product certification. Knip Android advisory blocked; existing dev-only audit/React warnings documented.
 
 ## 12 December — Local Agent Integration MVP
 
