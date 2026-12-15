@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 const targets = {
+  static: ["/api/v1/sites", "owned-sites", "site"],
   node: ["/api/v1/node-projects", "owned-node-project", "node"],
   python: ["/api/v1/python-projects", "owned-python-project", "python"],
 } as const
@@ -8,7 +9,7 @@ const targets = {
 export type LifecycleKind = keyof typeof targets
 const revision = z.string().regex(/^[a-f0-9]{64}$/)
 const reviewSchema = z.object({
-  id: z.string(), kind: z.enum(["node", "python"]), name: z.string().min(1),
+  id: z.string(), kind: z.enum(["static", "node", "python"]), name: z.string().min(1),
   layout: z.enum(["draft", "provisioned"]), revision,
   scopes: z.array(z.object({
     scope: z.enum(["project", "data", "logs", "archive"]),
@@ -66,4 +67,26 @@ export async function deleteHostingProject(target: Target, review: ProjectDeleti
   }
   if (receipt.archived !== target.id) throw new Error("Archive receipt changed")
   return "archived-review-required" as const
+}
+
+export async function reviewStaticArchive(target: Target, signal: AbortSignal) {
+  if (target.kind !== "static") throw new Error("Invalid archive kind")
+  const { url } = address(target, "retirement-revision")
+  const response = await fetch(url, { credentials: "same-origin", cache: "no-store", signal })
+  if (!response.ok) throw new Error("Archive review unavailable. Refresh before continuing.")
+  return z.object({ revision }).strict().parse(await response.json()).revision
+}
+
+export async function archiveStaticProject(target: Target, expectedRevision: string) {
+  if (target.kind !== "static") throw new Error("Invalid archive kind")
+  const { url, intent } = address(target, "archive")
+  const response = await fetch(url, {
+    method: "POST", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-PocketHost-Intent": intent },
+    body: JSON.stringify({ approved: true, expectedRevision: revision.parse(expectedRevision) }),
+  })
+  if (!response.ok) throw new Error("Archive outcome unconfirmed. Refresh before continuing.")
+  const receipt = z.object({ archived: z.string(), revision }).strict().parse(await response.json())
+  if (receipt.archived !== target.id || receipt.revision !== expectedRevision)
+    throw new Error("Archive receipt changed")
 }

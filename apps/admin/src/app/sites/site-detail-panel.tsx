@@ -8,6 +8,7 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { TrafficPanel } from "@/components/traffic-panel"
 import { type SiteTab } from "./site-route"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
+import { StaticProjectManagement } from "./static-project-management"
 import { HostingRecoveryPanel } from "../hosting/hosting-recovery-panel"
 import { StaticPublicAccessPanel } from "./static-public-access-panel"
 import { useActionConfirmation } from "@/components/action-confirmation"
@@ -24,12 +25,12 @@ import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
 import { localEventTime, shortRelease } from "../projects/node-project-display"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
-import { endpoint, maxStarterHtml, readSignal, mutate, removeSite, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
+import { endpoint, maxStarterHtml, readSignal, mutate, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
 export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
   feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean
-  onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
+  onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string, outcome: "archived" | "deleted") => void
 }) {
   const [busy, setBusy] = React.useState(false)
   // React state is applied after this event turn; the ref prevents a second
@@ -165,29 +166,18 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
       setBusy(false)
     }
   }
-  const remove = async () => {
-    if (operationInFlight.current || busy || outcomeUnknown || site.state !== "stopped") return
-    if (!await confirmation.confirm({
-      title: "Delete site",
-      description: "Permanently delete " + site.name + " and all its saved versions?",
-      confirmLabel: "Delete",
-      destructive: true,
-    }) || operationInFlight.current) return
+  const retire = async (outcome: "archived" | "deleted", job: () => Promise<unknown>) => {
+    if (operationInFlight.current || busy || outcomeUnknown || inventoryLoading || site.state !== "stopped") return
     operationInFlight.current = true
-    setBusy(true)
-    setError(null)
-    setMessage(null)
+    setBusy(true); setError(null); setMessage(null)
     try {
-      await removeSite(site)
+      await job()
       await onChange(site.id)
-      onRemoved(site.name)
+      onRemoved(site.name, outcome)
     } catch {
       setOutcomeUnknown(true)
       setError("Site removal unconfirmed. Refresh the owned inventory before retrying.")
-    } finally {
-      operationInFlight.current = false
-      setBusy(false)
-    }
+    } finally { operationInFlight.current = false; setBusy(false) }
   }
   const action = async (name: "start" | "stop" | "restart" | "rollback") => {
     if (site.state === "unknown" || outcomeUnknown) return
@@ -423,13 +413,9 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
             <WorkspaceCard title="Website information">
               <p className="break-all font-mono text-xs">{site.id}</p>
             </WorkspaceCard>
-            <WorkspaceCard title="Danger zone">
-              <p className="text-xs text-muted-foreground">
-                Delete this stopped site and all saved versions. Stop a running site first.
-              </p>
-              <Button variant="destructive" disabled={busy || outcomeUnknown || site.state !== "stopped"}
-                onClick={() => void remove()}>Delete site</Button>
-            </WorkspaceCard>
+            <StaticProjectManagement site={site} scope={JSON.stringify([site, tab, refreshVersion])}
+              enabled={tab === "Settings" && !busy && !outcomeUnknown && !inventoryLoading && site.state === "stopped"}
+              retire={retire} />
           </ProjectWorkspacePanel>
       {confirmation.dialog}
     </ProjectWorkspace>

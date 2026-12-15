@@ -6,11 +6,12 @@ import { formatBytes } from "@/lib/format-memory"
 export type DeletionReview = { name: string; bytes: number }
 
 export function ProjectManagementActions<T extends DeletionReview>({
-  name, archiveTitle, scope, enabled, reviewDeletion, onArchive, onDelete, standalone = true,
+  name, archiveTitle, scope, enabled, reviewDeletion, reviewArchive, onArchive, onDelete, standalone = true,
 }: {
   name: string; archiveTitle: string; scope: string; enabled: boolean
   reviewDeletion: (signal: AbortSignal) => Promise<T>
-  onArchive: () => void | Promise<void>; onDelete: (review: T) => void | Promise<void>
+  reviewArchive?: (signal: AbortSignal) => Promise<string>
+  onArchive: (revision?: string) => void | Promise<void>; onDelete: (review: T) => void | Promise<void>
   standalone?: boolean
 }) {
   const confirmation = useActionConfirmation(scope, enabled)
@@ -32,10 +33,12 @@ export function ProjectManagementActions<T extends DeletionReview>({
     setError(null)
     try {
       if (operation === "archive") {
+        const revision = reviewArchive ? await reviewArchive(current.signal) : undefined
+        if (current.signal.aborted) return
         if (await confirmation.confirm({ title: archiveTitle,
           description: "Archive " + name + "? Source, data and logs are retained.",
           confirmLabel: "Archive", destructive: true }) && !current.signal.aborted)
-          await onArchive()
+          await onArchive(revision)
         return
       }
       const review = await reviewDeletion(current.signal)
