@@ -1,7 +1,7 @@
 ---
 status: accepted-with-follow-up
 owner: core
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-16
 purpose: Minimal component boundaries
 ---
 
@@ -82,6 +82,8 @@ Runtime language is independent of workload kind. Reuse existing intake/review, 
 Existing Node Hosting is HTTP-specific: fixed server.mjs launch, port pool, nonce-based /__pockethost/ready, HTTP preview and traffic. Preserve it unchanged during Python Hosting. Extract shared primitives only when actual reuse is demonstrated, without global redesign, duplicated service control or bypassing ownership/UX-LOCK. Python Hosting is the first incremental runtime extension; see [Python Hosting plan](PYTHON_HOSTING_PLAN.md).
 
 ## Services navigation and UI ownership
+
+Shared foreground reads use the existing BaseLayout, PageReadContext and RefreshStatus. The header Refresh remains disabled while a route or registered child reads; local mutation feedback remains distinct. Preserve same-scope verified content and stable controls during reads, use existing quiet skeletons on initial load, and invalidate stale authorization or unverified data rather than enabling unsafe operations. No new loading framework. Termux sections with no page-level request skip empty refresh cycles. See [quality evidence](QUALITY_GATES.md#16-december--shared-foreground-refresh).
 
 Services opens Cloudflare, with SSH and MQTT as peer sections. Each module owns its own supported lifecycle, configuration, policy and readiness; Hosting owns application deployment, Local Agent its own independent transport. Termux exposes one flat workspace menu: Packages, Files, Terminal, Archives, Project backups, System backups, Platform, Runit, Processes. The three storage workspaces have independent routes, no submenu; /backups remains the system route. Project backups retains the existing aggregate Node backup scope pending HLC-03/04. Terminal combines the local shell and saved SSH sessions.
 
