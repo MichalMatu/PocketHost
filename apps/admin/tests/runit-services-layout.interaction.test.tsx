@@ -40,13 +40,14 @@ describe("Runit route composition", () => {
     expect(screen.getByRole("button", { name: "Enable autostart" })).toBeTruthy()
     expect(request.mock.calls).toHaveLength(1)
     expect(request.mock.calls[0]?.[1]?.method).toBe("GET")
-    const navigation = screen.getByRole("navigation", { name: "Service sections" })
+    const navigation = screen.getByRole("navigation", { name: "Termux sections" })
     expect(navigation.previousElementSibling).toBe(screen.getByRole("heading", { level: 1 }))
-    expect(navigation.nextElementSibling?.getAttribute("data-slot")).toBe("card")
-    expect(screen.getByRole("link", { name: "Runit" }).getAttribute("aria-current")).toBe("page")
-    for (const [name, path] of [["Cloudflare Tunnel", "/services/cloudflare"], ["SSH", "/services/ssh"], ["Mosquitto MQTT", "/services/mqtt"]]) {
-      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(path)
-    }
+    expect(screen.getByRole("link", { name: "Diagnostics" }).getAttribute("aria-current")).toBe("page")
+    const diagnostics = screen.getByRole("navigation", { name: "Diagnostics sections" })
+    expect(diagnostics.nextElementSibling?.getAttribute("data-slot")).toBe("card")
+    expect(screen.getByRole("link", { name: "Services", exact: true }).getAttribute("aria-current")).toBe("page")
+    expect(screen.getByRole("link", { name: "Processes" }).getAttribute("href")).toBe("/termux/diagnostics/processes")
+    expect(screen.queryByRole("navigation", { name: "Service sections" })).toBeNull()
     expect(screen.queryByRole("link", { name: "Android boot" })).toBeNull()
   })
   it("uses a single separator between service rows and protected sections", async () => {
@@ -137,3 +138,19 @@ describe("Runit route composition", () => {
     expect(requests.mock.calls.every(call => call[1]?.method === "GET")).toBe(true)
   })
 })
+
+
+it("links separately managed services to their owning screens without generic lifecycle controls", async () => {
+  const names = ["cloudflared", "mosquitto", "pockethost-local-agent"];
+  const services = names.map(name => ({ name, registered: false, protected: true, control: "read-only", identity: "unregistered", identityReason: "no-enrollment", state: "stopped", enabled: false }));
+  services.push({ name: "pockethost-ssh", registered: true, protected: false, control: "delegated", identity: "verified", identityReason: "run-sha-attested", state: "running", enabled: true });
+  const request = vi.fn(async () => ({ ok: true, json: async () => ({ services, archived: [] }) }));
+  vi.stubGlobal("fetch", request);
+  render(<MemoryRouter><RunitServicesPage /></MemoryRouter>);
+  for (const [name, path] of [["Open Cloudflare", "/services/cloudflare"], ["Open MQTT", "/services/mqtt"], ["Open Local Agent", "/local-agent"], ["Open SSH", "/services/ssh"]]) {
+    expect((await screen.findByRole("link", { name })).getAttribute("href")).toBe(path);
+  }
+  expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Review Projects" })).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});

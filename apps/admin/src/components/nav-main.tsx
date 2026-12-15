@@ -44,7 +44,7 @@ export function NavMain({
   const closeMobileMenu = () => { if (isMobile) setOpenMobile(false) }
   const pythonCatalog = location.pathname === "/projects" && new URLSearchParams(location.search).get("runtime") === "python"
   const activePage = (url: string) => url === "/projects?runtime=python" ? pythonCatalog : url === "/projects" && pythonCatalog ? false : location.pathname === url ||
-    (url === "/services/runit" && diagnosticServices.some(item => item.url === location.pathname)) ||
+    (url === "/services/cloudflare" && diagnosticServices.some(item => item.url === location.pathname)) ||
     (url === "/packages" && isTermuxWorkspacePath(location.pathname)) ||
     (url === "/settings/network" && isSettingsWorkspacePath(location.pathname)) ||
     (url === "/hosting/new" && ["/sites/new", "/projects/new"].includes(location.pathname)) ||

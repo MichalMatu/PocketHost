@@ -128,7 +128,7 @@ describe("H3 strict read-only contracts", () => {
   })
   it("keeps actual Termux routes and removes upstream examples", () => {
     const mainItems = navGroups.flatMap(group => group.items)
-    for (const path of ["/packages", "/services/runit", "/local-agent"]) {
+    for (const path of ["/packages", "/services/cloudflare", "/local-agent"]) {
       expect(mainItems.some(item => item.url === path)).toBe(true)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
@@ -154,7 +154,7 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("curl")
     expect(screen.getByLabelText("Search packages")).toBeTruthy()
     const navigation = screen.getByRole("navigation", { name: "Termux sections" })
-    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform"])
+    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform", "/termux/diagnostics"])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()
@@ -462,7 +462,7 @@ describe("H3 strict read-only contracts", () => {
   it("keeps all service destinations directly accessible without a landing route", () => {
     const items = navGroups.flatMap(group => group.items).filter(item => item.url.startsWith("/services"))
     expect(items.map(item => item.url)).toEqual([
-      "/services/runit",
+      "/services/cloudflare",
     ])
     expect(routes.some(route => route.path === "/services")).toBe(false)
     expect(routes.some(route => route.path === "/services/autostart")).toBe(true)
@@ -473,7 +473,7 @@ describe("H3 strict read-only contracts", () => {
     expect(items.some(item => item.url === "/services/health")).toBe(false)
     for (const path of ["/services/cloudflare", "/services/ssh", "/services/mqtt"]) {
       expect(routes.some(route => route.path === path)).toBe(true)
-      expect(items.some(item => item.url === path)).toBe(false)
+      expect(items.some(item => item.url === path)).toBe(path === "/services/cloudflare")
     }
     expect(items.every(item => routes.some(route => route.path === item.url))).toBe(true)
   })

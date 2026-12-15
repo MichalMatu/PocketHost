@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Activity, ChevronDown, ChevronRight, Info } from "lucide-react"
 import { ContentLoading } from "@/components/content-loading"
+import { TermuxDiagnosticsNavigation } from "@/app/termux/diagnostics-navigation"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -153,7 +154,8 @@ export default function ObservabilityPage() {
   const processesOk = snapshot?.processes.state === "ok"
 
   return (
-    <StandardPageLayout title="Monitoring" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading}>
+    <StandardPageLayout title="Termux process diagnostics" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading}>
+      <TermuxDiagnosticsNavigation active="processes" />
       {!snapshot && (loading ? <PendingPanel /> : <Card>
         <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
         <CardContent className="space-y-2">

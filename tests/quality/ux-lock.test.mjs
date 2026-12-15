@@ -413,3 +413,20 @@ test('Termux Platform relocation permits only the exact workspace and Settings l
     assert.ok(uxPathPolicy(file, 'D'));
   }
 });
+
+
+test('Termux diagnostics relocation is exact and rejects unrelated routing or navigation changes', () => {
+  const root = new URL('../../', import.meta.url);
+  for (const file of ['apps/admin/src/config/routes.tsx', 'apps/admin/src/config/navigation.ts', 'apps/admin/src/config/management-workspaces.ts', 'apps/admin/src/components/nav-main.tsx']) {
+    const before = execFileSync('git', ['show', '0bd20b69cca0770a28d0ad4f940fbd32eaed5bd7:' + file], { cwd: root, encoding: 'utf8' });
+    const after = readFileSync(new URL(file, root), 'utf8');
+    const check = (candidate) => inspectUxChanges([{ file, status: 'M' }], () => before, () => candidate);
+    assert.deepEqual(check(after), []);
+    const wrong = file.endsWith('routes.tsx') || file.endsWith('management-workspaces.ts')
+      ? after.replace('/termux/diagnostics', '/unapproved')
+      : after.replace('/services/cloudflare', '/unapproved');
+    assert.notEqual(wrong, after);
+    assert.ok(check(wrong).length);
+    assert.ok(check(after + '\n// unrelated change\n').length);
+  }
+});

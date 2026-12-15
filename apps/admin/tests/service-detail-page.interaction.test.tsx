@@ -40,7 +40,8 @@ it.each(services)("only requests the %s service diagnostics", async (service, mo
   expect(screen.queryByRole("link", { name: "All services" })).toBeNull()
   const navigation = screen.getByRole("navigation", { name: "Service sections" })
   expect(navigation.parentElement?.firstElementChild).toBe(navigation)
-  expect(screen.getByRole("link", { name: "Runit" }).getAttribute("href")).toBe("/services/runit")
+  expect(screen.queryByRole("link", { name: "Runit" })).toBeNull()
+  expect(navigation.querySelectorAll("a")).toHaveLength(3)
   expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/services/" + service)
   if (service === "ssh") {
     expect(screen.queryByRole("link", { name: "Manage saved connections" })).toBeNull()

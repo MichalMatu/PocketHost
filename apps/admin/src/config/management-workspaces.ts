@@ -5,10 +5,11 @@ export const termuxWorkspaceItems = [
   { label: "Terminal", to: "/terminal" },
   { label: "Backups", to: "/backups" },
   { label: "Platform", to: "/settings/platform" },
+  { label: "Diagnostics", to: "/termux/diagnostics" },
 ] as const
 
 export function isTermuxWorkspacePath(path: string) {
-  return termuxWorkspaceItems.some(item => item.to === path)
+  return path === "/termux/diagnostics/processes" || termuxWorkspaceItems.some(item => item.to === path)
 }
 
 export const settingsWorkspaceItems = [

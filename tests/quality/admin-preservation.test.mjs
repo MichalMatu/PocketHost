@@ -21,6 +21,8 @@ const productPaths = [
   '/dashboard',
   '/host',
   '/observability',
+  '/termux/diagnostics',
+  '/termux/diagnostics/processes',
   '/shizuku',
   '/phone-settings',
   '/termux',
@@ -116,11 +118,14 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   assert.deepEqual(labels, ['Overview', 'Hosting', 'Management']);
   const services = navigation.split('label: "Management",')[1] ?? '';
   assert.equal(services.split('title: "Services"').length - 1, 1);
-  for (const dest of ['/services/runit']) {
+  for (const dest of ['/services/cloudflare']) {
     assert.equal(services.split('url: "' + dest + '"').length - 1, 1, dest);
     assert.ok(routes.includes('path: "' + dest + '"'), 'missing route: ' + dest);
   }
   assert.doesNotMatch(services, /url: "\/services"/);
+  assert.doesNotMatch(navigation, /title: "Monitoring"|url: "\/services\/runit"/);
+  assert.match(routes, /path: "\/observability", element: <Navigate to="\/termux\/diagnostics\/processes" replace \/>/);
+  assert.match(routes, /path: "\/services\/runit", element: <Navigate to="\/termux\/diagnostics" replace \/>/);
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/services-overview-page.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/services/hosting-workloads-page.tsx')));
   assert.ok(!existsSync(path.join(root, 'apps/admin/src/app/termux/hosting-workloads.tsx')));

@@ -13,7 +13,7 @@ function Destination() {
 describe("retired Host inventory compatibility", () => {
   it("removes the duplicate page from Overview and global search navigation", () => {
     expect(navGroups.find(group => group.label === "Overview")?.items.map(item => item.url)).toEqual([
-      "/dashboard", "/observability",
+      "/dashboard",
     ])
     expect(navGroups.flatMap(group => group.items).some(item => item.url === "/host")).toBe(false)
   })

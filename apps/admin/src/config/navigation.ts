@@ -1,5 +1,5 @@
 import {
-  Activity, FolderOpen, GitBranch, Globe2,
+  FolderOpen, GitBranch, Globe2,
   LayoutDashboard, ListTree, Plus,
   Settings, ShieldCheck, Smartphone, Terminal,
 } from "lucide-react"
@@ -11,7 +11,6 @@ export const navGroups = [
     label: "Overview",
     items: [
       { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-      { title: "Monitoring", url: "/observability", icon: Activity },
     ],
   },
   {
@@ -26,7 +25,7 @@ export const navGroups = [
   {
     label: "Management",
     items: [
-      { title: "Services", url: "/services/runit", icon: ListTree },
+      { title: "Services", url: "/services/cloudflare", icon: ListTree },
       { title: "GitHub", url: "/github", icon: GitBranch },
       ...serviceWorkspaces.filter(({ kind }) => kind === "independent")
         .map(({ title, url, icon }) => ({ title, url, icon })),

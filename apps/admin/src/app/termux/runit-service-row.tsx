@@ -21,6 +21,12 @@ export function RunitServiceRow({
   service, mode, busy, perform, readServiceLogs,
   reviewPythonSource, reviewNodeSource, archiveWorker, healthStatus, healthControls,
 }: ServiceRowProps) {
+  const destination = mode === "combined" ? (
+    service.name === "pockethost-ssh" ? { to: "/services/ssh", label: "Open SSH" } :
+    service.name === "mosquitto" ? { to: "/services/mqtt", label: "Open MQTT" } :
+    service.name === "cloudflared" ? { to: "/services/cloudflare", label: "Open Cloudflare" } :
+    service.name === "pockethost-local-agent" ? { to: "/local-agent", label: "Open Local Agent" } : null
+  ) : null
   const customSource = service.template === "python-source-v1" || service.template === "node-source-v1"
   const policyMismatch = (service.enabled === true && service.state === "stopped") ||
     (service.enabled === false && service.state === "running")
@@ -90,7 +96,7 @@ export function RunitServiceRow({
            service.identityReason === "run-script-changed" ? "Recorded run script SHA-256 no longer matches. Commands blocked." :
            service.identityReason === "legacy-without-sha" ? "Old enrollment lacks a verified script digest. Commands blocked." :
            service.identityReason === "archive-live-conflict" ? "Archived and live enrollment conflict. Commands blocked." :
-           service.identityReason === "no-enrollment" ? "Discovered only; no verified enrollment. Commands blocked." :
+           service.identityReason === "no-enrollment" ? destination ? "Managed separately; generic controls blocked." : "Discovered only; no verified enrollment. Commands blocked." :
            mode === "combined" ? "Read-only." : "Protected system service. Commands blocked."}
         </p>}
       {(mode === "autostart" || (mode === "combined" && showPolicyWarning)) && service.control === "standalone" && <p
@@ -116,7 +122,8 @@ export function RunitServiceRow({
         <p className="text-xs text-muted-foreground">
           Runtime state unknown. Start, Stop and Restart require a confirmed state.
         </p>}
-      {service.control === "delegated" && <div className="flex flex-wrap items-center gap-2">
+      {destination && <Link to={destination.to} className={buttonVariants({ variant: "link" })}>{destination.label}</Link>}
+      {service.control === "delegated" && !destination && <div className="flex flex-wrap items-center gap-2">
         {mode !== "combined" && <span className="text-xs text-muted-foreground">
           Managed by its creator. Generic runit actions are blocked to protect release identity.
         </span>}

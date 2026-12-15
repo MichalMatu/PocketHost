@@ -17,11 +17,14 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBe(13)
+  expect(active.length).toBe(12)
   expect(paths.filter(path => path === "/security")).toHaveLength(1)
   expect(paths.indexOf("/github") + 1).toBe(paths.indexOf("/local-agent"))
   expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
   expect(paths).not.toContain("/agents")
+  expect(paths).not.toContain("/observability")
+  expect(paths).not.toContain("/services/runit")
+  expect(paths).not.toContain("/termux/diagnostics")
   expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
   expect(paths.filter(path => path === "/settings/network")).toHaveLength(1)
   for (const path of ["/settings/platform", "/settings/appearance"]) {
@@ -93,7 +96,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
       {pathname.startsWith("/services/") && <ServiceNavigation active={pathname} />}
     </SidebarProvider></TooltipProvider>
   }
-  const router = createMemoryRouter([{ path: "*", element: <Workspace /> }], { initialEntries: ["/services/runit"] })
+  const router = createMemoryRouter([{ path: "*", element: <Workspace /> }], { initialEntries: ["/services/cloudflare"] })
   render(<RouterProvider router={router} />)
   const sidebar = screen.getByRole("navigation", { name: "Sidebar" })
   function expectActive(name: string) {
@@ -103,7 +106,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
     expect(Array.from(sidebar.querySelectorAll("a[data-active]"))).toEqual(active)
   }
   expectActive("Services")
-  for (const name of ["Cloudflare Tunnel", "SSH", "Mosquitto MQTT", "Runit"]) {
+  for (const name of ["SSH", "Mosquitto MQTT", "Cloudflare Tunnel"]) {
     fireEvent.click(within(screen.getByRole("navigation", { name: "Service sections" })).getByRole("link", { name }))
     expectActive("Services")
   }
@@ -113,7 +116,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
   await act(async () => { await router.navigate(1) })
   expectActive("Services")
   for (const [path, name] of [
-    ["/dashboard", "Dashboard"], ["/observability", "Monitoring"],
+    ["/dashboard", "Dashboard"], ["/termux/diagnostics", "Termux"], ["/termux/diagnostics/processes", "Termux"],
     ["/github", "GitHub"], ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
     ["/shizuku?tab=phone-settings", "Android"], ["/shizuku?tab=diagnostics", "Android"],
     ["/packages", "Termux"], ["/files", "Termux"], ["/terminal", "Termux"], ["/backups", "Termux"],

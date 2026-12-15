@@ -190,6 +190,23 @@ function approvedSettingsLanding(source, file) {
   return source.replace(anchor, anchor.replace('/settings/platform', '/settings/network'));
 }
 
+// Owner 15 December: move Runit and process diagnostics into Termux, retaining old URLs.
+// Each change is an exact replacement over a previously admitted full file.
+const diagnosticsNavigationEdits = {
+  "navigation": [["Activity, FolderOpen, GitBranch, Globe2,","FolderOpen, GitBranch, Globe2,"],["      { title: \"Monitoring\", url: \"/observability\", icon: Activity },\n",""],["{ title: \"Services\", url: \"/services/runit\", icon: ListTree }","{ title: \"Services\", url: \"/services/cloudflare\", icon: ListTree }"]],
+  "workspace": [["  { label: \"Platform\", to: \"/settings/platform\" },\n","  { label: \"Platform\", to: \"/settings/platform\" },\n  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n"],["return termuxWorkspaceItems.some(item => item.to === path)","return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)"]],
+  "routes": [["  { path: \"/observability\", lazy: page(() => import(\"@/app/observability/page\")) },","  { path: \"/observability\", element: <Navigate to=\"/termux/diagnostics/processes\" replace /> },\n  { path: \"/termux/diagnostics/processes\", lazy: page(() => import(\"@/app/observability/page\")) },"],["  { path: \"/services/runit\", lazy: page(() => import(\"@/app/services/runit-page\")) },","  { path: \"/services/runit\", element: <Navigate to=\"/termux/diagnostics\" replace /> },\n  { path: \"/termux/diagnostics\", lazy: page(() => import(\"@/app/services/runit-page\")) },"],["{ path: \"/services/health\", element: <Navigate to=\"/services/runit\" replace /> }","{ path: \"/services/health\", element: <Navigate to=\"/termux/diagnostics\" replace /> }"]],
+  "active": [["(url === \"/services/runit\" && diagnosticServices.some(item => item.url === location.pathname))","(url === \"/services/cloudflare\" && diagnosticServices.some(item => item.url === location.pathname))"]],
+};
+function approvedDiagnosticsNavigation(source, kind) {
+  if (!source) return null;
+  for (const [anchor, replacement] of diagnosticsNavigationEdits[kind]) {
+    if (source.split(anchor).length !== 2) return null;
+    source = source.replace(anchor, replacement);
+  }
+  return source;
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
@@ -330,6 +347,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       const githubRoute =
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
+      const diagnosticsRoute = approvedDiagnosticsNavigation(securityRoute, "routes");
       const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
       const privateTerminalVite = panelAuthVite?.replace(
         'target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
@@ -340,6 +358,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         actual !== pythonRegistration &&
         actual !== githubRoute &&
         actual !== securityRoute &&
+        actual !== diagnosticsRoute &&
         actual !== panelAuthVite &&
         actual !== privateTerminalVite
       )
@@ -348,7 +367,8 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     }
     if (file === 'apps/admin/src/config/management-workspaces.ts') {
       const expected = approvedTermuxWorkspace(readBefore(file));
-      if (!expected || readAfter(file) !== expected)
+      const diagnostics = approvedDiagnosticsNavigation(expected, "workspace");
+      if (!expected || (readAfter(file) !== expected && readAfter(file) !== diagnostics))
         errors.push(file + ': unrelated change outside the approved Termux workspace move');
       continue;
     }
@@ -364,12 +384,14 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/navigation.ts' ? securityNavigation : expected,
         file,
       );
+      const diagnostics = approvedDiagnosticsNavigation(settingsLanding, file.endsWith("navigation.ts") ? "navigation" : "active");
       if (
         before.split(anchor).length !== 2 ||
         (actual !== expected &&
           actual !== githubNavigation &&
           actual !== securityNavigation &&
-          actual !== settingsLanding)
+          actual !== settingsLanding &&
+          actual !== diagnostics)
       )
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;
