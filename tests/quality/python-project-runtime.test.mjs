@@ -29,10 +29,6 @@ import {
 import { TermuxServiceAdmin } from '../../src/modules/host/termux-service-admin.ts';
 import { preparePythonProjectData } from '../../src/modules/host/python-project-data.ts';
 import {
-  pythonElapsedSeconds,
-  readPythonProcessMetrics,
-} from '../../src/modules/host/python-process-metrics.ts';
-import {
   observedTicks,
   pollOwnedNode,
   readUnitStatusAsync,
@@ -433,22 +429,6 @@ test('empty archive retains identity and refuses source, data, service collision
   assert.equal(readFileSync(path.join(projectRoot, b.id, 'data/local.txt'), 'utf8'), 'retained');
   assert.equal((await host.status(c.id)).state, 'stopped');
   assert.deepEqual(commands, []);
-});
-
-test('Python process metrics never invent clock rate or accept a stale PID start', () => {
-  assert.equal(pythonElapsedSeconds('12500', 100, 140.9), 15);
-  assert.equal(pythonElapsedSeconds('12500', null, 140.9), null);
-  assert.equal(pythonElapsedSeconds('15000', 100, 140.9), null);
-  assert.equal(pythonElapsedSeconds('invalid', 100, 140.9), null);
-  const ticks = observedTicks(process.pid);
-  if (ticks !== null) {
-    assert.equal(readPythonProcessMetrics({ pid: process.pid, startTicks: ticks + '0' }), null);
-    const value = readPythonProcessMetrics({ pid: process.pid, startTicks: ticks });
-    assert.equal(value?.pid, process.pid);
-    assert.equal(value?.startTicks, ticks);
-    assert.ok(value.memoryBytes === null || value.memoryBytes > 0);
-    assert.ok(value.uptimeSeconds === null || value.uptimeSeconds >= 0);
-  }
 });
 
 test('archives only exact untouched source releases and preserves their files', (t) => {

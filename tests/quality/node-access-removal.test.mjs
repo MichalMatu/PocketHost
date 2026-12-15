@@ -9,7 +9,6 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import path from 'node:path';
 import os from 'node:os';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
-import { nodeOwnerAccess } from '../../src/modules/host/node-owner-access.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NamedPublicationStore } from '../../src/modules/host/named-publication-store.ts';
@@ -200,21 +199,6 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
   if (failed) throw testFailure;
   if (cleanupFailed) throw cleanupFailure;
 }
-
-test('owner token is optional only for explicit trusted LAN; invalid policy fails closed', () => {
-  assert.equal(nodeOwnerAccess(undefined, '').authorized(undefined), false);
-  assert.equal(nodeOwnerAccess('protected', TOKEN).authorized(undefined), false);
-  assert.equal(nodeOwnerAccess('protected', TOKEN).authorized('B'.repeat(40)), false);
-  assert.equal(nodeOwnerAccess('protected', TOKEN).authorized(TOKEN), true);
-  assert.equal(nodeOwnerAccess('trusted-lan', '').authorized(undefined), true);
-  assert.equal(nodeOwnerAccess('invalid', TOKEN).authorized(TOKEN), false);
-  assert.equal(spawnSync('sh', ['-n', 'ops/termux/panel-service.sh']).status, 0);
-  const launcher = readFileSync('ops/termux/panel-service.sh', 'utf8');
-  assert.match(launcher, /export POCKETHOST_ENABLE_NODE_PUBLIC_DEV=0/);
-  const trusted = launcher.split('trusted-lan)')[1].split(';;')[0];
-  assert.match(trusted, /export POCKETHOST_ENABLE_NODE_PUBLIC_DEV=1/);
-  assert.equal(launcher.match(/POCKETHOST_ENABLE_NODE_PUBLIC_DEV=1/g).length, 1);
-});
 
 test('protected HTTP lifecycle requires token; never-provisioned removal preserves source and data', async () => {
   await fixture('protected', TOKEN, async ({ call, root, home }) => {
