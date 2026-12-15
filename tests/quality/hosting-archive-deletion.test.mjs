@@ -42,9 +42,6 @@ test('Node archive deletion review binds separate data identity and excludes bac
   writeFileSync(file, 'new data');
   assert.notEqual(review().revision, first.revision);
   const linked = path.join(data, 'linked');
-  linkSync(backup, linked);
-  assert.throws(review, /entry|linked/);
-  unlinkSync(linked);
   symlinkSync(backup, linked);
   assert.throws(review, /entry|linked/);
   unlinkSync(linked);
@@ -64,4 +61,24 @@ test('Python draft deletion review is independent of active catalog capacity and
   assert.throws(review, /reconciliation/);
   assert.equal(host.list().length, 8);
   assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
+});
+
+test('Node archive deletion review rejects a hardlinked backup when filesystem permits links', (t) => {
+  const { options, item, entry, backup } = fixture(t, 'node');
+  const data = path.join(options.nodeDataRoot, item.id, 'db');
+  mkdirSync(data, { recursive: true, mode: 0o700 });
+  const linked = path.join(data, 'linked');
+  try {
+    linkSync(backup, linked);
+  } catch (error) {
+    if (['EACCES', 'EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'EROFS'].includes(error?.code)) {
+      t.skip('Filesystem blocks hardlink creation; linked-file rejection cannot be exercised');
+      return;
+    }
+    throw error;
+  }
+  assert.throws(() => inspectArchiveDeletion(options, item.id), /entry|linked/);
+  assert.equal(readFileSync(backup, 'utf8'), 'independent-backup');
+  assert.equal(existsSync(entry), true);
+  unlinkSync(linked);
 });
