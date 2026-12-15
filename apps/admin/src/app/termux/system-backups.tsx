@@ -174,7 +174,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
 
     </div>
     <div role="region" aria-label="Termux snapshot inventory" aria-busy={pending}
-      className={records?.length ? "max-h-36 overflow-auto rounded-md border" : undefined}>
+      className={records?.length || (pending && inventory?.records.length) ? "h-36 overflow-auto rounded-md border" : undefined}>
       {!!records?.length && <table aria-label="Termux snapshots" className="w-full text-sm">
         <thead className={inventoryTableHeadClass}>
           <tr>
