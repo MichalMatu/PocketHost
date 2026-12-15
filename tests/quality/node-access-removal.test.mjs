@@ -629,3 +629,40 @@ test('provisioned Node archive API requires exact owner and publication admissio
     assert.equal(existsSync(entry), false);
   }, publications);
 });
+
+test('Node direct draft deletion API requires owner, publication admission and exact revision', async () => {
+  let published = false;
+  const publications = {
+    status: (siteId) => ({
+      siteId, state: published ? 'url-assigned' : 'stopped',
+      url: published ? 'https://fixture.trycloudflare.com' : null, reason: null,
+    }),
+    statuses: () => [],
+  };
+  await fixture('protected', TOKEN, async ({ call, root, home }) => {
+    const auth = { 'x-pockethost-node-owner': TOKEN };
+    const created = await call('/', { name: 'Direct deletion fixture' }, auth);
+    assert.equal(created.status, 201);
+    const p = created.body.project;
+    const route = '/' + p.id;
+    const backup = path.join(home, 'independent.snapshot');
+    writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+    assert.equal((await call(route + '/project-deletion-review')).status, 403);
+    const review = await call(route + '/project-deletion-review', undefined, auth);
+    assert.equal(review.status, 200);
+    const approval = { approved: true, name: p.name, expectedRevision: review.body.revision };
+    assert.equal((await call(route + '/delete-project', approval, {}, 'DELETE')).status, 403);
+    assert.equal((await call(route + '/delete-project', approval, { ...auth, origin: 'https://foreign.invalid' }, 'DELETE')).status, 403);
+    assert.equal((await call(route + '/delete-project', { ...approval, expectedRevision: 'stale' }, auth, 'DELETE')).status, 409);
+    published = true;
+    assert.equal((await call(route + '/delete-project', approval, auth, 'DELETE')).status, 409);
+    assert.equal(existsSync(path.join(root, p.id)), true);
+    published = false;
+    assert.deepEqual(await call(route + '/delete-project', approval, auth, 'DELETE'), {
+      status: 200, body: { deleted: p.id, revision: review.body.revision },
+    });
+    assert.equal(existsSync(path.join(root, p.id)), false);
+    assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+    assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
+  }, publications);
+});

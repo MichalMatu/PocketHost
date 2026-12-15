@@ -525,3 +525,25 @@ test('Python archived draft deletion HTTP protects owner confirmation and indepe
   assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
   assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
 });
+
+test('Python direct draft deletion API requires owner and exact confirmation', async (t) => {
+  const { call, root, projects } = await fixture(t);
+  const a = projects.create('Direct deletion fixture');
+  const route = '/' + a.id;
+  const auth = { 'x-pockethost-node-owner': token };
+  const backup = path.join(root, 'independent.snapshot');
+  writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+  assert.equal((await call(route + '/project-deletion-review')).status, 403);
+  const review = await call(route + '/project-deletion-review', undefined, auth);
+  assert.equal(review.status, 200);
+  const approval = { approved: true, name: a.name, expectedRevision: review.body.revision };
+  assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-node-owner': '' }, 'DELETE')).status, 403);
+  assert.equal((await call(route + '/delete-project', approval, { 'x-pockethost-intent': '' }, 'DELETE')).status, 403);
+  assert.equal((await call(route + '/delete-project', { ...approval, name: 'wrong' }, {}, 'DELETE')).status, 409);
+  assert.deepEqual(await call(route + '/delete-project', approval, {}, 'DELETE'), {
+    status: 200, body: { deleted: a.id, revision: review.body.revision },
+  });
+  assert.deepEqual(projects.list(), []);
+  assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+  assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
+});

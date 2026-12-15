@@ -4,7 +4,7 @@ import os from 'node:os';
 import { inspectProvisionedNodeArchive } from './node-archive-preflight.ts';
 import { restoreProvisionedNodeArchive } from './node-archive-restore.ts';
 import { portFree, readUnitStatusAsync } from './node-runit-probes.ts';
-import { inspectArchiveDeletion, deleteReviewedArchive } from './hosting-archive-deletion.ts';
+import { inspectArchiveDeletion, deleteReviewedArchive, inspectActiveDraftDeletion, deleteReviewedActiveDraft } from './hosting-archive-deletion.ts';
 import { inspectDraftArchive, restoreDraftArchive } from './hosting-draft-restore.ts';
 import { listRetainedProjectArchives } from './hosting-retained-archives.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
@@ -88,7 +88,7 @@ export async function serveRetainedArchives(
   const { context, serialize, readQuick } = access;
   const route = request.url ?? '';
   const match = new RegExp(
-    '^/(' + context.kind + '-[a-f0-9]{32})/(archive-revision|restore-archive|deletion-review|delete-archive)$',
+    '^/(' + context.kind + '-[a-f0-9]{32})/(archive-revision|restore-archive|deletion-review|delete-archive|project-deletion-review|delete-project)$',
   ).exec(route);
   if (route !== '/archived' && !match) return false;
   const send = (status: number, body: unknown) => {
@@ -107,9 +107,11 @@ export async function serveRetainedArchives(
     } else if (request.method === 'GET' && match?.[2] === 'deletion-review') {
       adapter(access, match[1]!); // Same retained-layout and runtime admission.
       send(200, inspectArchiveDeletion(context, match[1]!));
+    } else if (request.method === 'GET' && match?.[2] === 'project-deletion-review') {
+      send(200, inspectActiveDraftDeletion(context, match[1]!));
     } else if (
       (request.method === 'POST' && match?.[2] === 'restore-archive') ||
-      (request.method === 'DELETE' && match?.[2] === 'delete-archive')
+      (request.method === 'DELETE' && (match?.[2] === 'delete-archive' || match?.[2] === 'delete-project'))
     ) {
       if (
         !request.headers.origin ||
@@ -124,6 +126,7 @@ export async function serveRetainedArchives(
       const id = match[1]!;
       const result = await serialize(async () => {
         await requireRetirementUnpublished(id, hasNamedPublication, readQuick);
+        if (match[2] === 'delete-project') return deleteReviewedActiveDraft(context, id, approval);
         const admitted = adapter(access, id);
         return match[2] === 'delete-archive'
           ? deleteReviewedArchive(context, id, approval)
