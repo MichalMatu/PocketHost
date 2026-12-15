@@ -23,7 +23,7 @@ Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2
 
 Recommended order for planning, not automatic implementation authority:
 
-1. Next chat: owner supplies additional UX observations; group coherent fixes using shared components and existing UX-LOCK policy. Reuse 15 December closeout evidence; only mapped delta QA and visual checks. No full regression/coverage replay or speculative polish.
+1. Owner-approved [Hosting Lifecycle & Storage Management (HLC)](HOSTING_LIFECYCLE_STORAGE.md): HLC-00 contract recorded, HLC-01 next bounded implementation. Group shared Archive/Restore/Delete, releases and backups; reuse 15 December closeout evidence, only mapped delta QA and visual checks. P0 first; P1/P2 subject to value review. No speculative polish.
 2. Reconcile qualified post-LIVE source and new UX changes; prefer a single guarded rollout if compatible, with existing ownership, rollback and protected-service checks. Source `244ed527df464fb5a41395da39befcf672147c14` was qualified but not deployed; last verified LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`.
 3. FR-04D, separately resumed: existing Python fixture actual lifecycle, File Manager, Terminal, monitoring, bounded test-data backup/restore. Real authenticated production session and password recovery remain unqualified; do not replay accepted Static/Node. Physical qualification deferred; no reset/reinstall.
 4. FR-05 whole-product acceptance as a separate owner scope; preserve tracked physical/recovery gaps, no retroactive reclassification of scoped MVP evidence.
@@ -32,7 +32,7 @@ Recommended order for planning, not automatic implementation authority:
 7. Real GitHub Auto Deploy integration (S11 fixture PASS); optional external monitoring/notification delivery, remaining file/data tools only where needed.
 8. Non-HTTP Applications (persistent Node/Python workers), then Laboratory (bounded one-shot execution), if owner prioritizes. Premium managed remote access/subdomains later; no billing or infrastructure now.
 
-CF-P04/05 migration and real production acceptance, external MQTT, physical reboot/endurance, PHP and other optional feature scopes remain separate and deferred. No new tasks until the next UX observations are supplied. No repeat of /closeup on new chat entry.
+CF-P04/05 migration and real production acceptance, external MQTT, physical reboot/endurance, PHP and other optional feature scopes remain separate and deferred. Only the accepted HLC packet is active; remaining owner UX observations and other roadmap scopes are separate. No repeat of /closeup on new chat entry.
 
 ## Completed
 
