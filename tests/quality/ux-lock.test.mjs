@@ -427,6 +427,12 @@ test('Termux diagnostics relocation is exact and rejects unrelated routing or na
       : after.replace('/services/cloudflare', '/unapproved');
     assert.notEqual(wrong, after);
     assert.ok(check(wrong).length);
+    if (file.endsWith('management-workspaces.ts')) {
+      assert.match(after, /label: "Runit", to: "\/termux\/diagnostics"/);
+      assert.match(after, /label: "Processes", to: "\/termux\/diagnostics\/processes"/);
+      assert.doesNotMatch(after, /label: "Diagnostics"/);
+      assert.ok(check(after.replace('label: "Processes"', 'label: "Other"')).length);
+    }
     assert.ok(check(after + '\n// unrelated change\n').length);
   }
 });

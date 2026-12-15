@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Activity, ChevronDown, ChevronRight, Info } from "lucide-react"
 import { ContentLoading } from "@/components/content-loading"
-import { DiagnosticsSectionNavigation, TermuxDiagnosticsNavigation } from "@/app/termux/diagnostics-navigation"
+import { TermuxDiagnosticsNavigation } from "@/app/termux/diagnostics-navigation"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -87,8 +87,7 @@ function AccessInfoDialog({ snapshot }: { snapshot: ObservabilitySnapshot }) {
 function PendingPanel() {
   return <Card aria-busy="true">
     <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
-    <CardContent className="space-y-4">
-      <DiagnosticsSectionNavigation active="processes" />
+    <CardContent>
       <ContentLoading panel label="Loading process diagnostics" />
     </CardContent>
   </Card>
@@ -156,11 +155,10 @@ export default function ObservabilityPage() {
 
   return (
     <StandardPageLayout title="Termux process diagnostics" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading}>
-      <TermuxDiagnosticsNavigation />
+      <TermuxDiagnosticsNavigation active="processes" />
       {!snapshot && (loading ? <PendingPanel /> : <Card>
         <CardHeader><CardTitle>Process diagnostics</CardTitle></CardHeader>
-        <CardContent className="space-y-4">
-          <DiagnosticsSectionNavigation active="processes" />
+        <CardContent className="space-y-2">
           <p role="status" className="text-muted-foreground text-sm">{error ?? unavailable}</p>
         </CardContent>
       </Card>)}
@@ -171,7 +169,6 @@ export default function ObservabilityPage() {
               <CardAction><AccessInfoDialog snapshot={snapshot} /></CardAction>
             </CardHeader>
             <CardContent className="space-y-4">
-              <DiagnosticsSectionNavigation active="processes" />
               {error && <p role="status" className="text-muted-foreground text-sm">{error}</p>}
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground" aria-label="Process inventory status">
                 <Badge variant="outline">Termux · read-only</Badge>

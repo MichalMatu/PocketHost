@@ -1,6 +1,6 @@
 import * as React from "react"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { DiagnosticsSectionNavigation, TermuxDiagnosticsNavigation } from "@/app/termux/diagnostics-navigation"
+import { TermuxDiagnosticsNavigation } from "@/app/termux/diagnostics-navigation"
 import { RunitServiceActions } from "@/app/termux/admin-actions"
 
 export default function RunitServicesPage() {
@@ -13,9 +13,8 @@ export default function RunitServicesPage() {
         setRefreshDisabled(true)
         setRefreshToken(value => value + 1)
       }}>
-      <TermuxDiagnosticsNavigation />
+      <TermuxDiagnosticsNavigation active="runit" />
       <RunitServiceActions mode="combined" refreshToken={refreshToken}
-        sectionNavigation={<DiagnosticsSectionNavigation active="services" />}
         onRefreshDisabledChange={setRefreshDisabled} />
     </StandardPageLayout>
   )

@@ -154,7 +154,7 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("curl")
     expect(screen.getByLabelText("Search packages")).toBeTruthy()
     const navigation = screen.getByRole("navigation", { name: "Termux sections" })
-    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform", "/termux/diagnostics"])
+    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform", "/termux/diagnostics", "/termux/diagnostics/processes"])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()

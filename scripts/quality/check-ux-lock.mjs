@@ -368,7 +368,15 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
     if (file === 'apps/admin/src/config/management-workspaces.ts') {
       const expected = approvedTermuxWorkspace(readBefore(file));
       const diagnostics = approvedDiagnosticsNavigation(expected, "workspace");
-      if (!expected || (readAfter(file) !== expected && readAfter(file) !== diagnostics))
+      // Owner 15 December: flatten Runit/Processes into the same Termux bar.
+      // Keep exactly the two existing route URLs; no general navigation exemption.
+      const flat = diagnostics &&
+        diagnostics.split("  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n").length === 2 &&
+        diagnostics.split("return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)").length === 2
+        ? diagnostics.replace("  { label: \"Diagnostics\", to: \"/termux/diagnostics\" },\n", "  { label: \"Runit\", to: \"/termux/diagnostics\" },\n  { label: \"Processes\", to: \"/termux/diagnostics/processes\" },\n")
+          .replace("return path === \"/termux/diagnostics/processes\" || termuxWorkspaceItems.some(item => item.to === path)", "return termuxWorkspaceItems.some(item => item.to === path)")
+        : null;
+      if (!expected || (readAfter(file) !== expected && readAfter(file) !== diagnostics && readAfter(file) !== flat))
         errors.push(file + ': unrelated change outside the approved Termux workspace move');
       continue;
     }
