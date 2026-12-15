@@ -78,7 +78,7 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
   return <Card>
     <CardHeader>
       <CardTitle><h2>Encrypted Restic backups</h2></CardTitle>
-      <CardDescription>Workspace only · encrypted locally. Store a separate recovery-key copy.</CardDescription>
+      <CardDescription>Local encrypted workspace. Keep a separate recovery key.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
     {!detected && (detectionPending ? <ContentLoading label="Checking Restic…" /> : <p role="status" className="text-muted-foreground text-sm">{detectionError ? "Restic detection unavailable." : "Restic not detected."}</p>)}
@@ -88,12 +88,12 @@ export function ResticActions({ detected, detectionPending = false, detectionErr
 
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy || status?.initialized === true}
-          onClick={() => void run("init")}>Initialize repository</Button>
+        {status?.initialized === false && <Button disabled={busy}
+          onClick={() => void run("init")}>Initialize repository</Button>}
         <Button disabled={busy}
           onClick={() => void run("backup")}>Create Restic backup</Button>
-        <Button variant="outline" disabled={busy || !status?.initialized}
-          onClick={() => void run("check")}>Check repository</Button>
+        {status?.initialized === true && <Button variant="outline" disabled={busy}
+          onClick={() => void run("check")}>Check repository</Button>}
       </div>
       <div className="max-h-64 space-y-2 overflow-auto">
         {snapshots === null && !error && <ContentLoading label="Reading Restic snapshots" rows={2} />}

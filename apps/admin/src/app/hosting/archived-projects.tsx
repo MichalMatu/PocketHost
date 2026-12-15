@@ -95,7 +95,7 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
     <RefreshStatus pending={pending} pageRead>
       {pending ? "Reading archived projects…" : rows.length ? rows.length + " archived projects" : failed.length ? "Archive inventory incomplete" : "No archived projects"}
     </RefreshStatus>
-    <div className="overflow-auto rounded-md border">
+    {rows.length > 0 && <div className="overflow-auto rounded-md border">
       <table className="w-full text-sm" aria-label="Archived projects">
         <thead className={inventoryTableHeadClass}><tr>
           <th scope="col" className={inventoryTableCellClass}>Project</th>
@@ -108,8 +108,8 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
           <td className="px-3 py-2">{labels[row.kind]}</td>
           <td className="px-3 py-2">{row.state === "retained" ? "Archived" : "Needs review"}</td>
           <td className="px-2 py-1 text-right">
-            <DropdownMenu>
-              <DropdownMenuTrigger type="button" disabled={!ready || busy || row.state !== "retained"}
+            {row.state === "retained" && <DropdownMenu>
+              <DropdownMenuTrigger type="button" disabled={!ready || busy}
                 aria-label={"Actions for " + (row.name ?? row.id)}
                 className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
                 <MoreHorizontalIcon className="size-4" aria-hidden="true" />
@@ -119,11 +119,11 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => void run(row, "delete")}>Delete permanently</DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu>
+            </DropdownMenu>}
           </td>
         </tr>)}</tbody>
       </table>
-    </div>
+    </div>}
     {!pending && failed.length > 0 && <p role="alert" className="text-sm text-destructive">{failed.map(kind => labels[kind]).join(", ")} archive inventory unavailable.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {confirm.dialog}

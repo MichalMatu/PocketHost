@@ -29,12 +29,14 @@ async function getData<T>(endpoint: string, parse: (value: unknown) => T, signal
   return parse(await response.json() as unknown)
 }
 
-export type TermuxSection = "packages" | "files" | "backups" | "terminal"
+export type TermuxSection = "packages" | "files" | "archives" | "project-backups" | "backups" | "terminal"
 
 const sectionTitles: Record<TermuxSection, string> = {
   packages: "Packages & Software",
   files: "File Manager",
-  backups: "Backups & Recovery",
+  archives: "Archives",
+  "project-backups": "Project backups",
+  backups: "System backups",
   terminal: "Terminal",
 }
 
@@ -123,16 +125,18 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
             </Card>
           </>}
 
+          {section === "archives" && <ArchivedProjects refreshVersion={sectionRefreshToken} disabled={reading} onBusy={setArchiveBusy} />}
           {section === "backups" && <>
-            {nodeBackupsController && <ArchivedProjects refreshVersion={sectionRefreshToken} disabled={reading || nodeBackupsController.busy} onBusy={setArchiveBusy} />}
-            <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
-            <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
+            <div className="grid gap-4 xl:grid-cols-2">
+              <WorkspaceBackupActions refreshToken={sectionRefreshToken} />
+              <ResticActions detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
+            </div>
             <FullTermuxBackups detected={restic?.state === "detected"} detectionPending={reading || !tools && !errors.tools} detectionError={errors.tools || restic?.state === "unavailable"} refreshToken={sectionRefreshToken} />
-            {nodeBackupsController && <>
+          </>}
+          {section === "project-backups" && nodeBackupsController && <>
               <NodeAccessView controller={nodeBackupsController} showTrusted={false} />
               <NodeBackupsView controller={nodeBackupsController} standalone autoInspect refreshVersion={sectionRefreshToken}
                 feedback={<NodeFeedback controller={nodeBackupsController} showDiagnostics={false} />} />
-            </>}
           </>}
           {section === "terminal" && <>
             <SSHConnectionsPanel

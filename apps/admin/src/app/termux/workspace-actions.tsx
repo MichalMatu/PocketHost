@@ -223,7 +223,7 @@ export function WorkspaceBackupActions({ refreshToken = 0 }: { refreshToken?: nu
   return <Card>
     <CardHeader>
       <CardTitle><h2>Workspace snapshots</h2></CardTitle>
-      <CardDescription>Snapshots cover only the H3-owned workspace, not arbitrary Termux apps or databases.</CardDescription>
+      <CardDescription>PocketHost workspace only, not other apps or databases.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
     <Button disabled={busy} onClick={() => void run("create")}>Create snapshot</Button>

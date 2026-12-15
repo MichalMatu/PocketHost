@@ -144,7 +144,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
   return <Card>
     <CardHeader>
       <CardTitle><h2>Full Termux backups with Restic</h2></CardTitle>
-      <CardDescription>Local encrypted backups · key excluded · restores go to staging. Keep a separate copy and recovery key outside this phone.</CardDescription>
+      <CardDescription>Local encrypted backup; restore to staging. Keep an off-device copy and key.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3">
     <div className="flex flex-wrap items-center gap-2">
@@ -169,13 +169,13 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
     </RefreshStatus>
     <div className="flex flex-wrap gap-2">
       <Button disabled={!canMutate} onClick={() => void run("backup")}>Create full backup</Button>
-      <Button variant="outline" disabled={!canMutate || !repositoryReady}
-        onClick={() => void run("check")}>Verify repository</Button>
+      {repositoryReady && <Button variant="outline" disabled={!canMutate}
+        onClick={() => void run("check")}>Verify repository</Button>}
 
     </div>
     <div role="region" aria-label="Termux snapshot inventory" aria-busy={pending}
-      className="h-36 overflow-auto rounded-md border">
-      <table aria-label="Termux snapshots" className="w-full text-sm">
+      className={records?.length ? "max-h-36 overflow-auto rounded-md border" : undefined}>
+      {!!records?.length && <table aria-label="Termux snapshots" className="w-full text-sm">
         <thead className={inventoryTableHeadClass}>
           <tr>
             <th scope="col" className={inventoryTableCellClass}>Snapshot</th>
@@ -204,7 +204,7 @@ export function FullTermuxBackups({ detected, detectionPending = false, detectio
             </td>
           </tr>)}
         </tbody>
-      </table>
+      </table>}
       {pending && !records?.length ? <p className="p-3 text-sm text-muted-foreground">Reading backup snapshots…</p> :
         error ? <p role="alert" className="p-3 text-sm text-destructive">{error}</p> :
         records?.length === 0 ? <p className="p-3 text-sm text-muted-foreground">No snapshots for this scope.</p> : null}

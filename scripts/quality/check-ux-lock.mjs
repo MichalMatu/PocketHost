@@ -387,6 +387,9 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         file === 'apps/admin/src/config/routes.tsx' ? approvedGitHubRoute(expected) : null;
       const securityRoute = approvedSecurityRoute(githubRoute);
       const diagnosticsRoute = approvedDiagnosticsNavigation(securityRoute, 'routes');
+      // Owner-approved HLC-01 visual closeout: exact two route additions only.
+      const splitBackupsRoute = diagnosticsRoute?.split("  { path: \"/backups\", lazy: page(() => import(\"@/app/termux/backups-page\")) },\n").length === 2
+        ? diagnosticsRoute.replace("  { path: \"/backups\", lazy: page(() => import(\"@/app/termux/backups-page\")) },\n", "  { path: \"/archives\", lazy: page(() => import(\"@/app/termux/backups-page\")) },\n  { path: \"/project-backups\", lazy: page(() => import(\"@/app/termux/backups-page\")) },\n  { path: \"/backups\", lazy: page(() => import(\"@/app/termux/backups-page\")) },\n") : null;
       const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
       const privateTerminalVite = panelAuthVite?.replace(
         'target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
@@ -398,6 +401,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         actual !== githubRoute &&
         actual !== securityRoute &&
         actual !== diagnosticsRoute &&
+        actual !== splitBackupsRoute &&
         actual !== panelAuthVite &&
         actual !== privateTerminalVite
       )
@@ -426,11 +430,14 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
                 'return termuxWorkspaceItems.some(item => item.to === path)',
               )
           : null;
+      const splitBackups = flat?.split("  { label: \"Backups\", to: \"/backups\" },\n").length === 2
+        ? flat.replace("  { label: \"Backups\", to: \"/backups\" },\n", "  { label: \"Archives\", to: \"/archives\" },\n  { label: \"Project backups\", to: \"/project-backups\" },\n  { label: \"System backups\", to: \"/backups\" },\n") : null;
       if (
         !expected ||
         (readAfter(file) !== expected &&
           readAfter(file) !== diagnostics &&
-          readAfter(file) !== flat)
+          readAfter(file) !== flat &&
+          readAfter(file) !== splitBackups)
       )
         errors.push(file + ': unrelated change outside the approved Termux workspace move');
       continue;

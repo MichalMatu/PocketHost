@@ -48,7 +48,7 @@ it("lists all runtimes, blocks unknown archive, and restores exact site stopped"
   render(<ArchivedProjects refreshVersion={0} />)
   await screen.findByText("Website")
   expect(screen.getByText("Needs review")).toBeTruthy()
-  expect((screen.getByRole("button", { name: "Actions for " + pythonId }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.queryByRole("button", { name: "Actions for " + pythonId })).toBeNull()
   await user.click(screen.getByRole("button", { name: "Actions for Website" }))
   await user.click(await screen.findByRole("menuitem", { name: "Restore" }))
   const dialog = within(await screen.findByRole("dialog", { name: "Restore project" }))
@@ -85,4 +85,12 @@ it("cancels a pending confirmation on page refresh", async () => {
   await act(async () => { view.rerender(<ArchivedProjects refreshVersion={1} />) })
   expect(screen.queryByRole("dialog")).toBeNull()
   expect(mock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0)
+})
+
+
+it("omits empty archive table headers", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ archives: [] }) })))
+  render(<ArchivedProjects refreshVersion={0} />)
+  await screen.findByText("No archived projects")
+  expect(screen.queryByRole("table", { name: "Archived projects" })).toBeNull()
 })

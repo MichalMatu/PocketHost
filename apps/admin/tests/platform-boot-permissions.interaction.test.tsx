@@ -39,7 +39,7 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
     const navigation = screen.getByRole('navigation', { name: 'Termux sections' })
     expect(Array.from(navigation.querySelectorAll('a')).map(link => link.getAttribute('href'))).toEqual([
-      '/packages', '/files', '/terminal', '/backups', '/settings/platform',
+      '/packages', '/files', '/terminal', '/archives', '/project-backups', '/backups', '/settings/platform',
       '/termux/diagnostics', '/termux/diagnostics/processes',
     ])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/settings/platform')

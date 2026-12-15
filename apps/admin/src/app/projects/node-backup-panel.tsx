@@ -249,7 +249,7 @@ function NodeBackupSession({
           {inventoryUnknown && <p role="status" className="text-sm text-muted-foreground">
             Snapshot inventory unconfirmed. Refresh before further operations.
           </p>}
-          <div className="max-h-96 overflow-auto rounded-md border">
+          {backupSnapshots.length > 0 ? <div className="max-h-96 overflow-auto rounded-md border">
             <table aria-label="Node snapshots" className="w-full text-sm">
               <thead className={inventoryTableHeadClass}>
                 <tr>
@@ -283,8 +283,7 @@ function NodeBackupSession({
                 </tr>)}
               </tbody>
             </table>
-            {!backupSnapshots.length && <p className="p-3 text-sm text-muted-foreground">No listed Node snapshots.</p>}
-          </div>
+          </div> : <p className="text-sm text-muted-foreground">No listed Node snapshots.</p>}
         </>}
         {!backupsEnabled && <p className="text-xs text-muted-foreground">
           Node backup mutations require a separate enabled DEV feature flag.

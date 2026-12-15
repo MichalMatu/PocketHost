@@ -132,7 +132,7 @@ describe("H3 strict read-only contracts", () => {
       expect(mainItems.some(item => item.url === path)).toBe(true)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
-    for (const path of ["/files", "/backups", "/terminal", "/agents"]) {
+    for (const path of ["/files", "/archives", "/project-backups", "/backups", "/terminal", "/agents"]) {
       expect(mainItems.some(item => item.url === path)).toBe(false)
       expect(routes.some(route => route.path === path)).toBe(true)
     }
@@ -154,7 +154,7 @@ describe("H3 strict read-only contracts", () => {
     await screen.findByText("curl")
     expect(screen.getByLabelText("Search packages")).toBeTruthy()
     const navigation = screen.getByRole("navigation", { name: "Termux sections" })
-    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/backups", "/settings/platform", "/termux/diagnostics", "/termux/diagnostics/processes"])
+    expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/archives", "/project-backups", "/backups", "/settings/platform", "/termux/diagnostics", "/termux/diagnostics/processes"])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
     expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()
@@ -399,12 +399,13 @@ describe("H3 strict read-only contracts", () => {
       return { ok: value !== null, status: value === null ? 404 : 200, json: async () => value }
     })
     vi.stubGlobal("fetch", calls)
-    render(<MemoryRouter><BackupsPage /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={["/project-backups"]}><BackupsPage /></MemoryRouter>)
     await screen.findByText("1 verified snapshot entries")
     expect(screen.getByText("Backup of all PocketHost-owned Node projects. Restore to isolated staging only.")).toBeTruthy()
     expect(screen.queryByText("Project recovery coverage")).toBeNull()
-    await screen.findByText("No archived projects")
-    expect(calls.mock.calls.some(([url]) => String(url) === "/api/v1/sites/archived")).toBe(true)
+    expect(screen.queryByText("No archived projects")).toBeNull()
+    expect(calls.mock.calls.some(([url]) => String(url).endsWith("/archived"))).toBe(false)
+    expect(calls.mock.calls.some(([url]) => String(url) === "/api/v1/termux-tools")).toBe(false)
     expect(calls.mock.calls.some(([url]) => String(url) === "/api/v1/sites")).toBe(false)
     expect(screen.queryByRole("button", { name: "Inspect Node backups" })).toBeNull()
     expect(screen.queryByRole("button", { name: "List Node snapshots" })).toBeNull()
@@ -415,6 +416,21 @@ describe("H3 strict read-only contracts", () => {
     await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/backup/snapshots"))).toHaveLength(2))
     await waitFor(() => expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(false))
     expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
+  })
+
+  it("loads only archives on their direct route, with one flat menu", async () => {
+    const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.method ?? "GET").toBe("GET")
+      return { ok: true, json: async () => ({ archives: [] }) }
+    })
+    vi.stubGlobal("fetch", calls)
+    render(<MemoryRouter initialEntries={["/archives"]}><BackupsPage /></MemoryRouter>)
+    await screen.findByText("No archived projects")
+    expect(screen.getAllByRole("navigation", { name: "Termux sections" })).toHaveLength(1)
+    expect(screen.getByRole("link", { name: "Archives" }).getAttribute("aria-current")).toBe("page")
+    expect(screen.queryByRole("table", { name: "Archived projects" })).toBeNull()
+    expect(screen.queryByText("Workspace snapshots")).toBeNull()
+    expect(calls.mock.calls.map(([url]) => String(url)).sort()).toEqual(["/api/v1/node-projects/archived", "/api/v1/python-projects/archived", "/api/v1/sites/archived"])
   })
 
   it("retains the backup inventory during refresh but pauses operations and clears failed reads", async () => {
