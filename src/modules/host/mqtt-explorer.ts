@@ -21,7 +21,7 @@ export function mqttTarget(value: unknown): Target {
   const { host, port } = value as Record<string, unknown>;
   if (typeof host !== 'string' || !isIPv4(host) || typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
     throw new RangeError('Invalid MQTT broker');
-  const [a, b, , d] = host.split('.').map(Number);
+  const [a = -1, b = -1, , d = -1] = host.split('.').map(Number);
   if (!(a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) || d === 0 || d === 255)
     throw new RangeError('External MQTT requires a private LAN IPv4 host');
   return { host, port };

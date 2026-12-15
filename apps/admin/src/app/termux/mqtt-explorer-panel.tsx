@@ -40,7 +40,7 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
   const active = data?.state === "listening" || data?.state === "stopping"
   const ip = host.trim()
   const octets = ip.split(".")
-  const [a, b, , d] = octets.map(Number)
+  const [a = -1, b = -1, , d = -1] = octets.map(Number)
   const privateHost = octets.length === 4 && octets.every(n => /^(0|[1-9]\d{0,2})$/.test(n) && Number(n) <= 255) &&
     (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)) && d !== 0 && d !== 255
   const externalReady = privateHost && /^\d+$/.test(port) && Number(port) >= 1024 && Number(port) <= 65535
