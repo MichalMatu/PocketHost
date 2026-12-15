@@ -145,6 +145,9 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
     });
   let supervisor;
   let testFailure;
+  let cleanupFailure;
+  let failed = false;
+  let cleanupFailed = false;
   try {
     await fn({
       call,
@@ -164,8 +167,8 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
       },
     });
   } catch (error) {
+    failed = true;
     testFailure = error;
-    throw error;
   } finally {
     try {
       server.closeAllConnections();
@@ -183,11 +186,8 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
       // their final status after runsvdir exits; use bounded filesystem retries.
       rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     } catch (cleanupError) {
-      if (testFailure) {
-        throw new AggregateError([testFailure, cleanupError],
-          'Fixture assertion and cleanup failed: ' + String(testFailure) + '; ' + String(cleanupError));
-      }
-      throw cleanupError;
+      cleanupFailed = true;
+      cleanupFailure = cleanupError;
     } finally {
       envKeys.forEach((key, i) => {
         if (previous[i] === undefined) delete process.env[key];
@@ -195,6 +195,10 @@ async function fixture(mode, secret, fn, publications, publicEnabled = false) {
       });
     }
   }
+  if (failed && cleanupFailed)
+    throw new AggregateError([testFailure, cleanupFailure], 'Fixture assertion and cleanup failed');
+  if (failed) throw testFailure;
+  if (cleanupFailed) throw cleanupFailure;
 }
 
 test('owner token is optional only for explicit trusted LAN; invalid policy fails closed', () => {

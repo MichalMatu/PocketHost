@@ -13,17 +13,15 @@ purpose: Ordered post-v1 backlog and scope boundaries
 
 CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED. [Current handoff](HANDOFF_NEXT_CHAT.md). CF-P04 (one-time service migration) and CF-P05 (production acceptance) are DEFERRED / SEPARATE OWNER ASSIGNMENT; they do not block further development. No production cutover or full resilience certification implied.
 
-**[Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md): CLOSED_SCOPED / ACCEPTED.** [FR-01–FR-03](FINAL_RELEASE_ACCEPTANCE.md) CLOSED, qualified and deployed. [FR-04 Fresh Install](FRESH_INSTALL_ACCEPTANCE.md): FR-04A–C/D0 and source integration CLOSED_SCOPED; FR-04D1 runtime readiness and D2 auth deployed, owner journey remains OPEN. FR-04D3 physical qualification DEFERRED_BY_OWNER / NOT_RUN / P1 release blocker; preserve working A8, no reset/reinstall. FR-05 remains separate. Current management/Termux owner UX accepted and /closeup CLOSED_SCOPED, with source QA/build and read-only LIVE PASS. [Exact current handoff](HANDOFF_NEXT_CHAT.md) and [quality receipts](QUALITY_GATES.md). Next owner-requested UX corrections are a new bounded packet, not a repeat of closeout.
+**[Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md): CLOSED_SCOPED / ACCEPTED.** [FR-01–03](FINAL_RELEASE_ACCEPTANCE.md) deployed; [FR-04](FRESH_INSTALL_ACCEPTANCE.md) D1/D2 deployed, owner journey OPEN. D3 physical DEFERRED_BY_OWNER / NOT_RUN / P1 release blocker. FR-05 separate. Management/Termux /closeup CLOSED_SCOPED. [Handoff](HANDOFF_NEXT_CHAT.md), [quality receipts](QUALITY_GATES.md).
 
-**ST-01–ST-04 CLOSED_SCOPED, 9 December 2026.** Final exact-source QA at 4d7ace0 (237/237 files, zero ESLint warnings), guarded deployment and scoped browser review passed; merged branch retirement passed, A8 ref synchronization and owner panel acceptance PASS; CL-01–07 CLOSED_SCOPED; ST-02R is deferred to Companion/Shizuku. No new development without a concrete owner-authorized next scope. [Current acceptance checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december).
-
-Historical: **P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED, 7 December 2026.** See [current handoff](HANDOFF_NEXT_CHAT.md), [latest exact evidence](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-u1-u5-demo-closeout.md) and [earlier stabilization](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/checkpoints/2026-12-07-existing-code-closeout.md). Preserve immutable UX-LOCK and v1.0.0. Stop autonomous implementation; resume only for a new concrete owner request. No new full-product certification.
+**ST-01–ST-04, CL-01–07, P01–P08, U1–U5 and Demo retirement CLOSED_SCOPED.** ST-02R deferred to Companion/Shizuku. [Immutable evidence and decisions](https://github.com/MichalMatu/PocketHost/blob/67a789ca5aca760eb82c8baf18e49803e5872c07/docs/ROADMAP.md#current-state). Preserve UX-LOCK and v1.0.0; no new scope without owner assignment.
 
 ## Next owner UX packet and remaining MVP work
 
 Recommended order for planning, not automatic implementation authority:
 
-1. Owner-approved [Hosting Lifecycle & Storage Management (HLC)](HOSTING_LIFECYCLE_STORAGE.md): HLC-00 contract recorded, HLC-01 next bounded implementation. Group shared Archive/Restore/Delete, releases and backups; reuse 15 December closeout evidence, only mapped delta QA and visual checks. P0 first; P1/P2 subject to value review. No speculative polish.
+1. Owner-approved [Hosting Lifecycle & Storage Management (HLC)](HOSTING_LIFECYCLE_STORAGE.md): HLC-00 contract recorded, HLC-01 functional QA PASS_SCOPED; final quality and rollout pending. Group shared Archive/Restore/Delete, releases and backups; reuse 15 December closeout evidence, only mapped delta QA and visual checks. P0 first; P1/P2 subject to value review. No speculative polish.
 2. Reconcile qualified post-LIVE source and new UX changes; prefer a single guarded rollout if compatible, with existing ownership, rollback and protected-service checks. Source `244ed527df464fb5a41395da39befcf672147c14` was qualified but not deployed; last verified LIVE `36c76b208c4f921207fcacfd1b051f74ea7bdde0`.
 3. FR-04D, separately resumed: existing Python fixture actual lifecycle, File Manager, Terminal, monitoring, bounded test-data backup/restore. Real authenticated production session and password recovery remain unqualified; do not replay accepted Static/Node. Physical qualification deferred; no reset/reinstall.
 4. FR-05 whole-product acceptance as a separate owner scope; preserve tracked physical/recovery gaps, no retroactive reclassification of scoped MVP evidence.
@@ -38,9 +36,7 @@ CF-P04/05 migration and real production acceptance, external MQTT, physical rebo
 
 - S1–S7 and CF1: closed scoped; prior owner public HTTPS acceptance and historical G0–G2 preserved.
 - Final UX: broadly accepted by owner; frozen appearance, controls and shared foundations.
-- P01 selected matching GitHub source; P02 static staging/path conflict; P03 Node backup lock; P04 File Manager response attestation; P05 traffic final flush; P06 Local Agent stop inventory guard; P07 local Cloudflare read/write correction. Seven focused QA and guarded deployment receipts.
-- P08 evidence reconciliation and canonical documentation; no new runtime change.
-- U1–U5 scoped micro-polish and MQTT lifecycle; dedicated Demo retired, preserved static/Node hosting and shared gateway verified.
+- P01–P08 and U1–U5: scoped corrections, evidence reconciliation, MQTT lifecycle and Demo retirement; preserved hosting and gateway. [Prior details](https://github.com/MichalMatu/PocketHost/blob/67a789ca5aca760eb82c8baf18e49803e5872c07/docs/ROADMAP.md#completed).
 
 ## Current feature — Termux capability catalog
 

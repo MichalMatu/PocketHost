@@ -18,6 +18,13 @@ const MAX_ENTRIES = 60000;
 const MAX_DEPTH = 32;
 const MAX_MS = 5000;
 
+function hasControlCharacter(value: string) {
+  return Array.from(value).some((character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127;
+  });
+}
+
 function privateRoot(folder: string) {
   checkedDirectory(folder);
   const proof = lstatSync(folder);
@@ -67,7 +74,7 @@ function scanDeletionScopes(scopes: Scope[], kind: Options['kind'], layout: 'dra
         if (!generatedLink(kind, label, layout, relative) || stat.nlink !== 1)
           throw new Error('Foreign or linked archive deletion entry');
         const link = readlinkSync(absolute);
-        if (!link || Buffer.byteLength(link) > 4096 || /[\u0000-\u001f\u007f]/.test(link))
+        if (!link || Buffer.byteLength(link) > 4096 || hasControlCharacter(link))
           throw new Error('Unsafe generated dependency link');
         proofEntries.push({ absolute, stat, link });
         hash.update(JSON.stringify([label, relative, stat.dev, stat.ino, stat.mode, stat.nlink,
@@ -94,7 +101,7 @@ function scanDeletionScopes(scopes: Scope[], kind: Options['kind'], layout: 'dra
         for (let item = handle.readSync(); item; item = handle.readSync()) {
           if (names.length + count >= MAX_ENTRIES || performance.now() - started > MAX_MS)
             throw new Error('Archive deletion inventory budget exceeded');
-          if (/[\u0000-\u001f\u007f]/.test(item.name))
+          if (hasControlCharacter(item.name))
             throw new Error('Unsafe archive deletion filename');
           names.push(item.name);
         }
