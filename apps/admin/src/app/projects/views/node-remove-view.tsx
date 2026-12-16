@@ -8,8 +8,6 @@ export function NodeRemoveView({ controller, onRemoved, standalone = false }: { 
     <NodeProjectRemoval standalone={standalone} project={selected} runtime={runtime} token={token} disabled={busy || !ownerAuthorized || catalogState !== "ready"}
       onRemove={() => action(async () => {
         await removeNodeProject(controller, onRemoved)
-      })} onDelete={review => action(async () => {
-        await removeNodeProject(controller, onRemoved, review)
       })} />
   </>
 }

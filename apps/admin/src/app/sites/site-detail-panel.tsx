@@ -31,7 +31,7 @@ import { endpoint, maxStarterHtml, readSignal, mutate, siteAddress, StaticSiteIn
 export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false, onBackupBusy }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
   feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean; onBackupBusy?: (busy: boolean) => void
-  onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string, outcome: "archived" | "deleted") => void
+  onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string) => void
 }) {
   const [busy, setBusy] = React.useState(false)
   const [backupBusy, setBackupBusy] = React.useState(false)
@@ -168,14 +168,14 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
       setBusy(false)
     }
   }
-  const retire = async (outcome: "archived" | "deleted", job: () => Promise<unknown>) => {
+  const retire = async (job: () => Promise<unknown>) => {
     if (operationInFlight.current || busy || outcomeUnknown || inventoryLoading || site.state !== "stopped") return
     operationInFlight.current = true
     setBusy(true); setError(null); setMessage(null)
     try {
       await job()
       await onChange(site.id)
-      onRemoved(site.name, outcome)
+      onRemoved(site.name)
     } catch {
       setOutcomeUnknown(true)
       setError("Site removal unconfirmed. Refresh the owned inventory before retrying.")

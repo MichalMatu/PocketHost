@@ -16,7 +16,7 @@ const reviewSchema = z.object({
     entries: z.number().int().nonnegative(), bytes: z.number().int().nonnegative(),
   }).strict()).min(1).max(3),
   entries: z.number().int().nonnegative(), bytes: z.number().int().nonnegative(),
-  state: z.enum(["reviewed-retained", "reviewed-stopped"]),
+  state: z.literal("reviewed-retained"),
 }).strict()
 export type ProjectDeletionReview = z.infer<typeof reviewSchema>
 export type LifecycleTarget = { kind: LifecycleKind; id: string; name: string }
@@ -28,28 +28,27 @@ export function lifecycleAddress(target: LifecycleTarget, action: string) {
   return { url: root + "/" + target.id + "/" + action, intent }
 }
 
-export async function reviewProjectDeletion(target: LifecycleTarget, token: string, signal?: AbortSignal, archived = false) {
-  const { url } = lifecycleAddress(target, archived ? "deletion-review" : "project-deletion-review")
+export async function reviewProjectDeletion(target: LifecycleTarget, token: string, signal?: AbortSignal) {
+  const { url } = lifecycleAddress(target, "deletion-review")
   const response = await fetch(url, {
     credentials: "same-origin", cache: "no-store",
     headers: token ? { "X-PocketHost-Node-Owner": token } : {},
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   })
-  if (!response.ok) throw new Error("Deletion review unavailable. Refresh and verify the stopped project.")
+  if (!response.ok) throw new Error("Archive deletion review unavailable. Refresh before continuing.")
   const review = reviewSchema.parse(await response.json())
   if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name ||
-      review.scopes[0]?.scope !== (archived ? "archive" : "project") ||
-      (archived && review.state !== "reviewed-retained") ||
+      review.scopes[0]?.scope !== "archive" ||
       review.entries !== review.scopes.reduce((sum, scope) => sum + scope.entries, 0) ||
       review.bytes !== review.scopes.reduce((sum, scope) => sum + scope.bytes, 0))
     throw new Error("Deletion review identity changed")
   return review
 }
 
-export async function deleteHostingProject(target: LifecycleTarget, review: ProjectDeletionReview, token: string, archived = false) {
+export async function deleteHostingProject(target: LifecycleTarget, review: ProjectDeletionReview, token: string) {
   if (review.id !== target.id || review.kind !== target.kind || review.name !== target.name)
     throw new Error("Deletion approval identity changed")
-  const { url, intent } = lifecycleAddress(target, archived ? "delete-archive" : "delete-project")
+  const { url, intent } = lifecycleAddress(target, "delete-archive")
   const response = await fetch(url, {
     method: "DELETE", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json", "X-PocketHost-Intent": intent,
@@ -62,17 +61,9 @@ export async function deleteHostingProject(target: LifecycleTarget, review: Proj
       response.status === 400 ? "Deletion approval rejected." : "Deletion response unsuccessful."
     throw new Error(`${reason} (HTTP ${response.status}) Refresh the catalog before continuing.`)
   }
-  const receipt = z.union([
-    z.object({ deleted: z.string(), revision }).strict(),
-    z.object({ archived: z.string(), state: z.literal("archived-review-required") }).strict(),
-  ]).parse(await response.json())
-  if ("deleted" in receipt) {
-    if (receipt.deleted !== target.id || receipt.revision !== review.revision)
-      throw new Error("Deletion receipt changed")
-    return "deleted" as const
-  }
-  if (archived || receipt.archived !== target.id) throw new Error("Archive receipt changed")
-  return "archived-review-required" as const
+  const receipt = z.object({ deleted: z.string(), revision }).strict().parse(await response.json())
+  if (receipt.deleted !== target.id || receipt.revision !== review.revision)
+    throw new Error("Deletion receipt changed")
 }
 
 export async function reviewStaticArchive(target: LifecycleTarget, signal: AbortSignal) {

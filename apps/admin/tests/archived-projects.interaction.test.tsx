@@ -120,3 +120,52 @@ it("captures a retained project without restoring it and verifies its independen
   expect(screen.getByText("Website")).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Actions for " + pythonId })).toBeNull()
 })
+
+it.each(["static", "node", "python"] as const)("restores and permanently deletes the exact %s archive", async kind => {
+  const target = kind === "static" ? { id: staticId, name: site.name } :
+    kind === "node" ? { id: nodeId, name: node.name } : { id: pythonId, name: "Python fixture" }
+  const root = kind === "static" ? "/api/v1/sites" : "/api/v1/" + kind + "-projects"
+  const row = kind === "static" ? site : { ...target, kind, createdAt, layout: "draft", state: "retained" }
+  const route = root + "/" + target.id
+  let archived = true
+  const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    const send = (data: unknown) => ({ ok: true, json: async () => data })
+    if (url.endsWith("/archived")) return send({ archives: url === root + "/archived" && archived ? [row] : [] })
+    if (url === route + "/archive-revision") return send({ ...target, revision })
+    if (url === route + "/restore-archive" && init?.method === "POST") {
+      expect(JSON.parse(String(init.body))).toEqual({ approved: true, expectedRevision: revision })
+      archived = false
+      return send(kind === "static" ? { site: { ...target, state: "stopped", pid: null } } :
+        { restored: target.id, state: "not-provisioned" })
+    }
+    if (url === root) return send(kind === "static" ? { sites: [target] } : { projects: [target] })
+    if (url === route + "/deletion-review") return send({ ...target, kind, revision, layout: kind === "static" ? "provisioned" : "draft",
+      scopes: [{ scope: "archive", entries: 1, bytes: 42 }], entries: 1, bytes: 42, state: "reviewed-retained" })
+    if (url === route + "/delete-archive" && init?.method === "DELETE") {
+      expect(JSON.parse(String(init.body))).toEqual({ approved: true, name: target.name, expectedRevision: revision })
+      archived = false
+      return send({ deleted: target.id, revision })
+    }
+    throw new Error("Unexpected request " + url)
+  })
+  vi.stubGlobal("fetch", fetcher)
+  const user = userEvent.setup()
+  const view = render(<ArchivedProjects refreshVersion={0} />)
+  await user.click(await screen.findByRole("button", { name: "Actions for " + target.name }))
+  await user.click(await screen.findByRole("menuitem", { name: "Restore" }))
+  await user.click(within(await screen.findByRole("dialog", { name: "Restore project" })).getByRole("button", { name: "Restore" }))
+  await screen.findByText("No archived projects")
+  // The actual archive action is independently covered in each hosting settings suite.
+  archived = true
+  view.rerender(<ArchivedProjects refreshVersion={1} />)
+  await user.click(await screen.findByRole("button", { name: "Actions for " + target.name }))
+  await user.click(await screen.findByRole("menuitem", { name: "Delete permanently" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "Delete project permanently" }))
+  const button = dialog.getByRole("button", { name: "Delete permanently" }) as HTMLButtonElement
+  expect(button.disabled).toBe(true)
+  await user.type(dialog.getByRole("textbox"), target.name)
+  await user.click(button)
+  await screen.findByText("No archived projects")
+  expect(fetcher.mock.calls.filter(([, init]) => init?.method === "DELETE").map(([url]) => String(url))).toEqual([route + "/delete-archive"])
+})

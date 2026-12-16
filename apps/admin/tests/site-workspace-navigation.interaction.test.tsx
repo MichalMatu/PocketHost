@@ -82,7 +82,8 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   await user.click(await screen.findByRole("tab", { name: "Settings" }))
   const bootSetting = await screen.findByRole("checkbox", { name: "Start after device restart" }) as HTMLInputElement
   expect(bootSetting.checked).toBe(false)
-  expect(await screen.findByRole("button", { name: "Delete permanently" })).toBeTruthy()
+  expect(await screen.findByRole("button", { name: "Archive project" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Delete permanently" })).toBeNull()
   expect(screen.getByRole("tab", { name: "Settings" }).getAttribute("aria-selected")).toBe("true")
   expect(screen.queryByRole("button", { name: "Edit starter HTML" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Files" }))

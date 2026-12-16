@@ -1,4 +1,3 @@
-import { deleteHostingProject, type ProjectDeletionReview } from "../../hosting/hosting-lifecycle-client"
 import { api, validProject, NodeProjectValidationError } from "../node-project-client"
 import type { NodeProjectController, SelectedNodeController } from "../state/use-node-project-controller"
 
@@ -43,27 +42,23 @@ export async function createNodeProject(controller: NodeProjectController, onCre
   }
 }
 
-export async function removeNodeProject(controller: SelectedNodeController, onRemoved?: () => void, deletion?: ProjectDeletionReview) {
-  const { getJson, selected, runtime, refresh, invalidateRead, beginInspection, resetLogs, setSelectedId, setSearchParams, setMessage, verifiedCatalog, setProjects, setCatalogState, token } = controller
+export async function removeNodeProject(controller: SelectedNodeController, onRemoved?: () => void) {
+  const { getJson, selected, runtime, refresh, invalidateRead, beginInspection, resetLogs, setSelectedId, setSearchParams, setMessage, verifiedCatalog, setProjects, setCatalogState } = controller
   try {
-    const outcome = deletion ? await deleteHostingProject({ kind: "node", id: selected.id, name: selected.name }, deletion, token) : "archived"
-    if (!deletion) {
-      const result = await getJson(api + "/" + selected.id + "/remove", "POST", {
+    const result = await getJson(api + "/" + selected.id + "/remove", "POST", {
       approved: true, expectedRevision: selected.deploymentCount,
       expectedCandidate: selected.candidateRelease, expectedActiveRelease: runtime?.activeRelease ?? null,
     })
-      verifyNodeRemoval(result, selected.id)
-    }
+    verifyNodeRemoval(result, selected.id)
     const catalog = await refresh()
     if (catalog.some(item => item.id === selected.id)) throw new Error("Project still in catalog")
     invalidateRead(); beginInspection(); resetLogs()
     setSelectedId(""); setSearchParams({}, { replace: true })
-    setMessage(outcome === "deleted" ? "Project permanently deleted." : outcome === "archived-review-required"
-      ? "Project archived, not deleted. Review the archive before continuing." : "Project archived. Source, data and logs retained.")
+    setMessage("Project archived. Source, data and logs retained.")
     onRemoved?.()
   } catch (cause) {
     verifiedCatalog.current = []; setProjects([]); setCatalogState("error")
     invalidateRead(); beginInspection(); resetLogs(); setSelectedId("")
-    throw new Error(deletion ? "Deletion unconfirmed. Refresh before another operation." : "Archiving unconfirmed. Refresh before another operation.", { cause })
+    throw new Error("Archiving unconfirmed. Refresh before another operation.", { cause })
   }
 }

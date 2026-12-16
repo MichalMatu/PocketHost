@@ -76,14 +76,14 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
         submitted = true
         await restoreArchivedProject(target, revision, token)
       } else {
-        const review = await reviewProjectDeletion(target, token, admission.signal, true)
+        const review = await reviewProjectDeletion(target, token, admission.signal)
         if (admission.signal.aborted || !await confirm.confirm({ title: "Delete project permanently",
           description: "Delete " + target.name + " and its archived files, versions, data and logs (" +
             formatBytes(review.bytes) + ")? Independent backups are retained.",
           confirmLabel: "Delete permanently", expectedText: target.name, destructive: true,
         }) || admission.signal.aborted) return
         submitted = true
-        await deleteHostingProject(target, review, token, true)
+        await deleteHostingProject(target, review, token)
       }
       const remaining = await verifyArchivedOutcome(target, token, operation === "restore")
       if (!admission.signal.aborted) {
@@ -93,7 +93,7 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
       }
     } catch (cause) {
       if (!admission.signal.aborted) {
-        if (submitted) setError("Archive operation unconfirmed. Refresh before continuing.")
+        if (submitted) setError(cause instanceof Error ? cause.message : "Archive operation unconfirmed. Refresh before continuing.")
         else notify(cause instanceof Error ? cause.message : "Archive review unavailable.", "warning")
       }
     } finally { flight.current = false; setBusy(false); onBusy?.(false) }

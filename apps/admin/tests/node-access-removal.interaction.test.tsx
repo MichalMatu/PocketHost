@@ -52,7 +52,7 @@ function setup(mode: string, state: "stopped" | "running" | "unknown", removalOK
   return requests
 }
 
-it("trusted mode removes a stopped project after exact host readback without a token", async () => {
+it("trusted mode archives a stopped project after exact host readback without a token", async () => {
   const user = userEvent.setup()
   const calls = setup("trusted-lan", "stopped")
   const projectButton = await screen.findByRole("button", { name: project.name })
@@ -60,6 +60,7 @@ it("trusted mode removes a stopped project after exact host readback without a t
   expect(screen.queryByLabelText("Owner token")).toBeNull()
   await user.click(projectButton)
   const remove = await screen.findByRole("button", { name: "Archive project" })
+  expect(screen.queryByRole("button", { name: "Delete permanently" })).toBeNull()
   await waitFor(() => expect((remove as HTMLButtonElement).disabled).toBe(false))
   await user.click(remove)
   await user.click(within(await screen.findByRole("dialog", { name: "Archive Node project" })).getByRole("button", { name: "Archive" }))

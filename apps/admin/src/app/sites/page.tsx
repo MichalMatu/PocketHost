@@ -67,9 +67,9 @@ export default function SitesPage() {
               feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading} onBackupBusy={setBackupBusy}
               onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
               onChange={removedId => reload(undefined, removedId)}
-              onRemoved={(name, outcome) => {
+              onRemoved={name => {
                 if (selection.current === selected.id) void navigate("/sites", {
-                  replace: true, state: { siteId: null, notice: (outcome === "archived" ? "Archived " : "Deleted ") + name + "." },
+                  replace: true, state: { siteId: null, notice: "Archived " + name + "." },
                 })
               }} />
           : <WorkspaceCard title="Website details" action={<ProjectBack label="Show all sites" onBack={() => void navigate("/sites")} />}>
