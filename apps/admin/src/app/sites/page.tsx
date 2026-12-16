@@ -20,6 +20,7 @@ export default function SitesPage() {
     matchPath("/sites/:id", location.pathname)?.params.id ?? searchParams.get("site")
   const inventory = useOwnedSiteInventory()
   const [refreshVersion, setRefreshVersion] = React.useState(0)
+  const [backupBusy, setBackupBusy] = React.useState(false)
   const { sites, loading, error, reload, refresh, setSites, setError } = inventory
   const selected = sites.find(site => site.id === selectedSiteId)
   const selection = React.useRef(selectedSiteId)
@@ -59,11 +60,11 @@ export default function SitesPage() {
   </>
   return (
     <StandardPageLayout title={adding ? "Add website" : "Website details"}
-      onRefresh={() => { void refresh().then(() => setRefreshVersion(v => v + 1)) }} refreshDisabled={loading || creation.creating} refreshPending={loading}>
+      onRefresh={() => { if (!backupBusy) void refresh().then(() => setRefreshVersion(v => v + 1)) }} refreshDisabled={loading || creation.creating || backupBusy} refreshPending={loading}>
       {adding ? <SiteCreationWorkspace inventory={inventory} creation={creation} />
         : !creation.creating && selected
           ? <SiteDetailPanel key={selected.id} site={selected} tab={siteWorkspaceTab(searchParams.get("tab"))}
-              feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading}
+              feedback={feedback} refreshVersion={refreshVersion} inventoryLoading={loading} onBackupBusy={setBackupBusy}
               onTab={tab => setSearchParams(current => { const next = new URLSearchParams(current); next.set("tab", siteTabQuery(tab)); return next }, { replace: true })}
               onChange={removedId => reload(undefined, removedId)}
               onRemoved={(name, outcome) => {

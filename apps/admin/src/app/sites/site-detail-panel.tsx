@@ -10,6 +10,7 @@ import { type SiteTab } from "./site-route"
 import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/components/project-workspace"
 import { StaticProjectManagement } from "./static-project-management"
 import { HostingRecoveryPanel } from "../hosting/hosting-recovery-panel"
+import { ProjectBackupsPanel } from "../hosting/project-backups-panel"
 import { StaticPublicAccessPanel } from "./static-public-access-panel"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { SiteProcessSummary, SiteVersionHistory, SiteDeploymentHistory } from "./site-card-details"
@@ -27,12 +28,13 @@ import { localEventTime, shortRelease } from "../projects/node-project-display"
 import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
 import { endpoint, maxStarterHtml, readSignal, mutate, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
-export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false }: {
+export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false, onBackupBusy }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
-  feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean
+  feedback?: React.ReactNode; refreshVersion?: number; inventoryLoading?: boolean; onBackupBusy?: (busy: boolean) => void
   onChange: (removedId?: string) => Promise<void>; onRemoved: (name: string, outcome: "archived" | "deleted") => void
 }) {
   const [busy, setBusy] = React.useState(false)
+  const [backupBusy, setBackupBusy] = React.useState(false)
   // React state is applied after this event turn; the ref prevents a second
   // mutation/read from entering the same site while the first is in flight.
   const operationInFlight = React.useRef(false)
@@ -237,10 +239,10 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
     return () => { controller.abort(); finish?.() }
   }, [site, tab, registerRead])
   return (
-    <ProjectWorkspace label="Website sections" value={tab} defaultValue="Overview"
-      onTab={value => onTab?.(value as SiteTab)}
+    <ProjectWorkspace label="Website sections" value={tab} defaultValue="Overview" disabled={backupBusy}
+      onTab={value => { if (!backupBusy) onTab?.(value as SiteTab) }}
       tabs={[["Overview", "Overview"], ["Files", "Files"], ["Versions", "Deployments"], ["Logs", "Logs"],
-        ["Traffic", "Traffic"], ["Public access", "Public access"], ["Settings", "Settings"]]}
+        ["Traffic", "Traffic"], ["Public access", "Public access"], ["Backups", "Backups"], ["Settings", "Settings"]]}
       summary={<WorkspaceCard title={site.name}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
           <span role="status" className="sr-only" data-inventory-read-status="">{inventoryLoading ? "Reading owned site inventory…" : ""}</span>
@@ -405,6 +407,11 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
                 {currentLogs.lines.length ? currentLogs.lines.join("\n") : "No owned logs"}
               </ProjectLogOutput>}
             </WorkspaceCard>
+          </ProjectWorkspacePanel>
+          <ProjectWorkspacePanel value="Backups">
+            {tab === "Backups" && <ProjectBackupsPanel target={{ kind: "static", id: site.id, captureAllowed: site.state === "stopped" }}
+              disabled={(!backupBusy && busy) || outcomeUnknown || inventoryLoading} refreshVersion={refreshVersion}
+              onBusy={value => { operationInFlight.current = value; setBusy(value); setBackupBusy(value); onBackupBusy?.(value) }} />}
           </ProjectWorkspacePanel>
           <ProjectWorkspacePanel value="Settings" keepMounted>
             {tab === "Settings" && <HostingRecoveryPanel key={site.id} kind="static" id={site.id}

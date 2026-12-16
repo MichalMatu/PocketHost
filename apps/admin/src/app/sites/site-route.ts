@@ -1,8 +1,8 @@
-export type SiteTab = "Overview" | "Files" | "Versions" | "Traffic" | "Public access" | "Logs" | "Settings"
+export type SiteTab = "Overview" | "Files" | "Versions" | "Traffic" | "Public access" | "Logs" | "Backups" | "Settings"
 
 const tabs: Record<string, SiteTab> = {
   overview: "Overview", files: "Files", deployments: "Versions", versions: "Versions",
-  logs: "Logs", traffic: "Traffic", "public-access": "Public access", settings: "Settings",
+  logs: "Logs", traffic: "Traffic", "public-access": "Public access", backups: "Backups", settings: "Settings",
 }
 
 export function siteWorkspaceTab(value: string | null): SiteTab {

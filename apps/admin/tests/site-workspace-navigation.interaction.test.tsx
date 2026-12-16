@@ -200,3 +200,33 @@ it("keeps the static summary child structure unchanged during master refresh", a
   await waitFor(() => expect(status?.textContent).toBe(""))
   expect(Array.from(content?.children ?? [])).toEqual(before)
 })
+
+it("uses the shared backup panel for the exact static project", async () => {
+  const snapshot = "c".repeat(64)
+  const url = "/api/v1/sites/" + first.id + "/project-backups"
+  let captured = false
+  const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const address = String(input)
+    if (address === "/api/v1/sites") return { ok: true, json: async () => ({ sites: [first, second] }) }
+    if (address === url) {
+      if (init?.method === "POST") {
+        expect(JSON.parse(String(init.body))).toEqual({ approved: true, archived: false })
+        captured = true
+        return { ok: true, json: async () => ({ projectId: first.id, snapshot, scope: "full-project", bytes: 42 }) }
+      }
+      return { ok: true, json: async () => ({ enabled: true, snapshots: captured ? [{
+        projectId: first.id, snapshot, time: "2026-12-16T00:00:00Z", scope: "full-project", logicalBytes: 42,
+      }] : [] }) }
+    }
+    return { ok: false, status: 404 }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  const router = mount("/sites/" + first.id)
+  await userEvent.setup().click(await screen.findByRole("tab", { name: "Backups" }))
+  await screen.findByText("No project backups")
+  expect(router.state.location.search).toBe("?tab=backups")
+  await userEvent.setup().click(screen.getByRole("button", { name: "Create backup" }))
+  await screen.findByText(snapshot.slice(0, 12))
+  expect(fetcher.mock.calls.filter(([, init]) => init?.method === "POST").map(([address]) => String(address))).toEqual([url])
+  expect(fetcher.mock.calls.some(([address]) => String(address).includes(second.id))).toBe(false)
+})
