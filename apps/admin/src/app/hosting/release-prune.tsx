@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 import { z } from "zod"
 import { useActionConfirmation } from "@/components/action-confirmation"
+import { formatBytes } from "@/lib/format-memory"
 
 const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/)
 const releaseSchema = z.string().regex(/^r-[a-f0-9]{32}$/)
@@ -64,7 +65,7 @@ export function useReleasePrune(id: string, token: string, scope: string, enable
       if (result.release !== release) throw new Error("Release review changed.")
       if (await confirmation.confirm({
         title: "Delete archived release",
-        description: "Permanently remove " + release + " and its prepared files? Application data and independent backups are retained.",
+        description: "Permanently remove " + release + " and its prepared files (" + formatBytes(result.bytes) + " of file data)? Application data and independent backups are retained.",
         confirmLabel: "Delete release",
         destructive: true,
       })) onPrune(release, result.revision)

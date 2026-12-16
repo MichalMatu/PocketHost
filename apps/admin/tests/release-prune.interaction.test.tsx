@@ -26,6 +26,7 @@ it("reviews first, cancels changed scope and requires explicit confirmation", as
   const { rerender } = render(<Review scope="one" onPrune={onPrune} />)
   fireEvent.click(screen.getByRole("button", { name: "Review" }))
   await screen.findByRole("dialog")
+  expect(screen.getByText(/42 B of file data/)).toBeTruthy()
   expect(onPrune).not.toHaveBeenCalled()
   rerender(<Review scope="two" onPrune={onPrune} />)
   expect(screen.queryByRole("dialog")).toBeNull()

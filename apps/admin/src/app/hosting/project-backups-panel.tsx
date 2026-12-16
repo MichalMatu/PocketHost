@@ -84,7 +84,7 @@ function BackupSession({ target, refreshVersion, disabled, onBusy, runWrite, tok
   }
 
   return <WorkspaceCard title={target ? "Project backups" : "Full project backups"}
-    description="Local Restic backups. Restore to staging only; live data is unchanged."
+    description="Local Restic backups. Restore to staging only; live data is unchanged. Logical size is not disk usage."
     action={target && <Button disabled={blocked || !target.captureAllowed || !inventory?.[target.kind]?.enabled}
       onClick={() => void run(target.kind)}>Create backup</Button>}>
     <RefreshStatus pending={inventory === null} pageRead>
@@ -96,7 +96,7 @@ function BackupSession({ target, refreshVersion, disabled, onBusy, runWrite, tok
         <thead className={inventoryTableHeadClass}><tr>
           {!target && <><th scope="col" className={inventoryTableCellClass}>Project ID</th><th scope="col" className={inventoryTableCellClass}>Type</th></>}
           <th scope="col" className={inventoryTableCellClass}>Snapshot</th>
-          <th scope="col" className={inventoryTableCellClass}>Data size</th>
+          <th scope="col" className={inventoryTableCellClass}>Logical size</th>
           <th scope="col" className={inventoryTableCellClass}><span className="sr-only">Actions</span></th>
         </tr></thead>
         <tbody>{rows.map(({ kind: item, row }) => <tr key={item + ":" + row.snapshot} className="border-b last:border-b-0">

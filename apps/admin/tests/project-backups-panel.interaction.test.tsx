@@ -27,6 +27,8 @@ it("creates a scoped project backup and reads back the new snapshot", async () =
   await screen.findByText("No project backups")
   await userEvent.setup().click(screen.getByRole("button", { name: "Create backup" }))
   await screen.findByText(snapshot.slice(0, 12))
+  expect(screen.getByRole("columnheader", { name: "Logical size" })).toBeTruthy()
+  expect(screen.getByText("42 B")).toBeTruthy()
   expect(mock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1)
 })
 
@@ -52,4 +54,16 @@ it("disables capture for a running or otherwise unavailable project", async () =
   render(<ProjectBackupsPanel target={{ ...target, captureAllowed: false }} refreshVersion={0} />)
   await screen.findByText("No project backups")
   expect((screen.getByRole("button", { name: "Create backup" }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+it("keeps an unknown snapshot size distinct from a zero-byte snapshot without extra reads", async () => {
+  const { logicalBytes: _size, ...unknown } = row
+  void _size
+  const mock = vi.fn(async () => send({ snapshots: [unknown, { ...row, snapshot: "c".repeat(64), logicalBytes: 0 }], enabled: true }))
+  vi.stubGlobal("fetch", mock)
+  render(<ProjectBackupsPanel target={target} refreshVersion={0} />)
+  await screen.findByText(snapshot.slice(0, 12))
+  expect(screen.getByText("—")).toBeTruthy()
+  expect(screen.getByText("0 B")).toBeTruthy()
+  expect(mock).toHaveBeenCalledTimes(1)
 })
