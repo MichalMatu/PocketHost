@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataScope } from '../../src/modules/host/node-project-data-scope.ts';
 import { backupNodeProject } from '../../src/modules/host/node-project-backup.ts';
@@ -33,6 +34,11 @@ test('Node project backup captures verified releases and detached data, never an
     scope.provision(projectId, true);
     writeFileSync(path.join(nodeDataRoot, projectId, 'state/value.txt'), projectId, { mode: 0o600 });
   }
+  const database = path.join(nodeDataRoot, id, 'db/app.sqlite');
+  const db = new DatabaseSync(database);
+  db.exec('CREATE TABLE fixture (value TEXT); INSERT INTO fixture VALUES (\'saved\')');
+  db.close();
+  chmodSync(database, 0o600);
   const payload = path.join(state, 'payloads', id);
   const saved = path.join(home, 'saved');
   const snapshot = 'a'.repeat(64);
@@ -60,6 +66,10 @@ test('Node project backup captures verified releases and detached data, never an
   writeFileSync(lock, '', { flag: 'wx', mode: 0o600 });
   await assert.rejects(backupNodeProject(options));
   rmSync(lock);
+  const sidecar = database + '-wal';
+  writeFileSync(sidecar, 'unverified', { mode: 0o600 });
+  await assert.rejects(backupNodeProject(options), /standalone database files/);
+  rmSync(sidecar);
   const receipt = await backupNodeProject(options);
   assert.equal(receipt.snapshot, snapshot);
   assert.equal(existsSync(payload), false);
@@ -68,6 +78,7 @@ test('Node project backup captures verified releases and detached data, never an
   assert.equal(manifest.releases.length, 2);
   assert.equal(manifest.databaseConsistency, 'standalone-images-checked');
   assert.equal(readFileSync(path.join(saved, 'data', id, 'state/value.txt'), 'utf8'), id);
+  assert.deepEqual(readFileSync(path.join(saved, 'data', id, 'db/app.sqlite')), readFileSync(database));
   assert.equal((await restoreProjectBackup({ id, state, snapshot, approved: true, run })).verified, true);
   assert.equal(host.inspect(id).candidateRelease, current.candidateRelease);
   assert.equal(readFileSync(path.join(nodeDataRoot, other, 'state/value.txt'), 'utf8'), other);
