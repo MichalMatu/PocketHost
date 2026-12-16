@@ -893,6 +893,10 @@ export class NodeRunitHost {
     return change === undefined ? apply() : this.withLifecycleLocks(id, apply);
   }
   async recover(id: string): Promise<boolean> {
+    // A no-op sweep must not invalidate an open deletion review by touching
+    // the project directory with a transient lifecycle lock. Recheck all
+    // recovery admission under the lock before any possible launch.
+    if (this.record(id)?.desired !== 'running') return false;
     return this.withLifecycleLocks(id, async () => {
       const state = this.record(id);
       const recovery = readRecoveryRecord(state?.recovery, 'stopped');

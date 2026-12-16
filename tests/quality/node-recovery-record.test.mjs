@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { lstatSync, mkdtempSync, mkdirSync, rmSync, utimesSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -202,4 +202,27 @@ test('Node automatic recovery admits only a verified stopped opted-in release', 
   assert.equal(saved.desired, 'running');
   assert.equal(saved.recovery.desired, 'running');
   assert.equal(saved.recovery.attempts, 0);
+});
+
+test('Node recovery leaves draft and manually stopped project deletion metadata unchanged', async (t) => {
+  const { root, project, host } = fixture(t);
+  const folder = path.join(root, project.id);
+  const old = new Date('2026-01-01T00:00:00Z');
+  utimesSync(folder, old, old);
+  const before = lstatSync(folder);
+  assert.equal(await host.recover(project.id), false);
+  host.record = () => ({ desired: 'stopped' });
+  assert.equal(await host.recover(project.id), false);
+  const after = lstatSync(folder);
+  assert.equal(after.mtimeMs, before.mtimeMs);
+  assert.equal(after.ctimeMs, before.ctimeMs);
+});
+
+test('Node recovery rechecks manual stop after acquiring the lifecycle lock', async (t) => {
+  const { project, host } = fixture(t);
+  const states = [{ desired: 'running' }, { desired: 'stopped' }];
+  host.record = () => states.shift();
+  host.startLocked = async () => assert.fail('Recovery must not start after manual stop');
+  assert.equal(await host.recover(project.id), false);
+  assert.equal(states.length, 0);
 });
