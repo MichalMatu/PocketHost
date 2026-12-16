@@ -81,7 +81,9 @@ test('Python project backup preserves verified sources, environment and retained
     registerFile,
     container,
     free: async () => true,
-    status: async () => { throw new Error('Draft runtime must not be queried'); },
+    status: async () => {
+      throw new Error('Draft runtime must not be queried');
+    },
   };
   const options = { context, id, state, approved: true, run };
   for (const archived of [false, true]) {
@@ -91,7 +93,13 @@ test('Python project backup preserves verified sources, environment and retained
     }
     const receipt = await backupPythonProject({ ...options, archived });
     assert.equal(existsSync(payload), false);
-    const restored = await restoreProjectBackup({ id, state, snapshot: receipt.snapshot, approved: true, run });
+    const restored = await restoreProjectBackup({
+      id,
+      state,
+      snapshot: receipt.snapshot,
+      approved: true,
+      run,
+    });
     assert.equal(restored.verified, true);
     const folder = path.join(restored.restoredTo, id);
     const manifest = JSON.parse(readFileSync(path.join(folder, 'manifest.json'), 'utf8'));

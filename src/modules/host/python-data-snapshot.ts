@@ -82,8 +82,7 @@ export function stageOfflinePythonData(
   destination: string,
 ) {
   ownedDirectory(destination);
-  if (readdirSync(destination).length !== 0)
-    throw new Error('Python data staging must be empty');
+  if (readdirSync(destination).length !== 0) throw new Error('Python data staging must be empty');
   const inventory = inspectPythonProjectData(spec, directories);
   if (
     inventory.totalBytes > MAX_BYTES ||

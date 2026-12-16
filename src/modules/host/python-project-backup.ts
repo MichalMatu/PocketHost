@@ -42,8 +42,13 @@ function captureRelease(
   for (const name of info.files) {
     const file = path.join(from, 'source', name);
     const stat = lstatSync(file);
-    if (!stat.isFile() || stat.nlink !== 1 || stat.uid !== process.getuid?.() ||
-        (stat.mode & 0o077) !== 0 || stat.size > 8 * 1024 * 1024)
+    if (
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.uid !== process.getuid?.() ||
+      (stat.mode & 0o077) !== 0 ||
+      stat.size > 8 * 1024 * 1024
+    )
       throw new Error('Unsafe Python backup source');
     const destination = path.join(to, 'source', name);
     mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
@@ -108,10 +113,15 @@ export function backupPythonProject(options: {
             flag: 'wx',
           });
           const staged = new PythonProjectHost(path.join(payload, 'project'));
-          for (const release of releases) {
-            const original = captureRelease(projects, id, folder, target, release, container);
-            const copied = staged.inspectRelease(id, release, container);
-            if (JSON.stringify(copied) !== JSON.stringify({ ...original, preparation: 'not-prepared' }))
+          const originals = releases.map((release) =>
+            captureRelease(projects, id, folder, target, release, container),
+          );
+          for (const original of originals) {
+            const copied = staged.inspectRelease(id, original.id, container);
+            if (
+              JSON.stringify(copied) !==
+              JSON.stringify({ ...original, preparation: 'not-prepared' })
+            )
               throw new Error('Detached Python release differs from source');
           }
           if (provisioned) {
