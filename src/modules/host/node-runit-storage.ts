@@ -90,7 +90,10 @@ export function supervisorListening(file: string, proof: Stats): boolean {
   try {
     fd = openSync(file, constants.O_WRONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENXIO' && sameSupervisorInode(proof, fifoProof(file)))
+    if (
+      (error as NodeJS.ErrnoException).code === 'ENXIO' &&
+      sameSupervisorInode(proof, fifoProof(file))
+    )
       return false;
     throw error;
   }

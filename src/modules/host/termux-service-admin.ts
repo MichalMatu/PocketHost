@@ -1160,7 +1160,9 @@ export class TermuxServiceAdmin {
       )
         throw new Error('Node service retirement readback failed');
       const exited = () =>
-        fifoNames.every((file, i) => !supervisorListening(path.join(destination, file), proofs[i]!));
+        fifoNames.every(
+          (file, i) => !supervisorListening(path.join(destination, file), proofs[i]!),
+        );
       if (!exited()) {
         const result = await executeFixed(
           path.join(PREFIX, 'bin', 'sv'),
