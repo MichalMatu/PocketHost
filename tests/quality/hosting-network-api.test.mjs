@@ -532,15 +532,22 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
     assert.equal((await call(target + '/archive', 'POST', intent, approval)).status, 200);
     const other = json(await call('/', 'POST', intent, '{"name":"Other fixture"}')).site;
     assert.equal(other.port, retained.port);
-    const wrong = JSON.stringify({
+    const deletionReview = json(await call(target + '/project-deletion-review'));
+    const stale = JSON.stringify({
       approved: true,
       expectedRevision: revision,
+      name: retained.name,
+    });
+    assert.equal((await call(target + '/delete-archive', 'DELETE', intent, stale)).status, 409);
+    const wrong = JSON.stringify({
+      approved: true,
+      expectedRevision: deletionReview.revision,
       name: 'Other fixture',
     });
     assert.equal((await call(target + '/delete-archive', 'DELETE', intent, wrong)).status, 409);
     const deletion = JSON.stringify({
       approved: true,
-      expectedRevision: revision,
+      expectedRevision: deletionReview.revision,
       name: retained.name,
     });
     const deleted = await call(target + '/delete-archive', 'DELETE', intent, deletion);
