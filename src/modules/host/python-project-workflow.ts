@@ -1,5 +1,8 @@
 import { inspectStoppedProjectDeletion, deleteStoppedProject } from './hosting-archive-deletion.ts';
-import { inspectProvisionedPythonArchive, inspectStoppedProvisionedPython } from './python-archive-preflight.ts';
+import {
+  inspectProvisionedPythonArchive,
+  inspectStoppedProvisionedPython,
+} from './python-archive-preflight.ts';
 import { restoreProvisionedPythonArchive } from './python-archive-restore.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';

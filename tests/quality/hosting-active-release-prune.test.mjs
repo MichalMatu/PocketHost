@@ -8,7 +8,7 @@ import { PythonProjectHost } from '../../src/modules/host/python-project-host.ts
 import { activeReleasePrune } from '../../src/modules/host/hosting-active-release-prune.ts';
 
 for (const kind of ['node', 'python']) {
-  test(kind + ' active draft prune rechecks protected references and existing root lock', async (t) => {
+  test(kind + ' draft prune checks protected references and root lock', async (t) => {
     const home = mkdtempSync(path.join(os.tmpdir(), 'hlc-active-prune-'));
     t.after(() => rmSync(home, { recursive: true, force: true }));
     for (const dir of ['projects', 'services', 'logs', 'registry', 'data'])
