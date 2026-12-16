@@ -556,3 +556,44 @@ it("checks Python branch heads explicitly and reviews a different pinned commit 
     "/api/v1/termux-admin", "/api/v1/python-projects/github/preview",
   ])
 })
+
+
+it.each([200, 409])("handles reviewed Python draft deletion from Settings (HTTP %s)", async status => {
+  const id = "python-" + "7".repeat(32)
+  const name = "FR04D QA Python"
+  const identity = { schema: 1, id, name, kind: "python", createdAt: "2026-12-10T00:00:00Z",
+    candidateRelease: null, state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null }
+  const root = "/api/v1/python-projects/"
+  const revision = "a".repeat(64)
+  let deleted = false
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === root + id + "/project-deletion-review") return { ok: true, json: async () => ({
+      id, kind: "python", name, layout: "draft", revision, scopes: [{ scope: "project", entries: 4, bytes: 148 }],
+      entries: 4, bytes: 148, state: "reviewed-retained",
+    }) }
+    if (options?.method === "DELETE") {
+      expect(url).toBe(root + id + "/delete-project")
+      expect(options.headers).toMatchObject({ "Content-Type": "application/json", "X-PocketHost-Intent": "owned-python-project" })
+      expect(JSON.parse(String(options.body))).toEqual({ approved: true, name, expectedRevision: revision })
+      deleted = status === 200
+      return { ok: deleted, status, json: async () => deleted ? { deleted: id, revision } : { error: "archive-operation-refused" } }
+    }
+    expect(url).toBe(root)
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: deleted ? [] : [identity] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=settings"]}><ProjectsPage /></MemoryRouter>)
+  fireEvent.click(await screen.findByRole("button", { name: "Delete permanently" }))
+  const input = await screen.findByRole("textbox", { name: 'Type "FR04D QA Python" to confirm' })
+  fireEvent.change(input, { target: { value: name } })
+  const dialog = await screen.findByRole("dialog")
+  const confirm = Array.from(dialog.querySelectorAll("button")).find(button => button.textContent === "Delete permanently")!
+  fireEvent.click(confirm)
+  if (status === 200) await screen.findByText("No Python applications.")
+  else {
+    await screen.findByText("Server refused the reviewed deletion. (HTTP 409) Refresh the catalog before continuing.")
+    expect(screen.queryByText("Stop and verify the project before continuing.")).toBeNull()
+    expect(screen.getByRole("heading", { name })).toBeTruthy()
+  }
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "DELETE")).toHaveLength(1)
+})

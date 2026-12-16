@@ -44,7 +44,7 @@ it("requires the exact typed identity before destructive confirmation", async ()
   render(<Fixture typed onWrite={write} />)
   fireEvent.click(screen.getByRole("button", { name: "Request" }))
   const dialog = await screen.findByRole("dialog")
-  const input = within(dialog).getByRole("textbox", { name: "Type one to confirm" })
+  const input = within(dialog).getByRole("textbox", { name: 'Type "one" to confirm' })
   const confirm = within(dialog).getByRole("button", { name: "Delete" }) as HTMLButtonElement
   expect(confirm.disabled).toBe(true)
   fireEvent.change(input, { target: { value: "One" } })

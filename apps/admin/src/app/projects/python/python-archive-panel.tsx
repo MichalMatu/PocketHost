@@ -9,12 +9,13 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
   project: PythonProject; token: string; enabled: boolean; onBusy: (busy: boolean) => void
   onArchived: (catalog: PythonCatalog) => void; refreshVersion: number
 }) {
-  const [failedAt, setFailedAt] = useState<number | null>(null)
+  const [failure, setFailure] = useState<{ version: number; message: string } | null>(null)
   const flight = useRef(false)
   const notify = useHostingToast("success")
   const unprovisioned = project.state === "not-provisioned" && project.activeRelease === null && project.port === null
   const stopped = project.state === "stopped" && project.activeRelease !== null && project.port !== null
-  const blocked = !enabled || (!unprovisioned && !stopped) || failedAt === refreshVersion
+  const operationFailed = failure?.version === refreshVersion
+  const blocked = !enabled || (!unprovisioned && !stopped) || operationFailed
   const target = { kind: "python" as const, id: project.id, name: project.name }
   const run = async (deletion?: ProjectDeletionReview) => {
     if (blocked || flight.current) return
@@ -27,14 +28,18 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
       if (catalog.projects.some(row => row.id === project.id)) throw new Error("Project still in catalog")
       notify(result === "deleted" ? "Project permanently deleted." : "Project archived, not deleted. Review the archive before continuing.")
       onArchived(catalog)
-    } catch { setFailedAt(refreshVersion) }
+    } catch (cause) {
+      setFailure({ version: refreshVersion, message: cause instanceof Error ? cause.message :
+        "Project operation unconfirmed. Refresh the catalog before continuing." })
+    }
     finally { flight.current = false; onBusy(false) }
   }
   return <WorkspaceCard title="Project management">
     <ProjectManagementActions<ProjectDeletionReview> name={project.name} archiveTitle="Archive Python project"
       scope={JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port, token, refreshVersion])}
-      enabled={!blocked} reviewDeletion={signal => reviewProjectDeletion(target, token, signal)}
+      enabled={!blocked} disabledReason={operationFailed ? null : undefined}
+      reviewDeletion={signal => reviewProjectDeletion(target, token, signal)}
       onArchive={() => run()} onDelete={run} />
-    {failedAt === refreshVersion && <p role="alert" className="text-sm text-destructive">Project operation unconfirmed. Refresh the catalog before continuing.</p>}
+    {operationFailed && <p role="alert" className="text-sm text-destructive">{failure.message}</p>}
   </WorkspaceCard>
 }

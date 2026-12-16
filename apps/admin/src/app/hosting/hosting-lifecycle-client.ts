@@ -56,7 +56,12 @@ export async function deleteHostingProject(target: LifecycleTarget, review: Proj
       ...(token ? { "X-PocketHost-Node-Owner": token } : {}) },
     body: JSON.stringify({ approved: true, name: target.name, expectedRevision: revision.parse(review.revision) }),
   })
-  if (!response.ok) throw new Error("Deletion outcome unconfirmed. Refresh before another operation.")
+  if (!response.ok) {
+    const reason = response.status === 403 ? "Owner or request authorization refused." :
+      response.status === 409 ? "Server refused the reviewed deletion." :
+      response.status === 400 ? "Deletion approval rejected." : "Deletion response unsuccessful."
+    throw new Error(`${reason} (HTTP ${response.status}) Refresh the catalog before continuing.`)
+  }
   const receipt = z.union([
     z.object({ deleted: z.string(), revision }).strict(),
     z.object({ archived: z.string(), state: z.literal("archived-review-required") }).strict(),

@@ -62,8 +62,8 @@ export function useActionConfirmation(scope: string, enabled = true) {
         <DialogTitle>{request.options.title}</DialogTitle>
         <DialogDescription className="whitespace-pre-line break-words">{request.options.description}</DialogDescription>
       </DialogHeader>
-      {request.options.expectedText !== undefined && <div className="space-y-2">
-        <label htmlFor={inputId}>Type {request.options.expectedText} to confirm</label>
+      {request.options.expectedText !== undefined && <div className="space-y-2 pb-2">
+        <label htmlFor={inputId}>Type &quot;{request.options.expectedText}&quot; to confirm</label>
         <Input id={inputId} value={typed} onChange={event => setTyped(event.target.value)} autoComplete="off" />
       </div>}
       <DialogFooter>

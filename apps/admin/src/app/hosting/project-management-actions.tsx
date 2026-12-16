@@ -6,13 +6,14 @@ import { formatBytes } from "@/lib/format-memory"
 export type DeletionReview = { name: string; bytes: number }
 
 export function ProjectManagementActions<T extends DeletionReview>({
-  name, archiveTitle, scope, enabled, reviewDeletion, reviewArchive, onArchive, onDelete, standalone = true,
+  name, archiveTitle, scope, enabled, reviewDeletion, reviewArchive, onArchive, onDelete, standalone = true, disabledReason = "Stop and verify the project before continuing.",
 }: {
   name: string; archiveTitle: string; scope: string; enabled: boolean
   reviewDeletion: (signal: AbortSignal) => Promise<T>
   reviewArchive?: (signal: AbortSignal) => Promise<string>
   onArchive: (revision?: string) => void | Promise<void>; onDelete: (review: T) => void | Promise<void>
   standalone?: boolean
+  disabledReason?: string | null
 }) {
   const confirmation = useActionConfirmation(scope, enabled)
   const [working, setWorking] = useState(false)
@@ -60,7 +61,7 @@ export function ProjectManagementActions<T extends DeletionReview>({
       <Button variant="outline" disabled={!enabled || working} onClick={() => void run("archive")}>Archive project</Button>
       <Button variant="destructive" disabled={!enabled || working} onClick={() => void run("delete")}>Delete permanently</Button>
     </div>
-    {!enabled && <p className="text-sm text-muted-foreground">Stop and verify the project before continuing.</p>}
+    {!enabled && disabledReason && <p className="text-sm text-muted-foreground">{disabledReason}</p>}
     {error?.scope === scope && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
     {confirmation.dialog}
   </section>
