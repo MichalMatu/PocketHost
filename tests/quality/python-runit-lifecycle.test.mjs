@@ -136,6 +136,38 @@ test('changed session is unknown and cannot be stopped or restarted', async (t) 
   assert.deepEqual(commands, ['once']);
 });
 
+test('explicit stop reconciles an exited failed Python start without killing a process', async (t) => {
+  const { host, id, unit, folder, marker, effects, commands, state } = fixture(t);
+  const proof = { launcher: 123, launcherTicks: '100', pid: 124, startTicks: '101' };
+  const failed = { digest: unit.verify(id).configDigest, phase: 'starting', proof };
+  const putFailed = () =>
+    writeFileSync(path.join(folder, 'python-lifecycle.json'), JSON.stringify(failed), {
+      mode: 0o600,
+    });
+  putFailed();
+  await assert.rejects(host.stop(id, false), /not approved/);
+  assert.equal(await host.status(id), 'unknown');
+  writeFileSync(marker, 'unresolved', { mode: 0o600 });
+  await assert.rejects(host.stop(id, true), /identity unverified/);
+  unlinkSync(marker);
+  effects.portFree = async () => false;
+  await assert.rejects(host.stop(id, true), /identity unverified/);
+  effects.portFree = async () => true;
+  effects.pidAbsent = (pid) => pid !== proof.launcher;
+  await assert.rejects(host.stop(id, true), /identity unverified/);
+  effects.pidAbsent = () => true;
+  effects.groupAbsent = () => false;
+  await assert.rejects(host.stop(id, true), /identity unverified/);
+  effects.groupAbsent = () => true;
+  assert.equal(state().phase, 'starting');
+  await host.stop(id, true);
+  assert.equal(await host.status(id), 'stopped');
+  assert.equal(state().proof, null);
+  assert.deepEqual(commands, []);
+  await host.start(id, true, () => {});
+  assert.equal(await host.status(id), 'running');
+});
+
 test('missing runit process is never adopted from a marker', () => {
   assert.equal(observePythonSession('down: fixture', '/unused', '/unused', '0'.repeat(64)), null);
 });

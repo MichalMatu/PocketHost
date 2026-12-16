@@ -434,7 +434,36 @@ export class PythonRunitLifecycle {
   }
 
   async stop(id: string, approved: boolean): Promise<void> {
-    return this.locked(id, () => this.stopLocked(id, approved));
+    return this.locked(id, async () => {
+      if (approved !== true) throw new Error('Python stop is not approved');
+      const ctx = this.context(id);
+      const state = this.read(ctx);
+      const proof = state.proof;
+      if (state.phase === 'starting' && proof && absent(ctx.marker)) {
+        const gone = this.effects.pidAbsent ?? pidAbsent;
+        const down = async () =>
+          (await this.effects.status(ctx.folder, performance.now() + 2000))?.startsWith('down:') ===
+            true &&
+          (await this.effects.portFree(ctx.spec.port)) &&
+          gone(proof.launcher) &&
+          gone(proof.pid) &&
+          this.effects.groupAbsent(proof.pid) &&
+          absent(ctx.marker);
+        if (await down()) {
+          if (this.context(id).digest !== ctx.digest || !(await down()))
+            throw new Error('Python failed start evidence changed');
+          const recovery = readRecoveryRecord(state.recovery, 'stopped');
+          this.write(ctx, {
+            ...state,
+            phase: 'stopped',
+            proof: null,
+            recovery: recordStopIntent(recovery, recovery.revision),
+          });
+          return;
+        }
+      }
+      await this.stopLocked(id, approved);
+    });
   }
 
   private async stopLocked(id: string, approved: boolean): Promise<void> {
