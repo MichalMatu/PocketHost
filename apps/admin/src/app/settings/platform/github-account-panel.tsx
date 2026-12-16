@@ -52,6 +52,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   const [filter, setFilter] = React.useState("")
   const [repo, setRepo] = React.useState("")
   const [branch, setBranch] = React.useState("")
+  const [subdirectories, setSubdirectories] = React.useState(false)
   const commit = branches?.branches.find(item => item.name === branch)?.commit ?? ""
   const [reading, setReading] = React.useState(true)
   const [busy, setBusy] = React.useState(false)
@@ -190,14 +191,16 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       {directory && <div className="space-y-2">
         <p className="text-sm">Directory: {directory.directory || "/"} · <code>{directory.commit.slice(0, 12)}</code></p>
         <p className="text-sm text-muted-foreground">Detected files: {directory.markers.join(", ") || "none"}</p>
-        <details className="space-y-2" open={directory.directory || onSelectNode ? true : undefined}>
-          <summary className="text-sm">Choose a subdirectory (optional)</summary>
-        {directory.directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory(directory.directory.split("/").slice(0, -1).join("/"))}>Parent directory</Button>}
-        <Select disabled={disabled || !directory.directories.length} value={null} onValueChange={value => { if (value) chooseDirectory(value) }}>
-          <SelectTrigger aria-label="Project directory" className="w-full"><SelectValue placeholder="Open subdirectory" /></SelectTrigger>
-          <SelectContent>{directory.directories.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
-        </Select>
-        </details>
+        {onSelectPython && !onSelectNode && !directory.directory && directory.directories.length > 0 &&
+          <Button variant="outline" type="button" disabled={disabled} aria-expanded={subdirectories}
+            onClick={() => setSubdirectories(open => !open)}>{subdirectories ? "Hide subdirectories" : "Choose subdirectory"}</Button>}
+        {(directory.directory || onSelectNode || !onSelectPython || subdirectories) && <>
+          {directory.directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory(directory.directory.split("/").slice(0, -1).join("/"))}>Parent directory</Button>}
+          <Select disabled={disabled || !directory.directories.length} value={null} onValueChange={value => { if (value) chooseDirectory(value) }}>
+            <SelectTrigger aria-label="Project directory" className="w-full"><SelectValue placeholder="Open subdirectory" /></SelectTrigger>
+            <SelectContent>{directory.directories.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+          </Select>
+        </>}
         {onboarding && <>
           <div className="flex flex-wrap gap-2">
             {onSelectPython && <Button disabled={disabled}
