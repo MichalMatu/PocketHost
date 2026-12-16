@@ -8,6 +8,7 @@ import { useActionConfirmation } from "@/components/action-confirmation"
 import { formatBytes } from "@/lib/format-memory"
 import { useHostingOwnerToken } from "../security/hosting-session"
 import { useHostingToast } from "../use-hosting-toast"
+import { captureProjectBackup } from "./project-backup-client"
 import { deleteHostingProject, reviewProjectDeletion, type LifecycleKind } from "./hosting-lifecycle-client"
 import { archiveKinds, readArchivedProjects, reviewArchiveRestore, restoreArchivedProject, verifyArchivedOutcome, type ArchivedProject } from "./hosting-archive-client"
 
@@ -52,7 +53,7 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
     return () => controller.abort()
   }, [token, refreshVersion])
 
-  const run = async (row: ArchivedProject, operation: "restore" | "delete") => {
+  const run = async (row: ArchivedProject, operation: "restore" | "delete" | "backup") => {
     const admission = current.current
     if (!ready || !admission || flight.current || !row.name || row.state !== "retained") return
     const target = { kind: row.kind, id: row.id, name: row.name }
@@ -60,6 +61,13 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
     setBusy(true); onBusy?.(true)
     let submitted = false
     try {
+      if (operation === "backup") {
+        if (admission.signal.aborted) return
+        submitted = true
+        await captureProjectBackup(target, true, token)
+        if (!admission.signal.aborted) notify("Archived project backup created.")
+        return
+      }
       if (operation === "restore") {
         const revision = await reviewArchiveRestore(target, token, admission.signal)
         if (admission.signal.aborted || !await confirm.confirm({ title: "Restore project",
@@ -116,6 +124,7 @@ export function ArchivedProjects({ refreshVersion, disabled = false, onBusy }: {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => void run(row, "restore")}>Restore</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void run(row, "backup")}>Create backup</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => void run(row, "delete")}>Delete permanently</DropdownMenuItem>
               </DropdownMenuContent>

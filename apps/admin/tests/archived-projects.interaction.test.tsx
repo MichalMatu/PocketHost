@@ -15,6 +15,8 @@ const python = { id: pythonId, kind: "python", name: null, createdAt: null, layo
 
 function setup() {
   let staticRows = [site], nodeRows = [node]
+  const snapshot = "e".repeat(64)
+  let captured = false
   const mock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     const send = (data: unknown) => ({ ok: true, json: async () => data })
@@ -27,6 +29,14 @@ function setup() {
       return send({ site: { id: staticId, name: site.name, state: "stopped", pid: null } })
     }
     if (url === "/api/v1/sites") return send({ sites: [{ id: staticId, name: site.name }] })
+    if (url === "/api/v1/node-projects/" + nodeId + "/project-backups") {
+      if (init?.method === "POST") {
+        expect(JSON.parse(String(init.body))).toEqual({ approved: true, archived: true })
+        captured = true
+        return send({ projectId: nodeId, snapshot, scope: "full-project", bytes: 42 })
+      }
+      return send({ enabled: true, snapshots: captured ? [{ projectId: nodeId, snapshot, time: createdAt, scope: "full-project" }] : [] })
+    }
     if (url === "/api/v1/node-projects/" + nodeId + "/deletion-review") return send({
       id: nodeId, kind: "node", name: node.name, layout: "draft", revision,
       scopes: [{ scope: "archive", entries: 1, bytes: 42 }], entries: 1, bytes: 42, state: "reviewed-retained",
@@ -93,4 +103,20 @@ it("omits empty archive table headers", async () => {
   render(<ArchivedProjects refreshVersion={0} />)
   await screen.findByText("No archived projects")
   expect(screen.queryByRole("table", { name: "Archived projects" })).toBeNull()
+})
+
+it("captures a retained project without restoring it and verifies its independent inventory", async () => {
+  const mock = setup()
+  const user = userEvent.setup()
+  const busy = vi.fn()
+  render(<ArchivedProjects refreshVersion={0} onBusy={busy} />)
+  await user.click(await screen.findByRole("button", { name: "Actions for Node fixture" }))
+  await user.click(await screen.findByRole("menuitem", { name: "Create backup" }))
+  await waitFor(() => expect(busy.mock.calls).toEqual([[true], [false]]))
+  const url = "/api/v1/node-projects/" + nodeId + "/project-backups"
+  expect(mock.mock.calls.filter(([, init]) => init?.method === "POST").map(([input]) => String(input))).toEqual([url])
+  expect(mock.mock.calls.filter(([input]) => String(input) === url)).toHaveLength(2)
+  expect(screen.getByText("Node fixture")).toBeTruthy()
+  expect(screen.getByText("Website")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Actions for " + pythonId })).toBeNull()
 })
