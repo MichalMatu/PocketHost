@@ -43,7 +43,7 @@ function metadata(id: string, value: Capture) {
     !['active', 'archived'].includes(value.layout) ||
     !Array.isArray(value.releases) ||
     value.releases.length > (match[1] === 'site' ? 16 : 12) ||
-    value.releases.some((release) => !RELEASE.test(release)) ||
+    value.releases.some((release) => typeof release !== 'string' || !RELEASE.test(release)) ||
     new Set(value.releases).size !== value.releases.length ||
     !['not-applicable', 'not-checked', 'standalone-images-checked'].includes(
       value.databaseConsistency,
@@ -185,6 +185,11 @@ export async function restoreProjectBackup(options: {
   const run = options.run ?? executeFixed;
   const unlock = acquireStandaloneLifecycleLock(path.join(state, 'repo'));
   try {
+    if (restic.inspectConfiguration() !== 'configured')
+      throw new Error('Project repository unavailable');
+    const storage = statfsSync(state);
+    if (storage.bavail * storage.bsize < MAX_BYTES)
+      throw new Error('Insufficient project restore staging space');
     const restored = await restic.restoreToStaging(options.snapshot, run);
     privateRoot(restored.restoredTo);
     if (readdirSync(restored.restoredTo).join(',') !== options.id)

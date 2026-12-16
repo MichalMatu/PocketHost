@@ -166,9 +166,37 @@ export class ResticWorkspaceAdmin {
   }
 
   async snapshots(run: Exec = executeFixed): Promise<ResticSnapshot[]> {
+    return this.readSnapshots(run);
+  }
+
+  /** Inventory independent of the current hosting catalog, including deleted IDs. */
+  static async projectInventory(
+    kind: 'site' | 'node' | 'python',
+    state = path.join(os.homedir(), PROJECT_STATE),
+    run: Exec = executeFixed,
+  ) {
+    const host = this.project(kind + '-' + '0'.repeat(32), state);
+    const configuration = host.inspectConfiguration();
+    if (configuration === 'not-configured') return [];
+    if (configuration !== 'configured') throw new Error('Project repository requires reconciliation');
+    const records = await host.readSnapshots(run, kind);
+    return records.map(({ id, time, paths, logicalBytes }) => ({
+      snapshot: id,
+      projectId: path.basename(paths[0]!),
+      time,
+      scope: 'full-project' as const,
+      ...(logicalBytes !== undefined ? { logicalBytes } : {}),
+    }));
+  }
+
+  private async readSnapshots(
+    run: Exec,
+    inventoryKind?: 'site' | 'node' | 'python',
+  ): Promise<ResticSnapshot[]> {
     const { repository } = this.prepare();
     if (!this.isInitialized(repository)) throw new Error('Restic repository not initialized');
-    const result = await this.restic(['snapshots', '--json', '--tag', this.backupTag], run, 40000);
+    const args = ['snapshots', '--json', ...(inventoryKind ? [] : ['--tag', this.backupTag])];
+    const result = await this.restic(args, run, 40000);
     const data: unknown = JSON.parse(result.output.trim());
     if (!Array.isArray(data) || data.length > 2000)
       throw new Error('Invalid Restic snapshot inventory');
@@ -186,24 +214,38 @@ export class ResticWorkspaceAdmin {
         !snapshot.paths.every((value) => typeof value === 'string' && value.length < 256)
       )
         continue;
-      if (!snapshot.paths.includes(this.files.root)) continue;
-      if (
-        (this.backupTag === 'pockethost-node' || this.projectScoped) &&
-        snapshot.paths.length !== 1
-      )
-        continue;
-      if (
-        this.projectScoped &&
-        (!Array.isArray(snapshot.tags) || !snapshot.tags.includes(this.backupTag))
-      )
-        continue;
+      const source = inventoryKind ? String(snapshot.paths[0]) : this.files.root;
+      if (inventoryKind) {
+        const id = path.basename(source);
+        if (
+          !PROJECT_ID.test(id) ||
+          !id.startsWith(inventoryKind + '-') ||
+          source !== path.join(this.state, 'payloads', id) ||
+          snapshot.paths.length !== 1 ||
+          !Array.isArray(snapshot.tags) ||
+          !snapshot.tags.includes('pockethost-project-' + id)
+        )
+          continue;
+      } else {
+        if (!snapshot.paths.includes(source)) continue;
+        if (
+          (this.backupTag === 'pockethost-node' || this.projectScoped) &&
+          snapshot.paths.length !== 1
+        )
+          continue;
+        if (
+          this.projectScoped &&
+          (!Array.isArray(snapshot.tags) || !snapshot.tags.includes(this.backupTag))
+        )
+          continue;
+      }
       const summary = snapshot.summary as Record<string, unknown> | undefined;
       const logicalBytes = summary?.total_bytes_processed;
       records.push({
         id: snapshot.id,
         time: snapshot.time,
-        paths: [this.files.root],
-        ...(this.backupTag === 'pockethost-node' &&
+        paths: [source],
+        ...((this.backupTag === 'pockethost-node' || this.projectScoped) &&
         typeof logicalBytes === 'number' &&
         Number.isSafeInteger(logicalBytes) &&
         logicalBytes >= 0
@@ -211,7 +253,15 @@ export class ResticWorkspaceAdmin {
           : {}),
       });
     }
-    return records.sort((a, b) => b.time.localeCompare(a.time)).slice(0, MAX_SNAPSHOTS);
+    records.sort((a, b) => b.time.localeCompare(a.time));
+    if (!inventoryKind) return records.slice(0, MAX_SNAPSHOTS);
+    const counts = new Map<string, number>();
+    return records.filter((record) => {
+      const source = record.paths[0]!;
+      const count = (counts.get(source) ?? 0) + 1;
+      counts.set(source, count);
+      return count <= MAX_SNAPSHOTS;
+    });
   }
 
   async exportNodeSnapshot(id: string, exportRoot: string, run: Exec = executeFixed) {
