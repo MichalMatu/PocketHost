@@ -47,6 +47,13 @@ test('H3.4 Restic full system backup uses two fixed roots, excludes own key and 
       '--exclude',
       path.relative('/data/data/com.termux/files', resticState),
       '--exclude',
+      path.join(os.homedir(), '.local/state/pockethost/project-restic'),
+      '--exclude',
+      path.relative(
+        '/data/data/com.termux/files',
+        path.join(os.homedir(), '.local/state/pockethost/project-restic'),
+      ),
+      '--exclude',
       path.join(os.homedir(), 'PocketHost-Backups'),
       '--exclude',
       path.relative('/data/data/com.termux/files', path.join(os.homedir(), 'PocketHost-Backups')),

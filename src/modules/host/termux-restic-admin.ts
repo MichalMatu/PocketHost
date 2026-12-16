@@ -3,6 +3,7 @@ import { BACKUP_EXPORT_FOLDER, exportNodeResticSnapshot } from './node-backup-ex
 import { existsSync, lstatSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { absent, checkedDirectory } from './node-runit-storage.ts';
 import {
   executeFixed,
   type Exec,
@@ -14,6 +15,9 @@ const RESTIC_BIN = '/data/data/com.termux/files/usr/bin/restic';
 const TERMUX_FILES = '/data/data/com.termux/files';
 const MAX_SNAPSHOTS = 40;
 const SNAPSHOT_ID = /^[a-f0-9]{64}$/;
+const PROJECT_ID = /^(?:site|node|python)-[a-f0-9]{32}$/;
+const PROJECT_STATE = '.local/state/pockethost/project-restic';
+type BackupTag = 'pockethost-h3' | 'pockethost-node' | `pockethost-project-${string}`;
 
 export interface ResticSnapshot {
   id: string;
@@ -30,30 +34,59 @@ export interface ResticSnapshot {
 export class ResticWorkspaceAdmin {
   private readonly files: WorkspaceFiles;
   private readonly state: string;
-  private readonly backupTag: 'pockethost-h3' | 'pockethost-node';
+  private readonly backupTag: BackupTag;
 
   constructor(
     files: WorkspaceFiles,
     state = path.join(os.homedir(), '.local', 'state', 'pockethost', 'h3-restic'),
-    backupTag: 'pockethost-h3' | 'pockethost-node' = 'pockethost-h3',
+    backupTag: BackupTag = 'pockethost-h3',
   ) {
     this.files = files;
     this.state = state;
     this.backupTag = backupTag;
   }
 
+  /** Only host-owned staged payloads; never pass a live project as a source. */
+  static project(id: string, state = path.join(os.homedir(), PROJECT_STATE)) {
+    if (!PROJECT_ID.test(id) || path.resolve(state) !== state)
+      throw new RangeError('Invalid project backup scope');
+    return new ResticWorkspaceAdmin(
+      new WorkspaceFiles(path.join(state, 'payloads', id)),
+      state,
+      `pockethost-project-${id}`,
+    );
+  }
+
+  private get projectScoped() {
+    return this.backupTag.startsWith('pockethost-project-');
+  }
+
   private prepare(createKey = false): { repository: string; passwordFile: string } {
-    this.files.list();
-    if (!existsSync(this.state)) mkdirSync(this.state, { recursive: true, mode: 0o700 });
+    if (this.projectScoped) {
+      const id = this.backupTag.slice('pockethost-project-'.length);
+      if (!PROJECT_ID.test(id) || this.files.root !== path.join(this.state, 'payloads', id))
+        throw new Error('Invalid project backup payload identity');
+      if (absent(this.state) && createKey)
+        mkdirSync(this.state, { recursive: true, mode: 0o700 });
+      checkedDirectory(this.state);
+      if ((lstatSync(this.state).mode & 0o077) !== 0)
+        throw new Error('Unsafe project Restic state');
+    } else {
+      this.files.list();
+      if (!existsSync(this.state)) mkdirSync(this.state, { recursive: true, mode: 0o700 });
+    }
     const dir = lstatSync(this.state);
     if (!dir.isDirectory() || dir.isSymbolicLink()) throw new Error('Unsafe Restic state');
     const repository = path.join(this.state, 'repo');
-    if (existsSync(repository)) {
+    if (!absent(repository)) {
+      if (this.projectScoped) checkedDirectory(repository);
       const stat = lstatSync(repository);
       if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('Unsafe Restic repository');
     }
     const passwordFile = path.join(this.state, 'password');
-    if (!existsSync(passwordFile) && createKey) {
+    if (absent(passwordFile) && createKey) {
+      if (this.projectScoped && !absent(repository))
+        throw new Error('Project repository key missing; reconciliation required');
       writeFileSync(passwordFile, randomBytes(48).toString('base64url') + '\n', {
         flag: 'wx',
         mode: 0o600,
@@ -66,7 +99,8 @@ export class ResticWorkspaceAdmin {
       passwordStat.isSymbolicLink() ||
       passwordStat.size < 32 ||
       passwordStat.size > 200 ||
-      (passwordStat.mode & 0o077) !== 0
+      (passwordStat.mode & 0o077) !== 0 ||
+      (this.projectScoped && (passwordStat.nlink !== 1 || passwordStat.uid !== process.getuid?.()))
     )
       throw new Error('Unsafe Restic password file');
     return { repository, passwordFile };
@@ -115,8 +149,13 @@ export class ResticWorkspaceAdmin {
   }
 
   async backup(run: Exec = executeFixed): Promise<HostCommandResult> {
-    await this.initialize(run);
     const source = this.files.root;
+    if (this.projectScoped) {
+      checkedDirectory(source);
+      if ((lstatSync(source).mode & 0o077) !== 0)
+        throw new Error('Unsafe project backup payload');
+    }
+    await this.initialize(run);
     // Relative source avoids inaccessible Android ancestor xattrs (/data/data).
     // Node backup uses the same bounded source/port lock as runtime actions.
     // Do not archive ephemeral locks into a future staging-only restore.
@@ -155,7 +194,13 @@ export class ResticWorkspaceAdmin {
       )
         continue;
       if (!snapshot.paths.includes(this.files.root)) continue;
-      if (this.backupTag === 'pockethost-node' && snapshot.paths.length !== 1) continue;
+      if ((this.backupTag === 'pockethost-node' || this.projectScoped) && snapshot.paths.length !== 1)
+        continue;
+      if (
+        this.projectScoped &&
+        (!Array.isArray(snapshot.tags) || !snapshot.tags.includes(this.backupTag))
+      )
+        continue;
       const summary = snapshot.summary as Record<string, unknown> | undefined;
       const logicalBytes = summary?.total_bytes_processed;
       records.push({
@@ -205,7 +250,12 @@ export class ResticWorkspaceAdmin {
     const destination = path.join(this.state, 'restores', 'restore-' + randomUUID());
     mkdirSync(path.dirname(destination), { recursive: true, mode: 0o700 });
     if (existsSync(destination)) throw new Error('Restore staging collision');
-    await this.restic(['restore', id, '--target', destination], run, 600000);
+    if (this.projectScoped) checkedDirectory(path.dirname(destination));
+    await this.restic(
+      ['restore', id, '--target', destination, ...(this.projectScoped ? ['--verify'] : [])],
+      run,
+      600000,
+    );
     if (
       !existsSync(destination) ||
       !statSync(destination).isDirectory() ||
@@ -216,6 +266,7 @@ export class ResticWorkspaceAdmin {
   }
 
   async forget(id: string, run: Exec = executeFixed): Promise<HostCommandResult> {
+    if (this.projectScoped) throw new Error('Project snapshot deletion is not admitted');
     if (!SNAPSHOT_ID.test(id)) throw new RangeError('Invalid Restic snapshot ID');
     const known = await this.snapshots(run);
     if (!known.some((item) => item.id === id)) throw new RangeError('Unknown owned snapshot');
@@ -236,6 +287,7 @@ export class ResticWorkspaceAdmin {
     scope: 'home' | 'prefix' | 'all',
     run: Exec = executeFixed,
   ): Promise<HostCommandResult> {
+    if (this.projectScoped) throw new Error('System backup requires system repository');
     const roots = this.scopeRoots(scope);
     await this.initialize(run);
     if (roots.some((root) => path.dirname(root) !== TERMUX_FILES))
@@ -251,6 +303,10 @@ export class ResticWorkspaceAdmin {
         this.state,
         '--exclude',
         path.relative(TERMUX_FILES, this.state),
+        '--exclude',
+        path.join(os.homedir(), PROJECT_STATE),
+        '--exclude',
+        path.relative(TERMUX_FILES, path.join(os.homedir(), PROJECT_STATE)),
         '--exclude',
         path.join(os.homedir(), BACKUP_EXPORT_FOLDER),
         '--exclude',
@@ -276,6 +332,7 @@ export class ResticWorkspaceAdmin {
     scope: 'home' | 'prefix' | 'all',
     run: Exec = executeFixed,
   ): Promise<ResticSnapshot[]> {
+    if (this.projectScoped) throw new Error('System backup requires system repository');
     const roots = this.scopeRoots(scope);
     const { repository } = this.prepare();
     if (!this.isInitialized(repository)) throw new Error('Restic repository not initialized');
