@@ -124,7 +124,7 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
       setSelection(null); setResult(null); setSaved(null); setChoosing(false)
     }}>Cancel source change</Button>}>
       {!selection && enabled && <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories
-        onManageConnection={() => navigate("/settings/platform")}
+        onManageConnection={() => navigate("/github")}
         onSelectPython={value => { setSelection(value); setResult(null) }} />}
       {selection && <>
         <p className="text-sm break-all">{selection.repository} · {selection.directory || "/"} · {selection.commit.slice(0, 12)}</p>

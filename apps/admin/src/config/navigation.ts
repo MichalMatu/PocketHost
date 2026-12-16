@@ -1,7 +1,7 @@
 import {
   FolderOpen, GitBranch, Globe2,
   LayoutDashboard, ListTree, Plus,
-  Settings, ShieldCheck, Smartphone, Terminal,
+  ShieldCheck, Smartphone, Terminal,
 } from "lucide-react"
 import { serviceWorkspaces } from "@/config/service-workspaces"
 
@@ -32,7 +32,6 @@ export const navGroups = [
       { title: "Android", url: "/shizuku", icon: Smartphone },
       { title: "Termux", url: "/packages", icon: Terminal },
       { title: "Security", url: "/security", icon: ShieldCheck },
-      { title: "Settings", url: "/settings/network", icon: Settings },
     ],
   },
 ]

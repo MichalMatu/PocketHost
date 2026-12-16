@@ -28,8 +28,8 @@ export const routePaths = Object.freeze({
   backups: '/backups',
   agents: '/agents',
   platform: '/settings/platform',
-  network: '/settings/network',
-  appearance: '/settings/appearance',
+  security: '/security',
+  network: '/security/network',
 });
 const isAllowedRoute = (route) =>
   Object.hasOwn(routePaths, route) || Object.hasOwn(detailRoutes, route);

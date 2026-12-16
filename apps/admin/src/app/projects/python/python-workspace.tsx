@@ -117,7 +117,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         readable={enabled} enabled={available} refreshVersion={refreshVersion}
         runtimeRevision={JSON.stringify([project.state, project.activeRelease])} onBusy={onBusy} />
       <PythonArchivePanel project={project} token={token} enabled={available}
-        onBusy={onBusy} onArchived={onArchived} refreshVersion={refreshVersion} />
+        onBusy={onBusy} onArchived={onArchived} onOverview={() => onTab("overview")} refreshVersion={refreshVersion} />
     </>}
     </ProjectWorkspacePanel>
   </ProjectWorkspace>

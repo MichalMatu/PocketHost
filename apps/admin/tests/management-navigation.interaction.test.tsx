@@ -17,7 +17,7 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(new Set(paths).size).toBe(paths.length)
   // Local Agent is a dedicated menu item; guard uniqueness and route coverage
   // instead of a brittle fixed count when legitimate product pages are added.
-  expect(active.length).toBe(12)
+  expect(active.length).toBe(11)
   expect(paths.filter(path => path === "/security")).toHaveLength(1)
   expect(paths.indexOf("/github") + 1).toBe(paths.indexOf("/local-agent"))
   expect(navGroups.map(group => group.label)).toEqual(["Overview", "Hosting", "Management"])
@@ -26,8 +26,11 @@ it("keeps product search and sidebar synchronized with every active management r
   expect(paths).not.toContain("/services/runit")
   expect(paths).not.toContain("/termux/diagnostics")
   expect(allRoutes.some(route => route.path === "/agents")).toBe(true)
-  expect(paths.filter(path => path === "/settings/network")).toHaveLength(1)
-  for (const path of ["/settings/platform", "/settings/appearance"]) {
+  for (const obsolete of ["/settings/appearance", "/settings/network"]) {
+    expect(paths).not.toContain(obsolete)
+    expect(allRoutes.some(route => route.path === obsolete)).toBe(false)
+  }
+  for (const path of ["/settings/platform", "/security/network"]) {
     expect(paths).not.toContain(path)
     expect(allRoutes.some(route => route.path === path)).toBe(true)
   }
@@ -58,7 +61,7 @@ it("keeps product search and sidebar synchronized with every active management r
   render(<MemoryRouter><CommandSearch open onOpenChange={onOpenChange} /></MemoryRouter>)
   expect(await screen.findByText("Termux")).toBeTruthy()
   expect(screen.queryByText("File Manager")).toBeNull()
-  expect(screen.getByText("Settings")).toBeTruthy()
+  expect(screen.queryByText("Settings")).toBeNull()
   expect(screen.getByText("Security")).toBeTruthy()
   expect(screen.getByText("GitHub")).toBeTruthy()
   expect(screen.getByText("Android")).toBeTruthy()
@@ -120,7 +123,7 @@ it("keeps exactly one sidebar section active across workspace navigation and his
     ["/github", "GitHub"], ["/local-agent?tab=tasks", "Local Agent"], ["/local-agent?tab=api", "Local Agent"],
     ["/shizuku?tab=phone-settings", "Android"], ["/shizuku?tab=diagnostics", "Android"],
     ["/packages", "Termux"], ["/files", "Termux"], ["/terminal", "Termux"], ["/backups", "Termux"],
-    ["/security", "Security"], ["/settings/platform", "Termux"], ["/settings/network", "Settings"], ["/settings/appearance", "Settings"],
+    ["/security", "Security"], ["/settings/platform", "Termux"], ["/security/network", "Security"],
     ["/hosting/new", "Add project"], ["/sites/new", "Add project"], ["/projects/new", "Add project"],
     ["/sites", "Static websites"], ["/sites/site-123", "Static websites"],
     ["/projects", "Node.js applications"], ["/projects/node-123?tab=logs", "Node.js applications"],

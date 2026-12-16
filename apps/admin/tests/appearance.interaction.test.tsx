@@ -1,5 +1,4 @@
 import * as React from "react"
-import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -12,15 +11,6 @@ vi.mock("@/hooks/use-theme", () => ({
   useTheme: () => ({ theme: "light", setTheme: theme.setTheme }),
 }))
 
-vi.mock("@/components/layouts/base-layout", () => ({
-  BaseLayout: ({ children, composition, title, onRefresh }: { children: React.ReactNode; composition?: string; title?: string; onRefresh?: () => void }) => <main data-composition={composition}>
-    <h1 className="sr-only">{title}</h1>
-    {onRefresh && <button onClick={onRefresh}>Refresh</button>}
-    {children}
-  </main>,
-}))
-
-import AppearanceSettings from "@/app/settings/appearance/page"
 import { ModeToggle } from "@/components/mode-toggle"
 import { ThemeTab } from "@/components/theme-customizer/theme-tab"
 
@@ -95,20 +85,5 @@ it("selects dark mode directly from the theme customization tab", () => {
   fireEvent.click(screen.getByRole("button", { name: "Light" }))
   expect(theme.setTheme).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole("button", { name: "Dark" }))
-  expect(theme.setTheme).toHaveBeenCalledWith("dark")
-})
-
-it("uses the standard card layout and changes the local theme without a network refresh", () => {
-  theme.setTheme.mockClear()
-  render(<MemoryRouter><AppearanceSettings /></MemoryRouter>)
-  expect(screen.getByRole("main").getAttribute("data-composition")).toBe("standard")
-  expect(screen.getByRole("heading", { name: "Appearance" }).className).toBe("sr-only")
-  expect(screen.getByRole("navigation", { name: "Settings sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/settings/appearance")
-  const card = screen.getByRole("region", { name: "Color theme" })
-  expect(card.getAttribute("data-slot")).toBe("card")
-  expect(within(card).getByRole("button", { name: "Light" }).getAttribute("aria-pressed")).toBe("true")
-  expect(within(card).getByRole("button", { name: "Dark" }).getAttribute("aria-pressed")).toBe("false")
-  expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull()
-  fireEvent.click(within(card).getByRole("button", { name: "Dark" }))
   expect(theme.setTheme).toHaveBeenCalledWith("dark")
 })

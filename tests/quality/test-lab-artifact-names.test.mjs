@@ -33,8 +33,8 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
     'backups',
     'agents',
     'platform',
+    'security',
     'network',
-    'appearance',
   ]) {
     for (const viewport of ['mobile', 'tablet', 'desktop']) {
       const top = screenshotName(route, viewport);
@@ -114,12 +114,13 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'backups',
     'agents',
     'platform',
+    'security',
     'network',
-    'appearance',
   ]);
   assert.equal(routePaths.monitoring, '/observability');
   assert.equal(routePaths.phone, '/phone-settings');
-  assert.equal(routePaths.appearance, '/settings/appearance');
+  assert.equal(routePaths.security, '/security');
+  assert.equal(routePaths.network, '/security/network');
   assert.equal(new Set(Object.values(routePaths)).size, Object.keys(routePaths).length);
   assert.equal(routePaths.pythonprojects, '/projects?runtime=python');
   assert.equal(routePaths.addpython, '/projects/new?runtime=python');

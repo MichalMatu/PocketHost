@@ -125,7 +125,7 @@ before migrating each route. No real mutations for visual QA.
 - **Services:** /services/runit is the single sidebar entry (observed/desired, owned/protected, lifecycle, autostart and manual health/recovery disclosures); contextual /services/cloudflare, /services/ssh, /services/mqtt and generic /services/:serviceId (known/unknown). Terminal local/SSH views mount only one interactive shell at a time. Compatibility aliases /services/autostart, /services/hosting and /services/health redirect to their canonical workspaces, not separate lab capture targets.
 - **Agent:** /local-agent (Overview, Tasks & activity, Live console, Control, Diagnostics).
 - **Tools:** /shizuku (apps/packages/permissions/processes/services/shell); /phone-settings; /packages (installed/available/filter/review); /files (browse/import/editor); /terminal (inactive/connected); /backups (archive/restore review).
-- **Automation/settings:** /agents; /settings/platform; /settings/network; /settings/appearance (modes, customizer, sidebar).
+- **Security and platform:** /security (access controls), /security/network (LAN access), /settings/platform (contextual platform screen); /agents. Theme modes are available in the global header only.
 - **Additional:** retired /owned-site and catch-all 404; redirects /, /termux, /system; global search, mobile sidebar, navigation loading/error, focus and dialog/sheet states.
 
 Record route/state, reference, divergence, before/after capture IDs,

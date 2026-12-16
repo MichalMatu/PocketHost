@@ -1,6 +1,6 @@
 import * as React from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 
 vi.mock("@/components/layouts/base-layout", () => ({
@@ -9,6 +9,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import ProjectsPage from "@/app/projects/page"
+import { PythonSourceReview } from "@/app/projects/python/python-source-review"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -96,3 +97,17 @@ it.each([[false, false], [true, false], [false, true]])("stages or deploys the p
     "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
   ])
 }, 15000)
+
+it("takes Python source setup to the actual GitHub connection workspace", async () => {
+  function LocationProbe() { return <output>{useLocation().pathname}</output> }
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({ configured: false, login: null }) }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&tab=source"]}>
+    <PythonSourceReview initial={null} token="" enabled /><LocationProbe />
+  </MemoryRouter>)
+  const manage = await screen.findByRole("button", { name: "Manage GitHub connection" }) as HTMLButtonElement
+  await waitFor(() => expect(manage.disabled).toBe(false))
+  fireEvent.click(manage)
+  expect(screen.getByText("/github")).toBeTruthy()
+  expect(fetcher.mock.calls).toHaveLength(1)
+})

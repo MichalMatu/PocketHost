@@ -9,6 +9,7 @@ vi.mock("@/components/layouts/base-layout", () => ({
 }))
 
 import ProjectsPage from "@/app/projects/page"
+import { PythonArchivePanel } from "@/app/projects/python/python-archive-panel"
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -98,4 +99,20 @@ it("keeps a refused Python archive visible and blocks retry until refresh", asyn
   expect(screen.getByRole("heading", { name })).toBeTruthy()
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "DELETE")).toHaveLength(0)
+})
+
+it("points an unknown Python runtime to Stop and verify without enabling the archive", () => {
+  const overview = vi.fn()
+  const archive = vi.fn()
+  const release = "r-" + "a".repeat(32)
+  render(<PythonArchivePanel project={{ schema: 1, id: "python-" + "7".repeat(32),
+    name: "Fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+    candidateRelease: release, activeRelease: release, lastGoodRelease: null, previousGoodRelease: null,
+    state: "unknown", port: 19400, metrics: null }} token="" enabled onBusy={vi.fn()} onArchived={archive}
+    onOverview={overview} refreshVersion={0} />)
+  expect((screen.getByRole("button", { name: "Archive project" }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText(/Open Overview, then choose Stop and verify/)).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Open Overview" }))
+  expect(overview).toHaveBeenCalledOnce()
+  expect(archive).not.toHaveBeenCalled()
 })

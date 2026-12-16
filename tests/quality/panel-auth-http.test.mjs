@@ -126,6 +126,7 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
     '/archives',
     '/project-backups',
     '/backups',
+    '/security/network',
   ]) {
     assert.deepEqual(await (await get(path)).json(), { owner: false });
     assert.equal((await fetch(origin + path, { method: 'HEAD' })).status, 200);
@@ -139,6 +140,9 @@ test('actual HTTP boundary preserves preactivation, refuses anonymous and spoofe
   }
   assert.equal((await get('/termux/diagnostics/unreviewed')).status, 401);
   assert.equal((await get('/termux/diagnostics/processes/extra')).status, 401);
+  for (const path of ['/settings/network', '/settings/appearance', '/security/network/extra']) {
+    assert.equal((await get(path)).status, 401);
+  }
   assert.equal((await get('/archives/extra')).status, 401);
   assert.equal((await get('/project-backups/extra')).status, 401);
   assert.equal((await get('/node_modules/vite/dist/client/env.mjs')).status, 200);

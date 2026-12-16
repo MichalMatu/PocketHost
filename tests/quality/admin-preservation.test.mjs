@@ -46,9 +46,8 @@ const productPaths = [
   '/deployments',
   '/projects',
   '/runtime-logs',
-  '/settings/network',
+  '/security/network',
   '/settings/platform',
-  '/settings/appearance',
   '*',
 ];
 
@@ -148,8 +147,8 @@ test('Services menu uses one generic registry without duplicated hosted-app navi
   for (const id of ['cloudflare', 'ssh', 'mqtt']) {
     assert.ok(routes.includes('path: "/services/' + id + '"'));
   }
-  assert.match(navigation, /title: "Settings", url: "\/settings\/network"/);
-  assert.doesNotMatch(navigation, /url: "\/settings\/(platform|appearance)"/);
+  assert.match(navigation, /title: "Security", url: "\/security"/);
+  assert.doesNotMatch(navigation, /title: "Settings"|url: "\/settings\//);
 });
 
 test('PocketHost dashboard is home without any sample dashboard route', () => {

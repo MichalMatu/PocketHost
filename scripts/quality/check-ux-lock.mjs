@@ -244,11 +244,59 @@ function approvedDiagnosticsNavigation(source, kind) {
   return source;
 }
 
+// Owner requested the Network access move into Security on 16 December.
+// Exact network move and retirement of the duplicate appearance page.
+const retiredSettingsAppearance = 'apps/admin/src/app/settings/appearance/page.tsx';
+const networkAccessEdits = {
+  navigation: [
+    ['      { title: "Settings", url: "/settings/network", icon: Settings },\n', ''],
+    ['  Settings, ShieldCheck, Smartphone, Terminal,\n', '  ShieldCheck, Smartphone, Terminal,\n'],
+  ],
+  active: [
+    ['{ isSettingsWorkspacePath, isTermuxWorkspacePath }', '{ isTermuxWorkspacePath }'],
+    [
+      '(url === "/settings/network" && isSettingsWorkspacePath(location.pathname))',
+      '(url === "/security" && location.pathname === "/security/network")',
+    ],
+  ],
+  routes: [
+    [
+      '  { path: "/settings/network", lazy: page(() => import("@/app/settings/network/page")) },\n',
+      '',
+    ],
+    [
+      '  { path: "/settings/appearance", lazy: page(() => import("@/app/settings/appearance/page")) },\n',
+      '',
+    ],
+    [
+      '  { path: "/security", lazy: page(() => import("@/app/security/page")) },',
+      '  { path: "/security", lazy: page(() => import("@/app/security/page")) },\n  { path: "/security/network", lazy: page(() => import("@/app/settings/network/page")) },',
+    ],
+  ],
+  workspace: [
+    [
+      'export const settingsWorkspaceItems = [\n  { label: "Network access", to: "/settings/network" },\n  { label: "Appearance", to: "/settings/appearance" },\n] as const\n\nexport function isSettingsWorkspacePath(path: string) {\n  return settingsWorkspaceItems.some(item => item.to === path)\n}',
+      'export const securityWorkspaceItems = [\n  { label: "Access controls", to: "/security" },\n  { label: "Network access", to: "/security/network" },\n] as const',
+    ],
+  ],
+};
+
+function approvedNetworkAccessMove(source, kind) {
+  if (!source) return null;
+  for (const [anchor, replacement] of networkAccessEdits[kind]) {
+    if (source.split(anchor).length !== 2) return null;
+    source = source.replace(anchor, replacement);
+  }
+  return source;
+}
+
 export function uxPathPolicy(file, status) {
   if (file === 'package.json' || file === 'package-lock.json' || file.startsWith('src/ui/'))
     return 'frozen dependency or shared UI';
   if (!file.startsWith('apps/admin/')) return null;
   if (file.startsWith('apps/admin/tests/') || plugin.test(file)) return null;
+  if (file === retiredSettingsAppearance)
+    return status === 'D' ? null : 'Superseded Appearance page may only be removed';
   if (approvedSecurityRemovals.has(file))
     return status === 'D' ? null : 'Superseded project-local Security path may only be removed';
   if (approvedDemoRemovals.has(file))
@@ -280,7 +328,12 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
       errors.push(file + ': ' + reason);
       continue;
     }
-    if (approvedDemoRemovals.has(file) || approvedSecurityRemovals.has(file)) continue;
+    if (
+      file === retiredSettingsAppearance ||
+      approvedDemoRemovals.has(file) ||
+      approvedSecurityRemovals.has(file)
+    )
+      continue;
     if (file === 'apps/admin/src/components/layouts/base-layout.tsx') {
       const before = readBefore(file);
       const anchor = '        refreshDisabled={refreshDisabled}\n';
@@ -325,6 +378,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
                 backupsRoute,
             )
           : null;
+      const networkRoutes = approvedNetworkAccessMove(splitBackupsRoute, 'routes');
       const panelAuthVite = approvedPanelAuthVite(pythonRegistration);
       const privateTerminalVite = panelAuthVite?.replace(
         'target: "http://127.0.0.1:18798", changeOrigin: true, ws: true, bypass: panelAuth.terminalBypass',
@@ -337,6 +391,7 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         actual !== securityRoute &&
         actual !== diagnosticsRoute &&
         actual !== splitBackupsRoute &&
+        actual !== networkRoutes &&
         actual !== panelAuthVite &&
         actual !== privateTerminalVite
       )
@@ -378,7 +433,8 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         (readAfter(file) !== expected &&
           readAfter(file) !== diagnostics &&
           readAfter(file) !== flat &&
-          readAfter(file) !== splitBackups)
+          readAfter(file) !== splitBackups &&
+          readAfter(file) !== approvedNetworkAccessMove(splitBackups, 'workspace'))
       )
         errors.push(file + ': unrelated change outside the approved Termux workspace move');
       continue;
@@ -399,13 +455,18 @@ export function inspectUxChanges(changes, readBefore, readAfter) {
         settingsLanding,
         file.endsWith('navigation.ts') ? 'navigation' : 'active',
       );
+      const network = approvedNetworkAccessMove(
+        diagnostics,
+        file.endsWith('navigation.ts') ? 'navigation' : 'active',
+      );
       if (
         before.split(anchor).length !== 2 ||
         (actual !== expected &&
           actual !== githubNavigation &&
           actual !== securityNavigation &&
           actual !== settingsLanding &&
-          actual !== diagnostics)
+          actual !== diagnostics &&
+          actual !== network)
       )
         errors.push(file + ': unrelated change outside the approved navigation edits');
       continue;

@@ -60,13 +60,13 @@ Canonical `/projects/:id`; legacy `/projects?project=:id`. Validated `?tab=` que
 
 ## Management
 
-| Menu entry  | Route                | Responsibility                                                |
-| ----------- | -------------------- | ------------------------------------------------------------- |
-| Services    | `/services/runit`    | Owned and protected service inventory and contextual details. |
-| Local Agent | `/local-agent`       | Dedicated supervisor and task/console/diagnostic workspace.   |
-| Android     | `/shizuku`           | Shizuku and Android inventory, phone settings.                |
-| Termux      | `/packages`          | Packages, Files, Terminal and Backups.                        |
-| Settings    | `/settings/platform` | Platform, Network access and Appearance.                      |
+| Menu entry  | Route             | Responsibility                                                |
+| ----------- | ----------------- | ------------------------------------------------------------- |
+| Services    | `/services/runit` | Owned and protected service inventory and contextual details. |
+| Local Agent | `/local-agent`    | Dedicated supervisor and task/console/diagnostic workspace.   |
+| Android     | `/shizuku`        | Shizuku and Android inventory, phone settings.                |
+| Termux      | `/packages`       | Packages, Files, Terminal and Backups.                        |
+| Security    | `/security`       | Owner access controls and access to the panel over LAN.       |
 
 ### Services
 
@@ -89,13 +89,12 @@ Android: `/shizuku`, with contextual inventory and diagnostic sections; legacy `
 
 Legacy `/host` redirects to Packages; `/projects/backups` redirects to Backups.
 
-### Automation and Settings
+### Security and platform
 
-| Settings section | Route                  | Responsibility                                            |
-| ---------------- | ---------------------- | --------------------------------------------------------- |
-| Platform         | `/settings/platform`   | Git checkout, GitHub account and Termux:Boot observation. |
-| Network access   | `/settings/network`    | Private gateway/interfaces and guarded LAN settings.      |
-| Appearance       | `/settings/appearance` | Existing theme selection.                                 |
+- `/security`: owner account and access controls.
+- `/security/network`: private gateway and interfaces, with guarded LAN access settings.
+- `/settings/platform`: contextual platform screen for Git checkout, GitHub account and Termux:Boot observation.
+- The theme selector lives in the header only. The old global Settings routes are not registered or redirected.
 
 Global shell: sidebar/logo, command search and existing appearance controls. `/`, `/termux`, `/system` redirect to Dashboard; other unregistered paths use not-found.
 

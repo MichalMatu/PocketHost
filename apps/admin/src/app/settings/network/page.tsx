@@ -1,7 +1,7 @@
 import { RefreshStatus } from "@/components/refresh-status"
 import * as React from "react"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
-import { settingsWorkspaceItems } from "@/config/management-workspaces"
+import { securityWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Badge } from "@/components/ui/badge"
@@ -96,7 +96,7 @@ export default function NetworkAccessPage() {
   }
   return (
     <StandardPageLayout title="Network Access" refreshDisabled={busy} refreshPending={reading} onRefresh={() => void refresh()}>
-    <WorkspaceNavigation label="Settings sections" items={settingsWorkspaceItems} active="/settings/network" />
+    <WorkspaceNavigation label="Security sections" items={securityWorkspaceItems} active="/security/network" />
         <Card>
           <CardHeader>
             <CardTitle><h2>Admin network access</h2></CardTitle>
@@ -135,7 +135,7 @@ export default function NetworkAccessPage() {
                 )}
                 {status?.siteUrl && <p className="text-xs text-muted-foreground">Static site addresses are available in Hosting.</p>}
             <p className="text-muted-foreground text-xs">
-              No login or HTTPS. Use only on trusted private Wi-Fi, without router port forwarding.
+              Home LAN uses HTTP. Login is managed in Security. Use trusted private Wi-Fi and do not forward these ports on your router.
             </p>
           </CardContent>
         </Card>

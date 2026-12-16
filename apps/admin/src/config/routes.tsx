@@ -57,6 +57,7 @@ export const routes: RouteObject[] = [
   { path: "/github", lazy: page(() => import("@/app/github/page")) },
   { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },
   { path: "/security", lazy: page(() => import("@/app/security/page")) },
+  { path: "/security/network", lazy: page(() => import("@/app/settings/network/page")) },
   { path: "/archives", lazy: page(() => import("@/app/termux/backups-page")) },
   { path: "/project-backups", lazy: page(() => import("@/app/termux/backups-page")) },
   { path: "/backups", lazy: page(() => import("@/app/termux/backups-page")) },
@@ -78,9 +79,7 @@ export const routes: RouteObject[] = [
   { path: "/runtime-logs", lazy: page(() => import("@/app/runtime-logs/page")) },
   // PocketHost management dashboard and settings.
   { path: "/dashboard", lazy: page(() => import("@/app/termux/system-page")) },
-  { path: "/settings/network", lazy: page(() => import("@/app/settings/network/page")) },
   { path: "/settings/platform", lazy: page(() => import("@/app/settings/platform/page")) },
-  { path: "/settings/appearance", lazy: page(() => import("@/app/settings/appearance/page")) },
   // Catch-all route for 404
   { path: "*", lazy: page(() => import("@/app/errors/not-found/page")) },
 ]

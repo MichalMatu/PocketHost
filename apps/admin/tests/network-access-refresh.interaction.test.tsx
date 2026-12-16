@@ -34,7 +34,7 @@ describe("Network Access manual refresh", () => {
     vi.stubGlobal("fetch", fetcher)
     render(<MemoryRouter><NetworkAccessPage /></MemoryRouter>)
 
-    expect(screen.getByRole("navigation", { name: "Settings sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/settings/network")
+    expect(screen.getByRole("navigation", { name: "Security sections" }).querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/security/network")
     const link = await screen.findByRole("link", { name: live.adminUrl })
     expect(link.getAttribute("href")).toBe(live.adminUrl)
     expect(link.getAttribute("target")).toBe("_blank")

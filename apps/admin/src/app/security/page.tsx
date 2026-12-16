@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
+import { securityWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -38,6 +40,7 @@ export default function SecurityPage() {
   const next = status?.selectedMode === "trusted-lan" ? "protected" : "trusted-lan"
   return <StandardPageLayout title="Security" onRefresh={() => void refresh()}
     refreshDisabled={busy || loading} refreshPending={loading}>
+    <WorkspaceNavigation label="Security sections" items={securityWorkspaceItems} active="/security" />
     <PanelAccountCard />
     <Card>
       <CardHeader><CardTitle><h2>Hosting access</h2></CardTitle></CardHeader>

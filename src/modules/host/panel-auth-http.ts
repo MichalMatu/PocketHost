@@ -43,6 +43,7 @@ const SHELL = new Set([
   '/github',
   '/local-agent',
   '/security',
+  '/security/network',
   '/archives',
   '/project-backups',
   '/backups',
@@ -59,9 +60,7 @@ const SHELL = new Set([
   '/projects/diagnostics',
   '/runtime-logs',
   '/dashboard',
-  '/settings/network',
   '/settings/platform',
-  '/settings/appearance',
 ]);
 const BOOT_ASSETS = new Set([
   '/@vite/client',
