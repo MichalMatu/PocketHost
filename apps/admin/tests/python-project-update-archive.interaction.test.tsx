@@ -47,7 +47,15 @@ it("checks Python branch heads explicitly and reviews a different pinned commit 
   })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=source"]}><ProjectsPage /></MemoryRouter>)
-  const check = await screen.findByRole("button", { name: "Check GitHub updates" })
+  // A8 must settle the catalog and staged-release reads before the branch action appears.
+  await waitFor(() => {
+    expect(fetcher.mock.calls.map(([url]) => url)).toContain("/api/v1/python-projects/" + id + "/releases/" + release)
+    expect(screen.getByLabelText("Staged source")).toBeTruthy()
+  }, { timeout: 5000, onTimeout: error => new Error(
+    error.message + "\nRequests: " + JSON.stringify(fetcher.mock.calls.map(([url]) => url)) +
+    "\nVisible text: " + document.body.textContent?.slice(0, 1800),
+  ) })
+  const check = screen.getByRole("button", { name: "Check GitHub updates" })
   expect(fetcher.mock.calls.filter(([url]) => url === "/api/v1/termux-admin")).toHaveLength(0)
   fireEvent.click(check)
   const branch = await screen.findByRole("combobox", { name: "Branch" })
