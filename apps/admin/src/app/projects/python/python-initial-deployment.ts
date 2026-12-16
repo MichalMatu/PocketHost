@@ -1,10 +1,11 @@
 import { applyPythonDeployment, type PythonCatalog, type PythonDeploymentRelease, type PythonProject } from "./python-project-client"
 
-type Phase = "Preparing dependencies and build" | "Provisioning application" | "Starting application"
+export const pythonDeploymentSteps = ["Preparing dependencies and build", "Provisioning application", "Starting application"] as const
+export type PythonDeploymentPhase = typeof pythonDeploymentSteps[number]
 
 export async function deployInitialPythonApplication(
   project: PythonProject, detail: PythonDeploymentRelease, token: string, directories: string[],
-  onPhase: (phase: Phase) => void, onVerified: (catalog: PythonCatalog) => void,
+  onPhase: (phase: PythonDeploymentPhase) => void, onVerified: (catalog: PythonCatalog) => void,
 ): Promise<void> {
   const release = project.candidateRelease
   if (!release || detail.id !== release || project.state !== "not-provisioned" ||

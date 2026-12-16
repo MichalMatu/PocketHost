@@ -5,7 +5,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { deleteRelease, verifyPrunedInventory } from "../../hosting/release-prune"
 import { PythonReleaseHistory } from "./python-release-history"
 import { HostingLoading } from "@/components/hosting-loading"
-import { deployInitialPythonApplication } from "./python-initial-deployment"
+import { deployInitialPythonApplication, type PythonDeploymentPhase } from "./python-initial-deployment"
+import { PythonDeploymentProgress } from "./python-deployment-progress"
 import { readPythonRelease, readPythonReleaseInventory, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 import { suggestPythonDataDirectories } from "./python-data-directories"
@@ -19,6 +20,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const [settledKey, setSettledKey] = useState("")
   const [busy, setBusy] = useState(false)
   const [phase, setPhase] = useState("")
+  const [initialPhase, setInitialPhase] = useState<PythonDeploymentPhase | null>(null)
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState("")
   const [directoryDraft, setDirectoryDraft] = useState<{ release: string; value: string } | null>(null)
@@ -66,10 +68,11 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
     setBusy(true)
     onBusy(true)
     setError("")
+    setInitialPhase(null)
     try {
       if (action === "initial-deploy") {
         if (!detail) throw new Error("No reviewed release.")
-        await deployInitialPythonApplication(project, detail, token, paths, setPhase, onChanged)
+        await deployInitialPythonApplication(project, detail, token, paths, setInitialPhase, onChanged)
         onStarted()
       } else {
         setPhase(action === "prepare" ? "Preparing dependencies and build" : "Host operation in progress")
@@ -157,7 +160,8 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
             {prior && prior !== project.activeRelease && <Button variant="outline" disabled={disabled || !compatible} onClick={() => void apply("rollback")}>Rollback release</Button>}
           </div>
         </div>}
-      {busy && <p role="status" className="text-sm text-muted-foreground">{phase}…</p>}
+      {initialPhase && <PythonDeploymentProgress phase={initialPhase} failed={!busy && uncertain} />}
+      {busy && !initialPhase && phase && <p role="status" className="text-sm text-muted-foreground">{phase}…</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </CardContent>
   </Card>

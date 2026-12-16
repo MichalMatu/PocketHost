@@ -4,7 +4,10 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { reviewPythonRuntimeSelection, reviewPythonHttpSelection } from "../../../../../../src/shared/python-runtime-selection"
 import { reviewPythonDataSelection } from "../../../../../../src/shared/python-data-selection"
-import { stagePythonSource, type PythonStageConfig, type PythonSourcePreview, type PythonProject, type PythonCatalog } from "./python-project-client"
+import { deployInitialPythonApplication, type PythonDeploymentPhase } from "./python-initial-deployment"
+import { PythonDeploymentProgress } from "./python-deployment-progress"
+import { suggestPythonDataDirectories } from "./python-data-directories"
+import { readPythonRelease, stagePythonSource, type PythonStageConfig, type PythonSourcePreview, type PythonProject, type PythonCatalog, type PythonDeploymentRelease } from "./python-project-client"
 
 const lines = (text: string) => text.split("\n").map(line => line.trim()).filter(Boolean)
 function pairs(text: string): Record<string, string> {
@@ -26,16 +29,16 @@ function bindings(text: string) {
   })
 }
 
-export function PythonStageForm({ project, preview, token, enabled, onStaged, onBusy, onUncertain }: {
-  project: PythonProject; preview: PythonSourcePreview; token: string; enabled: boolean
-  onStaged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void; onUncertain?: () => void
+export function PythonStageForm({ project, preview, previous, token, enabled, onStaged, onBusy, onUncertain }: {
+  project: PythonProject; preview: PythonSourcePreview; previous?: PythonDeploymentRelease; token: string; enabled: boolean
+  onStaged: (catalog: PythonCatalog, started?: boolean) => void; onBusy: (busy: boolean) => void; onUncertain?: () => void
 }) {
-  const [entrypoint, setEntrypoint] = useState(preview.plan?.entrypoint ?? "")
-  const [requirements, setRequirements] = useState(preview.plan?.requirementsFile ?? "")
-  const [frontend, setFrontend] = useState(preview.plan?.frontend?.directory ?? "")
+  const [entrypoint, setEntrypoint] = useState(previous?.source.entrypoint ?? preview.plan?.entrypoint ?? "")
+  const [requirements, setRequirements] = useState(previous ? previous.source.requirementsFile ?? "" : preview.plan?.requirementsFile ?? "")
+  const [frontend, setFrontend] = useState(previous ? previous.source.frontendDirectory ?? "" : preview.plan?.frontend?.directory ?? "")
   const [build, setBuild] = useState(preview.frontendBuild ?? "")
   const [commands, setCommands] = useState(Object.entries(preview.frontendCommands ?? {}).map(([command, pkg]) => command + "=" + pkg).join("\n"))
-  const [packages, setPackages] = useState(preview.guestPackageSuggestions.join("\n"))
+  const [packages, setPackages] = useState((previous?.guestPackages ?? preview.guestPackageSuggestions).join("\n"))
   const [packageHints, setPackageHints] = useState(preview.guestPackageSuggestions.length > 0)
   const [args, setArgs] = useState("")
   const [initialization, setInitialization] = useState("")
@@ -43,11 +46,15 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   const [port, setPort] = useState(preview.httpSuggestions?.portEnvironment ?? "PORT")
   const [health, setHealth] = useState(preview.httpSuggestions?.readinessPath ?? "/health")
   const [suggested, setSuggested] = useState(Boolean(preview.httpSuggestions))
-  const [fixed, setFixed] = useState(false)
-  const [data, setData] = useState("")
+  const [fixed, setFixed] = useState(previous?.data?.layout === "persistent-working-root")
+  const [data, setData] = useState(previous?.data?.layout === "persistent-working-root" ? previous.data.paths.join("\n") :
+    previous?.data?.bindings.map(item => [item.environment, item.path, item.format].join(" ")).join("\n") ?? "")
   const [environment, setEnvironment] = useState("")
-  const [advanced, setAdvanced] = useState(Boolean(preview.plan?.frontend) || packageHints)
+  const [advanced, setAdvanced] = useState(Boolean(previous) || !preview.plan?.entrypoint || Boolean(preview.plan?.frontend))
   const [busy, setBusy] = useState(false)
+  const [deployPhase, setDeployPhase] = useState<PythonDeploymentPhase | null>(null)
+  const [deploying, setDeploying] = useState(false)
+  const first = project.state === "not-provisioned" && !project.activeRelease && project.port === null
   const [uncertain, setUncertain] = useState(false)
   const [error, setError] = useState("")
   const flight = useRef(false)
@@ -66,9 +73,11 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
     if (packages === preview.guestPackageSuggestions.join("\n")) setPackages("")
     setPackageHints(false)
   }
-  const stage = async () => {
-    if (disabled || flight.current) return
+  const stage = async (start: boolean) => {
+    if (disabled || flight.current || (start && !first)) return
     setError("")
+    setDeployPhase(null)
+    setDeploying(false)
     let config: PythonStageConfig
     try {
       const runtime = reviewPythonRuntimeSelection(preview.paths, {
@@ -92,11 +101,20 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
     setBusy(true)
     onBusy(true)
     try {
-      onStaged(await stagePythonSource(project, preview, config, token))
+      setDeploying(start)
+      let latest = await stagePythonSource(project, preview, config, token)
+      if (start) {
+        const next = latest.projects.find(item => item.id === project.id)
+        if (!next?.candidateRelease) throw new Error("Staged source not verified.")
+        const detail = await readPythonRelease(next.id, next.candidateRelease, token)
+        await deployInitialPythonApplication(next, detail, token, suggestPythonDataDirectories(detail.data), setDeployPhase, catalog => { latest = catalog })
+      }
+      onStaged(latest, start)
     } catch {
       setUncertain(true)
       onUncertain?.()
-      setError("Staging could not be confirmed. Refresh and inspect the candidate before reviewing source again.")
+      setError(start ? "Deployment could not be confirmed. Refresh and inspect Deployments and Logs before trying again." :
+        "Staging could not be confirmed. Refresh and inspect the candidate before reviewing source again.")
     } finally {
       flight.current = false
       setBusy(false)
@@ -105,7 +123,8 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
   }
   return <section aria-label="Python application configuration" className="space-y-3 border-t pt-3">
     <h3 className="font-semibold">Application configuration</h3>
-    <p className="text-sm text-muted-foreground">{suggested ? "HTTP settings suggested from the pinned source. Review or edit them before saving." : "Review the entrypoint and HTTP settings; default values may need editing."} Staging saves the configuration without running the application.</p>
+    <p className="text-sm text-muted-foreground">{suggested ? "Settings suggested from the pinned source." : "Review the HTTP settings for this application."} If the app needs a database or initialization, configure it before starting.</p>
+    {previous && <p className="text-sm text-muted-foreground">The pinned source and data paths are retained. Review custom values again; environment secrets are not copied.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1 text-sm">Python entrypoint<Input value={entrypoint} disabled={disabled} onChange={event => changeEntrypoint(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Requirements file (optional)<Input value={requirements} disabled={disabled} onChange={event => changeRequirements(event.target.value)} /></label>
@@ -126,11 +145,20 @@ export function PythonStageForm({ project, preview, token, enabled, onStaged, on
       <label className="grid gap-1 text-sm">Initialization arguments (optional, one per line)<Textarea value={initialization} disabled={disabled} onChange={event => setInitialization(event.target.value)} /></label>
       <label className="grid gap-1 text-sm">Application environment (NAME=value, one per line)<Textarea value={environment} disabled={disabled} onChange={event => setEnvironment(event.target.value)} /></label>
     </div>}
+    {advanced && <div className="space-y-2 border-t pt-3">
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={fixed} disabled={disabled} onChange={event => { setFixed(event.target.checked); setData("") }} />Use persistent working directory</label>
     <label className="grid gap-1 text-sm">{fixed ? "Persistent relative paths (one per line)" : "Data bindings (NAME relative/path path or sqlite-url)"}
       <Textarea value={data} disabled={disabled} onChange={event => setData(event.target.value)} />
     </label>
+    </div>}
+    {deploying && (deployPhase ? <PythonDeploymentProgress phase={deployPhase} failed={!busy && uncertain} /> :
+      <p role="status" className="text-sm text-muted-foreground">{busy ? "Staging source…" : "Staging was not confirmed."}</p>)}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage()}>{busy ? "Saving configuration…" : "Save configuration & continue"}</Button>
+    <div className="flex flex-wrap gap-2">
+      {first && <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage(true)}>Deploy &amp; start</Button>}
+      <Button variant={first ? "outline" : "default"} disabled={disabled || !entrypoint.trim()} onClick={() => void stage(false)}>
+        {busy && !deploying ? "Saving configuration…" : "Save configuration & continue"}
+      </Button>
+    </div>
   </section>
 }

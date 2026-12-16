@@ -97,69 +97,6 @@ it("reviews pinned Python source without staging or running it", async () => {
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1)
 })
 
-it.each([false, true])("stages reviewed Python settings and confirms pinned candidate without starting (frontend=%s)", async frontend => {
-  const id = "python-" + "d".repeat(32)
-  const release = "r-" + "b".repeat(32)
-  const selection = { repository: "fixture/python", commit: "a".repeat(40), directory: "" }
-  let staged = false
-  const identity = () => ({ schema: 1, id, name: "Python fixture", kind: "python",
-    createdAt: "2026-12-10T00:00:00Z", candidateRelease: staged ? release : null })
-  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
-    if (url.endsWith("/github/preview")) return { ok: true, json: async () => ({ preview: {
-      ...selection, paths: frontend ? ["server.py", "frontend/package.json", "frontend/package-lock.json"] : ["server.py"], bytes: 42,
-      frontendBuild: frontend ? "npm run typecheck && vite build" : null,
-      frontendCommands: frontend ? { tsc: "typescript", vite: "vite" } : null,
-      httpSuggestions: frontend ? { hostEnvironment: "APP_HOST", portEnvironment: "APP_PORT", readinessPath: "/api/health/ready" } : null,
-      plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: [],
-        requirementsFile: null, frontend: frontend ? { directory: "frontend", npmLock: true } : null, issues: [] },
-    } }) }
-    if (url.endsWith("/stage")) {
-      expect(JSON.parse(String(options?.body))).toEqual({
-        ...selection, expectedCandidate: null,
-        runtime: { source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: frontend ? "frontend" : null },
-          profile: "debian12-arm64", guestPackages: [], entrypointArgs: [], initializationArgs: null },
-        http: frontend ? { hostEnvironment: "APP_HOST", portEnvironment: "APP_PORT", readinessPath: "/api/health/ready" } : { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
-        data: { layout: "environment", bindings: [] }, frontend: frontend ? { reviewedBuildScript: "npm run typecheck && vite build", reviewedCommands: { tsc: "typescript", vite: "vite" } } : null, environment: {},
-      })
-      staged = true
-      return { ok: true, json: async () => ({ project: identity() }) }
-    }
-    if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
-      ...selection, id: release, preparation: "not-prepared", files: ["server.py"], profile: "debian12-arm64",
-      initializationReviewed: false, guestPackages: [],
-      source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
-    } }) }
-    if (url.endsWith("/releases")) return { ok: true, json: async () => ({ project: {
-      ...identity(), state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
-    }, releases: [release] }) }
-    expect(url).toBe("/api/v1/python-projects/")
-    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
-      ...identity(), state: "not-provisioned", port: null, activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
-    }] }) }
-  })
-  vi.stubGlobal("fetch", fetcher)
-  render(<MemoryRouter initialEntries={[{ pathname: "/projects", search: "?runtime=python&project=" + id,
-    state: selection }]}><ProjectsPage /></MemoryRouter>)
-  const save = await screen.findByRole("button", { name: "Save configuration & continue" })
-  if (frontend) {
-    expect((screen.getByRole("textbox", { name: "Host variable" }) as HTMLInputElement).value).toBe("APP_HOST")
-    expect((screen.getByRole("textbox", { name: "Frontend build commands (command=package, one per line)" }) as HTMLTextAreaElement).value).toBe("tsc=typescript\nvite=vite")
-    expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/stage") && options?.method === "POST")).toHaveLength(0)
-  }
-  fireEvent.click(save)
-  await waitFor(() => expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true"))
-  expect(staged).toBe(true)
-  fireEvent.click(screen.getByRole("tab", { name: "Source" }))
-  await screen.findByLabelText("Staged source")
-  expect(screen.getByText(selection.repository)).toBeTruthy()
-  expect(screen.getByText(selection.commit)).toBeTruthy()
-  expect(screen.queryByRole("button", { name: "Save configuration & continue" })).toBeNull()
-  expect(screen.getByRole("button", { name: "Change source" })).toBeTruthy()
-  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
-    "/api/v1/python-projects/github/preview", "/api/v1/python-projects/" + id + "/stage",
-  ])
-})
-
 it("prepares, provisions, starts and stops only the selected Python release", async () => {
   const id = "python-" + "e".repeat(32)
   const release = "r-" + "b".repeat(32)
@@ -167,6 +104,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   let preparation = "not-prepared"
   let state = "not-provisioned"
   let pendingReads = 0
+  let releasePreparation: () => void = () => {}
+  const preparationGate = new Promise<void>(resolve => { releasePreparation = resolve })
   const current = () => ({ schema: 1, id, name: "Deploy fixture", kind: "python",
     createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state,
     port: state === "not-provisioned" ? null : 19400,
@@ -197,7 +136,7 @@ it("prepares, provisions, starts and stops only the selected Python release", as
       const action = url.split("/").pop()
       const body = JSON.parse(String(options.body))
       expect(body.approved).toBe(true)
-      if (action === "prepare") { expect(body.release).toBe(release); preparation = "prepared" }
+      if (action === "prepare") { expect(body.release).toBe(release); await preparationGate; preparation = "prepared" }
       else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); state = "unknown" }
       else if (action === "start") { expect(body.expectedRelease).toBe(release); state = "running" }
       else if (action === "stop") { expect(body.expectedRelease).toBe(release); state = "stopped" }
@@ -217,6 +156,10 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   expect(directories.value).toBe("data")
   fireEvent.change(directories, { target: { value: "uploads" } })
   fireEvent.click(deploy)
+  expect(await screen.findByRole("region", { name: "Deployment progress" })).toBeTruthy()
+  expect(screen.getByText("1. Preparing dependencies and build · In progress")).toBeTruthy()
+  expect(screen.getByText("2. Provisioning application · Waiting")).toBeTruthy()
+  releasePreparation()
   // Header readiness is independent of route settlement. Require both the
   // verified HTTP result and automatic navigation to the Overview.
   await screen.findByText("HTTP readiness: Ready")
@@ -483,6 +426,12 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   let archived = false
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (options?.method === "POST") {
+      if (url.endsWith("/stop")) {
+        expect(identity.state).toBe("unknown")
+        expect(JSON.parse(String(options.body))).toEqual({ expectedRelease: release, approved: true })
+        identity.state = "stopped"
+        return { ok: true, json: async () => ({ project: identity }) }
+      }
       expect(url).toBe("/api/v1/python-projects/" + id + "/archive")
       expect(JSON.parse(String(options.body))).toEqual({ expectedName: identity.name, expectedCreatedAt: identity.createdAt,
         expectedCandidate: release, expectedActiveRelease: release, approved: true })
@@ -498,9 +447,11 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   if (state !== "stopped") {
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(archived).toBe(false)
-    return
+    if (state === "running") return
+    fireEvent.click(screen.getByRole("button", { name: "Stop and verify" }))
+    await waitFor(() => expect((screen.getByRole("button", { name: "Archive project" }) as HTMLButtonElement).disabled).toBe(false))
   }
-  fireEvent.click(button)
+  fireEvent.click(screen.getByRole("button", { name: "Archive project" }))
   expect(archived).toBe(false)
   fireEvent.click(await screen.findByRole("button", { name: "Archive", exact: true }))
   await screen.findByText("No Python applications.")

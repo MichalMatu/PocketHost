@@ -224,7 +224,7 @@ export async function applyPythonDeployment(current: PythonProject, action: Pyth
   token: string, directories: string[] = [], initialize = false, storedRelease?: string) {
   const candidate = current.candidateRelease
   const active = current.activeRelease
-  if (current.state === "unknown" && action !== "recover-start") throw new Error("Python runtime state is unknown.")
+  if (current.state === "unknown" && action !== "recover-start" && action !== "stop") throw new Error("Python runtime state is unknown.")
   if (action === "recover-start" && (current.state !== "unknown" || !active || active !== current.lastGoodRelease))
     throw new Error("No verified release to recover.")
   if (action === "select-stored" && (!active || current.state !== "stopped" || !storedRelease || storedRelease === active))

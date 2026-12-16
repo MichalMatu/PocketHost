@@ -58,7 +58,7 @@ function PythonGitHubUpdate({ source, onReview }: {
 
 export function PythonSourceReview({ initial, token, enabled, project, onStaged, onBusy, onUncertain, refreshVersion = 0 }: {
   initial: PythonSourceSelection | null; token: string; enabled: boolean
-  project?: PythonProject; onStaged?: (catalog: PythonCatalog) => void
+  project?: PythonProject; onStaged?: (catalog: PythonCatalog, started?: boolean) => void
   onBusy?: (busy: boolean) => void; onUncertain?: () => void; refreshVersion?: number
 }) {
   const navigate = useNavigate()
@@ -109,9 +109,15 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
         <div><dt className="text-muted-foreground">Requirements</dt><dd>{savedDetail.source.requirementsFile ?? "None"}</dd></div>
         <div><dt className="text-muted-foreground">Frontend</dt><dd>{savedDetail.source.frontendDirectory ?? "None"}</dd></div>
       </dl>}
-    {enabled && savedDetail && <PythonGitHubUpdate key={savedKey} source={savedDetail} onReview={value => {
-      setSelection(value); setResult(null); setChoosing(true)
-    }} />}
+    {enabled && savedDetail && <>
+      {project?.state === "not-provisioned" && <Button variant="outline" onClick={() => {
+        const { repository, directory, commit } = savedDetail
+        setSelection({ repository, directory, commit }); setResult(null); setChoosing(true)
+      }}>Edit configuration</Button>}
+      <PythonGitHubUpdate key={savedKey} source={savedDetail} onReview={value => {
+        setSelection(value); setResult(null); setChoosing(true)
+      }} />
+    </>}
   </WorkspaceCard>
   return <WorkspaceCard title="Source files" description={!candidate ? "Select a GitHub repository to continue setup." : "Select a new source to stage an update."}
     action={candidate && <Button variant="outline" disabled={!enabled || staging} onClick={() => {
@@ -143,6 +149,8 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
         {preview.plan?.issues.map(issue => <p key={issue} className="text-sm text-muted-foreground">{issue}</p>)}
         <p className="text-sm text-muted-foreground">Review only. No source staged, dependencies installed or application started.</p>
         {project && onStaged && <PythonStageForm key={key} project={project} preview={preview} token={token}
+          previous={savedDetail && savedDetail.commit === preview.commit && savedDetail.repository === preview.repository &&
+            savedDetail.directory === preview.directory ? savedDetail : undefined}
           enabled={enabled && !pending} onStaged={onStaged} onUncertain={onUncertain} onBusy={value => { setStaging(value); onBusy?.(value) }} />}
       </section>}
   </WorkspaceCard>

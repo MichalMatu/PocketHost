@@ -190,16 +190,21 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       {directory && <div className="space-y-2">
         <p className="text-sm">Directory: {directory.directory || "/"} · <code>{directory.commit.slice(0, 12)}</code></p>
         <p className="text-sm text-muted-foreground">Detected files: {directory.markers.join(", ") || "none"}</p>
+        <details className="space-y-2" open={directory.directory || onSelectNode ? true : undefined}>
+          <summary className="text-sm">Choose a subdirectory (optional)</summary>
         {directory.directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory(directory.directory.split("/").slice(0, -1).join("/"))}>Parent directory</Button>}
         <Select disabled={disabled || !directory.directories.length} value={null} onValueChange={value => { if (value) chooseDirectory(value) }}>
           <SelectTrigger aria-label="Project directory" className="w-full"><SelectValue placeholder="Open subdirectory" /></SelectTrigger>
           <SelectContent>{directory.directories.map(item => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
         </Select>
+        </details>
         {onboarding && <>
-          <Button disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
+          <div className="flex flex-wrap gap-2">
+            {onSelectPython && <Button disabled={disabled}
+              onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{autoLoadRepositories ? "Continue to configuration" : "Review as Python application"}</Button>}
+            <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
+          </div>
           {analysis && <GitHubProjectReview analysis={analysis} />}
-          {onSelectPython && <Button variant="outline" disabled={disabled}
-            onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{autoLoadRepositories ? "Continue to configuration" : "Review as Python application"}</Button>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
             onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
           {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&

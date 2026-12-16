@@ -16,7 +16,9 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
   const run = async (action: Action) => {
     if (disabled || flight.current || !project.activeRelease ||
         (action === "recover-start" ? project.state !== "unknown" || project.activeRelease !== project.lastGoodRelease :
-          action === "start" ? project.state !== "stopped" : project.state !== "running")) return
+          action === "start" ? project.state !== "stopped" :
+          action === "stop" ? project.state !== "running" && project.state !== "unknown" :
+            project.state !== "running")) return
     flight.current = true
     setPending(action)
     onBusy(true)
@@ -27,6 +29,9 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
   const actions = <>
     {project.state === "unknown" && project.activeRelease === project.lastGoodRelease && <Button disabled={disabled} onClick={() => void run("recover-start")}>
       <Play aria-hidden="true" />Check and start
+    </Button>}
+    {project.state === "unknown" && <Button variant="outline" disabled={disabled} onClick={() => void run("stop")}>
+      <Square aria-hidden="true" />Stop and verify
     </Button>}
     {project.state === "stopped" && <Button disabled={disabled} onClick={() => void run("start")}>
       <Play aria-hidden="true" />Start
