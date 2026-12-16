@@ -105,6 +105,9 @@ test('Node owner LAN API has scoped deadlines without opening unrelated routes',
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects/backup/migration-other', 'POST'), 30000);
   assert.equal(upstreamTimeoutMs('/api/v1/node-projects-other', 'POST'), 5000);
   assert.equal(upstreamTimeoutMs('/api/v1/sites', 'GET'), 30000);
+  assert.equal(upstreamTimeoutMs('/api/v1/sites/import-github', 'POST'), 90000);
+  assert.equal(upstreamTimeoutMs('/api/v1/sites/import-github', 'GET'), 30000);
+  assert.equal(upstreamTimeoutMs('/api/v1/sites/import-github?extra=1', 'POST'), 30000);
 });
 
 test('Python LAN deadlines match the reviewed API operations without broadening other routes', () => {

@@ -606,3 +606,64 @@ test('first static import pins its optional LAN start and retains the import if 
     assert.equal(json(await call('/')).sites.length, 2);
   });
 });
+
+test('GitHub static import creates only after pinned validation; failed start keeps the same release', async (t) => {
+  flags(t, true);
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pockethost-static-github-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const fleet = new SiteFleetHost(path.join(tmp, 'managed'), 19880);
+  const calls = [];
+  let started;
+  fleet.start = async (id, release) => {
+    started = { id, release };
+    throw new Error('fixture already owns this port');
+  };
+  const plugin = ownedSiteFleetApi(
+    () => fleet,
+    () => {},
+    () => new QuickTunnelRegistry(),
+    readNamedFixture,
+    async (repository, commit, directory, digest) => {
+      calls.push({ repository, commit, directory, digest });
+      if (digest === 'a'.repeat(64)) throw new RangeError('stale fixture');
+      return [{ name: 'index.html', bytes: Buffer.from('<p>Fixture</p>') }];
+    },
+  );
+  const intent = {
+    origin: 'http://127.0.0.1:8787',
+    'x-pockethost-intent': 'owned-sites',
+    'content-type': 'application/json',
+  };
+  const input = {
+    name: 'Pinned fixture',
+    repository: 'fixture/site',
+    commit: 'a'.repeat(40),
+    directory: 'docs',
+    digest: 'b'.repeat(64),
+    start: true,
+  };
+  await withApi(plugin, '/api/v1/sites', async (call) => {
+    assert.equal((await call('/import-github', 'POST', {}, JSON.stringify(input))).status, 403);
+    assert.equal(
+      (await call('/import-github?extra=1', 'POST', intent, JSON.stringify(input))).status,
+      400,
+    );
+    assert.equal(calls.length, 0);
+    const stale = JSON.stringify({ ...input, digest: 'a'.repeat(64) });
+    assert.equal((await call('/import-github', 'POST', intent, stale)).status, 400);
+    assert.deepEqual(json(await call()), { sites: [] });
+    const good = await call('/import-github', 'POST', intent, JSON.stringify(input));
+    assert.equal(good.status, 201);
+    const site = json(good).site;
+    assert.equal(site.state, 'stopped');
+    assert.ok(site.activeRelease);
+    assert.deepEqual(started, { id: site.id, release: site.activeRelease });
+    assert.equal(json(await call()).sites.length, 1);
+    assert.deepEqual(calls.at(-1), {
+      repository: input.repository,
+      commit: input.commit,
+      directory: input.directory,
+      digest: input.digest,
+    });
+  });
+});

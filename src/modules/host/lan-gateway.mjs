@@ -155,6 +155,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
     )
       return 30000;
   }
+  if (method === 'POST' && requestPath === '/api/v1/sites/import-github') return 90000;
   if (requestPath?.startsWith('/api/v1/sites')) return 30000;
   // Owner-approved Node installs, builds and runit lifecycle are longer than
   // the generic LAN 5s budget. No other API inherits these deadlines.

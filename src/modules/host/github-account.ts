@@ -15,6 +15,7 @@ import { writeAtomicReplacement } from './atomic-replacement.ts';
 import { analyzeProjectManifest } from './github-project-analysis.ts';
 import { previewPinnedGitHubNodeSource } from './node-github-source.ts';
 import { reviewPinnedPythonSource, readPinnedPythonSource } from './python-github-source.ts';
+import { reviewPinnedStaticSource, readPinnedStaticSource } from './static-github-source.ts';
 
 const API = 'https://api.github.com';
 const TOKEN = /^github_pat_[A-Za-z0-9_]{20,240}$/;
@@ -314,12 +315,17 @@ export class GitHubAccountHost {
     );
   }
 
-  private pythonSourceReader(repository: unknown, commit: unknown, directory: unknown) {
+  private pinnedSourceReader(
+    repository: unknown,
+    commit: unknown,
+    directory: unknown,
+    timeout = 240000,
+  ) {
     const { token } = this.credential();
     const route = repositoryPath(repository);
     const sha = commitValue(commit);
     const root = directoryValue(directory);
-    const signal = AbortSignal.timeout(240000);
+    const signal = AbortSignal.timeout(timeout);
     const read = async (suffix: string, limit: number) =>
       (await this.json(route + suffix, token, signal, limit)).value;
     return { repository: repository as string, commit: sha, directory: root, read };
@@ -327,12 +333,22 @@ export class GitHubAccountHost {
 
   /** Source review reads only pinned metadata and the relevant npm manifests. */
   async previewPythonSource(repository: unknown, commit: unknown, directory: unknown) {
-    return reviewPinnedPythonSource(this.pythonSourceReader(repository, commit, directory));
+    return reviewPinnedPythonSource(this.pinnedSourceReader(repository, commit, directory));
   }
 
   /** Host-only import; never send raw project files or account credentials to the browser. */
   async readPythonSource(repository: unknown, commit: unknown, directory: unknown) {
-    return readPinnedPythonSource(this.pythonSourceReader(repository, commit, directory));
+    return readPinnedPythonSource(this.pinnedSourceReader(repository, commit, directory));
+  }
+
+  async previewStaticSource(repository: unknown, commit: unknown, directory: unknown) {
+    const { read, ...selection } = this.pinnedSourceReader(repository, commit, directory, 25000);
+    return reviewPinnedStaticSource(selection, read);
+  }
+
+  async readStaticSource(repository: unknown, commit: unknown, directory: unknown, digest: string) {
+    const { read, ...selection } = this.pinnedSourceReader(repository, commit, directory, 55000);
+    return readPinnedStaticSource(selection, digest, read);
   }
 
   async analyze(repository: unknown, commit: unknown, directory: unknown) {

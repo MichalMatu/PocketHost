@@ -38,11 +38,12 @@ export async function readGitHubBranches(repository: string, signal?: AbortSigna
   return branchesSchema.parse(await request({ name: "branches", path: repository }, signal))
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, autoAnalyzeProject = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
+export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, autoAnalyzeProject = false, onManageConnection, onSelectNode, onSelectPython, onSelectStatic, onSelectAgent }: {
   refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; singleBranchShortcut?: boolean; autoAnalyzeProject?: boolean; onManageConnection?: () => void
   onSelectAgent?: (repository: string) => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
   onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
+  onSelectStatic?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
 }) {
   const [status, setStatus] = React.useState<z.infer<typeof statusSchema> | null>(null)
   const [inventory, setInventory] = React.useState<z.infer<typeof inventorySchema> | null>(null)
@@ -231,6 +232,8 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         </>}
         {onboarding && <>
           <div className="flex flex-wrap gap-2">
+            {onSelectStatic && directory.markers.includes("index.html") && <Button disabled={disabled}
+              onClick={() => onSelectStatic({ repository: repo, commit: directory.commit, directory: directory.directory })}>Review static website</Button>}
             {onSelectPython && <Button disabled={disabled}
               onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : "Continue to configuration"}</Button>}
             {(!autoAnalyzeProject || analysisUnavailable) && <Button variant="outline" disabled={disabled}
@@ -246,7 +249,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
           </p>}
           {pythonReview && <p className="text-sm">Python requirements detected. Review the entrypoint and settings before starting.</p>}
           {analysis && !pythonReview && <GitHubProjectReview analysis={analysis} />}
-          {analysis?.type === "static" && onSelectNode && <p className="text-sm text-muted-foreground">
+          {analysis?.type === "static" && onSelectNode && !onSelectStatic && <p className="text-sm text-muted-foreground">
             This looks like a static website. Use Static website in Add project to upload the folder or ZIP.
           </p>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}

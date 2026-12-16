@@ -18,13 +18,26 @@ Code-derived map at A8 LIVE `1f48b631eb19adbfef05437e6afbb1a8276c2a90` (same run
 
 ## Hosting
 
-| Menu entry           | Route          | Responsibility                                    |
-| -------------------- | -------------- | ------------------------------------------------- |
-| Add project          | `/hosting/new` | Choose Static website or Node.js application.     |
-| Static websites      | `/sites`       | Owned catalog, creation and selected website.     |
-| Node.js applications | `/projects`    | Owned catalog, creation and selected application. |
+| Menu entry           | Route                      | Responsibility                                    |
+| -------------------- | -------------------------- | ------------------------------------------------- |
+| Add project          | `/hosting/new`             | Import from GitHub or choose a runtime directly.  |
+| Static websites      | `/sites`                   | Owned catalog, creation and selected website.     |
+| Node.js applications | `/projects`                | Owned catalog, creation and selected application. |
+| Python applications  | `/projects?runtime=python` | Owned catalog, configuration, releases and logs.  |
 
-Creation routes: `/sites/new`, `/projects/new`. Hosting detail routes highlight their catalog. Node host diagnostics: `/projects/diagnostics`. Cross-project logs: `/runtime-logs` (contextual, not a sidebar item). Legacy `/hosting`, `/services/hosting` and `/deployments` redirect to Static websites.
+The GitHub wizard at `/hosting/new?source=github` keeps the exact commit and
+selected directory. Node.js and Python go to their own setup. For an
+already-built static site, select the folder with its own `index.html`,
+review the exact list of web files, and choose **Import & start**. PocketHost
+validates that selection again before creating a site. It does not run
+a build or create a public link. An unconfirmed result must be checked
+in Static websites, not retried blindly.
+
+Manual creation routes: `/sites/new`, `/projects/new` and
+`/projects/new?runtime=python`. Node host diagnostics: `/projects/diagnostics`.
+The contextual cross-project logs at `/runtime-logs` show Node and Static only;
+use the Python application's Logs tab for Python. Legacy `/hosting`,
+`/services/hosting` and `/deployments` redirect to Static websites.
 
 ### Selected website
 
@@ -38,6 +51,7 @@ Canonical `/sites/:id`; legacy `/sites?site=:id`. Shared project summary include
 | Traffic       | On-demand traffic metrics and paths.                               |
 | Public access | Quick Tunnel state and guarded publication actions.                |
 | Logs          | Owned runtime logs.                                                |
+| Backups       | Stopped-site backup and reviewed restore staging.                  |
 | Settings      | Site identity and guarded stopped-site removal.                    |
 
 Versions uses `?tab=deployments` (also accepts `versions`). Site removal returns to the catalog.

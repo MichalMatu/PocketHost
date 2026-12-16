@@ -26,7 +26,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
   if (input.action === "github-account") {
     const allowed = input.name === "connect" ? ["action", "name", "content"] :
       input.name === "branches" ? ["action", "name", "path"] :
-      ["directory", "analyze"].includes(input.name ?? "") ? ["action", "name", "path", "destination", "root"] :
+      ["directory", "analyze", "review-static"].includes(input.name ?? "") ? ["action", "name", "path", "destination", "root"] :
       ["action", "name"]
     if (Object.keys(input).some(key => !allowed.includes(key)))
       throw new RangeError("Invalid GitHub account input")
@@ -36,6 +36,7 @@ export async function runTermuxAdminAction(input: TermuxAdminInput, context: Ter
     if (input.name === "branches") return githubAccount.branches(input.path)
     if (input.name === "directory") return githubAccount.directory(input.path, input.destination, input.root)
     if (input.name === "analyze") return githubAccount.analyze(input.path, input.destination, input.root)
+    if (input.name === "review-static") return githubAccount.previewStaticSource(input.path, input.destination, input.root)
     throw new RangeError("Unknown GitHub account operation")
   }
   if (input.action === "cloudflare-account") {

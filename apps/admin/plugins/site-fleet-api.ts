@@ -11,6 +11,8 @@ import { SITE_LIMIT, SiteFleetHost } from "../../../src/modules/host/site-fleet-
 import { decodeSiteFolder, decodeSiteZip, MAX_UPLOAD_BYTES } from "../../../src/modules/sites/site-bundle.ts"
 import type { IncomingMessage } from "node:http"
 import { reportDashboardOwnedEvent } from "../../../src/modules/host/dashboard-telemetry-history.ts"
+import { githubAccount } from "../../../src/modules/host/github-account.ts"
+import { githubStaticInstallInput, installInitialStaticRelease, type GithubStaticReader } from "../../../src/modules/host/static-initial-import.ts"
 
 import { RetirementPublicationConflict as ActivePublicationConflict, requireRetirementUnpublished } from "../../../src/modules/host/hosting-retirement-publication.ts"
 
@@ -24,6 +26,8 @@ export function ownedSiteFleetApi(
   reportEvent: typeof reportDashboardOwnedEvent = reportDashboardOwnedEvent,
   createPublication: () => QuickTunnelRegistryController = () => new DetachedQuickTunnelRegistry(),
   readNamed: typeof namedSnapshot = namedSnapshot,
+  readGithub: GithubStaticReader = (repository, commit, directory, digest) =>
+    githubAccount.readStaticSource(repository, commit, directory, digest),
 ): Plugin {
   const hosts = new Set(["127.0.0.1:8787", "localhost:8787"])
   const origins = new Set(["http://127.0.0.1:8787", "http://localhost:8787"])
@@ -54,6 +58,7 @@ export function ownedSiteFleetApi(
       const publication = fleet ? createPublication() : null
       // Panel exit does not own or stop the detached publication worker.
       const serialize = createMutationQueue()
+      let githubImportReading = false
       if (fleet) registerPanelHostingRecovery("static", {
         ids: () => fleet.list().map(project => project.id),
         recover: id => serialize(() => fleet.recover(id)),
@@ -189,6 +194,7 @@ export function ownedSiteFleetApi(
         }
         const create = request.method === "POST" && route === "/"
         const importInitial = request.method === "POST" && route === "/import"
+        const importGithub = request.method === "POST" && route === "/import-github"
         const command = request.method === "POST" && !!id &&
           ["start", "stop", "restart", "rollback"].includes(action ?? "")
         const upload = request.method === "PUT" && !!id && action === "deploy"
@@ -200,7 +206,7 @@ export function ownedSiteFleetApi(
           (request.method === "POST" && releaseRoute[3] === "restore") ||
           (request.method === "DELETE" && releaseRoute[3] === "prune")
         )
-        if (!create && !importInitial && !command && !upload && !versionCommand && !remove && !archiveCommand) {
+        if (!create && !importInitial && !importGithub && !command && !upload && !versionCommand && !remove && !archiveCommand) {
           response.statusCode = 404
           response.end("{}")
           return
@@ -215,6 +221,35 @@ export function ownedSiteFleetApi(
             ![undefined, "0"].includes(request.headers["content-length"]))) {
           response.statusCode = 403
           response.end(JSON.stringify({ error: "body-not-allowed" }))
+          return
+        }
+        if (importGithub) {
+          if (githubImportReading) {
+            response.statusCode = 409
+            response.end(JSON.stringify({ error: "github-static-import-in-progress" }))
+            return
+          }
+          githubImportReading = true
+          try {
+            if (request.url !== route || request.headers["content-type"]?.split(";")[0]?.trim() !== "application/json")
+              throw new RangeError("GitHub import requires the exact reviewed source body")
+            const input = githubStaticInstallInput(JSON.parse((await body(request, 2048)).toString("utf8")) as unknown)
+            request.setTimeout(80000, () => request.destroy())
+            // Read and verify source bytes before taking the site mutation queue.
+            const files = await readGithub(input.repository, input.commit, input.directory, input.digest)
+            const result = await serialize(() => {
+              if (response.destroyed) throw new RangeError("Unconfirmed disconnected import")
+              return installInitialStaticRelease(fleet, input.name, files, input.start)
+            })
+            reportEvent("owned-release-published")
+            response.statusCode = 201
+            response.end(JSON.stringify({ site: result }))
+          } catch (error) {
+            response.statusCode = error instanceof RangeError || error instanceof SyntaxError ? 400 : 409
+            response.end(JSON.stringify({ error: response.statusCode === 400 ? "invalid-static-site-input" : "owned-site-operation-rejected" }))
+          } finally {
+            githubImportReading = false
+          }
           return
         }
         try {
@@ -259,18 +294,7 @@ export function ownedSiteFleetApi(
                 const data = await body(request, 12 * 1024 * 1024)
                 files = decodeSiteFolder(JSON.parse(data.toString("utf8")) as unknown)
               } else throw new RangeError("Initial import requires a static ZIP or folder payload")
-              const created = await fleet.create(siteName)
-              // Unexpected post-create failures remain explicit 409/refresh,
-              // never an automatic retry or blind directory removal.
-              const imported = await fleet.deploy(created.id, files)
-              if (!start || !imported.activeRelease) return imported
-              try {
-                return await fleet.start(created.id, imported.activeRelease)
-              } catch {
-                // Keep the verified import receipt. The client must read back the
-                // exact site, rather than repeat a create because Start failed.
-                return imported
-              }
+              return installInitialStaticRelease(fleet, siteName, files, start)
             }
             if (archiveCommand) {
               if (action === "archive") return fleet.archive(id!, archiveApproval)

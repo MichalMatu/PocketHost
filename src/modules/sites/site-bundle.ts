@@ -9,7 +9,7 @@ export const MAX_SITE_BYTES = 8 * 1024 * 1024;
 // Bounded ZIP transport overhead above the 8 MiB extracted site limit.
 export const MAX_UPLOAD_BYTES = 9 * 1024 * 1024;
 export const MAX_SITE_FILES = 100;
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+export const MAX_SITE_FILE_BYTES = 2 * 1024 * 1024;
 export interface SiteBundleFile {
   name: string;
   bytes: Buffer;
@@ -36,7 +36,7 @@ export function validateSiteBundle(files: ReadonlyArray<SiteBundleFile>): SiteBu
   const seen = new Set<string>();
   let total = 0;
   for (const item of items) {
-    if (!Buffer.isBuffer(item.bytes) || item.bytes.length > MAX_FILE_BYTES)
+    if (!Buffer.isBuffer(item.bytes) || item.bytes.length > MAX_SITE_FILE_BYTES)
       throw new RangeError('Site asset too large');
     total += item.bytes.length;
     if (total > MAX_SITE_BYTES) throw new RangeError('Total extracted site too large');
@@ -103,7 +103,7 @@ export function decodeSiteZip(zip: Buffer): SiteBundleFile[] {
       ![0, 8].includes(method) ||
       compressed === 0xffffffff ||
       expanded === 0xffffffff ||
-      expanded > MAX_FILE_BYTES ||
+      expanded > MAX_SITE_FILE_BYTES ||
       location >= offset ||
       (mode & 0o170000) === 0o120000
     )
@@ -131,7 +131,7 @@ export function decodeSiteZip(zip: Buffer): SiteBundleFile[] {
       method === 0
         ? Buffer.from(zip.subarray(begin, begin + compressed))
         : inflateRawSync(zip.subarray(begin, begin + compressed), {
-            maxOutputLength: MAX_FILE_BYTES + 1,
+            maxOutputLength: MAX_SITE_FILE_BYTES + 1,
           });
     if (bytes.length !== expanded || siteCrc32(bytes) !== expectedCrc)
       throw new RangeError('ZIP data integrity mismatch');
@@ -160,7 +160,7 @@ export function decodeSiteFolder(value: unknown): SiteBundleFile[] {
       Object.keys(item).length !== 2 ||
       typeof item.name !== 'string' ||
       typeof item.base64 !== 'string' ||
-      item.base64.length > MAX_FILE_BYTES * 1.4 ||
+      item.base64.length > MAX_SITE_FILE_BYTES * 1.4 ||
       !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(item.base64)
     )
       throw new RangeError('Invalid base64 asset');
