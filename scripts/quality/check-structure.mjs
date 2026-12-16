@@ -137,7 +137,12 @@ export function validateStructure(root = repositoryRoot) {
           rel !== 'scripts/test-lab/package.json'
         )
           errors.push(`Unexpected script artifact: ${rel}`);
-        if (rel.startsWith('tests/') && !/\.test\.mjs$/.test(rel) && rel !== 'tests/AGENTS.md')
+        if (
+          rel.startsWith('tests/') &&
+          !/\.test\.mjs$/.test(rel) &&
+          rel !== 'tests/AGENTS.md' &&
+          rel !== 'tests/fixtures/hosting-demo/pomodoro/server.mjs'
+        )
           errors.push(`Unexpected test artifact: ${rel}`);
         if (rel.startsWith('docs/adr/') && !/^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/.test(rel))
           errors.push(`Invalid ADR filename: ${rel}`);

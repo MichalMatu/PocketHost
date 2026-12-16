@@ -45,6 +45,9 @@ export function ProjectManagementActions({
       <Button variant="outline" disabled={!enabled || working} onClick={() => void run()}>Archive project</Button>
     </div>
     {!enabled && disabledReason && <p className="text-sm text-muted-foreground">{disabledReason}</p>}
+    <p className="text-sm text-muted-foreground">
+      Restore or permanently delete archived projects in <a className="underline" href="/archives">Archives</a>.
+    </p>
     {error?.scope === scope && <p role="alert" className="text-sm text-destructive">{error.message}</p>}
     {confirmation.dialog}
   </section>
