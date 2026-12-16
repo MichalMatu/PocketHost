@@ -13,7 +13,7 @@ import { PythonSourceReview } from "@/app/projects/python/python-source-review"
 
 afterEach(() => vi.unstubAllGlobals())
 
-it.each([[false, false], [true, false], [false, true]])("stages or deploys the pinned Python source (frontend=%s, start=%s)", async (frontend, start) => {
+it.each([[false, false, false], [true, false, false], [false, true, false], [false, true, true]])("stages or deploys the pinned Python source (frontend=%s, start=%s, staged first=%s)", async (frontend, start, stagedFirst) => {
   const id = "python-" + "d".repeat(32)
   const release = "r-" + "b".repeat(32)
   const selection = { repository: "fixture/python", commit: "a".repeat(40), directory: "" }
@@ -78,17 +78,21 @@ it.each([[false, false], [true, false], [false, true]])("stages or deploys the p
     expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/stage") && options?.method === "POST")).toHaveLength(0)
   }
   if (start) {
-    const directories = screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }) as HTMLTextAreaElement
-    const original = directories.value
-    const deploy = screen.getByRole("button", { name: "Deploy & start" }) as HTMLButtonElement
-    fireEvent.change(directories, { target: { value: "-c\nprint('not a folder')" } })
-    expect(directories.getAttribute("aria-invalid")).toBe("true")
-    expect(screen.getByRole("alert").textContent).toContain("Don’t paste commands here")
-    expect(deploy.disabled).toBe(true)
-    fireEvent.click(deploy)
-    expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/provision") && options?.method === "POST")).toHaveLength(0)
-    fireEvent.change(directories, { target: { value: original } })
-    expect(deploy.disabled).toBe(false)
+    if (stagedFirst) {
+      fireEvent.click(save)
+      const directories = await screen.findByRole("textbox", { name: "Data directories (optional, one per line)" }, { timeout: 8000 }) as HTMLTextAreaElement
+      const original = directories.value
+      const deploy = screen.getByRole("button", { name: "Deploy & start" }) as HTMLButtonElement
+      fireEvent.change(directories, { target: { value: "-c\nprint('not a folder')" } })
+      expect(directories.getAttribute("aria-invalid")).toBe("true")
+      expect(screen.getByRole("alert").textContent).toContain("Don’t paste commands here")
+      expect(deploy.disabled).toBe(true)
+      fireEvent.click(deploy)
+      expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/provision") && options?.method === "POST")).toHaveLength(0)
+      fireEvent.change(directories, { target: { value: original } })
+      expect(deploy.disabled).toBe(false)
+    }
+    const deploy = await screen.findByRole("button", { name: "Deploy & start" }, { timeout: 8000 })
     fireEvent.click(deploy)
     await screen.findByText("HTTP readiness: Ready", undefined, { timeout: 8000 })
     expect(fetcher.mock.calls.filter(([url, options]) => url.includes(id) && options?.method === "POST")
