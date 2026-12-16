@@ -1,17 +1,13 @@
 import {
-  closeSync,
-  constants,
-  fstatSync,
   lstatSync,
   mkdirSync,
-  openSync,
   renameSync,
   readdirSync,
   writeFileSync,
   type Stats,
 } from 'node:fs';
 import path from 'node:path';
-import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
+import { absent, checkedDirectory, privateText, fifoProof, supervisorListening } from './node-runit-storage.ts';
 import {
   digest,
   pollOwnedNode,
@@ -52,36 +48,6 @@ function moveOwned(source: string, target: string, proof: Stats, destination: St
   renameSync(source, target);
   if (!absent(source) || !sameInode(proof, privateDirectory(target)))
     throw new Error('Python archive move readback failed');
-}
-
-function fifoProof(file: string): Stats {
-  checkedDirectory(path.dirname(file));
-  const proof = lstatSync(file);
-  if (!proof.isFIFO() || proof.uid !== process.getuid?.() || proof.nlink !== 1)
-    throw new Error('Python runit supervisor evidence unavailable');
-  return proof;
-}
-
-// Opening the exact runit ok FIFO for nonblocking write without writing any
-// bytes distinguishes a listening supervisor from an exited one (ENXIO).
-function supervisorListening(file: string, proof: Stats): boolean {
-  if (!sameInode(proof, fifoProof(file)))
-    throw new Error('Python runit supervisor identity changed');
-  let fd: number;
-  try {
-    fd = openSync(file, constants.O_WRONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENXIO' && sameInode(proof, fifoProof(file)))
-      return false;
-    throw error;
-  }
-  try {
-    if (!sameInode(proof, fstatSync(fd)) || !sameInode(proof, fifoProof(file)))
-      throw new Error('Python runit supervisor identity changed');
-    return true;
-  } finally {
-    closeSync(fd);
-  }
 }
 
 /** Translate only the owned filesystem fields of an attested archived spec.

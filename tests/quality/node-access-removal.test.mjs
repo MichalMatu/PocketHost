@@ -21,6 +21,8 @@ import os from 'node:os';
 import { nodeProjectApi } from '../../apps/admin/plugins/node-project-api.ts';
 import { NodeRunitHost } from '../../src/modules/host/node-runit-host.ts';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
+import { inspectArchiveDeletion } from '../../src/modules/host/hosting-archive-deletion.ts';
+import { nodeArchiveContext } from '../../src/modules/host/hosting-retained-archive-http.ts';
 import { NamedPublicationStore } from '../../src/modules/host/named-publication-store.ts';
 import {
   QuickTunnelRegistry,
@@ -720,6 +722,10 @@ test('provisioned Node archive API requires exact owner and publication admissio
       assert.equal(archiveRow.id, id);
       assert.equal(archiveRow.layout, 'provisioned');
       assert.equal(archiveRow.state, 'retained');
+      assert.equal(
+        inspectArchiveDeletion(nodeArchiveContext(root, { serviceRoot, logRoot }), id).state,
+        'reviewed-retained',
+      );
       const deletionReview = await call(route + '/deletion-review', undefined, auth);
       assert.equal(deletionReview.status, 200, JSON.stringify(deletionReview.body));
       assert.equal(deletionReview.body.state, 'reviewed-retained');

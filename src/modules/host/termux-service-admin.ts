@@ -75,6 +75,8 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { executeFixed, type Exec, type HostCommandResult } from './termux-admin.ts';
+import { fifoProof, supervisorListening } from './node-runit-storage.ts';
+import { pollOwnedNode } from './node-runit-probes.ts';
 import { nodeHostingUnitName } from '../../shared/node-hosting-projection.ts';
 import { evaluateHealthPolicy } from '../../shared/hosting-health-policy.ts';
 import {
@@ -1137,21 +1139,37 @@ export class TermuxServiceAdmin {
         existsSync(destination)
       )
         throw new Error('Node retirement target or stopped state unverified');
-      const result = await executeFixed(path.join(PREFIX, 'bin', 'sv'), ['exit', target], {
-        timeout: 20000,
-        maxBuffer: 12000,
-      });
-      if (result.exit !== 0) throw new Error('Node runit supervisor exit refused');
+      const fifoNames = ['supervise/ok', 'log/supervise/ok'];
+      const proofs = fifoNames.map((file) => fifoProof(path.join(target, file)));
+      if (!fifoNames.every((file, i) => supervisorListening(path.join(target, file), proofs[i]!)))
+        throw new Error('Node runit supervisor identity not currently attested');
       verify();
-      if (readRunitState(this.serviceRoot, name) === 'running')
+      if (readRunitState(this.serviceRoot, name) !== 'stopped')
         throw new Error('Node unit became active');
-      // Rename the exact private unit outside runsvdir before removing its registry authority.
+      // Detach first, as in Python retirement, so runsvdir cannot restart a
+      // supervisor while its exit is being confirmed.
+      const unitProof = lstatSync(target);
       renameSync(target, destination);
+      const moved = lstatSync(destination);
       if (
         existsSync(target) ||
+        moved.dev !== unitProof.dev ||
+        moved.ino !== unitProof.ino ||
+        moved.uid !== unitProof.uid ||
         runSha256(destination) !== registrations.find((entry) => entry.name === name)?.runSha256
       )
         throw new Error('Node service retirement readback failed');
+      const exited = () =>
+        fifoNames.every((file, i) => !supervisorListening(path.join(destination, file), proofs[i]!));
+      if (!exited()) {
+        const result = await executeFixed(path.join(PREFIX, 'bin', 'sv'), ['-w', '20', 'exit', destination], {
+          timeout: 25000,
+          maxBuffer: 12000,
+        });
+        if (result.exit !== 0) throw new Error('Node runit supervisor exit refused');
+      }
+      if (!(await pollOwnedNode(async () => (exited() ? true : null), 20, 5000)) || !exited())
+        throw new Error('Node runit supervisor exit unverified');
       this.save(this.registry().filter((entry) => entry.name !== name));
       if (this.registry().some((entry) => entry.name === name))
         throw new Error('Node registry removal failed');
