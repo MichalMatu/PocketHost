@@ -33,6 +33,10 @@ async function request(input?: Record<string, string>, signal?: AbortSignal): Pr
   return response.json()
 }
 
+export async function readGitHubBranches(repository: string, signal?: AbortSignal) {
+  return branchesSchema.parse(await request({ name: "branches", path: repository }, signal))
+}
+
 export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
   refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; onManageConnection?: () => void
   onSelectAgent?: (repository: string) => void

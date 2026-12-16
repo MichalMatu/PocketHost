@@ -23,7 +23,7 @@ Monitoring scoped closed; real external notification delivery deferred. Full evi
 
 ## Sprint 11 — GitHub Auto Deploy (S11A–B FIXTURE_PASS — actual integration GATED)
 
-Auto Deploy fixture qualification only; real webhooks/external integrations separately gated. Full evidence in [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/DEFERRED_FEATURE_SPRINTS.md).
+Auto Deploy fixture qualification only; real webhooks/external integrations separately gated. **GitHub Update / S11 manual increment (owner continuation, 16 December):** Node already checks public GitHub updates against verified staged files; reuse existing stage/deploy flow. Python staged releases retain repository, commit and directory but not branch. Add explicit read-only branch check in existing Source workspace, compare selected branch SHA with staged commit, and reuse pinned source review for a different SHA in the same repository/directory. A different commit is not proven newer; do not infer branch or fast-forward. Existing configuration must be reviewed before staging; no automatic configuration carryover or deployment, no actual project mutation. Static source ZIP/folder path unchanged. No new backend, polling, webhook, token handling, worker or external exposure. Focused A8 QA and guarded rollout pending; automatic apply remains a separate decision. Full evidence in [original](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/DEFERRED_FEATURE_SPRINTS.md).
 
 ## Sprint 12 — Python/PHP Hosting (DEFERRED AFTER UX-07 — TODO — GATED)
 

@@ -506,3 +506,53 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   await screen.findByText("No Python applications.")
   expect(archived).toBe(true)
 })
+
+it("checks Python branch heads explicitly and reviews a different pinned commit without staging", async () => {
+  const id = "python-" + "7".repeat(32)
+  const release = "r-" + "b".repeat(32)
+  const selection = { repository: "fixture/python", commit: "a".repeat(40), directory: "app" }
+  const next = { ...selection, commit: "c".repeat(40) }
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === "/api/v1/termux-admin") {
+      expect(JSON.parse(String(options?.body))).toEqual({ action: "github-account", name: "branches", path: selection.repository })
+      return { ok: true, json: async () => ({ branches: [
+        { name: "stable", commit: selection.commit }, { name: "main", commit: next.commit },
+      ], complete: true }) }
+    }
+    if (url.endsWith("/github/preview")) {
+      expect(JSON.parse(String(options?.body))).toEqual(next)
+      return { ok: true, json: async () => ({ preview: {
+        ...next, paths: ["server.py"], bytes: 42, frontendBuild: null,
+        plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: [],
+          requirementsFile: null, frontend: null, issues: [] },
+      } }) }
+    }
+    if (url.endsWith("/releases/" + release)) return { ok: true, json: async () => ({ release: {
+      ...selection, id: release, preparation: "not-prepared", profile: "debian12-arm64",
+      initializationReviewed: false, guestPackages: [],
+      source: { entrypoint: "server.py", requirementsFile: null, frontendDirectory: null },
+    } }) }
+    expect(url).toBe("/api/v1/python-projects/")
+    expect(options?.method).not.toBe("POST")
+    return { ok: true, json: async () => ({ accessMode: "trusted-lan", projects: [{
+      schema: 1, id, name: "Update fixture", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+      candidateRelease: release, state: "not-provisioned", port: null,
+      activeRelease: null, lastGoodRelease: null, previousGoodRelease: null,
+    }] }) }
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=source"]}><ProjectsPage /></MemoryRouter>)
+  const check = await screen.findByRole("button", { name: "Check GitHub updates" })
+  expect(fetcher.mock.calls.filter(([url]) => url === "/api/v1/termux-admin")).toHaveLength(0)
+  fireEvent.click(check)
+  const branch = await screen.findByRole("combobox", { name: "Branch" })
+  fireEvent.change(branch, { target: { value: "stable" } })
+  expect(screen.getByText("Selected branch matches the staged commit.")).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Review update" })).toBeNull()
+  fireEvent.change(branch, { target: { value: "main" } })
+  fireEvent.click(screen.getByRole("button", { name: "Review update" }))
+  await screen.findByRole("button", { name: "Save configuration & continue" })
+  expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
+    "/api/v1/termux-admin", "/api/v1/python-projects/github/preview",
+  ])
+})

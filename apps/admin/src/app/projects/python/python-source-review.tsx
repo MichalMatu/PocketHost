@@ -1,11 +1,60 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
+import { GitHubAccountPanel, readGitHubBranches } from "@/app/settings/platform/github-account-panel"
 import { Button } from "@/components/ui/button"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { HostingLoading } from "@/components/hosting-loading"
 import { previewPythonSource, readPythonRelease, type PythonDeploymentRelease, type PythonSourcePreview, type PythonSourceSelection, type PythonProject, type PythonCatalog } from "./python-project-client"
 import { PythonStageForm } from "./python-stage-form"
+
+function PythonGitHubUpdate({ source, onReview }: {
+  source: PythonDeploymentRelease; onReview: (selection: PythonSourceSelection) => void
+}) {
+  const [inventory, setInventory] = useState<Awaited<ReturnType<typeof readGitHubBranches>> | null>(null)
+  const [branch, setBranch] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  const flight = useRef<AbortController | null>(null)
+  useEffect(() => () => flight.current?.abort(), [])
+  const check = async () => {
+    if (flight.current) return
+    const controller = new AbortController()
+    flight.current = controller
+    setBusy(true); setError(false); setInventory(null); setBranch("")
+    try {
+      const next = await readGitHubBranches(source.repository, controller.signal)
+      if (!controller.signal.aborted) setInventory(next)
+    } catch {
+      if (!controller.signal.aborted) setError(true)
+    } finally {
+      if (flight.current === controller) flight.current = null
+      if (!controller.signal.aborted) setBusy(false)
+    }
+  }
+  const commit = inventory?.branches.find(item => item.name === branch)?.commit
+  return <section aria-label="GitHub update" className="space-y-2">
+    <Button variant="outline" disabled={busy} onClick={() => void check()}>Check GitHub updates</Button>
+    {busy && <HostingLoading label="Reading GitHub branches…" />}
+    {error && <p role="alert" className="text-sm text-destructive">GitHub update check unavailable.</p>}
+    {inventory && <>
+      <label className="grid gap-1 text-sm">Branch
+        <select className="w-full rounded-md border bg-background p-2 text-sm" value={branch}
+          onChange={event => setBranch(event.currentTarget.value)}>
+          <option value="">Select branch</option>
+          {inventory.branches.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
+        </select>
+      </label>
+      {!inventory.complete && <p className="text-xs text-muted-foreground">Partial branch list.</p>}
+      {inventory.branches.length === 0 && <p className="text-sm">No branches available.</p>}
+      {commit && (commit === source.commit ? <p role="status" className="text-sm">Selected branch matches the staged commit.</p> :
+        <>
+          <p className="text-sm">Different commit: {commit.slice(0, 12)}</p>
+          <Button variant="outline" onClick={() => onReview({ repository: source.repository, directory: source.directory, commit })}>Review update</Button>
+          <p className="text-xs text-muted-foreground">Review configuration again before staging. No automatic deployment.</p>
+        </>)}
+    </>}
+  </section>
+}
 
 export function PythonSourceReview({ initial, token, enabled, project, onStaged, onBusy, onUncertain, refreshVersion = 0 }: {
   initial: PythonSourceSelection | null; token: string; enabled: boolean
@@ -48,7 +97,7 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
     return () => { current = false }
   }, [selection, enabled, token, key, result?.key])
   if (candidate && !choosing) return <WorkspaceCard title="Source files" description="Staged candidate — not necessarily live"
-    action={<Button variant="outline" disabled={!enabled} onClick={() => setChoosing(true)}>Change source</Button>}>
+    action={<Button variant="outline" disabled={!enabled} onClick={() => { setSelection(null); setResult(null); setChoosing(true) }}>Change source</Button>}>
     {!enabled ? <p className="text-sm text-muted-foreground">Source unavailable while access or state is being verified.</p> :
       saved?.key !== savedKey ? <HostingLoading label="Loading staged source…" panel /> :
       !savedDetail ? <p role="alert" className="text-sm text-destructive">Staged source could not be verified. Refresh to inspect.</p> :
@@ -60,6 +109,9 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
         <div><dt className="text-muted-foreground">Requirements</dt><dd>{savedDetail.source.requirementsFile ?? "None"}</dd></div>
         <div><dt className="text-muted-foreground">Frontend</dt><dd>{savedDetail.source.frontendDirectory ?? "None"}</dd></div>
       </dl>}
+    {enabled && savedDetail && <PythonGitHubUpdate key={savedKey} source={savedDetail} onReview={value => {
+      setSelection(value); setResult(null); setChoosing(true)
+    }} />}
   </WorkspaceCard>
   return <WorkspaceCard title="Source files" description={!candidate ? "Select a GitHub repository to continue setup." : "Select a new source to stage an update."}
     action={candidate && <Button variant="outline" disabled={!enabled || staging} onClick={() => {
