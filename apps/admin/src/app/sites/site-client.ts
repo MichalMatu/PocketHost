@@ -239,3 +239,22 @@ export function encodeBase64(bytes: Uint8Array): string {
   }
   return btoa(text)
 }
+
+export async function verifySiteMutation(site: FleetSite, receipt: unknown, expected?: (observed: FleetSite) => boolean): Promise<FleetSite> {
+  const response = await fetch(endpoint + "/" + site.id, {
+    credentials: "same-origin", cache: "no-store", signal: readSignal(),
+  })
+  if (!response.ok) throw new Error("site-readback-unavailable")
+  const observed = parseFleetSite(await response.json())
+  const ack = receipt as FleetSite | null
+  if (!ack || ack.id !== site.id || observed.id !== site.id ||
+      ack.state !== observed.state || ack.activeRelease !== observed.activeRelease ||
+      ack.pid !== observed.pid || ack.startTicks !== observed.startTicks ||
+      ack.port !== observed.port || ack.previousRelease !== observed.previousRelease ||
+      ack.releases !== observed.releases || ack.canRollback !== observed.canRollback ||
+      ack.fileCount !== observed.fileCount || ack.bytes !== observed.bytes ||
+      ack.history.length !== observed.history.length ||
+      (expected && !expected(observed)))
+    throw new Error("site-state-drift")
+  return observed
+}

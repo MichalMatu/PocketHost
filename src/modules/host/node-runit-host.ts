@@ -54,7 +54,7 @@ import {
   RELEASE,
   UNIT_MARKER,
   RUNTIME_MARKER,
-  MAX_HISTORY,
+  appendRuntimeHistory,
   stored,
   type ProcessProof,
   type RuntimeRecord,
@@ -286,14 +286,6 @@ export class NodeRunitHost {
         runSha256: digest(source),
       });
     }
-  }
-  private history(
-    state: RuntimeRecord,
-    action: RuntimeRecord['history'][number]['action'],
-    release: string,
-  ): void {
-    state.history.push({ at: new Date().toISOString(), action, release });
-    if (state.history.length > MAX_HISTORY) state.history.shift();
   }
   toolVersions(): ReturnType<typeof nodeToolVersions> {
     return nodeToolVersions();
@@ -807,10 +799,10 @@ export class NodeRunitHost {
         state.process = proof;
         this.recoveryIntent(state, 'running');
         state.desired = 'running';
-        this.history(state, rollback ? 'rollback' : prior ? 'update' : 'start', release);
+        appendRuntimeHistory(state, rollback ? 'rollback' : prior ? 'update' : 'start', release);
         this.writeState(id, state);
       } catch (error) {
-        this.history(state, 'failed', release);
+        appendRuntimeHistory(state, 'failed', release);
         state.desired = 'stopped';
         state.process = null;
         state.activeRelease = null;
@@ -847,7 +839,7 @@ export class NodeRunitHost {
           state.process = proof;
           this.recoveryIntent(state, 'running');
           state.desired = 'running';
-          this.history(state, 'rollback', prior);
+          appendRuntimeHistory(state, 'rollback', prior);
           this.writeState(id, state);
         }
         throw error;
@@ -965,14 +957,14 @@ export class NodeRunitHost {
       if (automatic && state.recovery) state.recovery = recordRecoveredRunning(state.recovery);
       else this.recoveryIntent(state, 'running');
       state.desired = 'running';
-      this.history(state, 'start', state.activeRelease);
+      appendRuntimeHistory(state, 'start', state.activeRelease);
       this.writeState(id, state);
     } catch (error) {
       // Uncertain automatic starts retain their durable attempt and prior proof.
       if (automatic) throw error;
       state.process = null;
       state.desired = 'stopped';
-      this.history(state, 'failed', state.activeRelease);
+      appendRuntimeHistory(state, 'failed', state.activeRelease);
       this.writeState(id, state);
       // A failed start may have left a process behind. Never signal an
       // unverified PID or automatically retry; require manual review.
@@ -1037,7 +1029,7 @@ export class NodeRunitHost {
       state.recovery = finishRecoveryAttempt(state.recovery, state.recovery.revision, 'stopped');
     state.process = null;
     state.desired = 'stopped';
-    if (state.activeRelease) this.history(state, 'stop', state.activeRelease);
+    if (state.activeRelease) appendRuntimeHistory(state, 'stop', state.activeRelease);
     this.writeState(id, state);
     return this.status(id);
   }

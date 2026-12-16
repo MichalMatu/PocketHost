@@ -25,8 +25,8 @@ import { ProjectLogOutput } from "@/components/project-log-output"
 import { Input } from "@/components/ui/input"
 import { formatBytes } from "@/lib/format-memory"
 import { localEventTime, shortRelease } from "../projects/node-project-display"
-import { parseFleetHealth, parseFleetLogs, parseFleetSite, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
-import { endpoint, maxStarterHtml, readSignal, mutate, siteAddress, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
+import { parseFleetHealth, parseFleetLogs, type FleetRelease, type FleetSite } from "@/lib/site-fleet-schema"
+import { endpoint, maxStarterHtml, readSignal, mutate, siteAddress, verifySiteMutation, StaticSiteInputRejected, StaticPublicationConflict } from "./site-client"
 
 export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedback, refreshVersion = 0, inventoryLoading = false, onBackupBusy }: {
   site: FleetSite; tab?: SiteTab; onTab?: (tab: SiteTab) => void
@@ -130,21 +130,7 @@ export function SiteDetailPanel({ site, tab, onTab, onChange, onRemoved, feedbac
       }
       if (mutation) {
         try {
-          const response = await fetch(endpoint + "/" + site.id, {
-            credentials: "same-origin", cache: "no-store", signal: readSignal(),
-          })
-          if (!response.ok) throw new Error("site-readback-unavailable")
-          const observed = parseFleetSite(await response.json())
-          const ack = receipt as FleetSite | null
-          if (!ack || ack.id !== site.id || observed.id !== site.id ||
-              ack.state !== observed.state || ack.activeRelease !== observed.activeRelease ||
-              ack.pid !== observed.pid || ack.startTicks !== observed.startTicks ||
-              ack.port !== observed.port || ack.previousRelease !== observed.previousRelease ||
-              ack.releases !== observed.releases || ack.canRollback !== observed.canRollback ||
-              ack.fileCount !== observed.fileCount || ack.bytes !== observed.bytes ||
-              ack.history.length !== observed.history.length ||
-              (expected && !expected(observed)))
-            throw new Error("site-state-drift")
+          const observed = await verifySiteMutation(site, receipt, expected)
           if (observed.activeRelease !== site.activeRelease) closeHtmlEditor()
         } catch {
           setOutcomeUnknown(true)

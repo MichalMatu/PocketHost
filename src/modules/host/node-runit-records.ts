@@ -84,3 +84,12 @@ export function stored(raw: string, id: string): RuntimeRecord {
   }
   return s;
 }
+
+export function appendRuntimeHistory(
+  state: RuntimeRecord,
+  action: RuntimeRecord['history'][number]['action'],
+  release: string,
+): void {
+  state.history.push({ at: new Date().toISOString(), action, release });
+  if (state.history.length > MAX_HISTORY) state.history.shift();
+}
