@@ -6,6 +6,7 @@ export const detailRoutes = Object.freeze({
   sitetraffic: ['sites', 'traffic', 'Traffic'],
   sitepublic: ['sites', 'public-access', 'Public access'],
   sitelogs: ['sites', 'logs', 'Logs'],
+  sitebackups: ['sites', 'backups', 'Backups'],
   sitesettings: ['sites', 'settings', 'Settings'],
   nodeoverview: ['projects', 'overview', 'Overview'],
   nodesource: ['projects', 'source', 'Source'],

@@ -1,9 +1,13 @@
 /** Exact headings for routes whose identity must be verified after SPA navigation. */
 export const routeTitles = Object.freeze({
   dashboard: 'Dashboard',
+  monitoring: 'Termux process diagnostics',
+  runit: 'Runit services',
   sites: 'Static websites',
   logs: 'Project logs',
-  nodebackups: 'Node backups',
+  projectbackups: 'Project backups',
+  archives: 'Archives',
+  backups: 'System backups',
   nodediagnostics: 'Node hosting diagnostics',
   projects: 'Node.js applications',
   addproject: 'Add project',
@@ -29,6 +33,8 @@ export function fixedRouteExpectation(alias, path) {
       title: 'Local Agent',
       agentSection: 'api',
     };
+  if (alias === 'addgithub')
+    return { path: '/hosting/new', search: '?source=github', title: 'Import from GitHub' };
   if (alias === 'pythonprojects' || alias === 'addpython')
     return {
       path: alias === 'pythonprojects' ? '/projects' : '/projects/new',

@@ -21,6 +21,7 @@ const branchesSchema = z.object({
 const directorySchema = z.object({
   commit: z.string(), directory: z.string(), directories: z.array(z.string()), markers: z.array(z.string()),
 }).strict()
+const analyzedDirectorySchema = directorySchema.extend({ analysis: projectAnalysisSchema }).strict()
 
 async function request(input?: Record<string, string>, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(input ? "/api/v1/termux-admin" : "/api/v1/termux-admin?mode=github-account", {
@@ -37,8 +38,8 @@ export async function readGitHubBranches(repository: string, signal?: AbortSigna
   return branchesSchema.parse(await request({ name: "branches", path: repository }, signal))
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
-  refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; singleBranchShortcut?: boolean; onManageConnection?: () => void
+export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, autoAnalyzeProject = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
+  refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; singleBranchShortcut?: boolean; autoAnalyzeProject?: boolean; onManageConnection?: () => void
   onSelectAgent?: (repository: string) => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
   onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
@@ -57,6 +58,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   const [reading, setReading] = React.useState(true)
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
+  const [analysisUnavailable, setAnalysisUnavailable] = React.useState(false)
   const inFlight = React.useRef(false)
   const notify = useHostingToast()
   const clearBrowse = () => { onSelectAgent?.(""); setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
@@ -81,13 +83,31 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
     return () => controller.abort()
   }, [refreshToken, autoLoadRepositories, onboarding, onSelectAgent])
 
+  async function readProjectDirectory(input: Record<string, string>) {
+    if (autoAnalyzeProject) {
+      try {
+        const { analysis: analyzed, ...selected } = analyzedDirectorySchema.parse(await request({ ...input, name: "analyze" }))
+        if (selected.commit !== input.destination || selected.directory !== input.root) throw Error("stale-analysis")
+        setDirectory(selected)
+        setAnalysis(analyzed)
+        return
+      } catch {
+        // Keep browsing usable even if a manifest is invalid or analysis is unconfirmed.
+        setAnalysisUnavailable(true)
+      }
+    }
+    const selected = directorySchema.parse(await request(input))
+    if (selected.commit !== input.destination || selected.directory !== input.root) throw Error("stale-directory")
+    setDirectory(selected)
+  }
+
   async function act(input: Record<string, string>) {
     if (inFlight.current || reading) return
     inFlight.current = true; setBusy(true)
-    setAnalysis(null)
+    setAnalysis(null); setAnalysisUnavailable(false)
     notify(input.name === "analyze" ? "Analyzing project" : "Reading GitHub")
     try {
-      const raw = await request(input)
+      const raw = input.name === "directory" ? null : await request(input)
       if (input.name === "connect" || input.name === "inspect") {
         const value = inventorySchema.parse(raw)
         setStatus({ configured: value.configured, login: value.login })
@@ -102,16 +122,12 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         const only = singleBranchShortcut && value.complete && value.branches.length === 1 ? value.branches[0] : undefined
         if (only) {
           setBranch(only.name)
-          const root = directorySchema.parse(await request({ name: "directory", path: input.path!, destination: only.commit, root: "" }))
-          if (root.commit !== only.commit || root.directory !== "") throw Error("stale-directory")
-          setDirectory(root)
+          await readProjectDirectory({ name: "directory", path: input.path!, destination: only.commit, root: "" })
         }
       } else if (input.name === "directory") {
-        const value = directorySchema.parse(raw)
-        if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-directory")
-        setDirectory(value)
+        await readProjectDirectory(input)
       } else if (input.name === "analyze") {
-        const value = directorySchema.extend({ analysis: projectAnalysisSchema }).strict().parse(raw)
+        const value = analyzedDirectorySchema.parse(raw)
         if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-analysis")
         setAnalysis(value.analysis)
         notify("Project analysis complete", "success")
@@ -120,6 +136,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       if (input.name === "connect" || input.name === "disconnect" || input.name === "inspect") {
         setInventory(null); clearBrowse(); setFailed(true)
       }
+      if (autoAnalyzeProject && input.name === "analyze") setAnalysisUnavailable(true)
       notify("GitHub operation failed or could not be confirmed", "warning")
     } finally {
       setToken(""); inFlight.current = false; setBusy(false)
@@ -127,6 +144,9 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   }
 
   const disabled = busy || reading
+  const mixedRuntime = autoAnalyzeProject && directory?.markers.includes("package.json") &&
+    directory.markers.includes("requirements.txt")
+  const pythonReview = autoAnalyzeProject && analysis?.type === "python"
   const repos = inventory?.repositories.filter(item => (!onSelectAgent || item.private) && item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
   function chooseRepository(value: string) {
     setRepo(value); setBranches(null); setBranch(""); setDirectory(null)
@@ -213,14 +233,24 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
           <div className="flex flex-wrap gap-2">
             {onSelectPython && <Button disabled={disabled}
               onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : "Continue to configuration"}</Button>}
-            <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
+            {(!autoAnalyzeProject || analysisUnavailable) && <Button variant="outline" disabled={disabled}
+              onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>
+              {autoAnalyzeProject ? "Retry project analysis" : "Analyze project"}
+            </Button>}
           </div>
-          {analysis && <GitHubProjectReview analysis={analysis} />}
+          {autoAnalyzeProject && analysisUnavailable && <p role="status" className="text-sm text-muted-foreground">
+            Project type could not be verified. You can try again or choose another directory.
+          </p>}
+          {mixedRuntime && <p className="text-sm">
+            This directory has Node.js and Python files. Choose the server runtime; a package.json may only be for frontend tooling.
+          </p>}
+          {pythonReview && <p className="text-sm">Python requirements detected. Review the entrypoint and settings before starting.</p>}
+          {analysis && !pythonReview && <GitHubProjectReview analysis={analysis} />}
           {analysis?.type === "static" && onSelectNode && <p className="text-sm text-muted-foreground">
             This looks like a static website. Use Static website in Add project to upload the folder or ZIP.
           </p>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
-            onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
+            onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>{autoAnalyzeProject ? "Review Node.js setup" : "Continue to application setup"}</Button>}
           {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&
             !analysis.locks.length && (analysis.packageManager === "npm" || analysis.declaredManager === null) && onSelectNode && <>
             <p className="text-sm text-muted-foreground">Prepare an npm draft without a lockfile. Resolve and review the lock before staging; no packages will be installed.</p>

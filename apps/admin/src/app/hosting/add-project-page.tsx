@@ -68,7 +68,7 @@ function GitHubImportPage() {
           <CardDescription>Choose a repository. Review its settings before starting the project.</CardDescription>
         </CardHeader>
         <CardContent>
-          <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut onManageConnection={() => navigate("/github")}
+          <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut autoAnalyzeProject onManageConnection={() => navigate("/github")}
             onSelectNode={selection => navigate("/projects/new", { state: selection })}
             onSelectPython={selection => navigate("/projects/new?runtime=python", { state: selection })} />
         </CardContent>

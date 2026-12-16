@@ -39,13 +39,13 @@ test('Test Lab only accepts the selected completed route, not stale SPA content'
 test('Test Lab handles basename paths for routes without hardcoded headings', () => {
   assert.equal(
     isRouteReady(
-      { path: '/settings/appearance' },
-      pageState('/pockethost/settings/appearance', { title: null }),
+      { path: '/security/network' },
+      pageState('/pockethost/security/network', { title: null }),
     ),
     true,
   );
   assert.equal(
-    isRouteReady({ path: '/settings/appearance' }, pageState('/settings/network', { title: null })),
+    isRouteReady({ path: '/security/network' }, pageState('/settings/network', { title: null })),
     false,
   );
   assert.equal(
@@ -168,4 +168,27 @@ test('Python aliases require exact fixed runtime query and the correct heading',
     context.win.location.search = '?runtime=node';
     assert.equal(isRouteReady(expected, context), false);
   }
+});
+
+test('Termux diagnostics and process audit verify their own canonical headings', () => {
+  for (const [alias, path, title, other] of [
+    ['runit', '/termux/diagnostics', 'Runit services', 'Termux process diagnostics'],
+    ['monitoring', '/termux/diagnostics/processes', 'Termux process diagnostics', 'Runit services'],
+  ]) {
+    const expected = fixedRouteExpectation(alias, path);
+    assert.deepEqual(expected, { path, title });
+    assert.equal(isRouteReady(expected, pageState(path, { title })), true);
+    assert.equal(isRouteReady(expected, pageState(path, { title: other })), false);
+  }
+});
+
+test('GitHub import evidence requires its exact query and distinct wizard title', () => {
+  const expected = fixedRouteExpectation('addgithub', '/hosting/new?source=github');
+  const current = pageState('/hosting/new', { title: 'Import from GitHub' });
+  assert.equal(isRouteReady(expected, current), false);
+  current.win.location.search = '?source=github';
+  assert.equal(isRouteReady(expected, current), true);
+  const stale = pageState('/hosting/new', { title: 'Add project' });
+  stale.win.location.search = '?source=github';
+  assert.equal(isRouteReady(expected, stale), false);
 });

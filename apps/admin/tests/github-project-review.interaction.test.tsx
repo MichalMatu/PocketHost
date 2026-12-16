@@ -92,3 +92,57 @@ it("loads a complete single-branch repository at its pinned root without creatin
   expect(select).toHaveBeenCalledWith({ repository: "fixture/app", commit, directory: "" })
   expect(fetcher).toHaveBeenCalledTimes(4)
 })
+
+it("automatically reviews the exact GitHub source without guessing a mixed runtime or creating anything", async () => {
+  const user = userEvent.setup()
+  const mixed = { ...root, markers: ["package.json", "package-lock.json", "requirements.txt"] }
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => account })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...account, repositories: [{ name: "fixture/mixed", private: true }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ branches: [{ name: "main", commit }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      ...mixed, analysis: { ...analyzed.analysis, packageManager: "npm", declaredManager: "npm@11", locks: ["package-lock.json"], start: "node server.mjs", blockers: [] },
+    }) })
+  vi.stubGlobal("fetch", fetcher)
+  const selectNode = vi.fn()
+  const selectPython = vi.fn()
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut
+    autoAnalyzeProject onSelectNode={selectNode} onSelectPython={selectPython} /></MemoryRouter>)
+  await screen.findByText("1 accessible repositories")
+  await user.click(screen.getByLabelText("Repository"))
+  await user.click(await screen.findByRole("option", { name: "fixture/mixed · Private" }))
+  await screen.findByText(/This directory has Node.js and Python files/)
+  expect(screen.queryByRole("button", { name: "Analyze project" })).toBeNull()
+  expect(screen.getByRole("button", { name: "Review Node.js setup" })).toBeTruthy()
+  expect(selectNode).not.toHaveBeenCalled()
+  expect(selectPython).not.toHaveBeenCalled()
+  await user.click(screen.getByRole("button", { name: "Review as Python application" }))
+  expect(selectPython).toHaveBeenCalledWith({ repository: "fixture/mixed", commit, directory: "" })
+  expect(JSON.parse(String(fetcher.mock.calls[3]?.[1]?.body))).toEqual({
+    action: "github-account", name: "analyze", path: "fixture/mixed", destination: commit, root: "",
+  })
+  expect(fetcher).toHaveBeenCalledTimes(4)
+})
+
+it("keeps the pinned directory available after failed automatic analysis and offers a retry", async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => account })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...account, repositories: [{ name: "fixture/unknown", private: true }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ branches: [{ name: "main", commit }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...analyzed, directory: "", commit: "b".repeat(40) }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => root })
+  vi.stubGlobal("fetch", fetcher)
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut
+    autoAnalyzeProject onSelectNode={vi.fn()} onSelectPython={vi.fn()} /></MemoryRouter>)
+  await screen.findByText("1 accessible repositories")
+  await user.click(screen.getByLabelText("Repository"))
+  await user.click(await screen.findByRole("option", { name: "fixture/unknown · Private" }))
+  await screen.findByText("Detected files: none")
+  expect(screen.getByText(/Project type could not be verified/)).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Retry project analysis" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Review Node.js setup" })).toBeNull()
+  expect(JSON.parse(String(fetcher.mock.calls[4]?.[1]?.body))).toEqual({
+    action: "github-account", name: "directory", path: "fixture/unknown", destination: commit, root: "",
+  })
+})

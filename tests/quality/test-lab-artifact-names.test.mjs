@@ -11,13 +11,15 @@ test('Test Lab permits exact top/middle/bottom viewport screenshots for known ro
     'dashboard',
     'monitoring',
     'addproject',
+    'addgithub',
     'sites',
     'addwebsite',
     'projects',
     'addapplication',
     'pythonprojects',
     'addpython',
-    'nodebackups',
+    'projectbackups',
+    'archives',
     'nodediagnostics',
     'logs',
     'runit',
@@ -92,13 +94,15 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'dashboard',
     'monitoring',
     'addproject',
+    'addgithub',
     'sites',
     'addwebsite',
     'projects',
     'addapplication',
     'pythonprojects',
     'addpython',
-    'nodebackups',
+    'projectbackups',
+    'archives',
     'nodediagnostics',
     'logs',
     'runit',
@@ -117,15 +121,19 @@ test('Test Lab route registry covers navigation without dynamic or unscoped URLs
     'security',
     'network',
   ]);
-  assert.equal(routePaths.monitoring, '/observability');
+  assert.equal(routePaths.monitoring, '/termux/diagnostics/processes');
+  assert.equal(routePaths.runit, '/termux/diagnostics');
   assert.equal(routePaths.phone, '/phone-settings');
   assert.equal(routePaths.security, '/security');
   assert.equal(routePaths.network, '/security/network');
   assert.equal(new Set(Object.values(routePaths)).size, Object.keys(routePaths).length);
   assert.equal(routePaths.pythonprojects, '/projects?runtime=python');
   assert.equal(routePaths.addpython, '/projects/new?runtime=python');
+  assert.equal(routePaths.addgithub, '/hosting/new?source=github');
+  assert.equal(routePaths.projectbackups, '/project-backups');
+  assert.equal(routePaths.archives, '/archives');
   for (const [alias, path] of Object.entries(routePaths)) {
-    if (alias === 'pythonprojects' || alias === 'addpython') continue;
+    if (alias === 'pythonprojects' || alias === 'addpython' || alias === 'addgithub') continue;
     assert.match(path, new RegExp('^/[a-z][a-z/-]*$'));
   }
 });
