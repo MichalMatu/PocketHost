@@ -74,6 +74,44 @@ function readOwnedFile(filename: string, size: number): Buffer {
   }
 }
 
+/** Copy only the already reviewed data scope, including SQLite sidecars.
+ * Caller owns offline lifecycle admission and the fresh detached destination. */
+export function stageOfflinePythonData(
+  spec: PythonReleaseLaunchSpec,
+  directories: readonly string[],
+  destination: string,
+) {
+  ownedDirectory(destination);
+  if (readdirSync(destination).length !== 0)
+    throw new Error('Python data staging must be empty');
+  const inventory = inspectPythonProjectData(spec, directories);
+  if (
+    inventory.totalBytes > MAX_BYTES ||
+    inventory.files.some((file) => file.bytes > MAX_FILE_BYTES)
+  )
+    throw new RangeError('Python snapshot size budget exceeded');
+  for (const relative of inventory.directories)
+    mkdirSync(path.join(destination, relative), { mode: 0o700 });
+  const sha = hash;
+  const files = inventory.files.map((file) => {
+    const bytes = readOwnedFile(path.join(spec.dataRoot, file.path), file.bytes);
+    const target = path.join(destination, file.path);
+    writeFileSync(target, bytes, { flag: 'wx', mode: 0o600, flush: true });
+    const sha256 = sha(bytes);
+    if (sha(readOwnedFile(target, file.bytes)) !== sha256)
+      throw new Error('Detached Python snapshot differs from source');
+    return { ...file, sha256 };
+  });
+  const second = inspectPythonProjectData(spec, directories);
+  if (JSON.stringify(second) !== JSON.stringify(inventory))
+    throw new Error('Python data inventory changed during snapshot');
+  for (const file of files) {
+    if (sha(readOwnedFile(path.join(spec.dataRoot, file.path), file.bytes)) !== file.sha256)
+      throw new Error('Python data changed during snapshot');
+  }
+  return { inventory, files };
+}
+
 /** Internal byte-level capture. The runtime adapter holds its ownership locks
  * and reattests stopped state before publication. No live SQLite query, restore,
  * process action or claim of database consistency.
@@ -119,25 +157,9 @@ export async function capturePythonDataSnapshot(
   const destination = path.join(pending, 'data');
   mkdirSync(pending, { mode: 0o700 });
   mkdirSync(destination, { mode: 0o700 });
-  for (const relative of inventory.directories)
-    mkdirSync(path.join(destination, relative), { mode: 0o700 });
-  const sha = hash;
-  const files = inventory.files.map((file) => {
-    const bytes = readOwnedFile(path.join(spec.dataRoot, file.path), file.bytes);
-    const target = path.join(destination, file.path);
-    writeFileSync(target, bytes, { flag: 'wx', mode: 0o600, flush: true });
-    const sha256 = sha(bytes);
-    if (sha(readOwnedFile(target, file.bytes)) !== sha256)
-      throw new Error('Detached Python snapshot differs from source');
-    return { ...file, sha256 };
-  });
-  const second = inspectPythonProjectData(spec, directories);
-  if (JSON.stringify(second) !== JSON.stringify(inventory))
-    throw new Error('Python data inventory changed during snapshot');
-  for (const file of files) {
-    if (sha(readOwnedFile(path.join(spec.dataRoot, file.path), file.bytes)) !== file.sha256)
-      throw new Error('Python data changed during snapshot');
-  }
+  const { inventory: captured, files } = stageOfflinePythonData(spec, directories, destination);
+  if (JSON.stringify(captured) !== JSON.stringify(inventory))
+    throw new Error('Python data inventory changed before snapshot');
   await assertOffline();
   const createdAt = new Date().toISOString();
   const manifest: SnapshotManifest = {
