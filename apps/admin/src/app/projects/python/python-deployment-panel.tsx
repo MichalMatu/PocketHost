@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
+import { deleteRelease, verifyPrunedInventory } from "../../hosting/release-prune"
 import { PythonReleaseHistory } from "./python-release-history"
 import { HostingLoading } from "@/components/hosting-loading"
 import { deployInitialPythonApplication } from "./python-initial-deployment"
-import { readPythonRelease, applyPythonDeployment, type PythonProject, type PythonCatalog,
+import { readPythonRelease, readPythonReleaseInventory, applyPythonDeployment, type PythonProject, type PythonCatalog,
   type PythonDeploymentRelease, type PythonDeploymentAction } from "./python-project-client"
 import { suggestPythonDataDirectories } from "./python-data-directories"
 
@@ -87,6 +88,28 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
       onBusy(false)
     }
   }
+  const prune = async (release: string, expectedRevision: string, before: string[]) => {
+    if (disabled || flight.current || !["stopped", "not-provisioned"].includes(project.state) ||
+        [candidate, project.activeRelease, project.lastGoodRelease, project.previousGoodRelease].includes(release)) return
+    flight.current = true
+    setBusy(true)
+    onBusy(true)
+    setPhase("Deleting archived release")
+    setError("")
+    try {
+      await deleteRelease(project.id, release, token, expectedRevision)
+      verifyPrunedInventory(before, await readPythonReleaseInventory(project, token), release)
+      setRevision(value => value + 1)
+    } catch {
+      setUncertain(true)
+      onUncertain()
+    } finally {
+      flight.current = false
+      setBusy(false)
+      onBusy(false)
+      setPhase("")
+    }
+  }
   if (!candidate && project.state === "not-provisioned") return <Card>
     <CardHeader><CardTitle><h2>Deploy application</h2></CardTitle></CardHeader>
     <CardContent className="space-y-3">
@@ -138,8 +161,9 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </CardContent>
   </Card>
-  <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
+  <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion + ":" + revision}
     project={project} token={token} enabled={enabled && !busy && !uncertain}
-    selectionEnabled={!disabled} onSelect={release => void apply("select-stored", release)} />
+    selectionEnabled={!disabled} onSelect={release => void apply("select-stored", release)}
+    onPrune={(release, expectedRevision, before) => void prune(release, expectedRevision, before)} />
   </>
 }

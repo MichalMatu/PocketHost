@@ -39,7 +39,7 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
 
   React.useEffect(() => () => { generation.current += 1 }, [])
 
-  const loadReleases = React.useCallback(async (id: string): Promise<void> => {
+  const loadReleases = React.useCallback(async (id: string, expectedIds?: string[]): Promise<void> => {
     const selectedGeneration = generation.current
     const request = ++releaseSequence.current
     const current = () =>
@@ -50,8 +50,13 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
     setReleasesError(false)
     try {
       const data = await getJson(api + "/" + id + "/releases")
-      if (!current()) return
+      if (!current()) {
+        if (expectedIds) throw new Error("Release readback superseded.")
+        return
+      }
       const received = parseCandidates(data.releases)
+      if (expectedIds && JSON.stringify(received.map(row => row.id).sort()) !== JSON.stringify([...expectedIds].sort()))
+        throw new Error("Release inventory changed.")
       setReleases(received)
       setReleasesChecked(true)
     } catch (cause) {

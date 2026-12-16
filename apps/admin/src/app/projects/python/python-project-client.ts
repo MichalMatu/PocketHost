@@ -204,6 +204,9 @@ export async function readPythonReleaseInventory(current: PythonProject, token: 
   if (inventory.project.id !== current.id ||
       inventory.project.candidateRelease !== current.candidateRelease ||
       inventory.project.activeRelease !== current.activeRelease ||
+      inventory.project.lastGoodRelease !== current.lastGoodRelease ||
+      inventory.project.previousGoodRelease !== current.previousGoodRelease ||
+      inventory.project.state !== current.state ||
       [current.candidateRelease, current.activeRelease, current.lastGoodRelease, current.previousGoodRelease]
         .some(id => id !== null && !inventory.releases.includes(id)))
     throw new Error("Python release inventory changed.")

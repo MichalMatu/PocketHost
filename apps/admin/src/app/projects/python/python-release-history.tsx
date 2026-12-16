@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useReleasePrune } from "../../hosting/release-prune"
 import { ReleaseHistoryRow } from "../../hosting/release-history-row"
 import { useActionConfirmation } from "@/components/action-confirmation"
 import { Button } from "@/components/ui/button"
@@ -10,9 +11,10 @@ import { readPythonRelease, readPythonReleaseInventory, type PythonProject, type
 type Inventory = { key: string; releases: string[] | null }
 type Inspection = { key: string; detail: PythonDeploymentRelease | null }
 
-export function PythonReleaseHistory({ project, token, enabled, selectionEnabled, onSelect }: {
+export function PythonReleaseHistory({ project, token, enabled, selectionEnabled, onSelect, onPrune }: {
   project: PythonProject; token: string; enabled: boolean
   selectionEnabled: boolean; onSelect: (release: string) => void
+  onPrune: (release: string, revision: string, before: string[]) => void
 }) {
   const [inventory, setInventory] = useState<Inventory | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -33,7 +35,11 @@ export function PythonReleaseHistory({ project, token, enabled, selectionEnabled
   }, [project, token, enabled, readKey])
   const canSelect = selectionEnabled && project.state === "stopped" && Boolean(project.activeRelease) &&
     detail?.preparation === "prepared" && detail.id !== project.activeRelease && detail.id !== project.candidateRelease
-  const confirmation = useActionConfirmation(inspectKey, canSelect)
+  const protectedReleases = [project.candidateRelease, project.activeRelease, project.lastGoodRelease, project.previousGoodRelease]
+  const prune = useReleasePrune(project.id, token, JSON.stringify([readKey, project.state, releases]),
+    Boolean(enabled && selectionEnabled && releases && ["stopped", "not-provisioned"].includes(project.state)),
+    (release, revision) => { if (releases && !protectedReleases.includes(release)) onPrune(release, revision, releases) })
+  const confirmation = useActionConfirmation(inspectKey, canSelect && !prune.reading)
   const select = async () => {
     if (!detail || !canSelect || !await confirmation.confirm({
       title: "Select stored release",
@@ -57,7 +63,12 @@ export function PythonReleaseHistory({ project, token, enabled, selectionEnabled
     {enabled && inventory?.key === readKey && releases === null && <p role="alert" className="text-sm text-destructive">Release inventory unavailable. Refresh to inspect.</p>}
     {releases?.length === 0 && <p className="text-sm text-muted-foreground">No releases.</p>}
     {releases && releases.length > 0 && <ul className="divide-y text-sm" aria-label="Source releases">{releases.map(release => <ReleaseHistoryRow key={release} actions={
-      <Button variant="outline" aria-label={"Inspect " + release} disabled={!enabled || selected === release} onClick={() => setSelected(release)}>Inspect</Button>
+<>
+      <Button variant="outline" aria-label={"Inspect " + release} disabled={!enabled || selected === release || prune.reading} onClick={() => setSelected(release)}>Inspect</Button>
+      {selectionEnabled && ["stopped", "not-provisioned"].includes(project.state) && !protectedReleases.includes(release) &&
+        <Button size="sm" variant="outline" aria-label={"Delete release " + release} disabled={!enabled || prune.reading}
+          onClick={() => void prune.review(release)}>Delete</Button>}
+      </>
     }>
       <span title={release}>{shortRelease(release)}{release === project.activeRelease ? " · Active" : ""}{release === project.candidateRelease ? " · Candidate" : ""}{release === project.previousGoodRelease ? " · Previous good" : ""}{release === project.lastGoodRelease ? " · Last good" : ""}</span>
     </ReleaseHistoryRow>)}</ul>}
@@ -68,8 +79,10 @@ export function PythonReleaseHistory({ project, token, enabled, selectionEnabled
       <p className="text-sm break-all">{detail.repository} · {detail.commit}</p>
       <p className="text-sm">Preparation: {detail.preparation}</p>
       <p className="text-sm">{detail.profile} · {detail.source.entrypoint}</p>
-      {canSelect && <Button onClick={() => void select()}>Select release</Button>}
+      {canSelect && <Button disabled={prune.reading} onClick={() => void select()}>Select release</Button>}
     </div>}
+    {prune.error && <p role="alert" className="text-sm text-destructive">{prune.error}</p>}
+    {prune.dialog}
     {confirmation.dialog}
   </WorkspaceCard>
 }
