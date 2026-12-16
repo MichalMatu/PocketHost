@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
@@ -31,6 +31,10 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const candidate = project.candidateRelease
   const suggestions = detail?.id === candidate ? suggestPythonDataDirectories(detail.data) : []
   const directories = directoryDraft?.release === candidate ? directoryDraft.value : suggestions.join("\n")
+  const dataHelpId = useId()
+  const directoryPaths = directories.split("\n").map(line => line.trim()).filter(Boolean)
+  const invalidDirectories = directoryPaths.length > 32 || new Set(directoryPaths).size !== directoryPaths.length ||
+    directoryPaths.some(name => name.length > 512 || name.split("/").some(part => !/^[A-Za-z0-9._-]+$/.test(part) || part === "." || part === ".."))
   const readKey = JSON.stringify([project.id, candidate, token, refreshVersion, revision])
   const loading = settledKey !== readKey
   useEffect(() => {
@@ -58,12 +62,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const prior = project.lastGoodRelease !== project.activeRelease ? project.lastGoodRelease : project.previousGoodRelease
   const apply = async (action: Extract<PythonDeploymentAction, "prepare" | "provision" | "select" | "select-stored" | "rollback"> | "initial-deploy", storedRelease?: string) => {
     if (disabled || flight.current) return
-    const paths = directories.split("\n").map(line => line.trim()).filter(Boolean)
-    if ((action === "provision" || action === "initial-deploy") && (paths.length > 32 || new Set(paths).size !== paths.length ||
-      paths.some(name => name.length > 512 || name.split("/").some(part => !/^[A-Za-z0-9._-]+$/.test(part) || part === "." || part === "..")))) {
-      setError("Review distinct relative data directories.")
-      return
-    }
+    if ((action === "provision" || action === "initial-deploy") && invalidDirectories) return
     flight.current = true
     setBusy(true)
     onBusy(true)
@@ -72,11 +71,11 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
     try {
       if (action === "initial-deploy") {
         if (!detail) throw new Error("No reviewed release.")
-        await deployInitialPythonApplication(project, detail, token, paths, setInitialPhase, onChanged)
+        await deployInitialPythonApplication(project, detail, token, directoryPaths, setInitialPhase, onChanged)
         onStarted()
       } else {
         setPhase(action === "prepare" ? "Preparing dependencies and build" : "Host operation in progress")
-        onChanged(await applyPythonDeployment(project, action, token, paths, initialize, storedRelease))
+        onChanged(await applyPythonDeployment(project, action, token, directoryPaths, initialize, storedRelease))
       }
       setCompatible(false)
       setInitialize(false)
@@ -138,13 +137,20 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
           onClick={() => void apply("prepare")}>Prepare dependencies and build</Button>}
         {project.state === "not-provisioned" && (prepared || detail.preparation === "not-prepared") && <>
           <label className="grid gap-1 text-sm">Data directories (optional, one per line)
-            <Textarea value={directories} disabled={disabled} onChange={event => {
+            <Textarea value={directories} disabled={disabled} aria-describedby={dataHelpId}
+              aria-invalid={invalidDirectories || undefined} placeholder="Example: data"
+              onChange={event => {
               if (candidate) setDirectoryDraft({ release: candidate, value: event.target.value })
             }} />
           </label>
-          {suggestions.length > 0 && <p className="text-sm text-muted-foreground">Suggested from the reviewed directory environment bindings. Edit if needed; SQLite parent directories are prepared automatically.</p>}
+          <p id={dataHelpId} className={invalidDirectories ? "text-sm text-destructive" : "text-sm text-muted-foreground"}
+            role={invalidDirectories ? "alert" : undefined}>
+            {invalidDirectories ? "Use a different relative folder on each line, for example data or uploads/photos. Don’t paste commands here." :
+              suggestions.length > 0 ? "Suggested from the reviewed configuration. These paths are folders, not commands. SQLite folders are prepared automatically." :
+                "Leave blank unless the app needs a data folder. Enter relative folders such as data, not commands or database files."}
+          </p>
           <p className="text-sm text-muted-foreground">Deploy &amp; start prepares the reviewed dependencies and build if needed, reserves the application port, {detail.initializationReviewed ? "runs the reviewed initialization, " : ""}and starts this release.</p>
-          <Button disabled={disabled} onClick={() => void apply("initial-deploy")}>Deploy &amp; start</Button>
+          <Button disabled={disabled || invalidDirectories} onClick={() => void apply("initial-deploy")}>Deploy &amp; start</Button>
         </>}
       </div>}
       {project.state === "stopped" && ((prepared && candidate !== project.activeRelease) || (prior && prior !== project.activeRelease)) &&

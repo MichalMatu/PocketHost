@@ -177,3 +177,33 @@ test('classifies the observed Base UI fixed clipped text input without hiding sm
   });
   assert.equal(result.smallControls, 8);
 });
+
+test('uses the visible associated label as the checkbox target, not the glyph', () => {
+  const box = (labels = [], type = 'checkbox') => ({
+    ...element({ left: 10, right: 26, width: 16, height: 16, interactive: true }),
+    tagName: 'INPUT',
+    type,
+    labels,
+  });
+  const label = (height, style = {}) => ({
+    getBoundingClientRect: () => ({ left: 0, right: 170, width: 170, height }),
+    style,
+  });
+  const nodes = [
+    box([label(40)]),
+    box([label(18)]),
+    box([label(40, { pointerEvents: 'none' })]),
+    box([label(40, { visibility: 'hidden' })]),
+    box([label(40)], 'text'),
+  ];
+  const doc = {
+    querySelectorAll: (selector) => (selector === 'body *' ? nodes : []),
+    documentElement: { scrollWidth: 390, scrollHeight: 800 },
+    body: { scrollHeight: 800 },
+  };
+  const result = inspectPageGeometry({
+    doc,
+    win: { innerWidth: 390, getComputedStyle: (node) => node.style },
+  });
+  assert.equal(result.smallControls, 4);
+});

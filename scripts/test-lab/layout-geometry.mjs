@@ -61,8 +61,26 @@ export function inspectPageGeometry({ doc = globalThis.document, win = globalThi
             style.clipPath === 'inset(50%)')
         );
       })();
+    // Compare the actual associated target, not a native checkbox/radio glyph.
+    const hasClickableLabel =
+      (r.width < 32 || r.height < 32) &&
+      node.tagName === 'INPUT' &&
+      ['checkbox', 'radio'].includes(node.type) &&
+      Array.from(node.labels ?? []).some((label) => {
+        const bounds = label.getBoundingClientRect();
+        const style = win.getComputedStyle?.(label);
+        return (
+          bounds.width >= 32 &&
+          bounds.height >= 32 &&
+          bounds.left >= 0 &&
+          bounds.right <= width &&
+          style?.visibility !== 'hidden' &&
+          style?.pointerEvents !== 'none'
+        );
+      });
     if (
       !hiddenFormInput &&
+      !hasClickableLabel &&
       node.matches("a,button,input,select,textarea,[role='button']") &&
       (r.width < 32 || r.height < 32)
     ) {

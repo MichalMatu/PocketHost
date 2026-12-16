@@ -13,6 +13,7 @@ it("offers only reversible archiving and confirms exactly once", async () => {
     enabled reviewArchive={read} onArchive={archive} />)
   expect(screen.queryByRole("button", { name: "Delete permanently" })).toBeNull()
   expect(screen.getByRole("link", { name: "Archives" }).getAttribute("href")).toBe("/archives")
+  expect(screen.getByRole("link", { name: "Archives" }).classList.contains("min-h-10")).toBe(true)
   const action = screen.getByRole("button", { name: "Archive project" }) as HTMLButtonElement
   fireEvent.click(action)
   const cancel = within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" })

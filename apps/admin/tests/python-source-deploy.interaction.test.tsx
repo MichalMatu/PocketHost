@@ -78,7 +78,18 @@ it.each([[false, false], [true, false], [false, true]])("stages or deploys the p
     expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/stage") && options?.method === "POST")).toHaveLength(0)
   }
   if (start) {
-    fireEvent.click(screen.getByRole("button", { name: "Deploy & start" }))
+    const directories = screen.getByRole("textbox", { name: "Data directories (optional, one per line)" }) as HTMLTextAreaElement
+    const original = directories.value
+    const deploy = screen.getByRole("button", { name: "Deploy & start" }) as HTMLButtonElement
+    fireEvent.change(directories, { target: { value: "-c\nprint('not a folder')" } })
+    expect(directories.getAttribute("aria-invalid")).toBe("true")
+    expect(screen.getByRole("alert").textContent).toContain("Don’t paste commands here")
+    expect(deploy.disabled).toBe(true)
+    fireEvent.click(deploy)
+    expect(fetcher.mock.calls.filter(([url, options]) => url.endsWith("/provision") && options?.method === "POST")).toHaveLength(0)
+    fireEvent.change(directories, { target: { value: original } })
+    expect(deploy.disabled).toBe(false)
+    fireEvent.click(deploy)
     await screen.findByText("HTTP readiness: Ready", undefined, { timeout: 8000 })
     expect(fetcher.mock.calls.filter(([url, options]) => url.includes(id) && options?.method === "POST")
       .map(([url]) => url.split("/").pop())).toEqual(["stage", "prepare", "provision", "start"])

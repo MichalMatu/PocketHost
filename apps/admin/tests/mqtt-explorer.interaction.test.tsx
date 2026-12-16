@@ -90,6 +90,7 @@ it("bounds the stream, topics, and long payloads; filtering and clearing do not 
   expect(topics.classList.contains("h-16")).toBe(true)
   expect(topics.classList.contains("overflow-y-auto")).toBe(true)
   expect(within(topics).getAllByRole("button")).toHaveLength(21)
+  expect(within(topics).getAllByRole("button").every(button => button.classList.contains("min-h-9"))).toBe(true)
   fireEvent.click(within(topics).getByRole("button", { name: "demo/topic/19", exact: true }))
   expect(within(stream).getAllByRole("row")).toHaveLength(6)
   fireEvent.click(screen.getByRole("button", { name: "Clear" }))

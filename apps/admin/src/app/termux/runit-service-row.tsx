@@ -176,9 +176,9 @@ export function RunitServiceRow({
       </td>
       <td className="px-3 py-2">{service.enabled == null ? "Unknown" : service.enabled ? "On" : "Off"}</td>
       <td className="px-3 py-2">
-        {destination ? <RouterLink to={destination.to} aria-label={destination.label} className={buttonVariants({ variant: "link", className: "h-auto p-0" })}>{moduleLabel}</RouterLink> :
+        {destination ? <RouterLink to={destination.to} aria-label={destination.label} className={buttonVariants({ variant: "link", className: "min-h-9 px-1" })}>{moduleLabel}</RouterLink> :
           service.control === "delegated" ? <RouterLink to={service.project ? "/projects?project=" + encodeURIComponent(service.project.id) : "/projects"}
-            aria-label={service.project ? "Open owning project" : "Review Projects"} className={buttonVariants({ variant: "link", className: "h-auto p-0" })}>{moduleLabel}</RouterLink> :
+            aria-label={service.project ? "Open owning project" : "Review Projects"} className={buttonVariants({ variant: "link", className: "min-h-9 px-1" })}>{moduleLabel}</RouterLink> :
           <span className="text-muted-foreground">{moduleLabel}</span>}
       </td>
     </tr>

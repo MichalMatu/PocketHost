@@ -158,8 +158,8 @@ export function MqttExplorerPanel({ available }: { available: boolean }) {
               <span className="text-xs tabular-nums text-muted-foreground">{topics.length}</span>
             </div>
             <div role="group" aria-label="Received topics" tabIndex={0} className="flex h-16 min-w-0 flex-wrap content-start items-center gap-1 overflow-y-auto rounded-md border p-1">
-              <Button size="sm" variant={!topicFilter ? "secondary" : "ghost"} disabled={topics.length === 0} aria-pressed={!topicFilter} onClick={() => setTopicFilter("")}>All</Button>
-              {topics.map(t => <Button size="sm" key={t} variant={topicFilter === t ? "secondary" : "ghost"} aria-pressed={topicFilter === t} className="max-w-full" title={t} onClick={() => setTopicFilter(t)}><span className="truncate">{t}</span></Button>)}
+              <Button className="min-h-9" variant={!topicFilter ? "secondary" : "ghost"} disabled={topics.length === 0} aria-pressed={!topicFilter} onClick={() => setTopicFilter("")}>All</Button>
+              {topics.map(t => <Button key={t} variant={topicFilter === t ? "secondary" : "ghost"} aria-pressed={topicFilter === t} className="min-h-9 max-w-full" title={t} onClick={() => setTopicFilter(t)}><span className="truncate">{t}</span></Button>)}
             </div>
           </div>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2">

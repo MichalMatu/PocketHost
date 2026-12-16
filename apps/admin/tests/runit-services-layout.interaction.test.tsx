@@ -149,7 +149,9 @@ it("links separately managed services to their owning screens without generic li
   vi.stubGlobal("fetch", request);
   render(<MemoryRouter><RunitServicesPage /></MemoryRouter>);
   for (const [name, path] of [["Open Cloudflare", "/services/cloudflare"], ["Open MQTT", "/services/mqtt"], ["Open Local Agent", "/local-agent"], ["Open SSH", "/services/ssh"]]) {
-    expect((await screen.findByRole("link", { name })).getAttribute("href")).toBe(path);
+    const target = await screen.findByRole("link", { name });
+    expect(target.getAttribute("href")).toBe(path);
+    expect(target.classList.contains("min-h-9")).toBe(true);
   }
   expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Review Projects" })).toBeNull();

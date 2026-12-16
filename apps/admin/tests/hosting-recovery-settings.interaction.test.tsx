@@ -28,6 +28,7 @@ it.each([
   render(<HostingRecoveryPanel kind={kind} id={id} readable enabled refreshVersion={0} runtimeRevision="" />)
   const boot = await screen.findByRole("checkbox", { name: "Start after device restart" }) as HTMLInputElement
   expect(boot.checked).toBe(false)
+  expect(boot.closest("label")?.classList.contains("min-h-10")).toBe(true)
   fireEvent.click(boot)
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(0)
   fireEvent.click(screen.getByRole("button", { name: "Save autostart settings" }))

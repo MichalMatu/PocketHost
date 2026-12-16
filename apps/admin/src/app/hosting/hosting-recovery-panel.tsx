@@ -71,12 +71,12 @@ export function HostingRecoveryPanel({ kind, id, token = "", readable, enabled, 
           settings.pending ? "Recovery outcome unconfirmed. Inspect the runtime." : "Saved target: running."}
       </RefreshStatus>}
     {settings && options && <div className="space-y-3">
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
         <input type="checkbox" className="size-4" checked={options.restoreOnBoot} disabled={blocked}
           onChange={event => setDraft({ key, restoreOnBoot: event.target.checked, restartOnCrash: options.restartOnCrash })} />
         Start after device restart
       </label>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
         <input type="checkbox" className="size-4" checked={options.restartOnCrash} disabled={blocked}
           onChange={event => setDraft({ key, restoreOnBoot: options.restoreOnBoot, restartOnCrash: event.target.checked })} />
         Restart after application crash
