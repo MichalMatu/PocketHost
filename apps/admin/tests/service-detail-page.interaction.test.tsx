@@ -212,3 +212,37 @@ it("keeps Termux keys active while preparing a separate PocketHost key set", asy
   expect((screen.getByRole("button", { name: "Use PocketHost keys" }) as HTMLButtonElement).disabled).toBe(true)
   expect(fetcher).toHaveBeenCalledTimes(1)
 })
+
+it.each(["native", "missing", "rejected", "failed"] as const)("copies SSH command with %s clipboard support", async mode => {
+  const snapshot = { version: 1, addresses: ["192.168.0.16"], installed: true, keysAvailable: true,
+    hostKeyAvailable: true, username: "u0_a123", system: "stopped", state: "running",
+    address: "192.168.0.16", port: 8023, autostart: true, listener: "open", keyMode: "shared", managedKeys: [] }
+  const command = "ssh -p 8023 u0_a123@192.168.0.16"
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => snapshot }))
+  vi.stubGlobal("fetch", fetcher)
+  const writeText = vi.fn(async () => { if (mode === "rejected") throw Error("Clipboard unavailable") })
+  const fallback = vi.fn(() => {
+    expect(window.getSelection()?.toString()).toBe(command)
+    return mode !== "failed"
+  })
+  const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, "clipboard")
+  const copyDescriptor = Object.getOwnPropertyDescriptor(document, "execCommand")
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: mode === "missing" || mode === "failed" ? undefined : { writeText } })
+  Object.defineProperty(document, "execCommand", { configurable: true, value: fallback })
+  try {
+    render(<MemoryRouter><ServiceDetailPage service="ssh" /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole("button", { name: "Copy command" }))
+    await screen.findByText(mode === "failed" ? "Copy the command manually." : "Command copied.")
+    if (mode === "native" || mode === "rejected") expect(writeText).toHaveBeenCalledWith(command)
+    else expect(writeText).not.toHaveBeenCalled()
+    if (mode === "native") expect(fallback).not.toHaveBeenCalled()
+    else expect(fallback).toHaveBeenCalledWith("copy")
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  } finally {
+    window.getSelection()?.removeAllRanges()
+    if (clipboardDescriptor) Object.defineProperty(navigator, "clipboard", clipboardDescriptor)
+    else Reflect.deleteProperty(navigator, "clipboard")
+    if (copyDescriptor) Object.defineProperty(document, "execCommand", copyDescriptor)
+    else Reflect.deleteProperty(document, "execCommand")
+  }
+})

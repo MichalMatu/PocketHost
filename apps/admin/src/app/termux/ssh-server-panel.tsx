@@ -28,7 +28,8 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
   const [pending, setPending] = React.useState(true)
   const [error, setError] = React.useState("")
   const [busy, setBusy] = React.useState(false)
-  const [copyError, setCopyError] = React.useState(false)
+  const [copyStatus, setCopyStatus] = React.useState<"idle" | "copied" | "failed">("idle")
+  const commandRef = React.useRef<HTMLElement>(null)
   const [publicKey, setPublicKey] = React.useState("")
   const operationLock = React.useRef(false)
   const update = (next: Snapshot) => {
@@ -97,6 +98,26 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
     finally { operationLock.current = false; setBusy(false) }
   }
   const command = data?.address ? "ssh -p " + data.port + " " + data.username + "@" + data.address : ""
+  async function copyCommand() {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(command)
+        setCopyStatus("copied")
+        return
+      }
+    } catch { /* Private HTTP or denied clipboard access: try the visible selection. */ }
+    const selection = window.getSelection()
+    if (!selection || !commandRef.current) { setCopyStatus("failed"); return }
+    try {
+      const range = document.createRange()
+      range.selectNodeContents(commandRef.current)
+      selection.removeAllRanges()
+      selection.addRange(range)
+      const copied = typeof document.execCommand === "function" && document.execCommand("copy")
+      if (copied) selection.removeAllRanges()
+      setCopyStatus(copied ? "copied" : "failed")
+    } catch { setCopyStatus("failed") }
+  }
   return <div className="grid items-start gap-4 xl:grid-cols-2">
     <Card className="min-w-0">
       <CardHeader><CardTitle><h2>SSH Server</h2></CardTitle></CardHeader>
@@ -142,9 +163,9 @@ export function SshServerPanel({ refreshToken = 0 }: { refreshToken?: number }) 
           {data.address && !data.addresses.includes(data.address) && <p>The configured LAN address is no longer assigned to this device.</p>}
           {editable && <Button disabled={disabled || !canSave} onClick={() => void perform("save")}>Save configuration</Button>}
           {command && <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
-            <code className="min-w-0 break-all">{command}</code>
-            <Button variant="outline" onClick={() => { void navigator.clipboard?.writeText(command).then(() => setCopyError(false)).catch(() => setCopyError(true)); if (!navigator.clipboard) setCopyError(true) }}>Copy command</Button>
-            {copyError && <p className="text-xs text-muted-foreground">Copy the command manually.</p>}
+            <code ref={commandRef} className="min-w-0 break-all">{command}</code>
+            <Button variant="outline" onClick={() => void copyCommand()}>Copy command</Button>
+            {copyStatus !== "idle" && <p role="status" className="text-xs text-muted-foreground">{copyStatus === "copied" ? "Command copied." : "Copy the command manually."}</p>}
           </div>}
         </>}
       </CardContent>
