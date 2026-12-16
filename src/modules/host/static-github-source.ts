@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { assetName, assertNoStaticPathConflicts } from '../../shared/static-site-assets.ts';
 import {
+  assetName,
+  assertNoStaticPathConflicts,
   MAX_SITE_BYTES,
   MAX_SITE_FILES,
   MAX_SITE_FILE_BYTES,
-  validateSiteBundle,
-} from '../sites/site-bundle.ts';
+} from '../../shared/static-site-assets.ts';
+import type { FleetFile } from './site-fleet-contract.ts';
 
 const SHA = /^[a-f0-9]{40}$/;
 const MAX_TREE_ENTRIES = 600;
@@ -139,7 +140,7 @@ export async function readPinnedStaticSource(
   const inventory = await listStaticAssets(selection, read);
   if (inventory.digest !== expectedDigest)
     throw new RangeError('Static source review changed; review before importing');
-  const files = [];
+  const files: FleetFile[] = [];
   for (let index = 0; index < inventory.files.length; index += 4) {
     const group = inventory.files.slice(index, index + 4);
     const results = await Promise.allSettled(
@@ -173,5 +174,5 @@ export async function readPinnedStaticSource(
       files.push(result.value);
     }
   }
-  return validateSiteBundle(files);
+  return files;
 }

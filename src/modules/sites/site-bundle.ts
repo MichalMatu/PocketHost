@@ -3,13 +3,18 @@ import {
   assetName,
   assertNoStaticPathConflicts,
   siteCrc32,
+  MAX_SITE_BYTES,
+  MAX_SITE_FILES,
+  MAX_SITE_FILE_BYTES,
 } from '../../shared/static-site-assets.ts';
 
-export const MAX_SITE_BYTES = 8 * 1024 * 1024;
+export {
+  MAX_SITE_BYTES,
+  MAX_SITE_FILES,
+  MAX_SITE_FILE_BYTES,
+} from '../../shared/static-site-assets.ts';
 // Bounded ZIP transport overhead above the 8 MiB extracted site limit.
 export const MAX_UPLOAD_BYTES = 9 * 1024 * 1024;
-export const MAX_SITE_FILES = 100;
-export const MAX_SITE_FILE_BYTES = 2 * 1024 * 1024;
 export interface SiteBundleFile {
   name: string;
   bytes: Buffer;

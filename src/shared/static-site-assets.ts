@@ -1,3 +1,7 @@
+export const MAX_SITE_BYTES = 8 * 1024 * 1024;
+export const MAX_SITE_FILES = 100;
+export const MAX_SITE_FILE_BYTES = 2 * 1024 * 1024;
+
 /** Shared asset-name validation for static ZIP import and active-release export. */
 const ALLOWED_ASSETS = new Set([
   'html',

@@ -26,7 +26,7 @@ function setup({ modifyRows, modifyBlob, responseSha = selection.commit } = {}) 
     blob('README.md', 'Excluded'),
     blob('.env', 'Never imported'),
   ];
-  const rows = assets.map(({ bytes: _ignored, ...entry }) => entry);
+  const rows = assets.map(({ path, sha, type, mode, size }) => ({ path, sha, type, mode, size }));
   const responses = new Map([
     ['/commits/' + selection.commit, { sha: responseSha, commit: { tree: { sha: root } } }],
     [

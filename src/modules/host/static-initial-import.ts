@@ -1,4 +1,4 @@
-import type { SiteBundleFile } from '../sites/site-bundle.ts';
+import type { FleetFile } from './site-fleet-contract.ts';
 import type { SiteFleetHost } from './site-fleet-host.ts';
 
 export type GithubStaticReader = (
@@ -6,7 +6,7 @@ export type GithubStaticReader = (
   commit: string,
   directory: string,
   digest: string,
-) => Promise<SiteBundleFile[]>;
+) => Promise<FleetFile[]>;
 
 export function githubStaticInstallInput(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
@@ -36,7 +36,7 @@ export function githubStaticInstallInput(input: unknown) {
 export async function installInitialStaticRelease(
   fleet: Pick<SiteFleetHost, 'create' | 'deploy' | 'start'>,
   siteName: string,
-  files: SiteBundleFile[],
+  files: FleetFile[],
   start: boolean,
 ) {
   const created = await fleet.create(siteName);
