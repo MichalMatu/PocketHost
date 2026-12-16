@@ -4,12 +4,7 @@ import { existsSync, lstatSync, mkdirSync, statSync, writeFileSync } from 'node:
 import os from 'node:os';
 import path from 'node:path';
 import { absent, checkedDirectory } from './node-runit-storage.ts';
-import {
-  executeFixed,
-  type Exec,
-  type HostCommandResult,
-  WorkspaceFiles,
-} from './termux-admin.ts';
+import { executeFixed, type Exec, type HostCommandResult, WorkspaceFiles } from './termux-admin.ts';
 
 const RESTIC_BIN = '/data/data/com.termux/files/usr/bin/restic';
 const TERMUX_FILES = '/data/data/com.termux/files';
