@@ -47,7 +47,7 @@ export function NodeReleaseInventory({
       {!loading && !error && !checked &&
         <p className="text-xs text-muted-foreground">Releases not checked yet.</p>}
       {standalone ? <ul className="divide-y text-sm" aria-label="Source releases">
-        {releases.map(release => <ReleaseHistoryRow key={release.id} actions={<>
+        {releases.map(release => <ReleaseHistoryRow key={release.id} actions={(onSelect || onPrune) && !release.candidate && release.sourceIntegrity === "verified" ? <>
           {onSelect && !release.candidate && release.sourceIntegrity === "verified" &&
             <Button size="sm" variant="outline" disabled={busy || loading || error || !checked}
               onClick={() => onSelect(release.id)}>Select candidate</Button>}
@@ -55,7 +55,7 @@ export function NodeReleaseInventory({
             !protectedReleases.includes(release.id) && release.sourceIntegrity === "verified" &&
             <Button size="sm" variant="outline" disabled={busy || loading || error || !checked}
               aria-label={"Delete release " + release.id} onClick={() => onPrune(release.id)}>Delete</Button>}
-        </>}>
+        </> : undefined}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{releaseRole(release, activeRelease, running)}</span>

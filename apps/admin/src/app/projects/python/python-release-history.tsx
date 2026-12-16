@@ -62,8 +62,7 @@ export function PythonReleaseHistory({ project, token, enabled, selectionEnabled
     {enabled && inventory?.key !== readKey && <HostingLoading label="Reading release history…" />}
     {enabled && inventory?.key === readKey && releases === null && <p role="alert" className="text-sm text-destructive">Release inventory unavailable. Refresh to inspect.</p>}
     {releases?.length === 0 && <p className="text-sm text-muted-foreground">No releases.</p>}
-    {releases && releases.length > 0 && <ul className="divide-y text-sm" aria-label="Source releases">{releases.map(release => <ReleaseHistoryRow key={release} actions={
-<>
+    {releases && releases.length > 0 && <ul className="divide-y text-sm" aria-label="Source releases">{releases.map(release => <ReleaseHistoryRow key={release} actions={<>
       <Button variant="outline" aria-label={"Inspect " + release} disabled={!enabled || selected === release || prune.reading} onClick={() => setSelected(release)}>Inspect</Button>
       {selectionEnabled && ["stopped", "not-provisioned"].includes(project.state) && !protectedReleases.includes(release) &&
         <Button size="sm" variant="outline" aria-label={"Delete release " + release} disabled={!enabled || prune.reading}

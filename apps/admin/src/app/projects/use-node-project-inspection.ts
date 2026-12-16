@@ -60,10 +60,8 @@ export function useNodeProjectInspection(getJson: ReadJson, resetRuntimeReviews:
       setReleases(received)
       setReleasesChecked(true)
     } catch (cause) {
-      if (current()) {
-        setReleasesError(true)
-        throw cause
-      }
+      if (current()) setReleasesError(true)
+      if (current() || expectedIds) throw cause
     } finally {
       if (current()) setReleasesLoading(false)
     }

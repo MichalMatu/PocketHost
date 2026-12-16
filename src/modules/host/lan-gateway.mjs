@@ -122,6 +122,14 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
       );
     if (method === 'POST' && archive?.[2] === 'restore-archive') return 60000;
     if (
+      /^\/api\/v1\/(node-projects\/node|python-projects\/python)-[a-f0-9]{32}\/releases\/r-[a-f0-9]{32}\/prune$/.test(
+        route,
+      )
+    ) {
+      if (method === 'GET') return 30000;
+      if (method === 'DELETE') return 60000;
+    }
+    if (
       method === 'DELETE' &&
       (archive?.[2] === 'delete-archive' || archive?.[2] === 'delete-project')
     )
@@ -157,7 +165,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
   if (requestPath === route && typeof route === 'string') {
     const root = '/api/v1/python-projects';
     const project =
-      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|releases|health|logs|publication|publish-public|unpublish-public)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
+      /^\/api\/v1\/python-projects\/python-[a-f0-9]{32}(?:\/(stage|prepare|provision|select|select-stored|start|stop|restart|rollback|releases|health|logs|publication|publish-public|unpublish-public)(?:\/(r-[a-f0-9]{32}))?)?$/.exec(
         route,
       );
     const action = project?.[1];
@@ -187,7 +195,7 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         if (action === 'stage') return 270000;
         // Three Python steps (315s each) plus optional npm install/build.
         if (action === 'prepare') return 1200000;
-        if (action === 'provision' || action === 'select') return 180000;
+        if (action === 'provision' || action === 'select' || action === 'select-stored') return 180000;
         if (action === 'start' || action === 'restart') return 180000;
         if (action === 'stop' || action === 'rollback') return 60000;
         if (action === 'publish-public' || action === 'unpublish-public') return 30000;

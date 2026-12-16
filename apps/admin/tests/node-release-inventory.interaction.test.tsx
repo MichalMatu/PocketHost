@@ -84,3 +84,19 @@ it("standalone release list uses one native title, no redundant disclosures and 
   expect(screen.getByText("Restaging required before use.")).toBeTruthy()
   expect(onRefresh).not.toHaveBeenCalled()
 })
+
+it("offers removal only for an unprotected stored release", () => {
+  const prior = "r-" + "c".repeat(32)
+  const stored = "r-" + "d".repeat(32)
+  const onPrune = vi.fn()
+  const items = [release(first, true), release(second, false), { ...release(prior, false), previousCandidate: true }, release(stored, false)]
+  const { rerender } = render(<NodeReleaseInventory {...defaults} standalone checked
+    releases={items} protectedReleases={[second]} onPrune={onPrune} />)
+  expect(screen.queryByRole("button", { name: "Delete release " + first })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Delete release " + second })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Delete release " + prior })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Delete release " + stored }))
+  expect(onPrune).toHaveBeenCalledWith(stored)
+  rerender(<NodeReleaseInventory {...defaults} standalone checked running releases={items} onPrune={onPrune} />)
+  expect(screen.queryByRole("button", { name: "Delete release " + stored })).toBeNull()
+})
