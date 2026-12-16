@@ -9,6 +9,7 @@ import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
 import { SSHConnectionsPanel } from "@/app/local-agent/ssh-connections-panel"
 import { ArchivedProjects } from "../hosting/archived-projects"
+import { ProjectBackupsPanel } from "../hosting/project-backups-panel"
 import { FullTermuxBackups } from "@/app/termux/system-backups"
 import type { NodeProjectController } from "@/app/projects/state/use-node-project-controller"
 import { NodeBackupsView } from "@/app/projects/views/node-backups-view"
@@ -52,6 +53,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const [errors, setErrors] = React.useState({ snapshot: false, tools: false, capabilities: false })
   const [sectionRefreshToken, setSectionRefreshToken] = React.useState(0)
   const [archiveBusy, setArchiveBusy] = React.useState(false)
+  const [backupBusy, setBackupBusy] = React.useState(false)
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {
     if (section !== "packages" && section !== "backups" && section !== "terminal") return
@@ -90,7 +92,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
   const restic = tools?.tools.find(item => item.id === "restic")
 
   return (
-    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy || archiveBusy} refreshPending={reading || nodeBackupsController?.catalogReading}
+    <StandardPageLayout title={sectionTitles[section]} refreshDisabled={reading || nodeBackupsController?.busy || archiveBusy || backupBusy} refreshPending={reading || nodeBackupsController?.catalogReading}
       onRefresh={() => {
         if (nodeBackupsController) {
           nodeBackupsController.action(async () => {
@@ -136,7 +138,8 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           </>}
           {section === "project-backups" && nodeBackupsController && <>
               <NodeAccessView controller={nodeBackupsController} showTrusted={false} />
-              <NodeBackupsView controller={nodeBackupsController} standalone autoInspect refreshVersion={sectionRefreshToken}
+              <ProjectBackupsPanel refreshVersion={sectionRefreshToken} disabled={nodeBackupsController.busy} onBusy={setBackupBusy} />
+              <NodeBackupsView controller={backupBusy ? { ...nodeBackupsController, busy: true } : nodeBackupsController} standalone autoInspect refreshVersion={sectionRefreshToken}
                 feedback={<NodeFeedback controller={nodeBackupsController} showDiagnostics={false} />} />
           </>}
           {section === "terminal" && <>

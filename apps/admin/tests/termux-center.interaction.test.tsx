@@ -384,8 +384,9 @@ describe("H3 strict read-only contracts", () => {
     expect(calls.mock.calls.every(call => (call[1]?.method ?? "GET") === "GET")).toBe(true)
   })
 
-  it("automatically reads Node backup inventory on the canonical Backups page without mutations", async () => {
+  it("automatically reads per-project and legacy Node backup inventories without mutations", async () => {
     const snapshotId = "a".repeat(64)
+    const projectId = "python-" + "b".repeat(32)
     const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(init?.method ?? "GET").toBe("GET")
       const url = String(input)
@@ -394,6 +395,8 @@ describe("H3 strict read-only contracts", () => {
           backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: true,
         } : url === "/api/v1/node-projects/backup/snapshots" ? {
           snapshots: [{ id: snapshotId, time }],
+        } : url.endsWith("/project-backups") ? {
+          snapshots: url.startsWith("/api/v1/python-projects/") ? [{ projectId, snapshot: "c".repeat(64), time, scope: "full-project" }] : [], enabled: true,
         } : url === "/api/v1/termux-tools" ? tools :
           url === "/api/v1/sites" ? { sites: [] } : null
       return { ok: value !== null, status: value === null ? 404 : 200, json: async () => value }
@@ -401,7 +404,11 @@ describe("H3 strict read-only contracts", () => {
     vi.stubGlobal("fetch", calls)
     render(<MemoryRouter initialEntries={["/project-backups"]}><BackupsPage /></MemoryRouter>)
     await screen.findByText("1 verified snapshot entries")
+    await screen.findByText(projectId)
+    expect(screen.getByRole("heading", { name: "Full project backups" })).toBeTruthy()
+    expect(screen.getByRole("heading", { name: "Legacy aggregate Node backups" })).toBeTruthy()
     expect(screen.getByText("Backup of all PocketHost-owned Node projects. Restore to isolated staging only.")).toBeTruthy()
+    expect(calls.mock.calls.filter(([url]) => String(url).endsWith("/project-backups"))).toHaveLength(3)
     expect(screen.queryByText("Project recovery coverage")).toBeNull()
     expect(screen.queryByText("No archived projects")).toBeNull()
     expect(calls.mock.calls.some(([url]) => String(url).endsWith("/archived"))).toBe(false)
@@ -414,6 +421,7 @@ describe("H3 strict read-only contracts", () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole("button", { name: "Refresh", exact: true }))
     await waitFor(() => expect(calls.mock.calls.filter(call => String(call[0]).endsWith("/backup/snapshots"))).toHaveLength(2))
+    await waitFor(() => expect(calls.mock.calls.filter(([url]) => String(url).endsWith("/project-backups"))).toHaveLength(6))
     await waitFor(() => expect((screen.getByRole("button", { name: "Create Node backup" }) as HTMLButtonElement).disabled).toBe(false))
     expect(calls.mock.calls.every(([, options]) => (options?.method ?? "GET") === "GET")).toBe(true)
   })

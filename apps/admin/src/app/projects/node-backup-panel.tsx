@@ -298,7 +298,7 @@ function NodeBackupSession({
       getJson={guardedGetJson} action={action} onMessage={onMessage} />
     {confirmation.dialog}
   </>
-  if (standalone) return <WorkspaceCard title="Scoped Node project backups" description="Encrypted Restic" action={back}>
+  if (standalone) return <WorkspaceCard title="Legacy aggregate Node backups" description="Encrypted Restic" action={back}>
     {feedback}{content}
   </WorkspaceCard>
   return <details data-testid="node-backup-panel" className="rounded-xl border bg-card text-card-foreground">
