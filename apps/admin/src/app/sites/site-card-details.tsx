@@ -1,3 +1,4 @@
+import { ReleaseHistoryRow } from "../hosting/release-history-row"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { buttonVariants } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -68,21 +69,8 @@ export function SiteVersionHistory({ site, versions, busy, previewBase, onVersio
             <p className="text-muted-foreground text-xs">Preview, restore or remove saved releases. Active and rollback versions are protected.</p>
           </div>
           {versions.length === 0 && <p className="text-muted-foreground text-xs">No versions published yet.</p>}
-          <ol className="space-y-2">
-            {versions.map(release => <li key={release.id}
-              className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-1 text-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="break-all font-mono">{release.id}</span>
-                  {release.active && <Badge variant="secondary">Active</Badge>}
-                  {release.rollbackTarget && <Badge variant="outline">Quick rollback</Badge>}
-                </div>
-                <p className="text-muted-foreground">
-                  <time dateTime={release.createdAt}>{new Date(release.createdAt).toLocaleString()}</time>
-                  {" · "}{release.fileCount} files{" · "}{formatBytes(release.bytes)}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
+          <ol className="divide-y text-sm">
+            {versions.map(release => <ReleaseHistoryRow key={release.id} actions={<>
                 {site.state === "running" && <a
                   href={previewBase + "__versions/" + release.id + "/"}
                   target="_blank" rel="noopener noreferrer"
@@ -94,8 +82,19 @@ export function SiteVersionHistory({ site, versions, busy, previewBase, onVersio
                 <Button size="sm" variant="outline"
                   disabled={busy || site.state === "unknown" || release.active || release.rollbackTarget}
                   onClick={() => onVersionAction(release, "prune")}>Delete archive</Button>
+              </>}>
+              <div className="space-y-1 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="break-all font-mono">{release.id}</span>
+                  {release.active && <Badge variant="secondary">Active</Badge>}
+                  {release.rollbackTarget && <Badge variant="outline">Quick rollback</Badge>}
+                </div>
+                <p className="text-muted-foreground">
+                  <time dateTime={release.createdAt}>{new Date(release.createdAt).toLocaleString()}</time>
+                  {" · "}{release.fileCount} files{" · "}{formatBytes(release.bytes)}
+                </p>
               </div>
-            </li>)}
+            </ReleaseHistoryRow>)}
           </ol>
           <p className="text-muted-foreground text-xs">Pre-existing running sites may need a manual Restart once to enable archived preview links. Restore works without a restart.</p>
         </section>}

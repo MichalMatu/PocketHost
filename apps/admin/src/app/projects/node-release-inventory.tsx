@@ -1,3 +1,4 @@
+import { ReleaseHistoryRow } from "../hosting/release-history-row"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -43,7 +44,7 @@ export function NodeReleaseInventory({
       {!loading && !error && !checked &&
         <p className="text-xs text-muted-foreground">Releases not checked yet.</p>}
       {standalone ? <ul className="divide-y text-sm" aria-label="Source releases">
-        {releases.map(release => <li key={release.id} className="space-y-1 py-2 first:pt-0 last:pb-0">
+        {releases.map(release => <ReleaseHistoryRow key={release.id}>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{releaseRole(release, activeRelease, running)}</span>
@@ -52,7 +53,7 @@ export function NodeReleaseInventory({
             <span className="text-muted-foreground break-all">{release.dependencyPlan.packageName}@{release.dependencyPlan.packageVersion} · {release.dependencyPlan.dependencyCount} dependencies</span>
           </div>
           {release.sourceIntegrity === "legacy-needs-restaging" && <p className="text-destructive">Restaging required before use.</p>}
-        </li>)}
+        </ReleaseHistoryRow>)}
       </ul> : <div className="space-y-2 text-sm">
         {releases.map(release => <div key={release.id} className="rounded-md border px-3 py-2">
           <details>
