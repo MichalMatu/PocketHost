@@ -131,12 +131,13 @@ export class NodeProjectDataScope {
   }
 
   /** SQLite Studio: enumerate only the selected owned project's db tree. */
-  inspectSqliteFiles(projectId: string): {
+  inspectSqliteFiles(projectId: string, retained = false): {
     configured: boolean;
     files: { absolute: string; relative: string; stat: Stats }[];
   } {
     if (!PROJECT_ID.test(projectId)) throw new RangeError('Invalid Node project ID');
-    if (this.projects.inspect(projectId).id !== projectId) {
+    if (retained) this.inspectRetained(projectId);
+    else if (this.projects.inspect(projectId).id !== projectId) {
       throw new Error('Node project identity mismatch');
     }
     const files: { absolute: string; relative: string; stat: Stats }[] = [];
