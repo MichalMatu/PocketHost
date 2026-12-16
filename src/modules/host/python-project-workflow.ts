@@ -293,7 +293,13 @@ export class PythonProjectWorkflow {
   selectStored(id: string, release: string, expected: string, compatibleData: boolean) {
     return this.serial(async () => {
       await this.requireUnpublished(id);
-      return this.runtime.select(id, releaseId(release), compatibleData, false, releaseId(expected));
+      return this.runtime.select(
+        id,
+        releaseId(release),
+        compatibleData,
+        false,
+        releaseId(expected),
+      );
     });
   }
 
