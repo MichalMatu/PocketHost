@@ -25,6 +25,10 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
   const autoKey = autoRelease ? JSON.stringify([selected.id, autoRelease, selected.deploymentCount]) : null
   const [failedSource, setFailedSource] = useState<string | null>(null)
   const [method, setMethod] = useState(githubSelection ? "github" : "")
+  const [manualGitHub, setManualGitHub] = useState<string | null>(null)
+  const initialPinnedKey = standalone && githubSelection && !selected.candidateRelease
+    ? JSON.stringify([selected.id, githubSelection.repository, githubSelection.commit, githubSelection.directory]) : null
+  const alternateOpen = initialPinnedKey !== null && manualGitHub === initialPinnedKey
   const shows = (value: string) => !standalone || method === value
   const sourcePending = autoKey !== null && failedSource !== autoKey
   useEffect(() => {
@@ -120,7 +124,7 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
         setPlan(null); setPreview(null); setExecutionEnabled(false); setGithubReview(null)
         setError(null); setMessage("JSON API starter loaded. Review and stage when ready.")
       }}>Load JSON API starter</Button>}
-    {shows("github") && <div className="flex flex-wrap items-end gap-2">
+    {shows("github") && (!initialPinnedKey || alternateOpen) && <div className="flex flex-wrap items-end gap-2">
       <label className="grid min-w-0 flex-1 gap-1 text-sm">Public GitHub repository
         <Input aria-label="Public GitHub repository" placeholder="owner/repository"
           value={githubRepository} maxLength={150}
@@ -137,10 +141,15 @@ export function NodeSourceView({ controller, standalone = false, githubSelection
     </div>}
     {shows("github") && githubSelection && <div className="space-y-2">
       <p className="text-sm break-all">Selected GitHub source: {githubSelection.repository} · {githubSelection.directory || "/"} · {githubSelection.commit.slice(0, 12)}</p>
+      {initialPinnedKey && <p className="text-sm text-muted-foreground">Load this revision to review it. Staging source does not install dependencies, build, start the application or make it public.</p>}
       <Button variant="outline" disabled={busy || !ownerAuthorized} onClick={async () => {
         if (!await replaceDraft("Load the selected GitHub source in place of the unsaved draft?")) return
         action(() => reviewGithubSource(controller, githubSelection))
       }}>{githubSelection.draftWithoutLock ? "Load selected npm draft" : "Load selected GitHub source"}</Button>
+      {initialPinnedKey && <Button variant="ghost" disabled={busy || !ownerAuthorized} aria-expanded={alternateOpen}
+        onClick={() => setManualGitHub(alternateOpen ? null : initialPinnedKey)}>
+        {alternateOpen ? "Hide alternative repository" : "Use a different public repository"}
+      </Button>}
     </div>}
     {githubReview && <p className="text-muted-foreground text-xs"
       aria-label="GitHub source changes">

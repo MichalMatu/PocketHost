@@ -139,6 +139,13 @@ it("keeps a valid ZIP draft when a damaged ZIP is rejected and stages only on ex
 it("requires a pinned missing-lock draft to resolve its npm lock before explicit staging", async () => {
   const { posts } = setup(true)
   const user = userEvent.setup()
+  const alternative = await screen.findByRole("button", { name: "Use a different public repository" })
+  expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
+  await user.click(alternative)
+  expect(screen.getByLabelText("Public GitHub repository")).toBeTruthy()
+  await user.click(screen.getByRole("button", { name: "Hide alternative repository" }))
+  expect(screen.queryByLabelText("Public GitHub repository")).toBeNull()
+  expect(posts()).toHaveLength(0)
   await user.click(await screen.findByRole("button", { name: "Load selected npm draft" }))
   await screen.findByText("Pinned GitHub draft loaded without a lockfile. Resolve npm lock in Dependencies & build before staging. No code executed.")
   expect((screen.getByRole("button", { name: "Validate and stage source" }) as HTMLButtonElement).disabled).toBe(true)

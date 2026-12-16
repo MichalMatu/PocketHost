@@ -2,7 +2,7 @@ import { RefreshStatus } from "@/components/refresh-status"
 import { siteDetailPath } from "@/app/sites/site-route"
 import { nodeDetailPath } from "@/app/projects/node-route"
 import * as React from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { Link as RouterLink, useSearchParams } from "react-router-dom"
 import { HostingLoading } from "@/components/hosting-loading"
 import { ProjectLogOutput } from "@/components/project-log-output"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -138,10 +138,12 @@ export default function RuntimeLogsPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2>Choose project</h2></CardTitle>
-            <CardDescription>Read-only logs from owned projects.</CardDescription>
-            <CardAction><Link className={buttonVariants({ variant: "outline", className: pageActionClass })} to="/observability">Monitoring</Link></CardAction>
+            <CardDescription>Read-only logs from owned Static and Node.js projects.</CardDescription>
+            <CardAction><RouterLink className={buttonVariants({ variant: "outline", className: pageActionClass })} to="/termux/diagnostics/processes">Termux processes</RouterLink></CardAction>
           </CardHeader>
           <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">For Python logs, open the Logs tab of the corresponding application.</p>
+            <RouterLink className={buttonVariants({ variant: "link", className: pageActionClass })} to="/projects?runtime=python">Open Python applications</RouterLink>
             {catalogLoading && targets.length === 0 && <HostingLoading label="Loading owned projects…" />}
             {staticStatus === "disabled" && <p className="text-sm text-muted-foreground">Static hosting is disabled.</p>}
             {nodeStatus === "disabled" && <p className="text-sm text-muted-foreground">Node Hosting is disabled.</p>}
@@ -180,9 +182,9 @@ export default function RuntimeLogsPage() {
             <CardTitle><h2 className="break-all">{selected.name}</h2></CardTitle>
             <CardDescription>
               {selected.kind === "static" ? "Static site activity" : "Node.js runit output"} ·
-              Up to 50 lines · <Link className={buttonVariants({ variant: "link", className: "min-h-10 px-1 underline" })} to={projectLink}>
+              Up to 50 lines · <RouterLink className={buttonVariants({ variant: "link", className: "min-h-10 px-1 underline" })} to={projectLink}>
                 {selected.kind === "node" ? "Open this project" : "Open Sites manager"}
-              </Link>
+              </RouterLink>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
