@@ -19,6 +19,8 @@ CF-P01/CF-P02 CLOSED_SCOPED / ACCEPTED; CF-P03 CLOSED_SCOPED. [Current handoff](
 
 ## Next owner UX packet and remaining MVP work
 
+**SSH copy-command defect (owner reported 16 December): OPEN.** Services > SSH > Copy command on the private HTTP LAN panel fails and displays “Copy the command manually.” `apps/admin/src/app/termux/ssh-server-panel.tsx` uses only `navigator.clipboard.writeText`, which may be unavailable in an insecure HTTP context. Confirm cause; reuse any existing shared copy helper or add a minimal user-gesture clipboard fallback for this command (no permissions/security changes or new dependency). Show success only when copying succeeds; retain selectable text and honest failure feedback. Focused UI tests for unavailable/rejected Clipboard API and fallback; real LAN HTTP manual acceptance. Separate small correction after HLC-03/04 rollout, not a blocker for backup implementation.
+
 Recommended order for planning, not automatic implementation authority:
 
 1. Owner-approved [Hosting Lifecycle & Storage Management (HLC)](HOSTING_LIFECYCLE_STORAGE.md): HLC-00 contract recorded, HLC-01 CLOSED_SCOPED / ACCEPTED; scoped quality, rollout and owner visual acceptance PASS. HLC-02 CLOSED_SCOPED / ACCEPTED. Group shared Archive/Restore/Delete, releases and backups; reuse 15 December closeout evidence, only mapped delta QA and visual checks. P0 first; P1/P2 subject to value review. No speculative polish.
