@@ -1,5 +1,5 @@
 import { inspectStoppedProjectDeletion, deleteStoppedProject } from './hosting-archive-deletion.ts';
-import { inspectProvisionedPythonArchive } from './python-archive-preflight.ts';
+import { inspectProvisionedPythonArchive, inspectStoppedProvisionedPython } from './python-archive-preflight.ts';
 import { restoreProvisionedPythonArchive } from './python-archive-restore.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
@@ -94,6 +94,7 @@ export class PythonProjectWorkflow {
       context,
       provisioned: {
         inspect: (id: string) => inspectProvisionedPythonArchive(options, id),
+        attestStopped: (id: string) => inspectStoppedProvisionedPython(options, id),
         inspectStopped: (id: string) => inspectStoppedProjectDeletion(options, id),
         deleteStopped: (id: string, approval: unknown) =>
           deleteStoppedProject(options, id, approval, (reviewed) => {
