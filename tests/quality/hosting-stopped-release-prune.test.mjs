@@ -88,11 +88,7 @@ test('stopped Node release prune preserves runtime, data and rollback references
     history: [],
   };
   put(path.join(folder, '.pockethost-node-runtime.json'), JSON.stringify(state));
-  const run = runScript(
-    path.join(folder, 'releases', release),
-    state.port,
-    state.readinessNonce,
-  );
+  const run = runScript(path.join(folder, 'releases', release), state.port, state.readinessNonce);
   const log = nodeLogRun(logs);
   put(path.join(service, 'run'), run, 0o700);
   put(path.join(service, 'log/run'), log, 0o700);
