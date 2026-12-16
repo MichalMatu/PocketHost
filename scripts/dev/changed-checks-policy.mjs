@@ -2,6 +2,8 @@
  * Dependency-aware, intentionally conservative PocketHost DEV gate planner.
  * Pure logic: no Git, filesystem or host operations.
  */
+import { hostingDemoPaths } from '../quality/hosting-demo-fixture-paths.mjs';
+
 // Reviewed server-side Vite adapters and their isolated HTTP regression suites.
 const reviewedAdapters = new Map([
   ['dashboard-telemetry-api.ts', 'monitoring-api.test.mjs'],
@@ -21,20 +23,6 @@ const reviewedAdapters = new Map([
   ['panel-auth-api.ts', 'panel-auth-plugin.test.mjs'],
   ['termux-tools-api.ts', 'termux-shizuku-api.test.mjs'],
 ]);
-
-// Owner-reviewed teaching applications, never part of PocketHost runtime.
-const hostingDemoPaths = new Set(
-  [
-    'kostka/index.html',
-    'koszyk/page.html',
-    'koszyk/requirements.txt',
-    'koszyk/server.py',
-    'pomodoro/index.html',
-    'pomodoro/package-lock.json',
-    'pomodoro/package.json',
-    'pomodoro/server.mjs',
-  ].map((file) => 'tests/fixtures/hosting-demo/' + file),
-);
 
 // Reviewed bundled Termux module and standard installation entrypoints.
 // Each exact path maps to the isolated native and installer contracts.

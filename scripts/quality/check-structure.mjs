@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { hostingDemoPaths } from './hosting-demo-fixture-paths.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -141,7 +142,7 @@ export function validateStructure(root = repositoryRoot) {
           rel.startsWith('tests/') &&
           !/\.test\.mjs$/.test(rel) &&
           rel !== 'tests/AGENTS.md' &&
-          rel !== 'tests/fixtures/hosting-demo/pomodoro/server.mjs'
+          !hostingDemoPaths.has(rel)
         )
           errors.push(`Unexpected test artifact: ${rel}`);
         if (rel.startsWith('docs/adr/') && !/^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/.test(rel))
