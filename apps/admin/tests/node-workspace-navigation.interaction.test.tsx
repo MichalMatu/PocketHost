@@ -30,6 +30,8 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
   let running = false
   let activeRelease = release
   let published = false
+  let captured = false
+  const backupSnapshot = "d".repeat(64)
   const publication = () => ({ siteId: id, state: published ? "url-assigned" : "stopped",
     url: published ? "https://node-fixture.trycloudflare.com" : null,
     reason: published ? "public-https-verified" : null })
@@ -52,6 +54,16 @@ function setup(path = "/projects", candidateRelease = release, beforeRuntime?: (
       executionEnabled: true, plan: { release: candidateRelease, allowed: true, missingTools: [], conflicts: [], reason: "ready" },
     })
     if (endpoint === api + "/" + id + "/releases") return ok({ releases: [] })
+    if (endpoint === api + "/" + id + "/project-backups") {
+      if (options?.method === "POST") {
+        expect(running).toBe(false)
+        expect(JSON.parse(String(options.body))).toEqual({ approved: true, archived: false })
+        captured = true
+        return ok({ projectId: id, snapshot: backupSnapshot, scope: "full-project", bytes: 42 })
+      }
+      return ok({ enabled: true, snapshots: captured ? [{ projectId: id, snapshot: backupSnapshot,
+        time: "2026-12-16T00:00:00Z", scope: "full-project", logicalBytes: 42 }] : [] })
+    }
     if (endpoint === api + "/" + id + "/source") {
       await beforeSource?.()
       return ok({ source: { release: candidateRelease, manifest: '{"name":"staged-app"}',
@@ -206,7 +218,7 @@ it("separates the catalog, create screen and application workspace tabs", async 
   expect(sections.nextElementSibling?.contains(screen.getByRole("heading", { name: "Workspace demo" }))).toBe(true)
   expect(screen.getByRole("button", { name: "Refresh" }).closest("header")).toBeTruthy()
   expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
-  expect(screen.getAllByRole("tab")).toHaveLength(9)
+  expect(screen.getAllByRole("tab")).toHaveLength(10)
   expect(screen.queryByLabelText("Project name")).toBeNull()
   expect(screen.queryByRole("button", { name: "Archive project" })).toBeNull()
   await user.click(screen.getByRole("tab", { name: "Source" }))
@@ -521,4 +533,20 @@ it("reads build reviews without executing code", async () => {
     expect(reads("/build-review")).toBe(2)
   })
   expect(requests.mock.calls.every(([, options]) => options?.method !== "POST")).toBe(true)
+})
+
+it("creates a full Node project backup only in the selected workspace", async () => {
+  const requests = setup("/projects/" + id)
+  const user = userEvent.setup()
+  await findStartButton()
+  expect(requests.mock.calls.some(([url]) => String(url).endsWith("/project-backups"))).toBe(false)
+  await user.click(screen.getByRole("tab", { name: "Backups" }))
+  await screen.findByText("No project backups")
+  await user.click(screen.getByRole("button", { name: "Create backup" }))
+  await screen.findByText("d".repeat(12))
+  expect(requests.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => String(url)))
+    .toEqual([api + "/" + id + "/project-backups"])
+  await user.click(await findStartButton())
+  await screen.findByRole("button", { name: "Stop", exact: true })
+  expect((screen.getByRole("button", { name: "Create backup" }) as HTMLButtonElement).disabled).toBe(true)
 })

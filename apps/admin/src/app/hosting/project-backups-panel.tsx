@@ -13,7 +13,7 @@ import type { LifecycleKind } from "./hosting-lifecycle-client"
 const kinds = ["static", "node", "python"] as const
 const labels = { static: "Static", node: "Node", python: "Python" }
 type Target = ProjectBackupTarget & { archived?: boolean; captureAllowed: boolean }
-type Props = { target?: Target; refreshVersion: number; disabled?: boolean; onBusy?: (busy: boolean) => void }
+type Props = { target?: Target; refreshVersion: number; disabled?: boolean; onBusy?: (busy: boolean) => void; runWrite?: (job: () => Promise<void>) => void }
 type Inventory = Partial<Record<LifecycleKind, ProjectBackupInventory | null>>
 
 export function ProjectBackupsPanel(props: Props) {
@@ -22,7 +22,7 @@ export function ProjectBackupsPanel(props: Props) {
   return <BackupSession key={key} {...props} token={token} />
 }
 
-function BackupSession({ target, refreshVersion, disabled, onBusy, token }: Props & { token: string }) {
+function BackupSession({ target, refreshVersion, disabled, onBusy, runWrite, token }: Props & { token: string }) {
   const [inventory, setInventory] = useState<Inventory | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -51,32 +51,36 @@ function BackupSession({ target, refreshVersion, disabled, onBusy, token }: Prop
   const failed = kinds.filter(item => inventory?.[item] === null)
   const blocked = disabled || busy || inventory === null || !!error
 
-  const run = async (item: LifecycleKind, selected?: ProjectBackup) => {
+  const run = (item: LifecycleKind, selected?: ProjectBackup) => {
     if (blocked || flight.current || !inventory?.[item]?.enabled) return
     const current = selected ? { kind: item, id: selected.projectId } : target
     if (!current || (!selected && !target?.captureAllowed) ||
         (selected && !inventory[item]?.snapshots.some(row => row.snapshot === selected.snapshot && row.projectId === selected.projectId))) return
-    flight.current = true
-    setBusy(true)
-    onBusy?.(true)
-    try {
-      if (selected) {
-        const receipt = await stageProjectBackup(current, selected, token)
-        if (active.current) notify("Verified restore copy: " + receipt.stagingId + ". Live data unchanged.")
-      } else {
-        const next = await captureProjectBackup(current, target?.archived === true, token)
-        if (active.current) {
-          setInventory(previous => ({ ...previous, [item]: next }))
-          notify("Project backup created.")
+    const job = async () => {
+      flight.current = true
+      setBusy(true)
+      onBusy?.(true)
+      try {
+        if (selected) {
+          const receipt = await stageProjectBackup(current, selected, token)
+          if (active.current) notify("Verified restore copy: " + receipt.stagingId + ". Live data unchanged.")
+        } else {
+          const next = await captureProjectBackup(current, target?.archived === true, token)
+          if (active.current) {
+            setInventory(previous => ({ ...previous, [item]: next }))
+            notify("Project backup created.")
+          }
         }
+      } catch {
+        if (active.current) setError("Backup operation unconfirmed. Inspect storage and refresh before retrying.")
+      } finally {
+        flight.current = false
+        if (active.current) setBusy(false)
+        onBusy?.(false)
       }
-    } catch {
-      if (active.current) setError("Backup operation unconfirmed. Inspect storage and refresh before retrying.")
-    } finally {
-      flight.current = false
-      if (active.current) setBusy(false)
-      onBusy?.(false)
     }
+    if (runWrite) runWrite(job)
+    else void job()
   }
 
   return <WorkspaceCard title={target ? "Project backups" : "Full project backups"}

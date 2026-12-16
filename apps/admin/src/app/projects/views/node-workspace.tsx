@@ -16,6 +16,7 @@ import { NodeRuntimeHistory } from "../node-runtime-history"
 import { NodeReadinessObservations } from "../node-readiness-observations"
 import { NodeProjectLogFeedback } from "../node-project-log-feedback"
 import { HostingRecoveryPanel } from "../../hosting/hosting-recovery-panel"
+import { ProjectBackupsPanel } from "../../hosting/project-backups-panel"
 import { NodeAccessView } from "./node-access-view"
 import { NodeBuildView } from "./node-build-view"
 import { NodeDataView } from "./node-data-view"
@@ -137,6 +138,11 @@ export function NodeWorkspace({ controller: c, tab, onTab, onRemoved, feedback, 
         <StaticPublicAccessPanel kind="node" siteId={selected.id} siteName={selected.name} nodeRead={c.getJson}
           running={runtime?.state === "running"} disabled={busy || !ownerAuthorized} refreshToken={refreshVersion} /> :
         <WorkspaceCard title="Public access"><p className="text-sm text-muted-foreground">Owner access is required.</p></WorkspaceCard>)}</ProjectWorkspacePanel>
+      <ProjectWorkspacePanel value="backups">{tab === "backups" && (ownerAuthorized ?
+        <ProjectBackupsPanel target={{ kind: "node", id: selected.id,
+          captureAllowed: runtime?.state === "stopped" || runtime?.state === "not-provisioned" }}
+          disabled={busy || !ownerAuthorized} refreshVersion={refreshVersion} runWrite={job => action(job)} /> :
+        <WorkspaceCard title="Project backups"><p className="text-sm text-muted-foreground">Owner access is required.</p></WorkspaceCard>)}</ProjectWorkspacePanel>
       <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
         <HostingRecoveryPanel key={selected.id} kind="node" id={selected.id} token={c.token}
           readable={ownerAuthorized} enabled={!busy && ownerAuthorized && executionEnabled}
