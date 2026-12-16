@@ -47,7 +47,11 @@ test('Static full project backup keeps all releases and verifies isolated stagin
       mkdirSync(target, { mode: 0o700 });
       const folder = path.join(target, project.id);
       cpSync(saved, folder, { recursive: true });
-      if (corrupt) writeFileSync(path.join(folder, 'project/releases', before.activeRelease, 'index.html'), 'bad');
+      if (corrupt)
+        writeFileSync(
+          path.join(folder, 'project/releases', before.activeRelease, 'index.html'),
+          'bad',
+        );
     }
     return { exit: 0, output: 'fixture' };
   };
@@ -62,9 +66,18 @@ test('Static full project backup keeps all releases and verifies isolated stagin
   assert.equal(manifest.projectId, project.id);
   assert.equal(manifest.releases.length, 2);
   assert.equal(existsSync(path.join(saved, 'project/activity.log')), false);
-  const restore = await restoreProjectBackup({ id: project.id, snapshot, state, approved: true, run });
+  const restore = await restoreProjectBackup({
+    id: project.id,
+    snapshot,
+    state,
+    approved: true,
+    run,
+  });
   assert.equal(restore.verified, true);
-  assert.equal(readFileSync(path.join(source, 'releases', before.activeRelease, 'index.html'), 'utf8'), 'new');
+  assert.equal(
+    readFileSync(path.join(source, 'releases', before.activeRelease, 'index.html'), 'utf8'),
+    'new',
+  );
   corrupt = true;
   await assert.rejects(
     restoreProjectBackup({ id: project.id, snapshot, state, approved: true, run }),

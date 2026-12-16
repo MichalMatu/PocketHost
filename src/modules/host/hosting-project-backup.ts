@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statfsSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { absent, privateText } from './node-runit-storage.ts';
@@ -37,7 +45,9 @@ function metadata(id: string, value: Capture) {
     value.releases.length > (match[1] === 'site' ? 16 : 12) ||
     value.releases.some((release) => !RELEASE.test(release)) ||
     new Set(value.releases).size !== value.releases.length ||
-    !['not-applicable', 'not-checked', 'standalone-images-checked'].includes(value.databaseConsistency)
+    !['not-applicable', 'not-checked', 'standalone-images-checked'].includes(
+      value.databaseConsistency,
+    )
   )
     throw new Error('Invalid project backup metadata');
   return {
@@ -62,10 +72,7 @@ function inventory(root: string) {
       throw new Error('Unsafe project backup directory');
     for (const name of readdirSync(folder).sort()) {
       if (!relative && name === 'manifest.json') continue;
-      if (
-        /[\x00-\x1f\x7f]/.test(name) ||
-        directories.length + files.length >= MAX_ENTRIES
-      )
+      if (/[\x00-\x1f\x7f]/.test(name) || directories.length + files.length >= MAX_ENTRIES)
         throw new Error('Project backup inventory limit');
       const entry = relative ? relative + '/' + name : name;
       const filename = path.join(folder, name);
@@ -76,7 +83,12 @@ function inventory(root: string) {
         directories.push(entry);
         walk(filename, entry, depth + 1);
       } else {
-        if (!stat.isFile() || stat.nlink !== 1 || stat.size > MAX_FILE || bytes + stat.size > MAX_BYTES)
+        if (
+          !stat.isFile() ||
+          stat.nlink !== 1 ||
+          stat.size > MAX_FILE ||
+          bytes + stat.size > MAX_BYTES
+        )
           throw new Error('Project backup file budget exceeded');
         const data = readFileSync(filename);
         const after = lstatSync(filename);
@@ -89,7 +101,11 @@ function inventory(root: string) {
         )
           throw new Error('Project backup file changed');
         bytes += data.length;
-        files.push({ path: entry, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') });
+        files.push({
+          path: entry,
+          bytes: data.length,
+          sha256: createHash('sha256').update(data).digest('hex'),
+        });
       }
     }
   }
@@ -118,7 +134,8 @@ export async function createProjectBackup(options: {
   const unlock = acquireStandaloneLifecycleLock(path.join(state, 'repo'));
   try {
     const configuration = restic.inspectConfiguration();
-    if (configuration === 'unknown') throw new Error('Project backup repository requires reconciliation');
+    if (configuration === 'unknown')
+      throw new Error('Project backup repository requires reconciliation');
     const before = configuration === 'configured' ? await restic.snapshots(run) : [];
     const storage = statfsSync(state);
     if (storage.bavail * storage.bsize < MAX_BYTES * 2)
@@ -134,12 +151,14 @@ export async function createProjectBackup(options: {
       const tree = inventory(payload);
       const manifest = { ...details, ...tree };
       const serialized = JSON.stringify(manifest) + '\n';
-      if (Buffer.byteLength(serialized) > MAX_MANIFEST) throw new Error('Project manifest budget exceeded');
+      if (Buffer.byteLength(serialized) > MAX_MANIFEST)
+        throw new Error('Project manifest budget exceeded');
       writeFileSync(path.join(payload, 'manifest.json'), serialized, { mode: 0o600, flag: 'wx' });
       await restic.backup(run);
       const snapshots = await restic.snapshots(run);
       const created = snapshots.filter((item) => !before.some((old) => old.id === item.id));
-      if (created.length !== 1) throw new Error('Project backup receipt unconfirmed; refresh inventory');
+      if (created.length !== 1)
+        throw new Error('Project backup receipt unconfirmed; refresh inventory');
       return { snapshot: created[0]!.id, projectId: id, scope: details.scope, bytes: tree.bytes };
     } finally {
       const current = privateRoot(payload);
@@ -159,7 +178,8 @@ export async function restoreProjectBackup(options: {
   approved: boolean;
   run?: Exec;
 }) {
-  if (options.approved !== true) throw new Error('Explicit project restore staging approval required');
+  if (options.approved !== true)
+    throw new Error('Explicit project restore staging approval required');
   const state = options.state ?? projectBackupState();
   const restic = ResticWorkspaceAdmin.project(options.id, state);
   const run = options.run ?? executeFixed;
@@ -176,7 +196,12 @@ export async function restoreProjectBackup(options: {
     const tree = inventory(payload);
     if (JSON.stringify(manifest) !== JSON.stringify({ ...details, ...tree }))
       throw new Error('Restored project manifest differs from verified payload');
-    return { ...restored, projectId: options.id, snapshot: options.snapshot, verified: true as const };
+    return {
+      ...restored,
+      projectId: options.id,
+      snapshot: options.snapshot,
+      verified: true as const,
+    };
   } finally {
     unlock();
   }

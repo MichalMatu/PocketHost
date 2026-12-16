@@ -4,7 +4,11 @@ import { absent } from './node-runit-storage.ts';
 import { privateRoot } from './hosting-deletion-tree.ts';
 import { StaticProjectArchive } from './site-project-archive.ts';
 import { countStaticRelease } from './site-fleet-counts.ts';
-import { readStaticSiteRecord, requireRelease, verifyStaticSiteTree } from './site-fleet-storage.ts';
+import {
+  readStaticSiteRecord,
+  requireRelease,
+  verifyStaticSiteTree,
+} from './site-fleet-storage.ts';
 import { createProjectBackup, projectBackupState } from './hosting-project-backup.ts';
 import type { Exec } from './termux-admin.ts';
 
@@ -40,7 +44,10 @@ export function backupStaticProject(options: {
       for (const release of releases) countStaticRelease(requireRelease(source, release));
       const target = path.join(payload, 'project');
       mkdirSync(target, { mode: 0o700 });
-      copyFileSync(path.join(source, '.pockethost-site.json'), path.join(target, '.pockethost-site.json'));
+      copyFileSync(
+        path.join(source, '.pockethost-site.json'),
+        path.join(target, '.pockethost-site.json'),
+      );
       cpSync(path.join(source, 'releases'), path.join(target, 'releases'), {
         recursive: true,
         force: false,
