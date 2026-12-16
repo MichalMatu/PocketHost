@@ -69,3 +69,26 @@ it("reuses the connected account for pinned analysis without exposing account mu
   await waitFor(() => expect(screen.queryByRole("region", { name: "Project analysis" })).toBeNull())
   expect(fetcher.mock.calls.every(call => !String(call[0]).includes("/node-projects"))).toBe(true)
 })
+
+it("loads a complete single-branch repository at its pinned root without creating a project", async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => account })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...account, repositories: [{ name: "fixture/app", private: true }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ branches: [{ name: "release", commit }], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => root })
+  vi.stubGlobal("fetch", fetcher)
+  const select = vi.fn()
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut onSelectPython={select} /></MemoryRouter>)
+  await screen.findByText("1 accessible repositories")
+  await user.click(screen.getByLabelText("Repository"))
+  await user.click(await screen.findByRole("option", { name: "fixture/app · Private" }))
+  await screen.findByText("Detected files: none")
+  expect(JSON.parse(String(fetcher.mock.calls[3]?.[1]?.body))).toEqual({
+    action: "github-account", name: "directory", path: "fixture/app", destination: commit, root: "",
+  })
+  expect(select).not.toHaveBeenCalled()
+  await user.click(screen.getByRole("button", { name: "Continue to configuration" }))
+  expect(select).toHaveBeenCalledWith({ repository: "fixture/app", commit, directory: "" })
+  expect(fetcher).toHaveBeenCalledTimes(4)
+})

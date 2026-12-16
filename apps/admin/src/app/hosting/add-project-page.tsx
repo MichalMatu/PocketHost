@@ -17,7 +17,7 @@ export default function AddProjectPage() {
         <Card>
           <CardHeader>
             <CardTitle><h2 className="flex items-center gap-2"><FolderOpen aria-hidden="true" />Import from GitHub</h2></CardTitle>
-            <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
+            <CardDescription>Choose a repository. Review its settings before starting the project.</CardDescription>
           </CardHeader>
           <CardContent className="mt-auto">
             <Button className={pageActionClass} onClick={() => navigate("/hosting/new?source=github")}>Choose repository</Button>
@@ -65,10 +65,10 @@ function GitHubImportPage() {
           <CardAction>
             <Button variant="outline" className={pageActionClass} onClick={() => navigate("/hosting/new")}>Add project</Button>
           </CardAction>
-          <CardDescription>Select a repository, branch and directory. Review project requirements before creating anything.</CardDescription>
+          <CardDescription>Choose a repository. Review its settings before starting the project.</CardDescription>
         </CardHeader>
         <CardContent>
-          <GitHubAccountPanel refreshToken={0} onboarding onManageConnection={() => navigate("/github")}
+          <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut onManageConnection={() => navigate("/github")}
             onSelectNode={selection => navigate("/projects/new", { state: selection })}
             onSelectPython={selection => navigate("/projects/new?runtime=python", { state: selection })} />
         </CardContent>

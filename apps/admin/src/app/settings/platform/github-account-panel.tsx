@@ -37,8 +37,8 @@ export async function readGitHubBranches(repository: string, signal?: AbortSigna
   return branchesSchema.parse(await request({ name: "branches", path: repository }, signal))
 }
 
-export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
-  refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; onManageConnection?: () => void
+export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, onManageConnection, onSelectNode, onSelectPython, onSelectAgent }: {
+  refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; singleBranchShortcut?: boolean; onManageConnection?: () => void
   onSelectAgent?: (repository: string) => void
   onSelectNode?: (selection: GitHubNodeSelection) => void
   onSelectPython?: (selection: Pick<GitHubNodeSelection, "repository" | "commit" | "directory">) => void
@@ -97,7 +97,15 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         setStatus(statusSchema.parse(raw)); setInventory(null); clearBrowse(); setFailed(false)
         notify("GitHub connection removed", "success")
       } else if (input.name === "branches") {
-        setBranches(branchesSchema.parse(raw)); setBranch(""); setDirectory(null)
+        const value = branchesSchema.parse(raw)
+        setBranches(value); setBranch(""); setDirectory(null)
+        const only = singleBranchShortcut && value.complete && value.branches.length === 1 ? value.branches[0] : undefined
+        if (only) {
+          setBranch(only.name)
+          const root = directorySchema.parse(await request({ name: "directory", path: input.path!, destination: only.commit, root: "" }))
+          if (root.commit !== only.commit || root.directory !== "") throw Error("stale-directory")
+          setDirectory(root)
+        }
       } else if (input.name === "directory") {
         const value = directorySchema.parse(raw)
         if (value.commit !== input.destination || value.directory !== input.root) throw Error("stale-directory")
@@ -204,10 +212,13 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         {onboarding && <>
           <div className="flex flex-wrap gap-2">
             {onSelectPython && <Button disabled={disabled}
-              onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{autoLoadRepositories ? "Continue to configuration" : "Review as Python application"}</Button>}
+              onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : "Continue to configuration"}</Button>}
             <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>Analyze project</Button>
           </div>
           {analysis && <GitHubProjectReview analysis={analysis} />}
+          {analysis?.type === "static" && onSelectNode && <p className="text-sm text-muted-foreground">
+            This looks like a static website. Use Static website in Add project to upload the folder or ZIP.
+          </p>}
           {analysis?.type === "node" && !analysis.blockers.length && onSelectNode && <Button disabled={disabled}
             onClick={() => onSelectNode({ repository: repo, commit: directory.commit, directory: directory.directory })}>Continue to application setup</Button>}
           {analysis?.type === "node" && analysis.blockers.length === 1 && analysis.blockers[0] === "npm-lockfile-required" &&
