@@ -171,13 +171,15 @@ export async function stageCandidateSource(controller: SelectedNodeController) {
     : "Source candidate staged. Review the execution plan before deploying.")
 }
 
-export async function restoreCandidateSource(controller: SelectedNodeController) {
+export async function restoreCandidateSource(controller: SelectedNodeController, release?: string) {
   const { getJson, selected, refresh, invalidateRead, beginInspection, resetLogs, setApproved, setPreview, loadReleases, loadRuntime, setGithubReview, setMessage } = controller
   const data = await getJson(api + "/" + selected.id + "/restore-candidate", "POST", {
     expectedCandidate: selected.candidateRelease,
     expectedRevision: selected.deploymentCount,
+    ...(release ? { release } : {}),
   })
-  if (!validProject(data.project)) throw new Error("Invalid restore response")
+  if (!validProject(data.project) || (release && data.project.candidateRelease !== release))
+    throw new Error("Invalid restore response")
   const catalog = await refresh()
   if (!nodeSourceWriteMatchesReadback(selected.id, data.project, catalog)) {
     invalidateRead(); beginInspection(); resetLogs()
@@ -186,5 +188,5 @@ export async function restoreCandidateSource(controller: SelectedNodeController)
   }
   await Promise.all([loadReleases(selected.id), loadRuntime(selected.id)])
   setApproved(false); setGithubReview(null)
-  setMessage("Previous source candidate restored. No live process was changed.")
+  setMessage(release ? "Saved source selected as candidate. No live process was changed." : "Previous source candidate restored. No live process was changed.")
 }

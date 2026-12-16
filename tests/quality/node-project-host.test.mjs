@@ -282,6 +282,22 @@ test('M3 candidate restore rejects stale revisions even after A-B-A transitions'
   assert.equal(host.candidates(project.id).length, 2);
 });
 
+test('stored candidate selection reuses any verified release without copying source', (t) => {
+  const { host } = setup(t);
+  const project = host.create('Stored source');
+  const a = host.stage(project.id, source(), null, 0).project;
+  const b = host.stage(project.id, source('1.0.1'), a.candidateRelease, 1).project;
+  const c = host.stage(project.id, source('1.0.2'), b.candidateRelease, 2).project;
+  assert.throws(
+    () => host.restoreCandidate(project.id, c.candidateRelease, 2, a.candidateRelease),
+    /candidate changed/,
+  );
+  const chosen = host.restoreCandidate(project.id, c.candidateRelease, 3, a.candidateRelease);
+  assert.equal(chosen.candidateRelease, a.candidateRelease);
+  assert.equal(chosen.previousCandidate, c.candidateRelease);
+  assert.equal(host.candidates(project.id).length, 3);
+});
+
 test('M3 restore refuses tampered previous source without changing candidate pointer', (t) => {
   const { host, root } = setup(t);
   const project = host.create('Restore verified only');

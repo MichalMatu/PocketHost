@@ -782,6 +782,7 @@ export class NodeProjectHost {
     id: string,
     expectedCandidate?: string,
     expectedRevision?: number,
+    release?: string,
   ): NodeProjectSummary {
     if (expectedCandidate !== undefined && !RELEASE.test(expectedCandidate))
       throw new RangeError('Invalid expected Node candidate');
@@ -797,9 +798,9 @@ export class NodeProjectHost {
         (expectedRevision !== undefined && marker.history.length !== expectedRevision)
       )
         throw new Error('Node candidate changed; reload before restoring');
-      if (!marker.previousCandidate) throw new RangeError('No previous source candidate');
       const old = marker.candidateRelease;
-      const next = marker.previousCandidate;
+      const next = release ?? marker.previousCandidate;
+      if (!next || next === old) throw new RangeError('No different previous source candidate');
       // Restoring a candidate must not resurrect tampered or legacy source.
       this.release(id, next);
       marker.candidateRelease = next;

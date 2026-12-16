@@ -328,17 +328,18 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
             }
             if (restore) {
               if (!input || typeof input !== "object" || Array.isArray(input) ||
-                  Object.keys(input).sort().join(",") !== "expectedCandidate,expectedRevision")
+                  !["expectedCandidate,expectedRevision", "expectedCandidate,expectedRevision,release"].includes(Object.keys(input).sort().join(",")))
                 throw new RangeError("Invalid candidate restore revision")
               const body = input as Record<string, unknown>
               if (typeof body.expectedCandidate !== "string" ||
                   !/^r-[a-f0-9]{32}$/.test(body.expectedCandidate) ||
                   !Number.isSafeInteger(body.expectedRevision) ||
                   (body.expectedRevision as number) < 1 ||
-                  (body.expectedRevision as number) > 30)
+                  (body.expectedRevision as number) > 30 ||
+                  (body.release !== undefined && (typeof body.release !== "string" || !/^r-[a-f0-9]{32}$/.test(body.release))))
                 throw new RangeError("Invalid candidate restore revision")
               return { project: host.restoreCandidate(
-                id!, body.expectedCandidate, body.expectedRevision as number,
+                id!, body.expectedCandidate, body.expectedRevision as number, body.release as string | undefined,
               ) }
             }
             if (create) {
