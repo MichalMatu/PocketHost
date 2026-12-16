@@ -1162,10 +1162,11 @@ export class TermuxServiceAdmin {
       const exited = () =>
         fifoNames.every((file, i) => !supervisorListening(path.join(destination, file), proofs[i]!));
       if (!exited()) {
-        const result = await executeFixed(path.join(PREFIX, 'bin', 'sv'), ['-w', '20', 'exit', destination], {
-          timeout: 25000,
-          maxBuffer: 12000,
-        });
+        const result = await executeFixed(
+          path.join(PREFIX, 'bin', 'sv'),
+          ['-w', '20', 'exit', destination],
+          { timeout: 25000, maxBuffer: 12000 },
+        );
         if (result.exit !== 0) throw new Error('Node runit supervisor exit refused');
       }
       if (!(await pollOwnedNode(async () => (exited() ? true : null), 20, 5000)) || !exited())

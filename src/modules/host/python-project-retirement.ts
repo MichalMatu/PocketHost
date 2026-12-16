@@ -1,13 +1,12 @@
-import {
-  lstatSync,
-  mkdirSync,
-  renameSync,
-  readdirSync,
-  writeFileSync,
-  type Stats,
-} from 'node:fs';
+import { lstatSync, mkdirSync, renameSync, readdirSync, writeFileSync, type Stats } from 'node:fs';
 import path from 'node:path';
-import { absent, checkedDirectory, privateText, fifoProof, supervisorListening } from './node-runit-storage.ts';
+import {
+  absent,
+  checkedDirectory,
+  privateText,
+  fifoProof,
+  supervisorListening,
+} from './node-runit-storage.ts';
 import {
   digest,
   pollOwnedNode,
