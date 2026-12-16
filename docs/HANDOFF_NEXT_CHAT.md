@@ -11,6 +11,8 @@ MVP FIRST / FAST FLOW / 80-20 / SIMPLICITY FIRST. No migrations, repeat passed j
 
 ## Current authoritative checkpoint
 
+**HLC-03 SOURCE_QA_PASS_SCOPED; deployment pending. HLC-04 in progress.** Exact source `4a9d36d6af4a7750a18d4c8a99e095f1f3f78416`: [A8 QA V4 PASS](https://github.com/MichalMatu/pockethost-a8-agent/commit/75e661d45579c08f9409659dca364d543566fa27), five mapped integration test files and corrected test formatting. Static retained deletion test now uses the archived review endpoint and exact revision receipt; no production safety change. Earlier adapter/type receipts retain their original scope; no full regression or live restore qualification. LIVE last attested `ee9557745c6a4b860007e58686154cde06e730cd`. HLC-04 order: common frontend client, shared project backup view, central inventory (including independent snapshots of deleted IDs), archive capture, then preserve distinctly labelled legacy aggregate Node/Python data snapshots and system backups. Targeted UI QA and one guarded P0 rollout; no P1/P2 expansion.
+
 **HLC-01 CLOSED_SCOPED / ACCEPTED (owner visual acceptance, 16 December). HLC-02 CLOSED_SCOPED / ACCEPTED. A8 LIVE `ee9557745c6a4b860007e58686154cde06e730cd`.**
 
 - Owner accepted [Hosting Lifecycle & Storage Management](HOSTING_LIFECYCLE_STORAGE.md); HLC-00 contract recorded. HLC-01 implements shared Archive/Delete for Static/Node/Python, explicit named revision-bound deletion, stopped restore, central Archived projects in Termux > Archives. Full evidence and limitations in the HLC checkpoint. HLC-02 deployed and visually accepted by owner on 16 December.
