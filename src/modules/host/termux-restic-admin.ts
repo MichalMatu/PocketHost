@@ -8,7 +8,7 @@ import {
   executeFixed,
   type Exec,
   type HostCommandResult,
-  type WorkspaceFiles,
+  WorkspaceFiles,
 } from './termux-admin.ts';
 
 const RESTIC_BIN = '/data/data/com.termux/files/usr/bin/restic';
@@ -66,8 +66,7 @@ export class ResticWorkspaceAdmin {
       const id = this.backupTag.slice('pockethost-project-'.length);
       if (!PROJECT_ID.test(id) || this.files.root !== path.join(this.state, 'payloads', id))
         throw new Error('Invalid project backup payload identity');
-      if (absent(this.state) && createKey)
-        mkdirSync(this.state, { recursive: true, mode: 0o700 });
+      if (absent(this.state) && createKey) mkdirSync(this.state, { recursive: true, mode: 0o700 });
       checkedDirectory(this.state);
       if ((lstatSync(this.state).mode & 0o077) !== 0)
         throw new Error('Unsafe project Restic state');
@@ -152,8 +151,7 @@ export class ResticWorkspaceAdmin {
     const source = this.files.root;
     if (this.projectScoped) {
       checkedDirectory(source);
-      if ((lstatSync(source).mode & 0o077) !== 0)
-        throw new Error('Unsafe project backup payload');
+      if ((lstatSync(source).mode & 0o077) !== 0) throw new Error('Unsafe project backup payload');
     }
     await this.initialize(run);
     // Relative source avoids inaccessible Android ancestor xattrs (/data/data).
@@ -194,7 +192,10 @@ export class ResticWorkspaceAdmin {
       )
         continue;
       if (!snapshot.paths.includes(this.files.root)) continue;
-      if ((this.backupTag === 'pockethost-node' || this.projectScoped) && snapshot.paths.length !== 1)
+      if (
+        (this.backupTag === 'pockethost-node' || this.projectScoped) &&
+        snapshot.paths.length !== 1
+      )
         continue;
       if (
         this.projectScoped &&
