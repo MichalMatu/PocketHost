@@ -461,3 +461,35 @@ describe("H2 browser site-manager lifecycle", () => {
   })
 
 })
+
+it.each(["running", "stopped"] as const)("imports and requests a LAN start once, then opens the same %s site", async state => {
+  const user = userEvent.setup()
+  let current: ReturnType<typeof project>[] = []
+  const site = {
+    ...project(state, true), fileCount: 1, bytes: 42, releases: 1,
+    history: [{ at: "2026-11-22T00:00:00.000Z", action: "publish", from: null, to: RELEASE }],
+  }
+  const calls = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
+    const url = String(input)
+    if (url === "/api/v1/sites" && !options?.method)
+      return { ok: true, json: async () => ({ sites: current }) }
+    if (url === "/api/v1/sites/import?name=My%20own%20site&start=1" && options?.method === "POST") {
+      current = [site]
+      return { ok: true, json: async () => ({ site }) }
+    }
+    if (url === "/api/v1/sites/" + ID && !options?.method)
+      return { ok: true, json: async () => ({ site }) }
+    throw new Error("Unexpected endpoint " + url)
+  })
+  vi.stubGlobal("fetch", calls)
+  renderSites()
+  await screen.findByText(/No static sites yet/)
+  await user.type(screen.getByLabelText("Site name"), "My own site")
+  await user.selectOptions(screen.getByRole("combobox", { name: "Source" }), "zip")
+  await user.upload(screen.getByLabelText("ZIP file"), makeStaticZip())
+  const start = screen.getByRole("button", { name: "Create and start" })
+  await user.click(start)
+  await screen.findByText(state === "running" ? /imported and running on the local network/ : /Start was not confirmed/)
+  expect(await screen.findByText("My own site")).toBeTruthy()
+  expect(calls.mock.calls.filter(([, options]) => options?.method)).toHaveLength(1)
+})

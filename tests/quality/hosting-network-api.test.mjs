@@ -563,3 +563,46 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
     assert.equal(json(await call()).sites[0].id, other.id);
   });
 });
+
+test('first static import pins its optional LAN start and retains the import if Start is refused', async (t) => {
+  flags(t, true);
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'pockethost-static-first-start-'));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  class SiteWithRefusedStart extends SiteFleetHost {
+    starts = [];
+    async start(id, expectedRelease) {
+      this.starts.push({ id, expectedRelease });
+      throw new Error('test fixture refuses startup');
+    }
+  }
+  const fleet = new SiteWithRefusedStart(path.join(tmp, 'managed'), 19080);
+  const plugin = ownedSiteFleetApi(
+    () => fleet,
+    () => {},
+    () => new QuickTunnelRegistry(),
+  );
+  const intent = {
+    origin: 'http://127.0.0.1:8787',
+    'x-pockethost-intent': 'owned-sites',
+    'content-type': 'application/json',
+  };
+  const bundle = JSON.stringify({
+    files: [{ name: 'index.html', base64: Buffer.from('<h1>Fixture</h1>').toString('base64') }],
+  });
+  await withApi(plugin, '/api/v1/sites', async (call) => {
+    const refused = await call('/import?name=Invalid&start=1&start=1', 'POST', intent, bundle);
+    assert.equal(refused.status, 400);
+    assert.deepEqual(json(await call('/')).sites, []);
+    const staged = await call('/import?name=Staged%20fixture', 'POST', intent, bundle);
+    assert.equal(staged.status, 201);
+    assert.deepEqual(fleet.starts, []);
+    const result = await call('/import?name=Started%20fixture&start=1', 'POST', intent, bundle);
+    assert.equal(result.status, 201);
+    const { site } = json(result);
+    assert.equal(site.state, 'stopped');
+    assert.match(site.activeRelease, /^r-[a-f0-9]{32}$/);
+    assert.deepEqual(fleet.starts, [{ id: site.id, expectedRelease: site.activeRelease }]);
+    assert.equal(json(await call('/' + site.id)).site.activeRelease, site.activeRelease);
+    assert.equal(json(await call('/')).sites.length, 2);
+  });
+});

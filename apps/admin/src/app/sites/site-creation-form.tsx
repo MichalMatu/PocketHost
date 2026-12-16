@@ -29,6 +29,9 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
     initialFolderInput.current?.setAttribute("directory", "")
   }, [initialFolderInput, source])
 
+  const cannotSubmit = creating || loading || error !== null || sitesCount >= 8 ||
+    name.trim().length < 2 || !sourceReady
+
   return (
     <Card>
       <CardHeader>
@@ -54,7 +57,7 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
               placeholder="My first site" minLength={2} maxLength={60} required />
           </div>
           {creating && <p role="status" className="sr-only">
-            Creating site and verifying readback…
+            Creating the site and checking its release and runtime status…
           </p>}
           <div className="space-y-1">
             <label htmlFor="site-source" className="text-sm font-medium">Source</label>
@@ -112,9 +115,14 @@ export function SiteCreationForm({ creation, sitesCount, loading, error, back, f
           {source === "starter" && <SiteStarterEditor kind={starterKind} files={starterFiles}
             onKind={chooseStarter} onEdit={editStarterFile} disabled={creating || loading} />}
           {inputError && <p role="alert" className="text-destructive text-sm">{inputError}</p>}
-          <div className="flex justify-end border-t pt-3">
-            <Button type="submit" className="w-full sm:w-auto"
-              disabled={creating || loading || error !== null || sitesCount >= 8 || name.trim().length < 2 || !sourceReady}>
+          {source !== "empty" && <p className="text-sm text-muted-foreground">
+            Start makes the site available on the local network only. Public access is separate.
+          </p>}
+          <div className="flex flex-wrap justify-end gap-2 border-t pt-3">
+            {source !== "empty" && <Button type="submit" data-start="true" className="w-full sm:w-auto"
+              disabled={cannotSubmit}>Create and start</Button>}
+            <Button type="submit" className="w-full sm:w-auto" variant={source === "empty" ? "default" : "outline"}
+              disabled={cannotSubmit}>
               <FolderOpen /> {source === "zip" ? "Create and import ZIP" :
                 source === "folder" ? "Create and import folder" :
                 source === "starter" ? "Create with template" : "Create site"}

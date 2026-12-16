@@ -6,6 +6,7 @@ export async function verifyCreatedSiteReadback(
   created: FleetSite,
   expectedName: string,
   hasFirstFiles: boolean,
+  startRequested = false,
 ): Promise<FleetSite[]> {
   const observed = await readSites()
   const matching = observed.filter(site => site.id === created.id)
@@ -13,11 +14,11 @@ export async function verifyCreatedSiteReadback(
   if (matching.length !== 1 || !current ||
       current.name !== expectedName ||
       current.kind !== "static-site" ||
-      current.state !== "stopped" || current.pid !== null ||
-      current.startTicks !== null ||
+      (!startRequested && (current.state !== "stopped" || current.pid !== null || current.startTicks !== null)) ||
+      (current.state === "running" && (current.pid === null || current.startTicks === null)) ||
       current.previousRelease !== null || current.canRollback ||
       created.id !== current.id || created.name !== current.name ||
-      created.port !== current.port || created.state !== current.state ||
+      created.port !== current.port || (!startRequested && created.state !== current.state) ||
       created.activeRelease !== current.activeRelease ||
       created.fileCount !== current.fileCount ||
       created.bytes !== current.bytes ||
@@ -32,8 +33,8 @@ export async function verifyCreatedSiteReadback(
     if (created.activeRelease === null || created.releases !== 1 ||
         created.fileCount < 1 || created.bytes < 1 ||
         exact.id !== created.id || exact.name !== created.name ||
-        exact.port !== created.port || exact.state !== "stopped" ||
-        exact.pid !== null || exact.previousRelease !== null ||
+        exact.port !== created.port || exact.state !== current.state ||
+        exact.pid !== current.pid || exact.startTicks !== current.startTicks || exact.previousRelease !== null ||
         exact.activeRelease !== created.activeRelease ||
         exact.fileCount !== created.fileCount || exact.bytes !== created.bytes ||
         exact.releases !== created.releases ||

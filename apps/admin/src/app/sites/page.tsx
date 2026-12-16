@@ -35,16 +35,17 @@ export default function SitesPage() {
   }, [location.key])
   const creation = useOwnedSiteCreation({
     sitesCount: sites.length, loading, error, setSites, setError,
-    onCreated: (id, message) => {
+    onCreated: (id, message, warning) => {
       if (adding && routeKey.current === location.key) void navigate(siteDetailPath(id), {
-        replace: true, state: { siteId: id, notice: message },
+        replace: true, state: { siteId: id, notice: message, warning },
       })
     },
   })
   const notice = location.state?.siteId === selectedSiteId && typeof location.state?.notice === "string"
     ? location.state.notice : adding ? creation.notice : null
   const notify = useHostingToast("success")
-  React.useEffect(() => { notify(notice) }, [notice, notify])
+  const startupWarning = location.state?.siteId === selectedSiteId && location.state?.warning === true
+  React.useEffect(() => { notify(notice, startupWarning ? "warning" : "success") }, [notice, notify, startupWarning])
 
   if (!adding && selectedSiteId === null) return (
     <StandardPageLayout title="Static websites" onRefresh={() => void refresh()}

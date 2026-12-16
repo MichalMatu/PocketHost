@@ -245,7 +245,9 @@ export function ownedSiteFleetApi(
               // A single owner-approved request: reject invalid archive bytes
               // before allocating a site ID or writing a site directory.
               const query = new URLSearchParams(request.url?.split("?")[1] ?? "")
-              if (query.size !== 1 || !query.has("name"))
+              const start = query.get("start") === "1"
+              if (query.size !== (start ? 2 : 1) || query.getAll("name").length !== 1 ||
+                  (start && query.getAll("start").length !== 1))
                 throw new RangeError("Invalid new site import parameters")
               const siteName = query.get("name")
               if (!siteName) throw new RangeError("Initial import needs a site name")
@@ -260,7 +262,15 @@ export function ownedSiteFleetApi(
               const created = await fleet.create(siteName)
               // Unexpected post-create failures remain explicit 409/refresh,
               // never an automatic retry or blind directory removal.
-              return fleet.deploy(created.id, files)
+              const imported = await fleet.deploy(created.id, files)
+              if (!start || !imported.activeRelease) return imported
+              try {
+                return await fleet.start(created.id, imported.activeRelease)
+              } catch {
+                // Keep the verified import receipt. The client must read back the
+                // exact site, rather than repeat a create because Start failed.
+                return imported
+              }
             }
             if (archiveCommand) {
               if (action === "archive") return fleet.archive(id!, archiveApproval)

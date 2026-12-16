@@ -574,8 +574,12 @@ export class SiteFleetHost {
       return false;
     }
   }
-  async start(id: string): Promise<FleetProject> {
-    return this.lock(() => this.startInternal(id));
+  async start(id: string, expectedRelease?: string): Promise<FleetProject> {
+    return this.lock(() => {
+      if (expectedRelease !== undefined && this.record(id).activeRelease !== expectedRelease)
+        throw new Error('Static release changed before Start');
+      return this.startInternal(id);
+    });
   }
   async recoverySettings(id: string, change?: unknown) {
     const apply = () => {

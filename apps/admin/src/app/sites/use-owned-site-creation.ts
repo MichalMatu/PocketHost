@@ -15,7 +15,7 @@ type CreationOptions = {
   error: string | null
   setSites: React.Dispatch<React.SetStateAction<FleetSite[]>>
   setError: React.Dispatch<React.SetStateAction<string | null>>
-  onCreated?: (id: string, notice: string) => void
+  onCreated?: (id: string, notice: string, warning: boolean) => void
 }
 
 /** Owns the single-request Static Hosting create/import flow and its form state. */
@@ -77,6 +77,8 @@ export function useOwnedSiteCreation({
     const firstFolder = source === "folder" ? initialFolder : []
     const useStarter = source === "starter"
     const hasFirstFiles = source !== "empty"
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    const startRequested = hasFirstFiles && submitter?.getAttribute("data-start") === "true"
     let starterPayload: string | null = null
     if (useStarter) {
       try {
@@ -111,7 +113,8 @@ export function useOwnedSiteCreation({
       let created: FleetSite
       try {
         const folderPayload = firstFolder.length ? await encodeStaticFolder(firstFolder) : null
-        const importEndpoint = endpoint + "/import?name=" + encodeURIComponent(name.trim())
+        const importEndpoint = endpoint + "/import?name=" + encodeURIComponent(name.trim()) +
+          (startRequested ? "&start=1" : "")
         created = firstRelease
           ? await mutate(importEndpoint, "POST", firstRelease, "application/zip")
           : folderPayload !== null || starterPayload !== null
@@ -131,7 +134,7 @@ export function useOwnedSiteCreation({
         return
       }
       try {
-        const observed = await verifyCreatedSiteReadback(created, name.trim(), hasFirstFiles)
+        const observed = await verifyCreatedSiteReadback(created, name.trim(), hasFirstFiles, startRequested)
         setSites(observed)
         setName("")
         setInitialZip(null)
@@ -140,13 +143,18 @@ export function useOwnedSiteCreation({
         setStarter({ kind: "html", files: createStarterFiles("html") })
         if (initialZipInput.current) initialZipInput.current.value = ""
         if (initialFolderInput.current) initialFolderInput.current.value = ""
-        const success = hasFirstFiles
-          ? 'Site "' + created.name + '" created and ' +
-            (firstRelease ? "ZIP" : firstFolder.length ? "folder" : "starter HTML") +
-            ' published as its first immutable release. Press Start when ready.'
-          : 'Site "' + created.name + '" created. Edit HTML to publish the first release.'
+        const opened = observed.find(site => site.id === created.id)
+        const success = startRequested
+          ? opened?.state === "running"
+            ? 'Site "' + created.name + '" imported and running on the local network.'
+            : 'Site "' + created.name + '" imported. Start was not confirmed. Open this site to check its status; do not import it again.'
+          : hasFirstFiles
+            ? 'Site "' + created.name + '" created and ' +
+              (firstRelease ? "ZIP" : firstFolder.length ? "folder" : "starter HTML") +
+              ' published as its first immutable release. Press Start when ready.'
+            : 'Site "' + created.name + '" created. Edit HTML to publish the first release.'
         setNotice(success)
-        onCreated?.(created.id, success)
+        onCreated?.(created.id, success, startRequested && opened?.state !== "running")
       } catch {
         setSites([])
         setError(hasFirstFiles
