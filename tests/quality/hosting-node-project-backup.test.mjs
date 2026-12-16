@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { NodeProjectHost } from '../../src/modules/host/node-project-host.ts';
 import { NodeProjectDataScope } from '../../src/modules/host/node-project-data-scope.ts';
@@ -24,7 +33,12 @@ test('Node project backup captures verified releases and detached data, never an
   const other = host.create('Other fixture').id;
   const input = {
     packageJson: { name: 'fixture', version: '1.0.0', scripts: { start: 'node server.mjs' } },
-    packageLock: { name: 'fixture', version: '1.0.0', lockfileVersion: 3, packages: { '': { name: 'fixture', version: '1.0.0' } } },
+    packageLock: {
+      name: 'fixture',
+      version: '1.0.0',
+      lockfileVersion: 3,
+      packages: { '': { name: 'fixture', version: '1.0.0' } },
+    },
     serverSource: 'console.log("old")',
   };
   host.stage(id, input);
@@ -32,11 +46,13 @@ test('Node project backup captures verified releases and detached data, never an
   const scope = new NodeProjectDataScope(root, nodeDataRoot);
   for (const projectId of [id, other]) {
     scope.provision(projectId, true);
-    writeFileSync(path.join(nodeDataRoot, projectId, 'state/value.txt'), projectId, { mode: 0o600 });
+    writeFileSync(path.join(nodeDataRoot, projectId, 'state/value.txt'), projectId, {
+      mode: 0o600,
+    });
   }
   const database = path.join(nodeDataRoot, id, 'db/app.sqlite');
   const db = new DatabaseSync(database);
-  db.exec('CREATE TABLE fixture (value TEXT); INSERT INTO fixture VALUES (\'saved\')');
+  db.exec("CREATE TABLE fixture (value TEXT); INSERT INTO fixture VALUES ('saved')");
   db.close();
   chmodSync(database, 0o600);
   const payload = path.join(state, 'payloads', id);
@@ -50,7 +66,12 @@ test('Node project backup captures verified releases and detached data, never an
     }
     if (args.includes('backup')) {
       cpSync(payload, saved, { recursive: true });
-      records.push({ id: snapshot, time: '2026-12-16T00:00:00Z', paths: [payload], tags: ['pockethost-project-' + id] });
+      records.push({
+        id: snapshot,
+        time: '2026-12-16T00:00:00Z',
+        paths: [payload],
+        tags: ['pockethost-project-' + id],
+      });
     }
     if (args.includes('snapshots')) return { exit: 0, output: JSON.stringify(records) };
     if (args.includes('restore')) {
@@ -60,7 +81,15 @@ test('Node project backup captures verified releases and detached data, never an
     }
     return { exit: 0, output: 'fixture' };
   };
-  const context = { root, serviceRoot, logRoot, registerFile, nodeDataRoot, free: async () => true, status: async () => 'down: fixture' };
+  const context = {
+    root,
+    serviceRoot,
+    logRoot,
+    registerFile,
+    nodeDataRoot,
+    free: async () => true,
+    status: async () => 'down: fixture',
+  };
   const options = { context, id, archived: false, state, approved: true, run };
   const lock = path.join(root, '.node-ports.lock');
   writeFileSync(lock, '', { flag: 'wx', mode: 0o600 });
@@ -78,8 +107,14 @@ test('Node project backup captures verified releases and detached data, never an
   assert.equal(manifest.releases.length, 2);
   assert.equal(manifest.databaseConsistency, 'standalone-images-checked');
   assert.equal(readFileSync(path.join(saved, 'data', id, 'state/value.txt'), 'utf8'), id);
-  assert.deepEqual(readFileSync(path.join(saved, 'data', id, 'db/app.sqlite')), readFileSync(database));
-  assert.equal((await restoreProjectBackup({ id, state, snapshot, approved: true, run })).verified, true);
+  assert.deepEqual(
+    readFileSync(path.join(saved, 'data', id, 'db/app.sqlite')),
+    readFileSync(database),
+  );
+  assert.equal(
+    (await restoreProjectBackup({ id, state, snapshot, approved: true, run })).verified,
+    true,
+  );
   assert.equal(host.inspect(id).candidateRelease, current.candidateRelease);
   assert.equal(readFileSync(path.join(nodeDataRoot, other, 'state/value.txt'), 'utf8'), other);
 });

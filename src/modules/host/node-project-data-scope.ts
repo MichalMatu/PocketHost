@@ -131,7 +131,10 @@ export class NodeProjectDataScope {
   }
 
   /** SQLite Studio: enumerate only the selected owned project's db tree. */
-  inspectSqliteFiles(projectId: string, retained = false): {
+  inspectSqliteFiles(
+    projectId: string,
+    retained = false,
+  ): {
     configured: boolean;
     files: { absolute: string; relative: string; stat: Stats }[];
   } {

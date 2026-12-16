@@ -38,7 +38,11 @@ for (const filename of JSON.parse(readFileSync(0, 'utf8'))) {
 `;
 
 /** Conservative MVP: only standalone SQLite files in the declared db category. */
-export function verifyDetachedSqlite(scope: NodeProjectDataScope, projectId: string, retained = false): void {
+export function verifyDetachedSqlite(
+  scope: NodeProjectDataScope,
+  projectId: string,
+  retained = false,
+): void {
   const { files } = scope.inspectSqliteFiles(projectId, retained);
   if (!files.length) return;
   if (files.some((file) => !/\.(?:db|sqlite|sqlite3)$/i.test(file.relative))) {

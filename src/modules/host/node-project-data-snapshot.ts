@@ -219,7 +219,12 @@ export class NodeProjectDataSnapshots {
     }
   }
 
-  private collect(root: string, projectId: string, destination?: string, retained = false): SnapshotContents {
+  private collect(
+    root: string,
+    projectId: string,
+    destination?: string,
+    retained = false,
+  ): SnapshotContents {
     const inventory = this.ownedData(root, projectId, retained);
     const files: FileDigest[] = [];
     if (destination) {
@@ -492,15 +497,26 @@ export class NodeProjectDataSnapshots {
   stageOfflineData(projectId: string, destination: string, retained = false): void {
     this.privateEntry(path.dirname(destination), true);
     for (const root of [this.projectsRoot, this.sourceRoot, this.snapshotRoot]) {
-      if (destination === root || destination.startsWith(root + path.sep) || root.startsWith(destination + path.sep))
+      if (
+        destination === root ||
+        destination.startsWith(root + path.sep) ||
+        root.startsWith(destination + path.sep)
+      )
         throw new Error('Data staging must be independent');
     }
     mkdirSync(destination, { mode: 0o700 });
     mkdirSync(path.join(destination, projectId), { mode: 0o700 });
     const copied = this.collect(this.sourceRoot, projectId, destination, retained);
-    verifyDetachedSqlite(new NodeProjectDataScope(this.projectsRoot, destination), projectId, retained);
+    verifyDetachedSqlite(
+      new NodeProjectDataScope(this.projectsRoot, destination),
+      projectId,
+      retained,
+    );
     for (const root of [destination, this.sourceRoot]) {
-      if (JSON.stringify(this.collect(root, projectId, undefined, retained)) !== JSON.stringify(copied))
+      if (
+        JSON.stringify(this.collect(root, projectId, undefined, retained)) !==
+        JSON.stringify(copied)
+      )
         throw new Error('Node data changed during detached capture');
     }
   }

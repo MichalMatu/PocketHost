@@ -3,8 +3,14 @@ import path from 'node:path';
 import { absent, privateText } from './node-runit-storage.ts';
 import { distinctRoots, privateRoot } from './hosting-deletion-tree.ts';
 import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-file-attestation.ts';
-import { inspectActiveDraftForDeletion, inspectDraftArchiveForDeletion } from './hosting-draft-restore.ts';
-import { inspectProvisionedNodeArchive, inspectStoppedProvisionedNode } from './node-archive-preflight.ts';
+import {
+  inspectActiveDraftForDeletion,
+  inspectDraftArchiveForDeletion,
+} from './hosting-draft-restore.ts';
+import {
+  inspectProvisionedNodeArchive,
+  inspectStoppedProvisionedNode,
+} from './node-archive-preflight.ts';
 import { readVerifiedNodeRelease, validateMarker } from './node-project-host.ts';
 import { NodeProjectDataScope } from './node-project-data-scope.ts';
 import { NodeProjectDataSnapshots } from './node-project-data-snapshot.ts';
@@ -31,12 +37,16 @@ function captureRelease(source: string, target: string, release: string) {
   for (const name of names) {
     const file = path.join(dest, name);
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    const bytes = assetFiles?.[name] !== undefined
-      ? Buffer.from(assetFiles[name], 'base64')
-      : Buffer.from(privateText(path.join(verified.folder, name), 1024 * 1024));
+    const bytes =
+      assetFiles?.[name] !== undefined
+        ? Buffer.from(assetFiles[name], 'base64')
+        : Buffer.from(privateText(path.join(verified.folder, name), 1024 * 1024));
     writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 });
   }
-  if (JSON.stringify(readVerifiedNodeRelease(target, release).source) !== JSON.stringify(verified.source))
+  if (
+    JSON.stringify(readVerifiedNodeRelease(target, release).source) !==
+    JSON.stringify(verified.source)
+  )
     throw new Error('Detached Node source differs from verified release');
 }
 
@@ -66,38 +76,61 @@ export function backupNodeProject(options: {
       try {
         const unlock = acquireStandaloneLifecycleLock(registerFile);
         try {
-          const folder = archived ? path.join(root + '-retired', id, 'project') : path.join(root, id);
+          const folder = archived
+            ? path.join(root + '-retired', id, 'project')
+            : path.join(root, id);
           const runtime = path.join(folder, '.pockethost-node-runtime.json');
           const provisioned = !absent(runtime);
           const draft = { ...context, kind: 'node' as const, pythonContainer: '' };
-          const attest = () => provisioned
-            ? archived ? inspectProvisionedNodeArchive(context, id) : inspectStoppedProvisionedNode(context, id)
-            : archived ? inspectDraftArchiveForDeletion(draft, id) : inspectActiveDraftForDeletion(draft, id);
+          const attest = () =>
+            provisioned
+              ? archived
+                ? inspectProvisionedNodeArchive(context, id)
+                : inspectStoppedProvisionedNode(context, id)
+              : archived
+                ? inspectDraftArchiveForDeletion(draft, id)
+                : inspectActiveDraftForDeletion(draft, id);
           const proof = await attest();
           const marker = privateText(path.join(folder, '.pockethost-node.json'), 65536);
           const project = validateMarker(marker, id);
           const releases = readdirSync(path.join(folder, 'releases')).sort();
-          const expected = ['.pockethost-node.json', 'releases', ...(provisioned ? ['.pockethost-node-runtime.json'] : [])].sort();
+          const expected = [
+            '.pockethost-node.json',
+            'releases',
+            ...(provisioned ? ['.pockethost-node-runtime.json'] : []),
+          ].sort();
           if (readdirSync(folder).sort().join(',') !== expected.join(','))
             throw new Error('Unexpected Node backup project entries');
           const target = path.join(payload, 'project');
           mkdirSync(target, { mode: 0o700 });
           mkdirSync(path.join(target, 'releases'), { mode: 0o700 });
-          writeFileSync(path.join(target, '.pockethost-node.json'), marker, { mode: 0o600, flag: 'wx' });
+          writeFileSync(path.join(target, '.pockethost-node.json'), marker, {
+            mode: 0o600,
+            flag: 'wx',
+          });
           if (provisioned)
-            writeFileSync(path.join(target, '.pockethost-node-runtime.json'), privateText(runtime), { mode: 0o600, flag: 'wx' });
+            writeFileSync(
+              path.join(target, '.pockethost-node-runtime.json'),
+              privateText(runtime),
+              { mode: 0o600, flag: 'wx' },
+            );
           for (const release of releases) captureRelease(folder, target, release);
           const scope = new NodeProjectDataScope(root, nodeDataRoot);
           const data = archived ? scope.inspectRetained(id) : scope.inspect(id);
           if (data.state === 'owned-private')
-            new NodeProjectDataSnapshots(root, nodeDataRoot).stageOfflineData(id, path.join(payload, 'data'), archived);
+            new NodeProjectDataSnapshots(root, nodeDataRoot).stageOfflineData(
+              id,
+              path.join(payload, 'data'),
+              archived,
+            );
           if ((await attest()).revision !== proof.revision)
             throw new Error('Node project changed during backup capture');
           return {
             name: project.name,
             layout: archived ? 'archived' : 'active',
             releases,
-            databaseConsistency: data.state === 'owned-private' ? 'standalone-images-checked' : 'not-applicable',
+            databaseConsistency:
+              data.state === 'owned-private' ? 'standalone-images-checked' : 'not-applicable',
           };
         } finally {
           unlock();
