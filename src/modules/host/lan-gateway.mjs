@@ -195,7 +195,8 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
         if (action === 'stage') return 270000;
         // Three Python steps (315s each) plus optional npm install/build.
         if (action === 'prepare') return 1200000;
-        if (action === 'provision' || action === 'select' || action === 'select-stored') return 180000;
+        if (action === 'provision' || action === 'select' || action === 'select-stored')
+          return 180000;
         if (action === 'start' || action === 'restart') return 180000;
         if (action === 'stop' || action === 'rollback') return 60000;
         if (action === 'publish-public' || action === 'unpublish-public') return 30000;
