@@ -25,6 +25,7 @@ import type { Plugin } from "vite"
 import { nodeArchiveAccess, serveRetainedArchives } from "../../../src/modules/host/hosting-retained-archive-http.ts"
 import { readNodeProjectJson as readJson, stageNodeProject } from "../../../src/modules/host/node-project-http-body.ts"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
+import { serveProjectBackups } from "../../../src/modules/host/hosting-project-backup-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 /** Node hosting; LAN mutations require owner access. */
 export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; publications?: QuickTunnelRegistryController }): Plugin {
@@ -111,9 +112,13 @@ export function nodeProjectApi(roots?: { serviceRoot: string; logRoot: string; p
           kind: "node", intent: "owned-node-project", authorized: ownerAuthorized(request), enabled: executionEnabled,
           settings: (id, change) => change === undefined ? runtime!.recoverySettings(id) : serial(() => runtime!.recoverySettings(id, change)),
         })) return
+        const archives = nodeArchiveAccess(nodeRoot, roots, executionEnabled, (id, approval) => runtime!.removeProject(id, approval))
+        if (await serveProjectBackups(request, response, {
+          kind: "node", authorized: ownerAuthorized(request), enabled: backupEnabled && executionEnabled,
+          intent: "owned-node-project", serialize: serial, capture: archives.backup!,
+        })) return
         if (await serveRetainedArchives(request, response, ownerAuthorized(request), {
-          ...nodeArchiveAccess(nodeRoot, roots, executionEnabled, (id, approval) => runtime!.removeProject(id, approval)), serialize: serial,
-          readQuick: key => publications.status(key),
+          ...archives, serialize: serial, readQuick: key => publications.status(key),
         })) return
         const route = request.url?.split("?")[0] ?? ""
         const match = /^\/(node-[a-f0-9]{32})(?:\/(releases|stage|restore-candidate|remove|runtime|plan|logs|deploy|start|stop|restart|rollback|check-build|preview|source|health|dependency-review|resolve-lock|install-dependencies|build-review|build|rollback-preview|data-scope|data-snapshots|traffic|publication|publish-public|unpublish-public))?$/.exec(route)

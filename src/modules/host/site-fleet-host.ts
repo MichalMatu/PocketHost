@@ -28,6 +28,7 @@ export type {
   FleetRelease,
 } from './site-fleet-contract.ts';
 import { StaticProjectArchive } from './site-project-archive.ts';
+import { backupStaticProject } from './site-project-backup.ts';
 import { discardTraffic } from './traffic-store.mjs';
 import { countStaticRelease } from './site-fleet-counts.ts';
 import { packStaticZip } from './site-fleet-zip.ts';
@@ -346,6 +347,12 @@ export class SiteFleetHost {
 
   private archiveAdapter() {
     return new StaticProjectArchive(this.root, this.firstPort, () => this.list());
+  }
+
+  backupProject(id: string, archived: boolean) {
+    return this.lock(() =>
+      backupStaticProject({ root: this.root, firstPort: this.firstPort, id, archived, approved: true }),
+    );
   }
 
   retirementRevision(id: string): string {

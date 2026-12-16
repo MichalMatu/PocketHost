@@ -4,6 +4,7 @@ import {
   inspectStoppedProvisionedPython,
 } from './python-archive-preflight.ts';
 import { restoreProvisionedPythonArchive } from './python-archive-restore.ts';
+import { backupPythonProject } from './python-project-backup.ts';
 import { hasNamedPublication } from './named-publication-runtime.ts';
 import { requireRetirementUnpublished } from './hosting-retirement-publication.ts';
 import { githubAccount, type GitHubAccountHost } from './github-account.ts';
@@ -95,6 +96,8 @@ export class PythonProjectWorkflow {
     const options = { ...context, container: context.pythonContainer, units, free, status };
     return {
       context,
+      backup: (id: string, archived: boolean) =>
+        backupPythonProject({ context: options, id, archived, approved: true }),
       provisioned: {
         inspect: (id: string) => inspectProvisionedPythonArchive(options, id),
         attestStopped: (id: string) => inspectStoppedProvisionedPython(options, id),

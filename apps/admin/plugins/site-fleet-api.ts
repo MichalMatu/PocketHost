@@ -3,6 +3,7 @@ import { hasNamedPublication, namedSnapshot } from "../../../src/modules/host/na
 import { createMutationQueue } from "../../../src/modules/host/mutation-queue.ts"
 import type { Plugin } from "vite"
 import { serveRecoverySettings } from "../../../src/modules/host/hosting-recovery-http.ts"
+import { serveProjectBackups } from "../../../src/modules/host/hosting-project-backup-http.ts"
 import { registerPanelHostingRecovery } from "../../../src/modules/host/hosting-recovery-sweep.ts"
 import { DetachedQuickTunnelRegistry, type QuickTunnelRegistryController } from "../../../src/modules/host/quick-tunnel-session.mjs"
 import { readOwnedTraffic } from "../../../src/modules/host/traffic-runtime.ts"
@@ -85,6 +86,10 @@ export function ownedSiteFleetApi(
         if (await serveRecoverySettings(request, response, {
           kind: "site", intent: "owned-sites", authorized: true, enabled: true,
           settings: (id, change) => change === undefined ? fleet.recoverySettings(id) : serialize(() => fleet.recoverySettings(id, change)),
+        })) return
+        if (await serveProjectBackups(request, response, {
+          kind: "site", authorized: true, enabled: true, intent: "owned-sites", serialize,
+          capture: (id, archived) => fleet.backupProject(id, archived),
         })) return
         const route = request.url?.split("?")[0] ?? ""
         try {

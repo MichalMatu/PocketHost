@@ -23,12 +23,14 @@ import { absent } from './node-runit-storage.ts';
 import { NodeProjectHost } from './node-project-host.ts';
 import type { RemovalApproval } from './node-project-retirement.ts';
 import { activeReleasePrune, type AttestStopped } from './hosting-active-release-prune.ts';
+import { backupNodeProject } from './node-project-backup.ts';
 import { readNodeProjectJson } from './node-project-http-body.ts';
 import type { QuickTunnelStatus } from './quick-tunnel-session.mjs';
 
 type Context = Parameters<typeof restoreDraftArchive>[0];
 type Access = {
   context: Context;
+  backup?: (id: string, archived: boolean) => Promise<unknown>;
   serialize: <T>(job: () => Promise<T>) => Promise<T>;
   readQuick: ((id: string) => QuickTunnelStatus | Promise<QuickTunnelStatus>) | null;
   provisioned?: {
@@ -61,11 +63,12 @@ export function nodeArchiveAccess(
   roots: { serviceRoot: string; logRoot: string } | undefined,
   executionEnabled: boolean,
   retire?: (id: string, approval: RemovalApproval) => Promise<unknown>,
-): Pick<Access, 'context' | 'provisioned'> {
+): Pick<Access, 'context' | 'provisioned' | 'backup'> {
   const context = nodeArchiveContext(root, roots);
   const stoppedOptions = { ...context, free: portFree, status: readUnitStatusAsync };
   return {
     context,
+    backup: (id, archived) => backupNodeProject({ context: stoppedOptions, id, archived, approved: true }),
     ...(executionEnabled
       ? {
           provisioned: {

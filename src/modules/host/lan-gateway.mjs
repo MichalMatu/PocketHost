@@ -113,6 +113,18 @@ export function upstreamTimeoutMs(requestPath, method = 'GET') {
     return method === 'POST' ? 240000 : 30000;
   if (/^\/api\/v1\/(?:sites|node-projects|python-projects)\/named-zones$/.test(route ?? ''))
     return 30000;
+  if (
+    requestPath === route &&
+    /^\/api\/v1\/(?:sites\/site|node-projects\/node|python-projects\/python)-[a-f0-9]{32}\/project-backups(?:\/[a-f0-9]{64}\/stage)?$/.test(
+      route ?? '',
+    )
+  )
+    return method === 'POST' ? 800000 : method === 'GET' ? 60000 : 5000;
+  if (
+    requestPath === route &&
+    /^\/api\/v1\/(?:sites|node-projects|python-projects)\/project-backups$/.test(route ?? '')
+  )
+    return method === 'GET' ? 60000 : 5000;
   // A restored down-only unit must be discovered by runsvdir before success.
   // Match exact archive routes; leave unrelated request budgets unchanged.
   if (requestPath === route && typeof route === 'string') {

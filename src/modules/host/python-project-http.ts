@@ -1,4 +1,5 @@
 import { serveRetainedArchives } from './hosting-retained-archive-http.ts';
+import { serveProjectBackups } from './hosting-project-backup-http.ts';
 import { namedSnapshot } from './named-publication-runtime.ts';
 import { serveNamedPublications } from './named-publication-http.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -141,8 +142,19 @@ export function createPythonProjectHttpApi(
       })
     )
       return;
-    if (await serveRetainedArchives(request, response, authorized, workflow.archiveAccess()))
+    const archives = workflow.archiveAccess();
+    if (
+      await serveProjectBackups(request, response, {
+        kind: 'python',
+        authorized,
+        enabled: true,
+        intent: 'owned-python-project',
+        serialize: archives.serialize,
+        capture: archives.backup,
+      })
+    )
       return;
+    if (await serveRetainedArchives(request, response, authorized, archives)) return;
     const route = request.url ?? '';
     const match =
       /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|select-stored|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(
