@@ -78,16 +78,18 @@ test('common project backup HTTP scopes independent snapshots and never restores
   };
   const serialize = createMutationQueue();
   const server = createServer(async (req, res) => {
-    if (!(await serveProjectBackups(req, res, {
-      kind: 'node',
-      authorized,
-      enabled,
-      intent: 'owned-node-project',
-      serialize,
-      capture,
-      state,
-      run,
-    }))) {
+    if (
+      !(await serveProjectBackups(req, res, {
+        kind: 'node',
+        authorized,
+        enabled,
+        intent: 'owned-node-project',
+        serialize,
+        capture,
+        state,
+        run,
+      }))
+    ) {
       res.statusCode = 404;
       res.end('{}');
     }
@@ -96,14 +98,19 @@ test('common project backup HTTP scopes independent snapshots and never restores
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = 'http://127.0.0.1:' + server.address().port;
   const request = async (route, body, intent = true) => {
-    const response = await fetch(base + route, body === undefined ? {} : {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        ...(intent ? { origin: base, 'x-pockethost-intent': 'owned-node-project' } : {}),
-      },
-      body: JSON.stringify(body),
-    });
+    const response = await fetch(
+      base + route,
+      body === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...(intent ? { origin: base, 'x-pockethost-intent': 'owned-node-project' } : {}),
+            },
+            body: JSON.stringify(body),
+          },
+    );
     return { status: response.status, body: await response.json() };
   };
   const route = '/' + id + '/project-backups';
@@ -116,7 +123,10 @@ test('common project backup HTTP scopes independent snapshots and never restores
   enabled = false;
   assert.equal((await request(route, { approved: true, archived: false })).status, 403);
   enabled = true;
-  assert.equal((await request(route, { approved: true, archived: false, path: '/foreign' })).status, 400);
+  assert.equal(
+    (await request(route, { approved: true, archived: false, path: '/foreign' })).status,
+    400,
+  );
   assert.equal(captures, 0);
   const created = await request(route, { approved: true, archived: false });
   assert.equal(created.status, 201);
@@ -125,7 +135,10 @@ test('common project backup HTTP scopes independent snapshots and never restores
   await capture(site, false);
   const scoped = await request(route);
   assert.equal(scoped.status, 200);
-  assert.deepEqual(scoped.body.snapshots.map((row) => row.projectId), [id]);
+  assert.deepEqual(
+    scoped.body.snapshots.map((row) => row.projectId),
+    [id],
+  );
   const all = await request('/project-backups');
   assert.deepEqual(all.body.snapshots.map((row) => row.projectId).sort(), [id, other].sort());
   assert.equal(JSON.stringify(all.body).includes(home), false);

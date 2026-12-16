@@ -351,7 +351,13 @@ export class SiteFleetHost {
 
   backupProject(id: string, archived: boolean) {
     return this.lock(() =>
-      backupStaticProject({ root: this.root, firstPort: this.firstPort, id, archived, approved: true }),
+      backupStaticProject({
+        root: this.root,
+        firstPort: this.firstPort,
+        id,
+        archived,
+        approved: true,
+      }),
     );
   }
 

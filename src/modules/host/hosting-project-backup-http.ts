@@ -46,7 +46,11 @@ export async function serveProjectBackups(
         enabled,
       });
     } else if (request.method === 'POST' && match) {
-      if (!enabled || !request.headers.origin || request.headers['x-pockethost-intent'] !== intent) {
+      if (
+        !enabled ||
+        !request.headers.origin ||
+        request.headers['x-pockethost-intent'] !== intent
+      ) {
         send(403, { error: 'mutation-not-authorized' });
         return true;
       }

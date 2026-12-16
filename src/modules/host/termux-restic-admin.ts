@@ -178,7 +178,8 @@ export class ResticWorkspaceAdmin {
     const host = this.project(kind + '-' + '0'.repeat(32), state);
     const configuration = host.inspectConfiguration();
     if (configuration === 'not-configured') return [];
-    if (configuration !== 'configured') throw new Error('Project repository requires reconciliation');
+    if (configuration !== 'configured')
+      throw new Error('Project repository requires reconciliation');
     const records = await host.readSnapshots(run, kind);
     return records.map(({ id, time, paths, logicalBytes }) => ({
       snapshot: id,

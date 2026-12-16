@@ -68,7 +68,8 @@ export function nodeArchiveAccess(
   const stoppedOptions = { ...context, free: portFree, status: readUnitStatusAsync };
   return {
     context,
-    backup: (id, archived) => backupNodeProject({ context: stoppedOptions, id, archived, approved: true }),
+    backup: (id, archived) =>
+      backupNodeProject({ context: stoppedOptions, id, archived, approved: true }),
     ...(executionEnabled
       ? {
           provisioned: {
