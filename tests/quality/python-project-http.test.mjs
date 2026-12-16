@@ -630,7 +630,8 @@ for (const directDelete of [false, true])
       assert.equal(review.body.state, 'reviewed-retained');
       const deletion = { approved: true, name: a.name, expectedRevision: review.body.revision };
       assert.equal(
-        (await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, {}, 'DELETE')).status,
+        (await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, {}, 'DELETE'))
+          .status,
         409,
       );
       assert.deepEqual(await call(route + '/delete-archive', deletion, {}, 'DELETE'), {
