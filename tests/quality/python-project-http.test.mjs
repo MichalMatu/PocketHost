@@ -605,6 +605,41 @@ for (const directDelete of [false, true])
       assert.equal(current.activeRelease, release);
       assert.equal(readFileSync(data, 'utf8'), 'fixture data');
       assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+      // Recreate only this isolated fixture's stopped supervisor witnesses.
+      for (const relative of ['supervise', 'log/supervise']) {
+        const dir = path.join(root, 'services', a.id, relative);
+        mkdirSync(dir, { mode: 0o700, recursive: true });
+        const fifo = path.join(dir, 'ok');
+        assert.equal(spawnSync('mkfifo', [fifo]).status, 0);
+        fds.push(openSync(fifo, constants.O_RDWR | constants.O_NONBLOCK));
+      }
+      const backup = path.join(root, 'independent.snapshot');
+      writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+      const archivedAgain = await call(route + '/archive', {
+        expectedName: a.name,
+        expectedCreatedAt: a.createdAt,
+        expectedCandidate: release,
+        expectedActiveRelease: release,
+        approved: true,
+      });
+      assert.equal(archivedAgain.status, 200, JSON.stringify(archivedAgain.body));
+      assert.equal(existsSync(data), false);
+      assert.equal((await call('/archived', undefined, auth)).body.archives[0].id, a.id);
+      const review = await call(route + '/deletion-review', undefined, auth);
+      assert.equal(review.status, 200, JSON.stringify(review.body));
+      assert.equal(review.body.state, 'reviewed-retained');
+      const deletion = { approved: true, name: a.name, expectedRevision: review.body.revision };
+      assert.equal(
+        (await call(route + '/delete-archive', { ...deletion, name: 'wrong' }, {}, 'DELETE')).status,
+        409,
+      );
+      assert.deepEqual(await call(route + '/delete-archive', deletion, {}, 'DELETE'), {
+        status: 200,
+        body: { deleted: a.id, revision: review.body.revision },
+      });
+      assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+      assert.equal(existsSync(path.join(projectRoot, '.retired', a.id)), false);
+      assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
     },
   );
 

@@ -700,19 +700,39 @@ test('provisioned Node archive API requires exact owner and publication admissio
           JSON.stringify(logFiles),
       );
       assert.equal(existsSync(entry), false);
-      const deletionReview = await call(route + '/project-deletion-review', undefined, auth);
+      const backup = path.join(path.dirname(root), 'independent.snapshot');
+      writeFileSync(backup, 'fixture backup', { mode: 0o600 });
+      const archiveApproval = approval(projects.inspect(id), release);
+      published = true;
+      assert.equal((await call(route + '/remove', archiveApproval, auth)).status, 409);
+      published = false;
+      assert.equal(existsSync(folder), true);
+      const archived = await call(route + '/remove', archiveApproval, auth);
+      assert.deepEqual(archived, {
+        status: 200,
+        body: { removed: true, id, filesRetained: true },
+      });
+      assert.equal(existsSync(folder), false);
+      assert.equal(existsSync(path.join(serviceRoot, unit)), false);
+      assert.equal(existsSync(path.join(entry, 'project')), true);
+      assert.equal(existsSync(logs), true);
+      const archiveRow = (await call('/archived', undefined, auth)).body.archives[0];
+      assert.equal(archiveRow.id, id);
+      assert.equal(archiveRow.layout, 'provisioned');
+      assert.equal(archiveRow.state, 'retained');
+      const deletionReview = await call(route + '/deletion-review', undefined, auth);
       assert.equal(deletionReview.status, 200, JSON.stringify(deletionReview.body));
-      assert.equal(deletionReview.body.state, 'reviewed-stopped');
+      assert.equal(deletionReview.body.state, 'reviewed-retained');
       const deletion = {
         approved: true,
         name: project.name,
         expectedRevision: deletionReview.body.revision,
       };
-      assert.equal((await call(route + '/delete-project', deletion, {}, 'DELETE')).status, 403);
+      assert.equal((await call(route + '/delete-archive', deletion, {}, 'DELETE')).status, 403);
       assert.equal(
         (
           await call(
-            route + '/delete-project',
+            route + '/delete-archive',
             { ...deletion, expectedRevision: 'stale' },
             auth,
             'DELETE',
@@ -721,25 +741,16 @@ test('provisioned Node archive API requires exact owner and publication admissio
         409,
       );
       published = true;
-      assert.equal((await call(route + '/delete-project', deletion, auth, 'DELETE')).status, 409);
+      assert.equal((await call(route + '/delete-archive', deletion, auth, 'DELETE')).status, 409);
       published = false;
-      assert.equal(existsSync(folder), true);
-      const deleted = await call(route + '/delete-project', deletion, auth, 'DELETE');
+      assert.equal(existsSync(entry), true);
+      const deleted = await call(route + '/delete-archive', deletion, auth, 'DELETE');
       assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
-      assert.equal(existsSync(folder), false);
-      assert.equal(existsSync(path.join(serviceRoot, unit)), false);
-      if (deleted.body.state === 'archived-review-required') {
-        // The real logger may change its files during detachment. Never report
-        // that case as deletion; the exact project and log remain retained.
-        assert.equal(deleted.body.archived, id);
-        assert.equal(existsSync(path.join(entry, 'project')), true);
-        assert.equal(existsSync(logs), true);
-        assert.equal((await call('/archived', undefined, auth)).body.archives[0].id, id);
-      } else {
-        assert.deepEqual(deleted.body, { deleted: id, revision: deletion.expectedRevision });
-        assert.equal(existsSync(entry), false);
-        assert.equal(existsSync(logs), false);
-      }
+      assert.deepEqual(deleted.body, { deleted: id, revision: deletion.expectedRevision });
+      assert.equal(existsSync(entry), false);
+      assert.equal(existsSync(logs), false);
+      assert.deepEqual((await call('/archived', undefined, auth)).body.archives, []);
+      assert.equal(readFileSync(backup, 'utf8'), 'fixture backup');
     },
     publications,
   );
