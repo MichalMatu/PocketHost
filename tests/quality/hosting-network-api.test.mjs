@@ -532,7 +532,13 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
     assert.equal((await call(target + '/archive', 'POST', intent, approval)).status, 200);
     const other = json(await call('/', 'POST', intent, '{"name":"Other fixture"}')).site;
     assert.equal(other.port, retained.port);
-    const deletionReview = json(await call(target + '/project-deletion-review'));
+    const reviewResponse = await call(target + '/deletion-review');
+    assert.equal(reviewResponse.status, 200);
+    const deletionReview = json(reviewResponse);
+    assert.equal(deletionReview.id, id);
+    assert.equal(deletionReview.name, retained.name);
+    assert.equal(deletionReview.state, 'reviewed-retained');
+    assert.match(deletionReview.revision, /^[a-f0-9]{64}$/);
     const stale = JSON.stringify({
       approved: true,
       expectedRevision: revision,
@@ -552,7 +558,7 @@ test('Static archive API preserves versions, restores stopped, and deletes only 
     });
     const deleted = await call(target + '/delete-archive', 'DELETE', intent, deletion);
     assert.equal(deleted.status, 200);
-    assert.deepEqual(json(deleted), { deleted: id });
+    assert.deepEqual(json(deleted), { deleted: id, revision: deletionReview.revision });
     assert.deepEqual(json(await call('/archived')), { archives: [] });
     assert.equal(json(await call()).sites[0].id, other.id);
   });
