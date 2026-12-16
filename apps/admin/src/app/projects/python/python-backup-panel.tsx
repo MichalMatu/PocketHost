@@ -7,8 +7,8 @@ import { capturePythonSnapshot, readPythonSnapshots, stagePythonSnapshot, verify
   type PythonSnapshot, type PythonStagedSnapshot } from "./python-backup-client"
 import type { PythonProject } from "./python-project-client"
 
-export function PythonBackupPanel({ project, token, enabled, refreshVersion, onBusy }: {
-  project: PythonProject; token: string; enabled: boolean; refreshVersion: number; onBusy: (busy: boolean) => void
+export function PythonBackupPanel({ project, token, enabled, blocked = false, refreshVersion, onBusy }: {
+  project: PythonProject; token: string; enabled: boolean; blocked?: boolean; refreshVersion: number; onBusy: (busy: boolean) => void
 }) {
   const [rows, setRows] = useState<PythonSnapshot[] | null>(null)
   const [settledKey, setSettledKey] = useState("")
@@ -35,7 +35,7 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
     }).finally(() => { if (current) setSettledKey(readKey) })
     return () => { current = false }
   }, [project.id, token, enabled, readKey])
-  const disabled = !enabled || busy || loading || rows === null || uncertain
+  const disabled = blocked || !enabled || busy || loading || rows === null || uncertain
   const run = async (action: "capture" | "verify" | "stage", selected?: PythonSnapshot) => {
     if (disabled || flight.current || (action === "stage" && stagingUnknown)) return
     flight.current = true
@@ -64,7 +64,7 @@ export function PythonBackupPanel({ project, token, enabled, refreshVersion, onB
     }
   }
   const visibleRows = enabled && !loading ? rows : null
-  return <WorkspaceCard title="Backups" description="Local data snapshots only. Maximum 16 MiB per file and 32 MiB per snapshot. No off-device backup or live restore.">
+  return <WorkspaceCard title="Legacy data snapshots" description="Local data snapshots only. Maximum 16 MiB per file and 32 MiB per snapshot. No off-device backup or live restore.">
       {project.state === "not-provisioned" ? <p className="text-sm">Deploy the application before creating data snapshots.</p> :
         project.state === "running" ? <p className="text-sm">Stop the application before creating a snapshot.</p> :
         project.state === "unknown" && <p className="text-sm">Refresh to verify application state before creating a snapshot.</p>}

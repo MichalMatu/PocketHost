@@ -5,6 +5,7 @@ import { ProjectWorkspace, ProjectWorkspacePanel, WorkspaceCard } from "@/compon
 import { PythonSourceReview } from "./python-source-review"
 import { PythonDeploymentPanel } from "./python-deployment-panel"
 import { PythonBackupPanel } from "./python-backup-panel"
+import { ProjectBackupsPanel } from "../../hosting/project-backups-panel"
 import { HostingRecoveryPanel } from "../../hosting/hosting-recovery-panel"
 import { StaticPublicAccessPanel } from "../../sites/static-public-access-panel"
 import { PythonArchivePanel } from "./python-archive-panel"
@@ -40,6 +41,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
 }) {
   const [uncertainAt, setUncertainAt] = useState<number | null>(null)
   const [runtimeBusy, setRuntimeBusy] = useState(false)
+  const [backupBusy, setBackupBusy] = useState(false)
   const uncertain = uncertainAt === refreshVersion
   const available = enabled && !busy && !uncertain
   const onUncertain = () => setUncertainAt(refreshVersion)
@@ -101,9 +103,14 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
       <StaticPublicAccessPanel kind="python" siteId={project.id} siteName={project.name} running={project.state === "running"}
         disabled={!available || runtimeBusy} refreshToken={refreshVersion} pythonToken={token} />}
     </ProjectWorkspacePanel>
-    <ProjectWorkspacePanel value="backups">{tab === "backups" &&
+    <ProjectWorkspacePanel value="backups">{tab === "backups" && <>
+      <ProjectBackupsPanel target={{ kind: "python", id: project.id,
+        captureAllowed: project.state === "stopped" || project.state === "not-provisioned" }}
+        disabled={!available || runtimeBusy} refreshVersion={refreshVersion}
+        onBusy={value => { setBackupBusy(value); onBusy(value) }} />
       <PythonBackupPanel key={project.id} project={project} token={token} enabled={enabled && !uncertain && !runtimeBusy}
-        refreshVersion={refreshVersion} onBusy={onBusy} />}
+        blocked={backupBusy} refreshVersion={refreshVersion} onBusy={onBusy} />
+    </>}
     </ProjectWorkspacePanel>
     <ProjectWorkspacePanel value="settings">{tab === "settings" && <>
       <HostingRecoveryPanel key={project.id} kind="python" id={project.id} token={token}

@@ -248,12 +248,25 @@ it("captures, verifies and stages only detached Python data snapshots", async ()
   const metadata = { snapshot, projectId: id, release, createdAt: "2026-12-10T00:00:00Z",
     files: 2, bytes: 42, databaseConsistency: "not-checked" }
   let captured = false
+  let fullCaptured = false
+  const fullSnapshot = "a".repeat(64)
+  const fullRoot = "/api/v1/python-projects/" + id + "/project-backups"
   const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
     if (url === "/api/v1/python-projects/") return { ok: true, json: async () => ({
       accessMode: "trusted-lan", projects: [{ schema: 1, id, name: "Backup fixture", kind: "python",
         createdAt: metadata.createdAt, candidateRelease: release, state: "stopped", port: 19400,
         activeRelease: release, lastGoodRelease: release, previousGoodRelease: null }],
     }) }
+    if (url === fullRoot) {
+      if (options?.method === "POST") {
+        expect(JSON.parse(String(options.body))).toEqual({ approved: true, archived: false })
+        fullCaptured = true
+        return { ok: true, json: async () => ({ snapshot: fullSnapshot, projectId: id, scope: "full-project", bytes: 42 }) }
+      }
+      return { ok: true, json: async () => ({ enabled: true, snapshots: fullCaptured ? [{
+        snapshot: fullSnapshot, projectId: id, time: metadata.createdAt, scope: "full-project", logicalBytes: 42,
+      }] : [] }) }
+    }
     const root = "/api/v1/python-projects/" + id + "/snapshots"
     if (url === root && options?.method !== "POST") return { ok: true, json: async () => ({
       snapshots: captured ? [{ ...metadata, integrity: "not-checked" }] : [],
@@ -273,6 +286,11 @@ it("captures, verifies and stages only detached Python data snapshots", async ()
   })
   vi.stubGlobal("fetch", fetcher)
   render(<MemoryRouter initialEntries={["/projects?runtime=python&project=" + id + "&tab=backups"]}><ProjectsPage /></MemoryRouter>)
+  const fullCreate = await screen.findByRole("button", { name: "Create backup" })
+  await waitFor(() => expect((fullCreate as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(fullCreate)
+  await screen.findByText(fullSnapshot.slice(0, 12))
+  expect(screen.getByRole("heading", { name: "Legacy data snapshots" })).toBeTruthy()
   const create = await screen.findByRole("button", { name: "Create data snapshot" })
   await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false))
   fireEvent.click(create)
@@ -283,6 +301,7 @@ it("captures, verifies and stages only detached Python data snapshots", async ()
   await screen.findByText(/Detached restore copy verified:/)
   expect(screen.getByText(/Database consistency: not checked/)).toBeTruthy()
   expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST").map(([url]) => url)).toEqual([
+    fullRoot,
     "/api/v1/python-projects/" + id + "/snapshots",
     "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/verify",
     "/api/v1/python-projects/" + id + "/snapshots/" + snapshot + "/stage",
