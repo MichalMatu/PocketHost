@@ -1,7 +1,7 @@
 import type { TermuxServiceAdmin } from './termux-service-admin.ts';
 import type { PythonLifecycleEffects } from './python-runit-lifecycle.ts';
-import type { portFree } from './node-runit-probes.ts';
-import type { launchPythonRelease } from './python-release-launcher.ts';
+import { digest, type portFree } from './node-runit-probes.ts';
+import type { launchPythonRelease, PythonReleaseLaunchSpec } from './python-release-launcher.ts';
 import type { Exec } from './termux-admin.ts';
 
 const RELEASE = /^r-[a-f0-9]{32}$/;
@@ -10,6 +10,10 @@ const HASH = /^[a-f0-9]{64}$/;
 // Distinct from the existing Node reservation pool 19300-19331.
 export const PYTHON_FIRST_PORT = 19400;
 export const PYTHON_PORT_COUNT = 32;
+
+export function specDigest(spec: PythonReleaseLaunchSpec): string {
+  return digest(JSON.stringify(spec) + '\n');
+}
 
 export interface RuntimeRecord {
   schema: 1;

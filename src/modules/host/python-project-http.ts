@@ -145,7 +145,7 @@ export function createPythonProjectHttpApi(
       return;
     const route = request.url ?? '';
     const match =
-      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(
+      /^\/(python-[a-f0-9]{32})(?:\/(stage|prepare|provision|select|select-stored|start|stop|restart|rollback|archive|recover-start|publication|publish-public|unpublish-public))?$/.exec(
         route,
       );
     const id = match?.[1];
@@ -315,6 +315,17 @@ export function createPythonProjectHttpApi(
             text(body.release, release),
             body.directories as string[],
             approved(body.approved),
+          ),
+        });
+      }
+      if (action === 'select-stored') {
+        const body = object(value, ['release', 'expectedRelease', 'compatibleData']);
+        return send(200, {
+          project: await workflow.selectStored(
+            id,
+            text(body.release, release),
+            text(body.expectedRelease, release),
+            approved(body.compatibleData),
           ),
         });
       }

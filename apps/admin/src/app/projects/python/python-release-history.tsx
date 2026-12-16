@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { ReleaseHistoryRow } from "../../hosting/release-history-row"
+import { useActionConfirmation } from "@/components/action-confirmation"
 import { Button } from "@/components/ui/button"
 import { HostingLoading } from "@/components/hosting-loading"
 import { WorkspaceCard } from "@/components/project-workspace"
@@ -9,8 +10,9 @@ import { readPythonRelease, readPythonReleaseInventory, type PythonProject, type
 type Inventory = { key: string; releases: string[] | null }
 type Inspection = { key: string; detail: PythonDeploymentRelease | null }
 
-export function PythonReleaseHistory({ project, token, enabled }: {
+export function PythonReleaseHistory({ project, token, enabled, selectionEnabled, onSelect }: {
   project: PythonProject; token: string; enabled: boolean
+  selectionEnabled: boolean; onSelect: (release: string) => void
 }) {
   const [inventory, setInventory] = useState<Inventory | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
@@ -29,6 +31,17 @@ export function PythonReleaseHistory({ project, token, enabled }: {
     })
     return () => { current = false }
   }, [project, token, enabled, readKey])
+  const canSelect = selectionEnabled && project.state === "stopped" && Boolean(project.activeRelease) &&
+    detail?.preparation === "prepared" && detail.id !== project.activeRelease && detail.id !== project.candidateRelease
+  const confirmation = useActionConfirmation(inspectKey, canSelect)
+  const select = async () => {
+    if (!detail || !canSelect || !await confirmation.confirm({
+      title: "Select stored release",
+      description: "Select " + detail.id + " for " + project.name + "? Confirm reviewed data compatibility. Application data will not be restored; the project stays stopped.",
+      confirmLabel: "Select release",
+    })) return
+    onSelect(detail.id)
+  }
   const id = project.id
   useEffect(() => {
     let current = true
@@ -55,6 +68,8 @@ export function PythonReleaseHistory({ project, token, enabled }: {
       <p className="text-sm break-all">{detail.repository} · {detail.commit}</p>
       <p className="text-sm">Preparation: {detail.preparation}</p>
       <p className="text-sm">{detail.profile} · {detail.source.entrypoint}</p>
+      {canSelect && <Button onClick={() => void select()}>Select release</Button>}
     </div>}
+    {confirmation.dialog}
   </WorkspaceCard>
 }

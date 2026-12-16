@@ -204,6 +204,9 @@ test('project lifecycle reserves stopped ports, prepares data and tracks verifie
   assert.equal((await host.select(a.id, v2, true)).activeRelease, v2);
   assert.equal((await host.start(a.id, true)).previousGoodRelease, v1);
   await host.stop(a.id, true);
+  await assert.rejects(host.select(a.id, v1, true, false, v1), /selection changed/);
+  assert.equal((await host.select(a.id, v1, true, false, v2)).activeRelease, v1);
+  assert.equal((await host.select(a.id, v2, true)).activeRelease, v2);
   assert.equal((await host.rollback(a.id, true)).activeRelease, v1);
   assert.equal((await host.start(a.id, true)).lastGoodRelease, v1);
   assert.equal((await host.restart(a.id, true)).state, 'running');

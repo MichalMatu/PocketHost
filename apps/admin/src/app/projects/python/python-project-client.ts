@@ -216,24 +216,29 @@ export async function readPythonRelease(id: string, candidate: string, token: st
   if (result.id !== candidate) throw new Error("Python release changed.")
   return result
 }
-export type PythonDeploymentAction = "prepare" | "provision" | "select" | "start" | "stop" | "restart" | "rollback" | "recover-start"
+export type PythonDeploymentAction = "prepare" | "provision" | "select" | "select-stored" | "start" | "stop" | "restart" | "rollback" | "recover-start"
 export async function applyPythonDeployment(current: PythonProject, action: PythonDeploymentAction,
-  token: string, directories: string[] = [], initialize = false) {
+  token: string, directories: string[] = [], initialize = false, storedRelease?: string) {
   const candidate = current.candidateRelease
   const active = current.activeRelease
   if (current.state === "unknown" && action !== "recover-start") throw new Error("Python runtime state is unknown.")
   if (action === "recover-start" && (current.state !== "unknown" || !active || active !== current.lastGoodRelease))
     throw new Error("No verified release to recover.")
-  const expected = action === "prepare" || action === "provision" || action === "select" ? candidate : active
+  if (action === "select-stored" && (!active || current.state !== "stopped" || !storedRelease || storedRelease === active))
+    throw new Error("Stored release selection requires a stopped project.")
+  const expected = action === "select-stored" ? releaseId.parse(storedRelease) :
+    action === "prepare" || action === "provision" || action === "select" ? candidate : active
   if (!expected) throw new Error("No reviewed Python release.")
   const body = action === "prepare" ? { release: expected, approved: true } :
     action === "provision" ? { release: expected, directories, approved: true } :
     action === "select" ? { release: expected, compatibleData: true, initialize } :
+    action === "select-stored" ? { release: expected, expectedRelease: active, compatibleData: true } :
     { expectedRelease: expected, approved: true }
   const receipt = z.object({ project }).parse(await request("/" + projectId.parse(current.id) + "/" + action, token, body)).project
   const sameIdentity = (row: PythonProject) =>
     row.id === current.id && row.name === current.name && row.createdAt === current.createdAt
-  if (!sameIdentity(receipt)) throw new Error("Python operation identity changed.")
+  if (!sameIdentity(receipt) || (action === "select-stored" && receipt.candidateRelease !== candidate))
+    throw new Error("Python operation identity changed.")
   const pendingSupervisor = action === "provision" && receipt.state === "unknown" &&
     receipt.activeRelease === expected && receipt.candidateRelease === expected && receipt.port !== null
   const deadline = performance.now() + 15_000

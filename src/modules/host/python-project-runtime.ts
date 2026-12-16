@@ -8,7 +8,7 @@ import { TermuxServiceAdmin } from './termux-service-admin.ts';
 import { acquireStandaloneLifecycleLock } from './termux-file-attestation.ts';
 import { absent, atomic, checkedDirectory, privateText } from './node-runit-storage.ts';
 import { readRunitRegistry } from './termux-runit-registry.ts';
-import { digest, portFree, readUnitStatusAsync } from './node-runit-probes.ts';
+import { portFree, readUnitStatusAsync } from './node-runit-probes.ts';
 import { retireStoppedPython, verifyArchiveReleases } from './python-project-retirement.ts';
 import { closePythonTraffic, readPythonTraffic } from './python-traffic.ts';
 import type { Exec } from './termux-admin.ts';
@@ -23,6 +23,7 @@ import {
 
 import {
   parsePythonRuntimeRecord,
+  specDigest,
   PYTHON_FIRST_PORT,
   PYTHON_PORT_COUNT,
   type RuntimeRecord,
@@ -32,9 +33,6 @@ export { PYTHON_FIRST_PORT, PYTHON_PORT_COUNT } from './python-project-runtime-r
 
 const PREFIX = '/data/data/com.termux/files/usr';
 const RUNTIME = '.pockethost-python-runtime.json';
-function specDigest(spec: PythonReleaseLaunchSpec): string {
-  return digest(JSON.stringify(spec) + '\n');
-}
 
 /** Project-owned runtime orchestration; runit remains the only supervisor.
  * A pending project transition or uncertain lifecycle cannot be treated as a
@@ -400,11 +398,22 @@ export class PythonProjectRuntime {
     this.write(state);
   }
 
-  async select(id: string, release: string, compatibleData: boolean, initialize = false) {
+  async select(
+    id: string,
+    release: string,
+    compatibleData: boolean,
+    initialize = false,
+    expected?: string,
+  ) {
     return this.locked(id, async () => {
       const state = this.selected(id);
-      if (this.projects.inspect(id).candidateRelease !== release || state.selected === release)
-        throw new Error('Python release is not a new candidate');
+      if (
+        state.selected === release ||
+        (expected === undefined
+          ? this.projects.inspect(id).candidateRelease !== release
+          : state.selected !== expected || initialize)
+      )
+        throw new Error('Python release selection changed');
       await this.switchLocked(state, release, compatibleData, initialize);
       return this.status(id);
     });

@@ -53,7 +53,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
   const disabled = !enabled || busy || loading || uncertain || project.state === "unknown"
   const prepared = detail?.id === candidate && detail.preparation === "prepared"
   const prior = project.lastGoodRelease !== project.activeRelease ? project.lastGoodRelease : project.previousGoodRelease
-  const apply = async (action: Extract<PythonDeploymentAction, "prepare" | "provision" | "select" | "rollback"> | "initial-deploy") => {
+  const apply = async (action: Extract<PythonDeploymentAction, "prepare" | "provision" | "select" | "select-stored" | "rollback"> | "initial-deploy", storedRelease?: string) => {
     if (disabled || flight.current) return
     const paths = directories.split("\n").map(line => line.trim()).filter(Boolean)
     if ((action === "provision" || action === "initial-deploy") && (paths.length > 32 || new Set(paths).size !== paths.length ||
@@ -72,7 +72,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
         onStarted()
       } else {
         setPhase(action === "prepare" ? "Preparing dependencies and build" : "Host operation in progress")
-        onChanged(await applyPythonDeployment(project, action, token, paths, initialize))
+        onChanged(await applyPythonDeployment(project, action, token, paths, initialize, storedRelease))
       }
       setCompatible(false)
       setInitialize(false)
@@ -139,6 +139,7 @@ export function PythonDeploymentPanel({ project, token, enabled, refreshVersion,
     </CardContent>
   </Card>
   <PythonReleaseHistory key={project.id + ":" + candidate + ":" + project.activeRelease + ":" + refreshVersion}
-    project={project} token={token} enabled={enabled && !busy} />
+    project={project} token={token} enabled={enabled && !busy && !uncertain}
+    selectionEnabled={!disabled} onSelect={release => void apply("select-stored", release)} />
   </>
 }
