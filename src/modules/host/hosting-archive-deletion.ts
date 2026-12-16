@@ -2,7 +2,6 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import {
   closeSync,
-  lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -11,7 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { acquireStandaloneLifecycleLock, releaseRecoveryLock } from './termux-file-attestation.ts';
-import { absent, checkedDirectory, privateText } from './node-runit-storage.ts';
+import { absent, privateText } from './node-runit-storage.ts';
 import {
   inspectActiveDraftForDeletion,
   inspectDraftArchiveForDeletion,
