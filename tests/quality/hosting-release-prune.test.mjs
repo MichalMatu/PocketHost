@@ -2,8 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { reviewReleasePrune, deleteReviewedRelease } from '../../src/modules/host/hosting-release-prune.ts';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import {
+  reviewReleasePrune,
+  deleteReviewedRelease,
+} from '../../src/modules/host/hosting-release-prune.ts';
 
 for (const kind of ['node', 'python']) {
   test(kind + ' release prune protects references, stale revisions and independent files', (t) => {

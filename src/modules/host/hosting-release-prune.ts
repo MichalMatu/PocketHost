@@ -45,7 +45,12 @@ function plan(selection: Selection) {
     'draft',
     hash,
   );
-  return { target, releases, proofEntries, summary: { release, revision: hash.digest('hex'), entries: count, bytes } };
+  return {
+    target,
+    releases,
+    proofEntries,
+    summary: { release, revision: hash.digest('hex'), entries: count, bytes },
+  };
 }
 
 export function reviewReleasePrune(selection: Selection) {
