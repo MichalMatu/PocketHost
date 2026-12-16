@@ -22,6 +22,20 @@ const reviewedAdapters = new Map([
   ['termux-tools-api.ts', 'termux-shizuku-api.test.mjs'],
 ]);
 
+// Owner-reviewed teaching applications, never part of PocketHost runtime.
+const hostingDemoPaths = new Set(
+  [
+    'kostka/index.html',
+    'koszyk/page.html',
+    'koszyk/requirements.txt',
+    'koszyk/server.py',
+    'pomodoro/index.html',
+    'pomodoro/package-lock.json',
+    'pomodoro/package.json',
+    'pomodoro/server.mjs',
+  ].map((file) => 'tests/fixtures/hosting-demo/' + file),
+);
+
 // Reviewed bundled Termux module and standard installation entrypoints.
 // Each exact path maps to the isolated native and installer contracts.
 // Other native/ops changes retain the conservative review policy.
@@ -155,6 +169,11 @@ export function planChangedChecks(
       !file.endsWith('pnpm-lock.yaml')
     ) {
       format.push(file);
+    }
+
+    if (hostingDemoPaths.has(file)) {
+      node.add('tests/quality/hosting-demo-contract.test.mjs');
+      continue;
     }
 
     if (localAgentNativePaths.has(file)) {
