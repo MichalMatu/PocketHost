@@ -24,6 +24,10 @@ import {
   inspectArchiveDeletion,
 } from '../../src/modules/host/hosting-archive-deletion.ts';
 import { restoreProvisionedPythonArchive } from '../../src/modules/host/python-archive-restore.ts';
+import {
+  inspectDraftArchive,
+  restoreDraftArchive,
+} from '../../src/modules/host/hosting-draft-restore.ts';
 import { PythonRunitUnit } from '../../src/modules/host/python-runit-unit.ts';
 import {
   PythonProjectRuntime,
@@ -469,6 +473,51 @@ test('archives only exact untouched source releases and preserves their files', 
     );
   }
   assert.deepEqual(commands, []);
+});
+
+test('archives settled failed venv preparation without deleting it or starting a runtime', (t) => {
+  const { host, projects, stage, commands, projectRoot, serviceRoot, root, registerFile } =
+    fixture(t);
+  const a = projects.create('Failed preparation');
+  const release = stage(a, null, 'a', undefined, false);
+  const folder = path.join(projectRoot, a.id, 'releases', release);
+  const venv = path.join(folder, 'venv');
+  mkdirSync(venv, { mode: 0o700 });
+  writeFileSync(path.join(venv, 'partial.txt'), 'retained', { mode: 0o600 });
+  const marker = path.join(folder, '.python-prepare-session.jsonl');
+  const scratch = path.join(folder, '.python-frontend-build');
+  const archive = () => host.archiveUnprovisioned(a.id, a.name, a.createdAt, true, release);
+  writeFileSync(marker, '', { mode: 0o600 });
+  assert.throws(archive, /untouched source/);
+  unlinkSync(marker);
+  mkdirSync(scratch, { mode: 0o700 });
+  assert.throws(archive, /untouched source/);
+  rmSync(scratch, { recursive: true });
+  assert.deepEqual(archive(), { archived: a.id });
+  assert.deepEqual(projects.list(), []);
+  const retained = path.join(projectRoot, '.retired', a.id, 'releases', release, 'venv');
+  assert.equal(readFileSync(path.join(retained, 'partial.txt'), 'utf8'), 'retained');
+  const options = {
+    kind: 'python',
+    root: projectRoot,
+    serviceRoot,
+    logRoot: path.join(root, 'logs'),
+    registerFile,
+    pythonContainer: 'pockethost-python-qa',
+  };
+  const reviewed = inspectDraftArchive(options, a.id);
+  assert.equal(inspectArchiveDeletion(options, a.id).state, 'reviewed-retained');
+  assert.deepEqual(
+    restoreDraftArchive(options, a.id, { approved: true, expectedRevision: reviewed.revision }),
+    { restored: a.id, state: 'not-provisioned' },
+  );
+  assert.equal(readFileSync(path.join(venv, 'partial.txt'), 'utf8'), 'retained');
+  assert.equal(
+    projects.inspectRelease(a.id, release, options.pythonContainer).preparation,
+    'unknown',
+  );
+  assert.deepEqual(commands, []);
+  assert.equal(existsSync(path.join(serviceRoot, a.id)), false);
 });
 
 test('stopped Python archive retains project, SQLite sidecars, unit and logs; releases only its port', async (t) => {
