@@ -197,6 +197,10 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
       {onSelectAgent && status?.configured && <a className="underline self-center" href="https://github.com/new" target="_blank" rel="noreferrer">Create private repository</a>}
     </div> : <>
+    <form className="space-y-2" onSubmit={event => {
+      event.preventDefault()
+      if (!disabled && !failed && token.trim()) void act({ name: "connect", content: token.trim() })
+    }}>
     <div className="grid gap-1">
       <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>
       <Input id="github-token" type="password" autoComplete="off" value={token} disabled={busy}
@@ -207,10 +211,11 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       </p>
     </div>
     <div className="flex flex-wrap gap-2">
-      <Button disabled={disabled || failed || !token.trim()} onClick={() => void act({ name: "connect", content: token.trim() })}>Connect</Button>
-      <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "inspect" })}>Test connection</Button>
-      <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
+      <Button type="submit" disabled={disabled || failed || !token.trim()}>Connect</Button>
+      <Button type="button" variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "inspect" })}>Test connection</Button>
+      <Button type="button" variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
     </div>
+    </form>
     </>}
     {autoAnalyzeProject && onboarding && !onSelectAgent && status?.configured && <form className="space-y-2" onSubmit={openRepositoryLink}>
       <label className="grid gap-1 text-sm">GitHub repository link

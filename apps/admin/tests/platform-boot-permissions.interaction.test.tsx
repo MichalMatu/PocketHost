@@ -35,7 +35,9 @@ describe('Platform read-only Termux:Boot mode diagnostics', () => {
     const count = within(region).getByText('Owner-executable scripts: —')
     expect(region.querySelector('[data-content-loading]')).toBeNull()
     expect(await screen.findByText('Owner-executable scripts: 2 / 3')).toBe(count)
-    expect(within(region).getByText('Android boot permission, script ownership and reboot behavior: unverified.')).toBeTruthy()
+    expect(within(region).getByText('Local boot scripts detected.')).toBeTruthy()
+    expect(within(region).getByText('Android boot permission and script ownership have not been verified.')).toBeTruthy()
+    expect(within(region).getByText('Automatic start after reboot has not been verified.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Refresh' }).closest('header')).toBeTruthy()
     const navigation = screen.getByRole('navigation', { name: 'Termux sections' })
     expect(Array.from(navigation.querySelectorAll('a')).map(link => link.getAttribute('href'))).toEqual([

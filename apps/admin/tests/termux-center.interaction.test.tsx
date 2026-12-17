@@ -157,7 +157,7 @@ describe("H3 strict read-only contracts", () => {
     expect(Array.from(navigation.querySelectorAll("a")).map(link => link.getAttribute("href"))).toEqual(["/packages", "/files", "/terminal", "/archives", "/project-backups", "/backups", "/settings/platform", "/termux/diagnostics", "/termux/diagnostics/processes"])
     expect(navigation.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/packages")
     expect(screen.getAllByRole("button", { name: "Refresh" })).toHaveLength(1)
-    expect(await screen.findByText("Node.js v26.0.0 · arm64")).toBeTruthy()
+    expect(screen.queryByText("Node.js v26.0.0 · arm64")).toBeNull()
     expect(screen.queryByText("Available memory")).toBeNull()
     expect(screen.queryByText("Device uptime")).toBeNull()
     expect(screen.queryByText("Full Termux file manager")).toBeNull()
@@ -271,6 +271,9 @@ describe("H3 strict read-only contracts", () => {
     expect(screen.queryByRole("link", { name: "LAN only · no login" })).toBeNull()
     const toolbar = screen.getByRole("tablist", { name: "Package views" }).closest("[data-package-view-toolbar]")
     expect(toolbar?.querySelector('[aria-label="Package ecosystems"]')).toBeTruthy()
+    const inventory = screen.getByRole("table", { name: "Installed packages" })
+    const maintenance = screen.getByRole("group", { name: "Package maintenance" })
+    expect(inventory.compareDocumentPosition(maintenance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const searchCatalog = screen.getByRole("button", { name: "Search catalog" }) as HTMLButtonElement
     expect(searchCatalog.disabled).toBe(true)
     expect(screen.getAllByRole("button", { name: "Search catalog" })).toHaveLength(1)

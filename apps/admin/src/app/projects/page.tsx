@@ -44,7 +44,7 @@ function NodeProjectsPage() {
   const selected = c.selected?.id === requested ? c.selected : undefined
   const detail = requested !== null
   const go = (url: string) => { void navigate(url) }
-  if (backups) return <Navigate to="/backups" replace />
+  if (backups) return <Navigate to="/project-backups" replace />
   const title = adding ? "Add Node.js application" : diagnostics ? "Node hosting diagnostics" : "Node.js applications"
   if (adding || !detail) return (
     <StandardPageLayout title={title} onRefresh={() => refreshNodeWorkspace(c, undefined, () => setRefreshVersion(v => v + 1))} refreshDisabled={c.busy} refreshPending={c.catalogReading || c.releasesLoading || c.runtimeLoading}>

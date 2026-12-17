@@ -67,6 +67,8 @@ type ChartsProps = {
   view: ReturnType<typeof systemViewData>
 }
 
+const chartMargin = { top: 8, right: 12, bottom: 6, left: 0 }
+
 export function SystemCharts({ data, view }: ChartsProps) {
   const { samples, historyState, historyRange, setHistoryRange, recentEvents, internet } = data
   const {
@@ -83,7 +85,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
         </CardHeader>
         <CardContent>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-muted-foreground text-xs">History · 24 h detailed, 7 d hourly</span>
+            <span className="text-muted-foreground text-xs">7-day history is hourly</span>
             <div className="flex flex-wrap gap-2" role="group" aria-label="History window">
               {([["1h", "1 hour"], ["24h", "24 hours"], ["7d", "7 days"]] as const).map(([range, label]) =>
                 <Button key={range} variant={historyRange === range ? "secondary" : "outline"}
@@ -92,7 +94,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
           </div>
           <div className="relative h-[260px] min-w-0 w-full" data-testid="resources-chart-slot">
             <ChartContainer config={resourcesConfig} className="aspect-auto h-full min-w-0 w-full">
-              <AreaChart data={chartSamples} margin={{ top: 12, right: 20, bottom: 10, left: 10 }}>
+              <AreaChart data={chartSamples} margin={chartMargin}>
                 <defs>
                   <linearGradient id="pockethost-cpu-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-cpu)" stopOpacity={0.07} />
@@ -104,8 +106,8 @@ export function SystemCharts({ data, view }: ChartsProps) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={36} tickMargin={10} tickFormatter={value => historyTime(Number(value), historyRange)} />
-                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} width={48} tickMargin={8} tickFormatter={value => value + "%"} />
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={30} tickMargin={6} tickFormatter={value => historyTime(Number(value), historyRange)} />
+                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} width={42} tickMargin={4} tickFormatter={value => value + "%"} />
                 <ChartTooltip cursor={false} content={<DashboardTooltip range={historyRange} fields={tooltipFields.resources} />} />
                 {cpu !== null && <Area dataKey="cpu" type="monotone" connectNulls={false} stroke="var(--color-cpu)"
                   strokeOpacity={0.55} fill="url(#pockethost-cpu-fill)" strokeWidth={1.5}
@@ -128,13 +130,13 @@ export function SystemCharts({ data, view }: ChartsProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Wifi className="size-4" />Internet connectivity · Termux TCP</CardTitle>
-          <CardDescription>TCP handshake to 1.1.1.1:443</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Wifi className="size-4" />Internet latency</CardTitle>
+          <CardDescription>Termux TCP to 1.1.1.1:443 · ms</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative h-[190px] min-w-0 w-full" data-testid="internet-chart-slot">
             <ChartContainer config={latencyConfig} className="aspect-auto h-full min-w-0 w-full">
-              <AreaChart data={chartSamples} margin={{ top: 12, right: 20, bottom: 10, left: 12 }}>
+              <AreaChart data={chartSamples} margin={chartMargin}>
                 <defs>
                   <linearGradient id="pockethost-tcp-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-internetMs)" stopOpacity={0.16} />
@@ -142,8 +144,8 @@ export function SystemCharts({ data, view }: ChartsProps) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={36} tickMargin={10} tickFormatter={value => historyTime(Number(value), historyRange)} />
-                <YAxis width={62} tickMargin={8} tickLine={false} axisLine={false} tickFormatter={value => value + " ms"} />
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={30} tickMargin={6} tickFormatter={value => historyTime(Number(value), historyRange)} />
+                <YAxis width={42} tickMargin={4} tickLine={false} axisLine={false} />
                 <ChartTooltip cursor={false} content={<DashboardTooltip range={historyRange} fields={tooltipFields.internet} />} />
                 <Area type="monotone" dataKey="internetMs" stroke="var(--color-internetMs)"
                   fill="url(#pockethost-tcp-fill)" strokeWidth={1.5} connectNulls={false}
@@ -165,12 +167,12 @@ export function SystemCharts({ data, view }: ChartsProps) {
       {androidTrafficReady && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Wifi className="size-4" />Android network · RX / TX</CardTitle>
-          <CardDescription>Android TrafficStats · sampled RX/TX, all interfaces</CardDescription>
+          <CardDescription>Android TrafficStats · all interfaces · Mb/s</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="relative h-[190px] min-w-0 w-full" data-testid="traffic-chart-slot">
             <ChartContainer config={trafficConfig} className="aspect-auto h-full min-w-0 w-full">
-              <AreaChart data={trafficSamples} margin={{ top: 12, right: 20, bottom: 10, left: 12 }}>
+              <AreaChart data={trafficSamples} margin={chartMargin}>
                 <defs>
                   <linearGradient id="pockethost-traffic-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-networkRxMbps)" stopOpacity={0.12} />
@@ -178,8 +180,8 @@ export function SystemCharts({ data, view }: ChartsProps) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={36} tickMargin={10} tickFormatter={value => historyTime(Number(value), historyRange)} />
-                <YAxis width={62} tickMargin={8} tickLine={false} axisLine={false} tickFormatter={value => value + " Mb/s"} />
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={30} tickMargin={6} tickFormatter={value => historyTime(Number(value), historyRange)} />
+                <YAxis width={42} tickMargin={4} tickLine={false} axisLine={false} />
                 <ChartTooltip cursor={false} content={<DashboardTooltip range={historyRange} fields={tooltipFields.traffic} />} />
                 <Area dataKey="networkRxMbps" type="monotone" connectNulls={false} stroke="var(--color-networkRxMbps)"
                   fill="url(#pockethost-traffic-fill)" strokeWidth={1.5} dot={false} activeDot={false} isAnimationActive={false} />
@@ -203,12 +205,12 @@ export function SystemCharts({ data, view }: ChartsProps) {
       {companionReady && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Wifi className="size-4" />Android Bridge connectivity</CardTitle>
-          <CardDescription>Bridge status API response time</CardDescription>
+          <CardDescription>Bridge status API · ms</CardDescription>
         </CardHeader>
         <CardContent className="min-w-0">
           <div className="relative h-[190px] min-w-0 w-full" data-testid="bridge-chart-slot">
             <ChartContainer config={bridgeConfig} className="aspect-auto h-full min-w-0 w-full">
-              <AreaChart data={chartSamples} margin={{ top: 12, right: 20, bottom: 10, left: 12 }}>
+              <AreaChart data={chartSamples} margin={chartMargin}>
                 <defs>
                   <linearGradient id="pockethost-bridge-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-bridgeMs)" stopOpacity={0.16} />
@@ -216,8 +218,8 @@ export function SystemCharts({ data, view }: ChartsProps) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={36} tickMargin={10} tickFormatter={value => historyTime(Number(value), historyRange)} />
-                <YAxis width={62} tickMargin={8} tickLine={false} axisLine={false} tickFormatter={value => value + " ms"} />
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={30} tickMargin={6} tickFormatter={value => historyTime(Number(value), historyRange)} />
+                <YAxis width={42} tickMargin={4} tickLine={false} axisLine={false} />
                 <ChartTooltip cursor={false} content={<DashboardTooltip range={historyRange} fields={tooltipFields.bridge} />} />
                 <Area type="monotone" dataKey="bridgeMs" stroke="var(--color-bridgeMs)"
                   fill="url(#pockethost-bridge-fill)" strokeWidth={1.5} connectNulls={false}
@@ -239,7 +241,7 @@ export function SystemCharts({ data, view }: ChartsProps) {
         <CardContent>
           <div className="relative h-[190px] min-w-0 w-full" data-testid="power-chart-slot">
             <ChartContainer config={powerConfig} className="aspect-auto h-full min-w-0 w-full">
-              <AreaChart data={chartSamples} margin={{ top: 12, right: 20, bottom: 10, left: 10 }}>
+              <AreaChart data={chartSamples} margin={chartMargin}>
                 <defs>
                   <linearGradient id="pockethost-power-fill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-batteryPercent)" stopOpacity={0.14} />
@@ -247,8 +249,8 @@ export function SystemCharts({ data, view }: ChartsProps) {
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={36} tickMargin={10} tickFormatter={value => historyTime(Number(value), historyRange)} />
-                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} width={48} tickMargin={8} tickFormatter={value => value + "%"} />
+                <XAxis dataKey="timestamp" type="number" scale="time" domain={["dataMin", "dataMax"]} tickLine={false} axisLine={false} minTickGap={30} tickMargin={6} tickFormatter={value => historyTime(Number(value), historyRange)} />
+                <YAxis domain={[0, 100]} tickLine={false} axisLine={false} width={42} tickMargin={4} tickFormatter={value => value + "%"} />
                 <ChartTooltip cursor={false} content={<DashboardTooltip range={historyRange} fields={tooltipFields.power} />} />
                 <Area dataKey="batteryPercent" type="monotone" stroke="var(--color-batteryPercent)"
                   fill="url(#pockethost-power-fill)" strokeWidth={1.5} connectNulls={false}

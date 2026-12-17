@@ -74,10 +74,15 @@ export function TermuxBootObservation({ refreshToken }: { refreshToken: number }
       {error ? "Boot configuration unavailable." :
         boot ? `Last observed: ${new Date(boot.checkedAt).toLocaleString()}` : "Reading local boot configuration…"}
     </RefreshStatus>
+    {boot && <p className="text-sm font-medium">
+      {boot.state === "no-scripts" ? "No local boot scripts detected." :
+        boot.state === "scripts-present" ? "Local boot scripts detected." : "Local boot scripts could not be verified."}
+    </p>}
+    <p className="text-xs text-muted-foreground">Automatic start after reboot has not been verified.</p>
     <div className="space-y-1 text-xs text-muted-foreground">
       <p>Local scripts: {boot?.scriptCount ?? "—"}</p>
       <p>Owner-executable scripts: {boot?.ownerExecutableCount ?? "—"}{boot?.scriptCount != null && " / " + boot.scriptCount}</p>
-      <p>Android boot permission, script ownership and reboot behavior: unverified.</p>
+      <p>Android boot permission and script ownership have not been verified.</p>
     </div>
     </CardContent>
   </Card>

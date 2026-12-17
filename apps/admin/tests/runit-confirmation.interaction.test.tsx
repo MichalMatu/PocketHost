@@ -28,7 +28,7 @@ it("requires the exact archived worker identity and a separate final retirement 
     return within(await screen.findByRole("dialog", { name: "Retire definition" }))
   }
   let dialog = await begin()
-  const input = dialog.getByRole("textbox", { name: "Type saved-worker to confirm" })
+  const input = dialog.getByRole("textbox", { name: 'Type "saved-worker" to confirm' })
   const next = dialog.getByRole("button", { name: "Continue" }) as HTMLButtonElement
   expect(next.disabled).toBe(true)
   await user.type(input, "Saved-worker")

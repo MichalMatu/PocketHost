@@ -120,8 +120,9 @@ export class SiteFleetHost {
     return path.join(this.root, id);
   }
   private record(id: string): RecordOnDisk {
+    const folder = this.site(id);
     directory(this.root);
-    return readStaticSiteRecord(this.site(id), id, this.firstPort);
+    return readStaticSiteRecord(folder, id, this.firstPort);
   }
   private save(id: string, record: RecordOnDisk): void {
     atomic(this.site(id), MARKER_NAME, JSON.stringify(record) + '\n');

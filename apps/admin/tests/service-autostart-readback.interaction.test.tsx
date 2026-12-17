@@ -56,6 +56,8 @@ describe("Service Autostart read-only boot observation", () => {
       }) })
     })
     const card = within(screen.getByRole("region", { name: "Termux Boot observation" }))
+    expect(card.getByText("No local boot scripts detected.")).toBeTruthy()
+    expect(card.getByText("Automatic start after reboot has not been verified.")).toBeTruthy()
     const count = card.getByText("Local scripts: 0")
     expect(card.getByText("Owner-executable scripts: 0 / 0")).toBeTruthy()
     expect(card.getByRole("status").getAttribute("aria-busy")).toBe("false")

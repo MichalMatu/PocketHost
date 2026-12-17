@@ -92,22 +92,26 @@ it.each([
   await waitFor(() => expect(container.querySelector("[data-hosting-loading]")).toBeNull())
 })
 
-it("redirects legacy Node backups to one native backup card in Backups & Recovery", async () => {
+it("redirects legacy Node backups to Project backups without enabling mutations", async () => {
   const calls = vi.fn(async (input: RequestInfo | URL, options?: RequestInit) => {
     expect(options?.method ?? "GET").toBe("GET")
     const url = String(input)
     const value = url === "/api/v1/node-projects" ? { accessMode: "trusted-lan", projects: [] } :
       url === "/api/v1/node-projects/backup" ? {
         backup: { initialized: true, repositoryPresent: true, keyPresent: true }, backupsEnabled: false,
-      } : url === "/api/v1/node-projects/backup/snapshots" ? { snapshots: [] } : null
+      } : url === "/api/v1/node-projects/backup/snapshots" ? { snapshots: [] } :
+        url.endsWith("/project-backups") ? { snapshots: [], enabled: false } : null
     return { ok: value !== null, status: value === null ? 404 : 200, json: async () => value }
   })
   vi.stubGlobal("fetch", calls)
   const { container } = render(<MemoryRouter initialEntries={["/projects/backups"]}><Routes>
     <Route path="/projects/backups" element={<ProjectsPage />} />
-    <Route path="/backups" element={<BackupsPage />} />
+    <Route path="/backups" element={<p>System backups destination</p>} />
+    <Route path="/project-backups" element={<BackupsPage />} />
   </Routes></MemoryRouter>)
-  const heading = await screen.findByRole("heading", { name: "Scoped Node project backups" })
+  await screen.findByRole("heading", { name: "Full project backups" })
+  expect(screen.queryByText("System backups destination")).toBeNull()
+  const heading = await screen.findByRole("heading", { name: "Legacy aggregate Node backups" })
   const card = heading.closest('[data-slot="card"]')
   expect(card).toBeTruthy()
   expect(card?.querySelector('[data-slot="card"]')).toBeNull()
