@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-16
+last_reviewed: 2026-12-17
 purpose: Current PocketHost checkpoint and next bounded work
 ---
 
@@ -11,7 +11,8 @@ Start with [AGENTS.md](../AGENTS.md) and [START_HERE.md](START_HERE.md). Resolve
 
 ## A8 runtime and acceptance
 
-- Last verified PocketHost LIVE: `05de50dd32c619bf0bc73a80993960b6ab12b5cb`. Standalone checkout; the paired Galaxy A8 Termux Agent uses private `MichalMatu/pockethost-a8-agent:agent-control`. Preserve the existing registration and protected services.
+- Last verified PocketHost LIVE: `5a6311778786a12fb496ff146b59322330e59954`. Standalone checkout; the paired Galaxy A8 Termux Agent uses private `MichalMatu/pockethost-a8-agent:agent-control`. Preserve the existing registration and protected services.
+- Local Agent loading HTML hotfix: [focused QA on the serving base](https://github.com/MichalMatu/pockethost-a8-agent/commit/d4d122100324160ac25f97fc9df8bf8c5333425a) and [guarded Standalone rollout](https://github.com/MichalMatu/pockethost-a8-agent/commit/b1e136a2ea1c1cb6a61ac93f381d13501f8cedd9) passed. The same change is on main at `cc1594eb7baf7c626c5f087d471ee08f0f75aa97`. Only the Local Agent metric markup and its test changed on A8. Local/LAN readback served the corrected module; hosting, protected services and data inventories remained unchanged. This is not acceptance of the separate screenshot or Companion candidate.
 - Archive-first iteration deployed in scope. [Focused QA](https://github.com/MichalMatu/pockethost-a8-agent/commit/d635de7d8808a8ad06b8eec210bc0df3b0cd893a) and [guarded rollout](https://github.com/MichalMatu/pockethost-a8-agent/commit/353cdd4800297c01f7eb864f7111961ed063de7f) passed. Static, Node and Python settings archive rather than delete. Permanent deletion belongs in Archives with exact ownership and confirmation, not directly in Settings. No real owner lifecycle mutation was certified.
 - Remote Git housekeeping removed 18 confirmed merged branches. The shared legacy QA checkout contains unpublished work and was deliberately untouched. Use the clean verified QA checkout for subsequent work, not the legacy checkout.
 - Python manual GitHub Update is qualified in scope, not automatic deployment. Never infer an update from a different SHA alone. Preserve the existing application configuration review. See the [historical checkpoint](https://github.com/MichalMatu/PocketHost/blob/be6622ea1b940fa878a50d9bc10484ae0e886253/docs/HANDOFF_NEXT_CHAT.md) for all receipts, exact prior SHAs and limitations.
