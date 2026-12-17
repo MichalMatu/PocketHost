@@ -48,8 +48,15 @@ describe("Local Agent read-only overview", () => {
     expect(title.classList.contains("min-h-[1lh]")).toBe(true)
     expect(title.getAttribute("aria-busy")).toBe("true")
     expect(title.querySelector('[data-slot="skeleton"]')?.classList.contains("h-[1lh]")).toBe(true)
+    const metric = screen.getByText("Last local result").parentElement!
+    const metricValue = metric.querySelector('[aria-busy="true"]')!
+    const metricSkeleton = metricValue.querySelector('[data-slot="skeleton"]')!
+    expect(metricSkeleton.getAttribute("aria-hidden")).toBe("true")
+    expect(metricSkeleton.closest("p")).toBeNull()
     await act(async () => { finish({ ok: true, json: async () => controlPlane }); await pending })
     await waitFor(() => expect(title.textContent).toBe("Runit running"))
+    expect(metricValue.getAttribute("aria-busy")).toBe("false")
+    expect(metricValue.querySelector('[data-slot="skeleton"]')).toBeNull()
     expect(title.getAttribute("aria-busy")).toBe("false")
     expect(title.querySelector('[data-slot="skeleton"]')).toBeNull()
     pending = new Promise(resolve => { finish = resolve })
