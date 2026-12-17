@@ -19,6 +19,14 @@ Start with [AGENTS.md](../AGENTS.md) and [START_HERE.md](START_HERE.md). Resolve
 - Remote Git housekeeping removed 18 confirmed merged branches. The shared legacy QA checkout contains unpublished work and was deliberately untouched. Use the clean verified QA checkout for subsequent work, not the legacy checkout.
 - Python manual GitHub Update is qualified in scope, not automatic deployment. Never infer an update from a different SHA alone. Preserve the existing application configuration review. See the [historical checkpoint](https://github.com/MichalMatu/PocketHost/blob/be6622ea1b940fa878a50d9bc10484ae0e886253/docs/HANDOFF_NEXT_CHAT.md) for all receipts, exact prior SHAs and limitations.
 
+## Failed Python preparation archive — 17 December
+
+[PR #10](https://github.com/MichalMatu/PocketHost/pull/10) merged to main at `77837d350d7d8fe6403be2ec304e4859861c4b29`. A never-provisioned, source-attested draft with an owned partial venv and no preparation-session marker or other preparation artifacts can be archived and restored without deleting its files. Unknown provisioning, frontend scratch and unresolved sessions remain blocked. Active draft deletion and wheel-only package policy are unchanged.
+
+- Main-based QA `c7c3e02f029f6a004bf68f58813603d22686c292` and exact LIVE-based QA `5b12dee3ddd1490757ffeeb853d53d0e2dba8926`: format, root types and focused archive/runtime tests PASS. Identical four changed files; separate live-base candidate intentionally excludes unrolled Shizuku changes on main.
+- A8 rollout task `pockethost-a8-python-failed-preparation-archive-rollout-20261217-v1`: UX-LOCK PASS (290 paths), package/runtime and account preflight PASS, but SSH managed-key readback mismatch stopped before panel stop or source switch. No deployment PASS claimed. Last verified LIVE remains `3951998c432fdbef6a523073caad95de39955e5a`.
+- Read-only SSH reconciliation task `pockethost-a8-python-archive-ssh-guard-readback-20261217-v1` queued. Continue only after verifying the current owner SSH mode and preserving protected services; no SSH change, real-data archive operation, DNS change or unrelated rollout.
+
 ## Python onboarding and the IleStoi trial
 
 The follow-up addresses three observed issues: exit after a failed first start could leave a project stuck in Unknown; deployment showed too little progress; editing the configuration asked for the repository again. This source update is not a rollout receipt.
