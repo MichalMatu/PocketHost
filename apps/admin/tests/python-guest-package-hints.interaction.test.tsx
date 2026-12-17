@@ -25,6 +25,8 @@ it.each([false, true])("shows qualified guest hints and clears only unedited hin
   })
   vi.stubGlobal("fetch", fetcher)
   render(<PythonStageForm project={project} preview={preview} token="" enabled onStaged={vi.fn()} onBusy={vi.fn()} />)
+  expect(screen.queryByRole("textbox", { name: /Guest packages/ })).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "Advanced settings" }))
   const guest = screen.getByRole("textbox", { name: /Guest packages/ }) as HTMLTextAreaElement
   expect(guest.value).toBe("libxcb1\nlibgl1\nlibglib2.0-0")
   expect(fetcher).not.toHaveBeenCalled()

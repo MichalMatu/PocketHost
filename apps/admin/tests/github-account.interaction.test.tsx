@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { renderWithToast } from "./helpers/render-with-toast"
 import { GitHubAccountPanel } from "@/app/settings/platform/github-account-panel"
 
@@ -20,8 +21,10 @@ describe("GitHub repository access", () => {
     await waitFor(() => expect(input.disabled).toBe(false))
     expect(fetcher).toHaveBeenCalledTimes(1)
     expect(input.type).toBe("password")
-    fireEvent.change(input, { target: { value: token } })
-    fireEvent.click(screen.getByRole("button", { name: "Connect", exact: true }))
+    const user = userEvent.setup()
+    expect(input.form).toBeTruthy()
+    await user.type(input, token)
+    await user.keyboard("{Enter}")
     await screen.findByText("1 accessible repositories")
     expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body))).toEqual({
       action: "github-account", name: "connect", content: token,

@@ -242,7 +242,8 @@ describe("H2 browser site-manager lifecycle", () => {
     await screen.findByText(/No static sites yet/)
     await user.type(screen.getByLabelText("Site name"), "My own site")
     await user.click(screen.getByRole("button", { name: "Create site" }))
-    expect(screen.getByRole("status").textContent).toContain("Creating site and verifying readback")
+    const pending = "Creating the site and checking its release and runtime status…"
+    expect(screen.getByRole("status").textContent).toBe(pending)
     const submit = screen.getByRole("button", { name: "Create site" }) as HTMLButtonElement
     expect(submit.disabled).toBe(true)
     expect(submit.closest("form")?.getAttribute("aria-busy")).toBe("true")
@@ -251,7 +252,7 @@ describe("H2 browser site-manager lifecycle", () => {
     if (!releasePost) throw new Error("Create request did not reach the pending readback")
     releasePost()
     await screen.findByText(/Site "My own site" created\. Edit HTML/)
-    expect(screen.queryByText("Creating site and verifying readback…")).toBeNull()
+    expect(screen.getAllByText(pending)).toHaveLength(1)
   })
 
   it.each(["post-unconfirmed", "readback-unconfirmed"] as const)(

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom"
 import { WorkspaceNavigation } from "@/components/workspace-navigation"
 import { termuxWorkspaceItems } from "@/config/management-workspaces"
 import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { parseObservabilitySnapshot, type ObservabilitySnapshot } from "@/lib/observability-schema"
 import { parseH3Tools, type H3Tools } from "@/lib/termux-center-schema"
 import { TermuxFileExplorer } from "@/app/termux/full-files"
@@ -104,14 +104,7 @@ export default function TermuxCenterPage({ section = "packages", nodeBackupsCont
           <WorkspaceNavigation label="Termux sections" items={termuxWorkspaceItems} active={"/" + section} />
           {section === "packages" && <>
             <Card>
-              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle><h2>Software inventory and catalog</h2></CardTitle>
-                <span role="status" aria-busy={reading} className="text-xs text-muted-foreground tabular-nums">
-                  {snapshot ? "Node.js " + snapshot.host.runtime.nodeVersion + " · " + snapshot.host.runtime.architecture +
-                    (errors.snapshot ? " · last known sample" : "") : reading ? "Checking Node.js runtime…" : "Node.js runtime unavailable"}
-                </span>
-              </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent className="space-y-3 pt-4">
                 <PackageManager key={search.get("install") === "ttyd" ? "ttyd" : "inventory"}
                   initialPackage={search.get("install") === "ttyd" ? "ttyd" : undefined} summary={snapshot?.packages} summaryError={errors.snapshot} summaryLoading={reading}
                   refreshToken={sectionRefreshToken} onChanged={() => void refresh()} />
