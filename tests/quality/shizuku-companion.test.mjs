@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCompanionStatus, readCompanionStatus } from '../../src/modules/host/shizuku-companion.mjs';
+import {
+  parseCompanionStatus,
+  readCompanionStatus,
+} from '../../src/modules/host/shizuku-companion.mjs';
 
 const sample = () => ({
   version: 1,
@@ -28,7 +31,7 @@ test('bridge rejects forged, stale and unprivileged measurements', () => {
     assert.throws(() => parseCompanionStatus(JSON.stringify(item)));
 });
 
-test('a refused optional local listener is disconnected, without inventing telemetry', async (t) => {
+test('a refused local listener is disconnected without telemetry', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url, 'http://127.0.0.1:18791/status');
     throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
