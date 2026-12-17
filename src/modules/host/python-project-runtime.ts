@@ -177,8 +177,9 @@ export class PythonProjectRuntime {
         expectedCandidate === null ? releases.length !== 0 : !releases.includes(expectedCandidate)
       )
         throw new Error('Python archive source inventory changed');
-      for (const release of releases)
+      for (const release of releases) {
         this.projects.assertArchivableDraftRelease(id, release, true);
+      }
       const archive = path.join(this.root, '.retired');
       if (absent(archive)) mkdirSync(archive, { mode: 0o700 });
       checkedDirectory(archive);
