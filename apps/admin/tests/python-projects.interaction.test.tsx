@@ -311,7 +311,7 @@ it("automatically loads the configured GitHub inventory only when opening a Pyth
   expect(screen.getByText("Draft")).toBeTruthy()
   expect(fetcher).toHaveBeenCalledTimes(1)
   fireEvent.click(row)
-  await screen.findByText("1 accessible repositories")
+  await screen.findByLabelText("Repository")
   expect(screen.getByRole("tab", { name: "Source" }).getAttribute("aria-selected")).toBe("true")
   expect(fetcher.mock.calls.filter(([url]) => url === "/api/v1/termux-admin")).toHaveLength(1)
   expect(fetcher.mock.calls.filter(([url, options]) => url.startsWith("/api/v1/python-projects") && options?.method === "POST")).toHaveLength(0)
