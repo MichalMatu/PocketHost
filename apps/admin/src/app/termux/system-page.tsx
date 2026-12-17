@@ -22,25 +22,25 @@ export default function SystemPage() {
   return (
     <StandardPageLayout title="Dashboard" onRefresh={refresh} refreshDisabled={loading} refreshPending={loading || data.historyReading}>
       {!active && !host && <Card><CardContent><p role="status" className="text-muted-foreground text-sm">Termux measurements unavailable.</p></CardContent></Card>}
-      {hasMetrics && <div data-testid="system-metrics" aria-busy={active} className="flex flex-wrap gap-4 md:gap-6">
-        <SummaryCard className="grow basis-40 md:basis-64" title="Android CPU"
+      {hasMetrics && <div data-testid="system-metrics" aria-busy={active} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+        <SummaryCard title="Android CPU"
           value={cpu === null ? null : cpu.toFixed(1) + "%"}
           icon={Cpu} loading={false} detail={bridgeState} />
-        <SummaryCard className="grow basis-40 md:basis-64" title="Available RAM" value={host ? formatMemory(host.runtime.freeMemoryMiB) : null}
-          icon={Activity} loading={active} detail={host ? "of " + formatMemory(host.runtime.totalMemoryMiB) + " · system-wide" : "Termux measurement unavailable"} />
-        <SummaryCard className="grow basis-40 md:basis-64" title="Termux storage" value={host?.runtime.storage ? formatMemory(host.runtime.storage.availableMiB) : null}
+        <SummaryCard title="Free RAM" value={host ? formatMemory(host.runtime.freeMemoryMiB) : null}
+          icon={Activity} loading={active} detail={host ? "of " + formatMemory(host.runtime.totalMemoryMiB) : "Termux measurement unavailable"} />
+        <SummaryCard title="Free storage" value={host?.runtime.storage ? formatMemory(host.runtime.storage.availableMiB) : null}
           icon={HardDrive} loading={active} detail={host?.runtime.storage ? (lowStorage ? "Low storage · " : "") + "of " + formatMemory(host.runtime.storage.totalMiB) : "Termux storage unavailable"} />
-        <SummaryCard className="grow basis-40 md:basis-64" title="Observed services" value={servicesRunning === null ? null : servicesRunning + " / " + host!.services.length}
-          icon={ServerCog} loading={active} detail={host ? [stoppedServices ? stoppedServices + " stopped · check Services" : "Observed runit units", serviceUnknown ? "Some states unknown" : ""].filter(Boolean).join(" · ") : "Service inventory unavailable"} />
-        <SummaryCard className="grow basis-40 md:basis-64" title="Battery · Termux:API / sysfs" icon={Battery} loading={false}
+        <SummaryCard title="Services" value={servicesRunning === null ? null : servicesRunning + " / " + host!.services.length}
+          icon={ServerCog} loading={active} detail={host ? [stoppedServices ? stoppedServices + " stopped" : "", serviceUnknown ? "Some states unknown" : ""].filter(Boolean).join(" · ") : "Service inventory unavailable"} />
+        <SummaryCard title="Battery" icon={Battery} loading={false}
           value={batteryPercent === null ? null : batteryPercent + "%"}
           detail={(lowBattery ? "Low battery · " : "") + (batteryCharging === true ? "Charging" : batteryCharging === false ? "Not charging" : "Charge state unavailable") +
-            " · " + (batteryTempC === null ? "Temperature not provided" : batteryTempC.toFixed(1) + "°C")} />
-        <SummaryCard className="grow basis-40 md:basis-64" title="Device uptime" icon={Clock3} loading={active}
-          value={host ? formatUptime(host.runtime.systemUptimeSeconds) : null} detail="Since device boot" />
-        <SummaryCard className="grow basis-40 md:basis-64" title="DNS · Termux" icon={Wifi} loading={false}
+            " · " + (batteryTempC === null ? "Temperature unknown" : batteryTempC.toFixed(1) + "°C")} />
+        <SummaryCard title="Uptime" icon={Clock3} loading={active} detail=""
+          value={host ? formatUptime(host.runtime.systemUptimeSeconds) : null} />
+        <SummaryCard title="DNS" icon={Wifi} loading={false}
           value={dnsMs === null ? dnsFailed === true ? "Lookup failed" : null : dnsMs.toFixed(1) + " ms"}
-          detail={dnsFailed === true ? "Fixed DNS lookup failed" : dnsReady ? "Fixed DNS lookup successful" : "Termux DNS reading unavailable"} />
+          detail={dnsFailed === true ? "Fixed DNS lookup failed" : dnsReady ? "Termux lookup" : "Termux DNS reading unavailable"} />
       </div>}
       <SystemCharts data={data} view={view} />
     </StandardPageLayout>

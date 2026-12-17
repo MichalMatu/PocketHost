@@ -59,6 +59,8 @@ it("separates the catalog, creation and one owned site's controls", async () => 
   const card = screen.getByRole("region", { name: "Static websites" })
   expect(card.getAttribute("data-slot")).toBe("card")
   expect(card.contains(firstLink)).toBe(true)
+  expect(firstLink.textContent).toContain("Port " + first.port)
+  expect(firstLink.textContent).not.toMatch(/files|KiB/)
   expect(screen.queryByText("Use the management panel only on a trusted LAN.")).toBeNull()
   expect(card.contains(screen.getByRole("button", { name: "Add website" }))).toBe(true)
   expect(screen.getByRole("heading", { level: 1 }).classList.contains("sr-only")).toBe(true)

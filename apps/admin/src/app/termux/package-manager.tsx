@@ -248,8 +248,9 @@ export function PackageManager({
     <div className="flex flex-wrap items-center gap-2" aria-label="Package ecosystems">
       {(["termux", "node", "python"] as const).map(item =>
         <Button key={item} variant={ecosystem === item ? "secondary" : "outline"}
-          onClick={() => changeEcosystem(item)} disabled={isBusy}>
-          {item === "termux" ? "Termux" : item === "node" ? "Node" : "Python"} · <span className="min-w-[3ch] text-right tabular-nums">{counts[item] ?? "—"}</span>
+          aria-pressed={ecosystem === item} onClick={() => changeEcosystem(item)} disabled={isBusy}>
+          {item === "termux" ? "Termux" : item === "node" ? "Node" : "Python"}
+          {ecosystem === item && installedView && counts[item] != null && <span className="tabular-nums">{counts[item]}</span>}
         </Button>)}
     </div>
 
@@ -272,12 +273,6 @@ export function PackageManager({
       {ecosystem === "termux" && <>
         <Button variant="outline" disabled={isBusy || !validPackageName(query.trim().toLowerCase())}
           onClick={() => void searchCatalog()}>Search catalog</Button>
-        <Button variant="outline" disabled={isBusy}
-          title="Refreshes local apt metadata only; it does not install updates"
-          onClick={() => void refreshIndexes()}>Check updates</Button>
-        <Button variant="outline" disabled={isBusy}
-          onClick={() => void preview("upgrade-all")}>Preview all upgrades</Button>
-        <Button variant="outline" disabled={isBusy} onClick={() => void previewHosting()}>Prepare hosting</Button>
       </>}
     </div>
 
@@ -322,7 +317,7 @@ export function PackageManager({
     {ecosystem === "termux" && view === "available" && catalogBusy && <ContentLoading label="Searching package catalog" rows={2} />}
     {ecosystem === "termux" && view === "available" && !found && !catalogBusy &&
       <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-        Search the Termux catalog above. Results are separate from installed packages and searching makes no changes.
+        Enter a package name to search the Termux catalog.
       </p>}
     {found && ecosystem === "termux" && view === "available" && <div className="space-y-1">
       <p className="text-sm font-medium">Catalog results · {found.packages.length}{found.truncated ? "+" : ""}</p>
@@ -336,6 +331,15 @@ export function PackageManager({
         </button>)}
         {found.packages.length === 0 && <p className="p-3 text-sm">No catalog matches.</p>}
       </div>
+    </div>}
+
+    {ecosystem === "termux" && <div className="flex flex-wrap gap-2" role="group" aria-label="Package maintenance">
+        <Button variant="outline" disabled={isBusy}
+          title="Refreshes local apt metadata only; it does not install updates"
+          onClick={() => void refreshIndexes()}>Check updates</Button>
+        <Button variant="outline" disabled={isBusy}
+          onClick={() => void preview("upgrade-all")}>Preview all upgrades</Button>
+        <Button variant="outline" disabled={isBusy} onClick={() => void previewHosting()}>Prepare hosting</Button>
     </div>}
 
     {selected && <div className="space-y-3 rounded-md border p-3">

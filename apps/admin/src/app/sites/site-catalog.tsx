@@ -1,11 +1,11 @@
 import { Plus } from "lucide-react"
 
+import { HostingProjectRow } from "@/components/hosting-project-row"
 import { HostingLoading } from "@/components/hosting-loading"
-import { InventoryList, InventoryRow } from "@/components/inventory-card"
+import { InventoryList } from "@/components/inventory-card"
 import { pageActionClass } from "@/components/layouts/standard-page-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { formatBytes } from "@/lib/format-memory"
 import type { FleetSite } from "@/lib/site-fleet-schema"
 import { siteDetailPath } from "./site-route"
 
@@ -34,9 +34,12 @@ export function SiteCatalog({ sites, loading, error, creating, onAdd }: {
           ? <p className="text-muted-foreground">No static sites yet.</p>
           : <InventoryList>
             {sites.map(site => (
-              <InventoryRow key={site.id} name={site.name} to={siteDetailPath(site.id)} state={site.state}>
-                <span>Port {site.port} · {site.fileCount} files · {formatBytes(site.bytes)}</span>
-              </InventoryRow>
+              <li key={site.id}>
+                <HostingProjectRow name={site.name} to={siteDetailPath(site.id)}
+                  status={site.state === "running" ? "Running" : site.state === "stopped" ? "Stopped" : "Unknown"}
+                  statusVariant={site.state === "unknown" ? "destructive" : site.state === "running" ? "secondary" : "outline"}
+                  metadata={<span>Port {site.port}</span>} />
+              </li>
             ))}
           </InventoryList>)}
       </CardContent>

@@ -151,6 +151,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
         {catalog && catalog.projects.length > 0 && <InventoryList>
           {catalog.projects.map(project => <li key={project.id}>
             <HostingProjectRow name={project.name} status={pythonStatus(project)}
+              metadata={project.port == null ? undefined : <span>Port {project.port}</span>}
               statusVariant={project.state === "unknown" ? "destructive" : project.state === "running" ? "secondary" : "outline"}
               selected={false} disabled={busy || loading}
               onSelect={() => navigate(pythonProjectPath(project.id, pythonWorkspaceTab(null, project)))} />
