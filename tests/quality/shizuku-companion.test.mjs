@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCompanionStatus } from '../../src/modules/host/shizuku-companion.mjs';
+import { parseCompanionStatus, readCompanionStatus } from '../../src/modules/host/shizuku-companion.mjs';
 
 const sample = () => ({
   version: 1,
@@ -26,6 +26,30 @@ test('bridge rejects forged, stale and unprivileged measurements', () => {
     { ...sample(), capabilities: 'yes' },
   ])
     assert.throws(() => parseCompanionStatus(JSON.stringify(item)));
+});
+
+test('a refused optional local listener is disconnected, without inventing telemetry', async () => {
+  const snapshot = await readCompanionStatus(async (url) => {
+    assert.equal(url, 'http://127.0.0.1:18791/status');
+    throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
+  });
+  assert.equal(snapshot.connected, false);
+  assert.equal(snapshot.authorized, false);
+  assert.equal(snapshot.mode, 'none');
+  assert.equal(snapshot.cpuPercent, null);
+  assert.equal(snapshot.visibleProcesses, null);
+  assert.deepEqual(snapshot.capabilities, []);
+  assert.deepEqual(parseCompanionStatus(JSON.stringify(snapshot)), snapshot);
+});
+
+test('status transport timeouts and invalid upstream responses still fail', async () => {
+  await assert.rejects(() =>
+    readCompanionStatus(async () => {
+      throw new DOMException('timeout', 'TimeoutError');
+    }),
+  );
+  await assert.rejects(() => readCompanionStatus(async () => new Response('', { status: 503 })));
+  await assert.rejects(() => readCompanionStatus(async () => new Response('{}')));
 });
 
 test('app inventory validates bounded native Shizuku package list', async () => {

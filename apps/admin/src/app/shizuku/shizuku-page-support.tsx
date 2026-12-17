@@ -55,7 +55,7 @@ export function ShizukuBridgeWarning({ status, reason, pending = false }: {
   pending?: boolean
 }) {
   return <div data-android-bridge-warning="" aria-busy={pending} className="space-y-2 text-sm text-muted-foreground">
-              <h3 className="font-medium text-foreground">{!status ? "Android bridge unavailable" : !status.connected ? "Connect Shizuku" : "Authorize Companion"}</h3>
+              <h3 className="font-medium text-foreground">{!status ? "Android bridge unavailable" : !status.connected ? "Companion not connected" : "Authorize Companion"}</h3>
               <RefreshStatus pageRead pending={pending}>{reason}</RefreshStatus>
               <span>
               <a className={buttonVariants({ variant: "link", className: "underline" })}

@@ -96,13 +96,30 @@ export function parseCompanionStatus(raw) {
 }
 
 /** Android shared loopback is accessible from Termux without ADB/app_process. */
-export async function readCompanionStatus() {
-  const response = await fetch('http://127.0.0.1:18791/status', {
-    method: 'GET',
-    redirect: 'error',
-    cache: 'no-store',
-    signal: AbortSignal.timeout(3500),
-  });
+export async function readCompanionStatus(request = fetch) {
+  let response;
+  try {
+    response = await request('http://127.0.0.1:18791/status', {
+      method: 'GET',
+      redirect: 'error',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(3500),
+    });
+  } catch (error) {
+    // Refusal on the fixed local address proves no listener, not whether an APK is installed.
+    if (!(error instanceof TypeError) || error.cause?.code !== 'ECONNREFUSED') throw error;
+    return {
+      version: 1,
+      source: 'android-companion',
+      connected: false,
+      authorized: false,
+      mode: 'none',
+      observedAt: new Date().toISOString(),
+      cpuPercent: null,
+      visibleProcesses: null,
+      capabilities: [],
+    };
+  }
   if (!response.ok) throw new Error('companion-unavailable');
   const raw = await response.text();
   if (raw.length > 16384) throw new Error('companion-response-too-large');

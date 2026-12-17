@@ -123,7 +123,7 @@ function ShizukuInventory({ section }: { section: Section }) {
   const disconnectedReason = !status
     ? "Installation unverified."
     : !status.connected
-      ? "Connect Companion on the phone."
+      ? "Open Companion on the phone if you want to use Android features."
       : "Shizuku authorization required."
   const bridgeUnavailable = bridgeRead && (!status?.connected || !status.authorized)
   const bridgeWarning = bridgeUnavailable ? <ShizukuBridgeWarning status={status} reason={disconnectedReason} pending={loading} /> : undefined

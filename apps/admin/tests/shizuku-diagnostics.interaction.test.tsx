@@ -62,7 +62,7 @@ it("keeps failed diagnostic rows mounted across delayed 503 responses", async ()
   const action = screen.getByRole("button", { name: "Run diagnostics" })
   gate = new Promise(resolve => { releaseRead = resolve })
   fireEvent.click(action)
-  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(6))
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4))
   expect(screen.getByText(/Installation unverified/)).toBe(warning)
   expect(screen.getByRole("heading", { name: "Connection status" })).toBe(connection)
   expect(action.hasAttribute("disabled")).toBe(true)
@@ -71,7 +71,20 @@ it("keeps failed diagnostic rows mounted across delayed 503 responses", async ()
   expect(screen.getByText("Bridge API unavailable")).toBeTruthy()
   gate = new Promise(resolve => { releaseRead = resolve })
   view.rerender(<ShizukuDiagnosticsPanel refreshVersion={1} />)
-  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(9))
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(7))
   expect(screen.getByText(/Installation unverified/)).toBe(warning)
   await act(async () => { releaseRead() })
+})
+
+
+it("does not fetch Android inventories for a disconnected optional Companion", async () => {
+  const fetcher = vi.fn(async () => ({ ok: true, json: async () => ({
+    version: 1, source: "android-companion", connected: false, authorized: false, mode: "none",
+    observedAt: new Date().toISOString(), cpuPercent: null, visibleProcesses: null, capabilities: [],
+  }) }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<ShizukuDiagnosticsPanel />)
+  expect(await screen.findByText("Companion disconnected")).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher).toHaveBeenCalledWith("/api/v1/shizuku/status", expect.any(Object))
 })

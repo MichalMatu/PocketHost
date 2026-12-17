@@ -27,8 +27,7 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
     const investigate = async () => {
       setLoading(true)
       const result: Record<string, Probe> = {}
-      let observedStatus: ShizukuStatus | null = null
-      await Promise.all(endpoints.map(async endpoint => {
+      const probe = async (endpoint: typeof endpoints[number]) => {
         const started = performance.now()
         try {
           const response = await fetch(endpoint.url, {
@@ -39,12 +38,12 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
           const raw: unknown = await response.json()
           const parsed = endpoint.parse(raw as never)
           if (controller.signal.aborted) return
-          if (endpoint.url.endsWith("/status")) observedStatus = parsed as ShizukuStatus
           result[endpoint.name] = {
             latencyMs: Math.round(performance.now() - started),
             message: "Available",
             observedAt: parsed.observedAt,
           }
+          return parsed
         } catch (error) {
           if (!controller.signal.aborted) {
             result[endpoint.name] = {
@@ -52,9 +51,17 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
             }
           }
         }
-      }))
+      }
+      const observedStatus = await probe(endpoints[0]) as ShizukuStatus | undefined
+      if (controller.signal.aborted) return
+      if (observedStatus && (!observedStatus.connected || !observedStatus.authorized)) {
+        const message = observedStatus.connected ? "Authorization required" : "Companion not connected"
+        for (const endpoint of endpoints.slice(1)) result[endpoint.name] = { latencyMs: null, message }
+      } else {
+        await Promise.all(endpoints.slice(1).map(probe))
+      }
       if (!controller.signal.aborted) {
-        setStatus(observedStatus)
+        setStatus(observedStatus ?? null)
         setProbes(result)
         setLoading(false)
       }
@@ -83,7 +90,7 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
     <CardContent className="space-y-6">
       <section aria-labelledby="shizuku-connection-heading" className="space-y-3">
         <RefreshStatus pageRead pending={loading}>
-          {status ? "Last reported connection." : "Installation unverified."}
+          {status?.connected ? "Last reported connection." : "Installation unverified."}
         </RefreshStatus>
         <h3 id="shizuku-connection-heading" className="text-sm font-semibold">Connection status</h3>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -91,7 +98,7 @@ export function ShizukuDiagnosticsPanel({ refreshVersion = 0 }: { refreshVersion
             ["Connection", connection],
             ["Shizuku mode", status?.mode?.toUpperCase() ?? "Unknown"],
             ["Android UID", status?.uid == null ? "Not reported" : String(status.uid)],
-            ["Last verified sample", localSample(status?.observedAt)],
+            ["Last verified sample", localSample(status?.connected ? status.observedAt : undefined)],
             ["Data source", status?.source ?? "Unavailable"],
           ].map(([label, value]) => <div key={label} className="min-w-0 space-y-1 rounded-md border p-3">
             <dt className="text-xs text-muted-foreground">{label}</dt>
