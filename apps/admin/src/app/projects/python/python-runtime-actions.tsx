@@ -6,8 +6,9 @@ import { applyPythonDeployment, type PythonCatalog, type PythonProject } from ".
 
 type Action = "start" | "restart" | "stop" | "recover-start"
 
-export function PythonRuntimeActions({ project, token, enabled, refreshVersion, onChanged, onBusy, onUncertain }: {
+export function PythonRuntimeActions({ project, token, enabled, refreshVersion, onChanged, onBusy, onUncertain, stopOnly = false }: {
   project: PythonProject; token: string; enabled: boolean; refreshVersion: number
+  stopOnly?: boolean
   onChanged: (catalog: PythonCatalog) => void; onBusy: (busy: boolean) => void; onUncertain: () => void
 }) {
   const flight = useRef(false)
@@ -26,12 +27,13 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
     catch { onUncertain() }
     finally { flight.current = false; setPending(null); onBusy(false) }
   }
-  const actions = <>
+  const stop = (project.state === "running" || project.state === "unknown") && <Button variant="outline"
+    disabled={disabled} onClick={() => void run("stop")}>
+    <Square aria-hidden="true" />{project.state === "unknown" ? "Stop and verify" : "Stop"}
+  </Button>
+  const actions = stopOnly ? stop : <>
     {project.state === "unknown" && project.activeRelease === project.lastGoodRelease && <Button disabled={disabled} onClick={() => void run("recover-start")}>
       <Play aria-hidden="true" />Check and start
-    </Button>}
-    {project.state === "unknown" && <Button variant="outline" disabled={disabled} onClick={() => void run("stop")}>
-      <Square aria-hidden="true" />Stop and verify
     </Button>}
     {project.state === "stopped" && <Button disabled={disabled} onClick={() => void run("start")}>
       <Play aria-hidden="true" />Start
@@ -40,13 +42,11 @@ export function PythonRuntimeActions({ project, token, enabled, refreshVersion, 
       <Button variant="outline" disabled={disabled} onClick={() => void run("restart")}>
         <RotateCw aria-hidden="true" />Restart
       </Button>
-      <Button variant="outline" disabled={disabled} onClick={() => void run("stop")}>
-        <Square aria-hidden="true" />Stop
-      </Button>
     </>}
+    {stop}
   </>
   return <section aria-label="Python runtime actions" className="space-y-2" aria-busy={pending !== null}>
-    {project.state === "running" ? <PythonApplicationAccess key={refreshVersion} project={project}
+    {project.state === "running" && !stopOnly ? <PythonApplicationAccess key={refreshVersion} project={project}
       token={token} enabled={!disabled} actions={actions} /> :
       <div className="flex flex-wrap gap-2">{actions}</div>}
     {pending && <p role="status" className="text-sm text-muted-foreground">Host operation in progress…</p>}

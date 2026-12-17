@@ -112,9 +112,9 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
           <Input value={name} maxLength={60} onChange={event => setName(event.target.value)} />
         </label>
         <Button className={"self-end w-full sm:w-auto " + pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
-          onClick={create}>Create project</Button>
+          onClick={create}>{busy ? "Creating project…" : "Create project"}</Button>
       </div>
-      {busy && <p role="status" className="sr-only">Creating project and verifying readback…</p>}
+      {busy && <p role="status" className="text-sm text-muted-foreground">Waiting for the host to confirm the new project.</p>}
       {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
     </WorkspaceCard> : selected ? current
       ? <PythonWorkspace key={current.id} project={current} token={token}

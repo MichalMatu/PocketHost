@@ -45,6 +45,9 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
   const uncertain = uncertainAt === refreshVersion
   const available = enabled && !busy && !uncertain
   const onUncertain = () => setUncertainAt(refreshVersion)
+  const runtimeActions = (stopOnly = false) => <PythonRuntimeActions project={project} token={token}
+    enabled={available} refreshVersion={refreshVersion} onBusy={value => { setRuntimeBusy(value); onBusy(value) }} onChanged={onChanged}
+    onUncertain={onUncertain} stopOnly={stopOnly} />
   return <ProjectWorkspace label="Application sections" tabs={tabs} value={tab} disabled={busy}
     onTab={value => { if (!busy) onTab(value) }}
     summary={<WorkspaceCard title={project.name}>
@@ -54,9 +57,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         <span>Port: {project.port ?? "Not assigned"}</span>
         {project.activeRelease && project.candidateRelease && project.candidateRelease !== project.activeRelease && <span>Update pending</span>}
       </div>
-      {project.activeRelease && <PythonRuntimeActions project={project} token={token}
-        enabled={available} refreshVersion={refreshVersion} onBusy={value => { setRuntimeBusy(value); onBusy(value) }} onChanged={onChanged}
-        onUncertain={onUncertain} />}
+      {project.activeRelease && tab !== "settings" && runtimeActions()}
       {uncertain && <p role="alert" className="text-sm text-destructive">Operation could not be confirmed. Refresh and inspect the host before retrying.</p>}
     </WorkspaceCard>}>
     <ProjectWorkspacePanel value="overview">
@@ -117,7 +118,7 @@ export function PythonWorkspace({ project, token, selection, tab, enabled, busy,
         readable={enabled} enabled={available} refreshVersion={refreshVersion}
         runtimeRevision={JSON.stringify([project.state, project.activeRelease])} onBusy={onBusy} />
       <PythonArchivePanel project={project} token={token} enabled={available}
-        onBusy={onBusy} onArchived={onArchived} onOverview={() => onTab("overview")} refreshVersion={refreshVersion} />
+        onBusy={onBusy} onArchived={onArchived} stopAction={runtimeActions(true)} refreshVersion={refreshVersion} />
     </>}
     </ProjectWorkspacePanel>
   </ProjectWorkspace>

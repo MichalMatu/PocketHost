@@ -119,11 +119,11 @@ export function PythonSourceReview({ initial, token, enabled, project, onStaged,
       }} />
     </>}
   </WorkspaceCard>
-  return <WorkspaceCard title="Source files" description={!candidate ? "Select a GitHub repository to continue setup." : "Select a new source to stage an update."}
+  return <WorkspaceCard title="Source files" description={selection ? "Review the pinned source and application settings." : "Choose a repository, branch and directory."}
     action={candidate && <Button variant="outline" disabled={!enabled || staging} onClick={() => {
       setSelection(null); setResult(null); setSaved(null); setChoosing(false)
     }}>Cancel source change</Button>}>
-      {!selection && enabled && <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories
+      {!selection && enabled && <GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut
         onManageConnection={() => navigate("/github")}
         onSelectPython={value => { setSelection(value); setResult(null) }} />}
       {selection && <>

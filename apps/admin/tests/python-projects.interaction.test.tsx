@@ -1,5 +1,5 @@
 import * as React from "react"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useNavigate } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 
@@ -106,6 +106,10 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   let pendingReads = 0
   let releasePreparation: () => void = () => {}
   const preparationGate = new Promise<void>(resolve => { releasePreparation = resolve })
+  let releaseProvision: () => void = () => {}
+  let releaseStart: () => void = () => {}
+  const provisionGate = new Promise<void>(resolve => { releaseProvision = resolve })
+  const startGate = new Promise<void>(resolve => { releaseStart = resolve })
   const current = () => ({ schema: 1, id, name: "Deploy fixture", kind: "python",
     createdAt: "2026-12-10T00:00:00Z", candidateRelease: release, state,
     port: state === "not-provisioned" ? null : 19400,
@@ -137,8 +141,8 @@ it("prepares, provisions, starts and stops only the selected Python release", as
       const body = JSON.parse(String(options.body))
       expect(body.approved).toBe(true)
       if (action === "prepare") { expect(body.release).toBe(release); await preparationGate; preparation = "prepared" }
-      else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); state = "unknown" }
-      else if (action === "start") { expect(body.expectedRelease).toBe(release); state = "running" }
+      else if (action === "provision") { expect(body.release).toBe(release); expect(body.directories).toEqual(["uploads"]); await provisionGate; state = "unknown" }
+      else if (action === "start") { expect(body.expectedRelease).toBe(release); await startGate; state = "running" }
       else if (action === "stop") { expect(body.expectedRelease).toBe(release); state = "stopped" }
       else throw Error("Unexpected action")
       return { ok: true, json: async () => ({ project: current() }) }
@@ -159,7 +163,14 @@ it("prepares, provisions, starts and stops only the selected Python release", as
   expect(await screen.findByRole("region", { name: "Deployment progress" })).toBeTruthy()
   expect(screen.getByText("1. Preparing dependencies and build · In progress")).toBeTruthy()
   expect(screen.getByText("2. Provisioning application · Waiting")).toBeTruthy()
+  expect(screen.getByText("1. Preparing dependencies and build · In progress").compareDocumentPosition(directories) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   releasePreparation()
+  await screen.findByText("2. Provisioning application · In progress")
+  expect(screen.getByText("1. Preparing dependencies and build · Done")).toBeTruthy()
+  releaseProvision()
+  await screen.findByText("3. Starting application · In progress")
+  expect(screen.getByText("2. Provisioning application · Done")).toBeTruthy()
+  releaseStart()
   // Header readiness is independent of route settlement. Require both the
   // verified HTTP result and automatic navigation to the Overview.
   await screen.findByText("HTTP readiness: Ready")
@@ -370,6 +381,8 @@ it("does not navigate back to an application after the user leaves an in-flight 
   await waitFor(() => expect((create as HTMLButtonElement).disabled).toBe(false))
   fireEvent.click(create)
   await waitFor(() => expect(fetcher.mock.calls.filter(([, options]) => options?.method === "POST")).toHaveLength(1))
+  expect(screen.getByText("Waiting for the host to confirm the new project.")).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Creating project…" }) as HTMLButtonElement).disabled).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "Open catalog" }))
   finish()
   await screen.findByRole("button", { name: identity.name })
@@ -448,7 +461,10 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
     expect((button as HTMLButtonElement).disabled).toBe(true)
     expect(archived).toBe(false)
     if (state === "running") return
-    fireEvent.click(screen.getByRole("button", { name: "Stop and verify" }))
+    const stop = screen.getByRole("button", { name: "Stop and verify" })
+    const management = button.closest('[data-slot="card"]')
+    expect(management && within(management as HTMLElement).getByRole("button", { name: "Stop and verify" })).toBe(stop)
+    fireEvent.click(stop)
     await waitFor(() => expect((screen.getByRole("button", { name: "Archive project" }) as HTMLButtonElement).disabled).toBe(false))
   }
   fireEvent.click(screen.getByRole("button", { name: "Archive project" }))
