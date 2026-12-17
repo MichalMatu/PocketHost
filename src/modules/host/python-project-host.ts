@@ -442,6 +442,22 @@ export class PythonProjectHost {
     return ids;
   }
 
+  /** A failed venv-only preparation is inert once its foreground session has
+   * been proved absent by the launcher. Keep the partial venv, not a new
+   * preparation receipt. Frontend scratch, initialization and other unknown
+   * layouts still require reconciliation. Caller serializes project changes. */
+  assertArchivableDraftRelease(id: string, release: string, allowPartial = false): void {
+    const { root } = this.verified(id, release);
+    const entries = readdirSync(root).sort().join(',');
+    const untouched = '.pockethost-python-source.json,environment.json,source';
+    if (entries === untouched) return;
+    if (allowPartial && entries === untouched + ',venv') {
+      privateDirectory(path.join(root, 'venv'));
+      return;
+    }
+    throw new Error('Python archive requires untouched source or settled venv preparation');
+  }
+
   inspectRelease(id: string, release: string, container: string) {
     this.project(id);
     const candidate = this.verified(id, release);
