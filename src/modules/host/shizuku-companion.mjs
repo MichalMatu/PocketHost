@@ -96,10 +96,10 @@ export function parseCompanionStatus(raw) {
 }
 
 /** Android shared loopback is accessible from Termux without ADB/app_process. */
-export async function readCompanionStatus(request = fetch) {
+export async function readCompanionStatus() {
   let response;
   try {
-    response = await request('http://127.0.0.1:18791/status', {
+    response = await fetch('http://127.0.0.1:18791/status', {
       method: 'GET',
       redirect: 'error',
       cache: 'no-store',

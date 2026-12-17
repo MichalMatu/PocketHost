@@ -56,7 +56,7 @@ export interface ShizukuBridgeSystem {
 export function parseCompanionStatus(raw: string): ShizukuBridgeStatus;
 export function parseCompanionApps(raw: string): ShizukuBridgeApps;
 export function parseCompanionSystem(raw: string): ShizukuBridgeSystem;
-export function readCompanionStatus(request?: typeof fetch): Promise<ShizukuBridgeStatus>;
+export function readCompanionStatus(): Promise<ShizukuBridgeStatus>;
 export function readCompanionApps(): Promise<ShizukuBridgeApps>;
 export function readCompanionSystem(): Promise<ShizukuBridgeSystem>;
 

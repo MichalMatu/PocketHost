@@ -28,11 +28,12 @@ test('bridge rejects forged, stale and unprivileged measurements', () => {
     assert.throws(() => parseCompanionStatus(JSON.stringify(item)));
 });
 
-test('a refused optional local listener is disconnected, without inventing telemetry', async () => {
-  const snapshot = await readCompanionStatus(async (url) => {
+test('a refused optional local listener is disconnected, without inventing telemetry', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
     assert.equal(url, 'http://127.0.0.1:18791/status');
     throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
   });
+  const snapshot = await readCompanionStatus();
   assert.equal(snapshot.connected, false);
   assert.equal(snapshot.authorized, false);
   assert.equal(snapshot.mode, 'none');
@@ -42,14 +43,15 @@ test('a refused optional local listener is disconnected, without inventing telem
   assert.deepEqual(parseCompanionStatus(JSON.stringify(snapshot)), snapshot);
 });
 
-test('status transport timeouts and invalid upstream responses still fail', async () => {
-  await assert.rejects(() =>
-    readCompanionStatus(async () => {
-      throw new DOMException('timeout', 'TimeoutError');
-    }),
-  );
-  await assert.rejects(() => readCompanionStatus(async () => new Response('', { status: 503 })));
-  await assert.rejects(() => readCompanionStatus(async () => new Response('{}')));
+test('status transport timeouts and invalid upstream responses still fail', async (t) => {
+  const request = t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('timeout', 'TimeoutError');
+  });
+  await assert.rejects(() => readCompanionStatus());
+  request.mock.mockImplementation(async () => new Response('', { status: 503 }));
+  await assert.rejects(() => readCompanionStatus());
+  request.mock.mockImplementation(async () => new Response('{}'));
+  await assert.rejects(() => readCompanionStatus());
 });
 
 test('app inventory validates bounded native Shizuku package list', async () => {
