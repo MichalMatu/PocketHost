@@ -473,3 +473,82 @@ it.each(["running", "unknown", "stopped"] as const)("only archives an exact stop
   await screen.findByText("No Python applications.")
   expect(archived).toBe(true)
 })
+
+it.each(["running", "prepare-refused", "settings-unknown"] as const)("runs a supported pinned Python repo with one click (%s)", async outcome => {
+  const id = "python-" + "2".repeat(32)
+  const release = "r-" + "c".repeat(32)
+  const pinned = { repository: "fixture/one-click", commit: "a".repeat(40), directory: "" }
+  let created = false
+  let staged = false
+  let preparation = "not-prepared"
+  let state = "not-provisioned"
+  const row = () => ({ schema: 1, id, name: "one-click", kind: "python", createdAt: "2026-12-10T00:00:00Z",
+    candidateRelease: staged ? release : null, state, port: state === "not-provisioned" ? null : 19400,
+    activeRelease: state === "not-provisioned" ? null : release, lastGoodRelease: state === "running" ? release : null,
+    previousGoodRelease: null, metrics: null })
+  const root = "/api/v1/python-projects/"
+  const healthGate = Promise.resolve()
+  const writes: string[] = []
+  const result = (value: unknown) => ({ ok: true, json: async () => value })
+  const fetcher = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === root + "github/preview") return result({ preview: {
+      ...pinned, paths: ["server.py", "requirements.txt"], bytes: 42, frontendBuild: null,
+      plan: { entrypoints: ["server.py"], entrypoint: "server.py", requirementsFiles: ["requirements.txt"],
+        requirementsFile: "requirements.txt", frontend: null, issues: [] },
+      httpSuggestions: outcome === "settings-unknown" ? null :
+        { hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health" },
+    } })
+    if (url === root + id + "/releases") return result({ project: row(), releases: staged ? [release] : [] })
+    if (url === root + id + "/releases/" + release) return result({ release: {
+      ...pinned, id: release, preparation, profile: "debian12-arm64", guestPackages: [], initializationReviewed: false,
+      source: { entrypoint: "server.py", requirementsFile: "requirements.txt", frontendDirectory: null },
+    } })
+    if (url === root + id + "/health") {
+      await healthGate
+      return result({ health: { projectId: id, release, port: 19400, ready: true, lanPort: 19400 } })
+    }
+    if (options?.method !== "POST") {
+      expect(url).toBe(root)
+      return result({ accessMode: "trusted-lan", projects: created ? [row()] : [] })
+    }
+    const body = JSON.parse(String(options.body))
+    const action = url === root ? "create" : url.split("/").at(-1)!
+    writes.push(action)
+    if (action === "create") { expect(body.name).toBe("one-click"); created = true }
+    else if (action === "stage") {
+      expect(body).toMatchObject({ ...pinned, expectedCandidate: null, http: {
+        hostEnvironment: "HOST", portEnvironment: "PORT", readinessPath: "/health",
+      } })
+      staged = true
+    } else if (action === "prepare") {
+      if (outcome === "prepare-refused") { preparation = "unknown"; return { ok: false, status: 409 } }
+      preparation = "prepared"
+    } else if (action === "provision") state = "stopped"
+    else if (action === "start") state = "running"
+    else throw Error("Unexpected operation")
+    return result({ project: row() })
+  })
+  vi.stubGlobal("fetch", fetcher)
+  render(<MemoryRouter initialEntries={[{ pathname: "/projects/new", search: "?runtime=python", state: pinned }]}><ProjectsPage /></MemoryRouter>)
+  if (outcome === "settings-unknown") {
+    await screen.findByText("PocketHost could not determine all launch settings for this repository.")
+    expect(screen.queryByRole("button", { name: "Run application" })).toBeNull()
+    expect(writes).toEqual([])
+    return
+  }
+  const run = await screen.findByRole("button", { name: "Run application" })
+  expect(writes).toEqual([])
+  expect(screen.queryByRole("textbox", { name: "Project name" })).toBeNull()
+  fireEvent.click(run)
+  fireEvent.click(run)
+  if (outcome === "prepare-refused") {
+    await screen.findByRole("heading", { name: "one-click" })
+    expect(screen.getByRole("tab", { name: "Deployments" }).getAttribute("aria-selected")).toBe("true")
+    expect(screen.queryByRole("button", { name: "Open application" })).toBeNull()
+    expect(writes).toEqual(["create", "stage", "prepare"])
+    return
+  }
+  await screen.findByText("HTTP readiness: Ready")
+  expect((screen.getByRole("button", { name: "Open application" }) as HTMLButtonElement).disabled).toBe(false)
+  expect(writes).toEqual(["create", "stage", "prepare", "provision", "start"])
+})

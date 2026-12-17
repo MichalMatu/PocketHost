@@ -1,5 +1,5 @@
 import { usePanelAuth } from "../../security/panel-auth-client"
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { Plus } from "lucide-react"
 import { StandardPageLayout, pageActionClass } from "@/components/layouts/standard-page-layout"
@@ -13,9 +13,12 @@ import { HostingLoading } from "@/components/hosting-loading"
 import { getHostingOwnerToken, useHostingOwnerToken } from "../../security/hosting-session"
 import { HostingAccessNotice } from "../../security/hosting-access-notice"
 import { PythonWorkspace, pythonWorkspaceTab, pythonProjectPath, pythonStatus } from "./python-workspace"
-import { readPythonSourceSelection } from "./python-project-client"
+import { pythonRepositoryLaunch } from "./python-repository-run"
+import { deployInitialPythonApplication, type PythonDeploymentPhase } from "./python-initial-deployment"
+import { PythonDeploymentProgress } from "./python-deployment-progress"
 import {
-  createPythonProject, readPythonCatalog, PythonRequestError, type PythonCatalog,
+  createPythonProject, readPythonCatalog, readPythonSourceSelection, previewPythonSource, stagePythonSource,
+  readPythonRelease, PythonRequestError, type PythonCatalog, type PythonSourcePreview,
 } from "./python-project-client"
 
 export function PythonProjectsPage({ adding }: { adding: boolean }) {
@@ -29,7 +32,7 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   const [params] = useSearchParams()
   const selected = params.get("project")
   const [refreshVersion, setRefreshVersion] = useState(0)
-  const selection = readPythonSourceSelection(location.state)
+  const selection = useMemo(() => readPythonSourceSelection(location.state), [location.state])
   const [catalog, updateCatalog] = useState<PythonCatalog | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -84,6 +87,58 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   }
   const access = catalog?.accessMode === "trusted-lan" || panelSession || Boolean(token)
   const current = catalog?.projects.find(project => project.id === selected)
+  const [checked, setChecked] = useState<{ key: string; preview: PythonSourcePreview | null } | null>(null)
+  const [quickRunning, setQuickRunning] = useState(false)
+  const [quickPhase, setQuickPhase] = useState<PythonDeploymentPhase | null>(null)
+  const [quickFailed, setQuickFailed] = useState(false)
+  const launchKey = JSON.stringify([selection, token, refreshVersion])
+  const checking = Boolean(adding && selection && access && !loading && checked?.key !== launchKey)
+  const preview = checked?.key === launchKey ? checked.preview : null
+  const launch = useMemo(() => {
+    try { return preview && pythonRepositoryLaunch(preview) }
+    catch { return null }
+  }, [preview])
+  useEffect(() => {
+    if (!adding || !selection || !access || loading) return
+    let active = true
+    void previewPythonSource(selection, token).then(value => {
+      if (active) setChecked({ key: launchKey, preview: value })
+    }, () => {
+      if (active) setChecked({ key: launchKey, preview: null })
+    })
+    return () => { active = false }
+  }, [adding, selection, access, loading, token, launchKey])
+  const shortcutName = selection?.repository.split("/").at(-1)?.slice(0, 60) ?? ""
+  const runRepository = () => void run(async () => {
+    if (!selection || !preview || !launch || !access || loading || uncertain || shortcutName.length < 2) return
+    const owner = getHostingOwnerToken()
+    if (owner !== token) return
+    setQuickRunning(true)
+    setQuickFailed(false)
+    setQuickPhase(null)
+    let draft: Awaited<ReturnType<typeof createPythonProject>> | undefined
+    try {
+      draft = await createPythonProject(shortcutName, owner)
+      setCatalog(draft.catalog)
+      const staged = await stagePythonSource(draft.project, preview, launch, owner)
+      setCatalog(staged)
+      const project = staged.projects.find(row => row.id === draft?.project.id)
+      if (!project?.candidateRelease) throw Error("Staged source not verified.")
+      const release = await readPythonRelease(project.id, project.candidateRelease, owner)
+      await deployInitialPythonApplication(project, release, owner, [], setQuickPhase, setCatalog)
+      if (activeLocation.current === location.key)
+        void navigate(pythonProjectPath(project.id, "overview"), { replace: true })
+    } catch (reason) {
+      setQuickFailed(true)
+      setUncertain(true)
+      if (draft && activeLocation.current === location.key) {
+        try { setCatalog(await readPythonCatalog(owner)) } catch { /* Leave the last confirmed draft visible. */ }
+        if (activeLocation.current === location.key)
+          void navigate(pythonProjectPath(draft.project.id, "deployment"), { replace: true, state: selection })
+      }
+      throw reason
+    } finally { setQuickRunning(false) }
+  })
   const create = () => void run(async () => {
     if (!catalog || loading || !access || uncertain) return
     try {
@@ -103,18 +158,26 @@ export function PythonProjectsPage({ adding }: { adding: boolean }) {
   return <StandardPageLayout title={adding ? "Add Python application" : selected ? "Application details" : "Python applications"}
     onRefresh={() => { if (!operation.current && !busy) void refresh() }} refreshDisabled={busy || loading} refreshPending={loading}>
     {selected && current && accessNotice}
-    {adding ? <WorkspaceCard title="Create Python project"
+    {adding ? <WorkspaceCard title={launch ? "Run Python application" : "Create Python project"}
       action={<ProjectBack label="Applications" disabled={busy} onBack={() => navigate("/projects?runtime=python")} />}>
       {feedback}
       {selection && <p className="text-sm break-all">Selected source: {selection.repository} · {selection.directory || "/"} · {selection.commit.slice(0, 12)}</p>}
-      <div className="flex flex-col gap-4">
+      {checking && <HostingLoading label="Checking launch settings…" />}
+      {selection && !checking && checked?.key === launchKey && !launch &&
+        <p className="text-sm text-muted-foreground">PocketHost could not determine all launch settings for this repository.</p>}
+      {launch && shortcutName.length >= 2 ? <>
+        {quickPhase ? <PythonDeploymentProgress phase={quickPhase} failed={quickFailed} /> :
+          quickRunning && <p role="status" className="text-sm text-muted-foreground">Creating project and staging source…</p>}
+        <Button className={pageActionClass} disabled={busy || loading || !access || uncertain}
+          onClick={runRepository}>Run application</Button>
+      </> : !checking && <div className="flex flex-col gap-4">
         <label className="grid min-w-0 flex-1 gap-1 text-sm">Project name
           <Input value={name} maxLength={60} onChange={event => setName(event.target.value)} />
         </label>
         <Button className={"self-end w-full sm:w-auto " + pageActionClass} disabled={!catalog || loading || busy || !access || uncertain || name.trim().length < 2}
           onClick={create}>{busy ? "Creating project…" : "Create project"}</Button>
-      </div>
-      {busy && <p role="status" className="text-sm text-muted-foreground">Waiting for the host to confirm the new project.</p>}
+      </div>}
+      {busy && !quickRunning && <p role="status" className="text-sm text-muted-foreground">Waiting for the host to confirm the new project.</p>}
       {uncertain && <p role="alert" className="text-sm text-destructive">Creation may have completed. Inspect Applications before attempting another creation.</p>}
     </WorkspaceCard> : selected ? current
       ? <PythonWorkspace key={current.id} project={current} token={token}
