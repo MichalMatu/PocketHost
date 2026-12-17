@@ -38,6 +38,11 @@ export async function readGitHubBranches(repository: string, signal?: AbortSigna
   return branchesSchema.parse(await request({ name: "branches", path: repository }, signal))
 }
 
+function parseRepositoryLink(value: string) {
+  const match = /^https:\/\/github\.com\/([A-Za-z0-9][A-Za-z0-9-]{0,37})\/([A-Za-z0-9_-][A-Za-z0-9._-]{0,99})(?:\/tree\/([a-f0-9]{40}))?\/?$/.exec(value.trim())
+  return match ? { repository: match[1] + "/" + match[2], commit: match[3] ?? "" } : null
+}
+
 export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadRepositories = false, singleBranchShortcut = false, autoAnalyzeProject = false, onManageConnection, onSelectNode, onSelectPython, onSelectStatic, onSelectAgent }: {
   refreshToken: number; onboarding?: boolean; autoLoadRepositories?: boolean; singleBranchShortcut?: boolean; autoAnalyzeProject?: boolean; onManageConnection?: () => void
   onSelectAgent?: (repository: string) => void
@@ -53,16 +58,19 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   const [token, setToken] = React.useState("")
   const [filter, setFilter] = React.useState("")
   const [repo, setRepo] = React.useState("")
+  const [repositoryLink, setRepositoryLink] = React.useState("")
+  const [pinnedCommit, setPinnedCommit] = React.useState("")
+  const [linkError, setLinkError] = React.useState(false)
   const [branch, setBranch] = React.useState("")
   const [subdirectories, setSubdirectories] = React.useState(false)
-  const commit = branches?.branches.find(item => item.name === branch)?.commit ?? ""
+  const commit = branches?.branches.find(item => item.name === branch)?.commit ?? pinnedCommit
   const [reading, setReading] = React.useState(true)
   const [busy, setBusy] = React.useState(false)
   const [failed, setFailed] = React.useState(false)
   const [analysisUnavailable, setAnalysisUnavailable] = React.useState(false)
   const inFlight = React.useRef(false)
   const notify = useHostingToast()
-  const clearBrowse = () => { onSelectAgent?.(""); setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
+  const clearBrowse = () => { onSelectAgent?.(""); setRepo(""); setPinnedCommit(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
 
   React.useEffect(() => {
     if (inFlight.current) return
@@ -72,7 +80,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       if (controller.signal.aborted || inFlight.current) return
       setStatus(value); setFailed(false)
       setInventory(previous => previous?.login === value.login && value.configured ? previous : null)
-      if (!value.configured) { onSelectAgent?.(""); setRepo(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
+      if (!value.configured) { onSelectAgent?.(""); setRepo(""); setPinnedCommit(""); setBranch(""); setBranches(null); setDirectory(null); setAnalysis(null) }
       if (autoLoadRepositories && onboarding && value.configured) {
         const result = inventorySchema.parse(await request({ name: "inspect" }, controller.signal))
         if (controller.signal.aborted || inFlight.current) return
@@ -150,9 +158,23 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   const pythonReview = autoAnalyzeProject && analysis?.type === "python"
   const repos = inventory?.repositories.filter(item => (!onSelectAgent || item.private) && item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
   function chooseRepository(value: string) {
-    setRepo(value); setBranches(null); setBranch(""); setDirectory(null)
+    setRepo(value); setPinnedCommit(""); setBranches(null); setBranch(""); setDirectory(null)
     if (onSelectAgent) onSelectAgent(value)
     else if (value) void act({ name: "branches", path: value })
+  }
+  function openRepositoryLink(event: React.FormEvent) {
+    event.preventDefault()
+    if (disabled || !status?.configured) return
+    const source = parseRepositoryLink(repositoryLink)
+    if (!source) {
+      setLinkError(true)
+      return
+    }
+    setLinkError(false)
+    const { repository, commit: sha } = source
+    setRepo(repository); setPinnedCommit(sha); setBranches(null); setBranch(""); setDirectory(null)
+    if (sha) void act({ name: "directory", path: repository, destination: sha, root: "" })
+    else void act({ name: "branches", path: repository })
   }
   function chooseDirectory(value: string, sha = commit) {
     void act({ name: "directory", path: repo, destination: sha, root: value })
@@ -190,9 +212,21 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       <Button variant="outline" disabled={disabled || failed || !status?.configured} onClick={() => void act({ name: "disconnect" })}>Disconnect</Button>
     </div>
     </>}
-    {inventory && (!onSelectAgent || (status?.configured && !failed)) && <div className="space-y-3">
-      {!onSelectAgent && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
-      <label className="grid gap-1 text-sm">Filter repositories
+    {autoAnalyzeProject && onboarding && !onSelectAgent && status?.configured && <form className="space-y-2" onSubmit={openRepositoryLink}>
+      <label className="grid gap-1 text-sm">GitHub repository link
+        <Input type="text" inputMode="url" maxLength={210} placeholder="https://github.com/owner/repository"
+          value={repositoryLink} disabled={disabled} aria-invalid={linkError} aria-describedby={linkError ? "github-repository-link-error" : undefined}
+          onChange={event => { setRepositoryLink(event.target.value); setLinkError(false) }} />
+      </label>
+      {linkError && <p id="github-repository-link-error" role="status" className="text-sm text-muted-foreground">
+        Enter a GitHub repository link or a link to an exact commit under /tree/.
+      </p>}
+      <Button type="submit" disabled={disabled || !repositoryLink.trim()}>Review repository</Button>
+    </form>}
+    {(inventory || (autoAnalyzeProject && repo && status?.configured && !onSelectAgent)) &&
+      (!onSelectAgent || (status?.configured && !failed)) && <div className="space-y-3">
+      {inventory && !onSelectAgent && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
+      {inventory && <><label className="grid gap-1 text-sm">Filter repositories
         <Input value={filter} disabled={disabled} onChange={event => setFilter(event.target.value)} />
       </label>
       <Select value={repo || null} disabled={disabled || !repos.length} onValueChange={value => chooseRepository(value ?? "")}>
@@ -200,7 +234,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
         <SelectContent>{repos.map(item => <SelectItem key={item.name} value={item.name}>
           {item.name} · {item.private ? "Private" : "Public"}
         </SelectItem>)}</SelectContent>
-      </Select>
+      </Select></>}
       {onSelectAgent && repos.length === 0 && <p className="text-xs text-muted-foreground">No matching private repositories. Refresh the list after creating one.</p>}
       {!onSelectAgent && repo && !branches && <Button variant="outline" disabled={disabled} onClick={() => void act({ name: "branches", path: repo })}>Load branches</Button>}
       {branches && <>
@@ -234,7 +268,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
           <div className="flex flex-wrap gap-2">
             {onSelectStatic && directory.markers.includes("index.html") && <Button disabled={disabled}
               onClick={() => onSelectStatic({ repository: repo, commit: directory.commit, directory: directory.directory })}>Review static website</Button>}
-            {onSelectPython && <Button disabled={disabled}
+            {onSelectPython && (!autoAnalyzeProject || analysisUnavailable || directory.markers.includes("requirements.txt")) && <Button disabled={disabled}
               onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : "Continue to configuration"}</Button>}
             {(!autoAnalyzeProject || analysisUnavailable) && <Button variant="outline" disabled={disabled}
               onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>

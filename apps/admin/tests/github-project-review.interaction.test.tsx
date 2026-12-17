@@ -146,3 +146,38 @@ it("keeps the pinned directory available after failed automatic analysis and off
     action: "github-account", name: "directory", path: "fixture/unknown", destination: commit, root: "",
   })
 })
+
+it("reviews an exact external repository link without creating a project", async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => account })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ ...account, repositories: [], complete: true }) })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({
+      ...root, markers: ["package.json", "package-lock.json"], analysis: {
+        ...analyzed.analysis, packageManager: "npm", declaredManager: null, locks: ["package-lock.json"],
+        start: "npm run start-server", blockers: ["pockethost-entrypoint-required"],
+      },
+    }) })
+  vi.stubGlobal("fetch", fetcher)
+  const onSelectNode = vi.fn()
+  const onSelectPython = vi.fn()
+  renderWithToast(<MemoryRouter><GitHubAccountPanel refreshToken={0} onboarding autoLoadRepositories singleBranchShortcut
+    autoAnalyzeProject onSelectNode={onSelectNode} onSelectPython={onSelectPython} /></MemoryRouter>)
+  await screen.findByText("0 accessible repositories")
+  const input = screen.getByRole("textbox", { name: "GitHub repository link" })
+  const review = screen.getByRole("button", { name: "Review repository" })
+  await user.type(input, "https://github.com.invalid/fixture/public")
+  await user.click(review)
+  expect(screen.getByText(/Enter a GitHub repository link/)).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledTimes(2)
+  await user.clear(input)
+  await user.type(input, "https://github.com/fixture/public/tree/" + commit)
+  await user.click(review)
+  expect(await screen.findByText("Preparation required")).toBeTruthy()
+  expect(JSON.parse(String(fetcher.mock.calls[2]?.[1]?.body))).toEqual({
+    action: "github-account", name: "analyze", path: "fixture/public", destination: commit, root: "",
+  })
+  expect(screen.queryByRole("button", { name: "Review as Python application" })).toBeNull()
+  expect(onSelectNode).not.toHaveBeenCalled()
+  expect(onSelectPython).not.toHaveBeenCalled()
+})
