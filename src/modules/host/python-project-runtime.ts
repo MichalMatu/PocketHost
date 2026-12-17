@@ -146,7 +146,7 @@ export class PythonProjectRuntime {
     }
   }
 
-  /** Never-prepared, never-provisioned projects only. Keep the entire private tree. */
+  /** Never-provisioned projects only. Retain the original tree, including a settled partial venv. */
   archiveUnprovisioned(
     id: string,
     expectedName: string,
@@ -165,26 +165,20 @@ export class PythonProjectRuntime {
         current.candidateRelease !== expectedCandidate ||
         this.record(id) !== null ||
         readRunitRegistry(this.registerFile).some((entry) => entry.name === id) ||
+        !absent(path.join(this.logsRoot, id)) ||
         readdirSync(folder).sort().join(',') !== '.pockethost-python.json,data,releases' ||
         readdirSync(path.join(folder, 'data')).length !== 0
       )
         throw new Error('Only an exact unprovisioned Python project can be archived');
       // The root lock is also the source/prepare lock (directory-scoped).
-      // Do not move prepared or partial releases with possible live processes.
+      // A partial venv is admitted only without a session marker or any other preparation artifacts.
       const releases = this.projects.releaseIds(id);
       if (
         expectedCandidate === null ? releases.length !== 0 : !releases.includes(expectedCandidate)
       )
         throw new Error('Python archive source inventory changed');
-      for (const release of releases) {
-        const root = path.join(folder, 'releases', release);
-        if (
-          readdirSync(root).sort().join(',') !==
-            '.pockethost-python-source.json,environment.json,source' ||
-          this.projects.inspectRelease(id, release, this.container).preparation !== 'not-prepared'
-        )
-          throw new Error('Python archive requires untouched source releases');
-      }
+      for (const release of releases)
+        this.projects.assertArchivableDraftRelease(id, release, true);
       const archive = path.join(this.root, '.retired');
       if (absent(archive)) mkdirSync(archive, { mode: 0o700 });
       checkedDirectory(archive);

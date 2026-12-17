@@ -102,12 +102,9 @@ function draft(
       throw new Error('Python draft has unexpected mutable data');
     for (const release of releases) {
       const dir = path.join(releasesRoot, release);
-      if (
-        readdirSync(dir).sort().join(',') !==
-          '.pockethost-python-source.json,environment.json,source' ||
-        projects.inspectRelease(id, release, options.pythonContainer).preparation !== 'not-prepared'
-      )
-        throw new Error('Python archive preparation requires reconciliation');
+      projects.assertArchivableDraftRelease(id, release, !active);
+      // Bind restore approval to the retained preparation layout as well as source.
+      hash.update(JSON.stringify(readdirSync(dir).sort()));
       hash.update(privateText(path.join(dir, '.pockethost-python-source.json'), 2 * 1024 * 1024));
     }
     const candidate = project.candidateRelease;
