@@ -123,6 +123,8 @@ export function PythonStageForm({ project, preview, previous, token, enabled, on
   }
   return <section aria-label="Python application configuration" className="space-y-3 border-t pt-3">
     <h3 className="font-semibold">Application configuration</h3>
+    {deploying && (deployPhase ? <PythonDeploymentProgress phase={deployPhase} failed={!busy && uncertain} /> :
+      <p role={busy ? "status" : "alert"} className="text-sm text-muted-foreground">{busy ? "Staging and verifying source…" : "Source staging was not confirmed."}</p>)}
     <p className="text-sm text-muted-foreground">{suggested ? "Settings suggested from the pinned source." : "Review the HTTP settings for this application."} If the app needs a database or initialization, configure it before starting.</p>
     {previous && <p className="text-sm text-muted-foreground">The pinned source and data paths are retained. Review custom values again; environment secrets are not copied.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
@@ -151,9 +153,7 @@ export function PythonStageForm({ project, preview, previous, token, enabled, on
       <Textarea value={data} disabled={disabled} onChange={event => setData(event.target.value)} />
     </label>
     </div>}
-    {deploying && (deployPhase ? <PythonDeploymentProgress phase={deployPhase} failed={!busy && uncertain} /> :
-      <p role="status" className="text-sm text-muted-foreground">{busy ? "Staging source…" : "Staging was not confirmed."}</p>)}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && !deployPhase && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2">
       {first && <Button disabled={disabled || !entrypoint.trim()} onClick={() => void stage(true)}>Deploy &amp; start</Button>}
       <Button variant={first ? "outline" : "default"} disabled={disabled || !entrypoint.trim()} onClick={() => void stage(false)}>

@@ -1,12 +1,11 @@
-import { useState, useRef } from "react"
-import { Button } from "@/components/ui/button"
+import { useState, useRef, type ReactNode } from "react"
 import { WorkspaceCard } from "@/components/project-workspace"
 import { ProjectManagementActions } from "../../hosting/project-management-actions"
 import { archivePythonProject, type PythonProject, type PythonCatalog } from "./python-project-client"
 
-export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived, onOverview, refreshVersion }: {
+export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived, stopAction, refreshVersion }: {
   project: PythonProject; token: string; enabled: boolean; onBusy: (busy: boolean) => void
-  onArchived: (catalog: PythonCatalog) => void; onOverview?: () => void; refreshVersion: number
+  onArchived: (catalog: PythonCatalog) => void; stopAction?: ReactNode; refreshVersion: number
 }) {
   const [failure, setFailure] = useState<{ version: number; message: string } | null>(null)
   const flight = useRef(false)
@@ -14,11 +13,10 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
   const stopped = project.state === "stopped" && project.activeRelease !== null && project.port !== null
   const operationFailed = failure?.version === refreshVersion
   const blocked = !enabled || (!unprovisioned && !stopped) || operationFailed
-  const canCheckRuntime = enabled && !operationFailed && onOverview && project.activeRelease !== null &&
+  const canCheckRuntime = stopAction && project.activeRelease !== null &&
     (project.state === "unknown" || project.state === "running")
   const blockedReason = !enabled || operationFailed ? null :
-    canCheckRuntime ? 'Open Overview, then choose ' + (project.state === "unknown" ? 'Stop and verify' : 'Stop') +
-      '. Archive is available only after the project is confirmed stopped.' :
+    canCheckRuntime ? "Archive becomes available after the project is confirmed stopped." :
     blocked ? 'Refresh the project and resolve any release or runtime issue before archiving.' : null
   const run = async () => {
     if (blocked || flight.current) return
@@ -33,11 +31,11 @@ export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived
     finally { flight.current = false; onBusy(false) }
   }
   return <WorkspaceCard title="Project management">
+    {canCheckRuntime && stopAction}
     <ProjectManagementActions name={project.name} archiveTitle="Archive Python project"
       scope={JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port, token, refreshVersion])}
       enabled={!blocked} disabledReason={blockedReason}
       onArchive={run} />
-    {canCheckRuntime && <Button variant="outline" onClick={onOverview}>Open Overview</Button>}
     {operationFailed && <p role="alert" className="text-sm text-destructive">{failure.message}</p>}
   </WorkspaceCard>
 }

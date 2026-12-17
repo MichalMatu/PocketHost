@@ -153,9 +153,15 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   }
 
   const disabled = busy || reading
+  const pythonSourceOnly = Boolean(onboarding && onSelectPython && !autoAnalyzeProject && !onSelectNode && !onSelectStatic && !onSelectAgent)
   const mixedRuntime = autoAnalyzeProject && directory?.markers.includes("package.json") &&
     directory.markers.includes("requirements.txt")
   const pythonReview = autoAnalyzeProject && analysis?.type === "python"
+  const connectionActions = <div className="flex flex-wrap gap-2">
+    <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
+    {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
+    {onSelectAgent && status?.configured && <a className="underline self-center" href="https://github.com/new" target="_blank" rel="noreferrer">Create private repository</a>}
+  </div>
   const repos = inventory?.repositories.filter(item => (!onSelectAgent || item.private) && item.name.toLowerCase().includes(filter.toLowerCase())) ?? []
   function chooseRepository(value: string) {
     setRepo(value); setPinnedCommit(""); setBranches(null); setBranch(""); setDirectory(null)
@@ -181,22 +187,18 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
   }
 
   return <section aria-label="GitHub repository access" className={onboarding ? "space-y-3" : "space-y-3 border-t pt-3"}>
-    <RefreshStatus pageRead pending={reading || (onboarding && busy)}>
+    {(!pythonSourceOnly || !inventory || busy) && <RefreshStatus pageRead pending={reading || (onboarding && busy)}>
       <span>
         <span>{failed ? "GitHub connection unconfirmed" : inventory ? "GitHub connection verified" :
           status?.configured ? "GitHub configured locally · not verified" : status ? "GitHub not connected" :
             reading ? "Reading GitHub status…" : "GitHub status unavailable"}</span>
         {(!onboarding || onSelectAgent) && status?.login && <> · <span>Account: {status.login}</span></>}
       </span>
-    </RefreshStatus>
-    {onboarding && !onSelectAgent && status?.login && <p className="text-sm">Account: {status.login}</p>}
+    </RefreshStatus>}
+    {onboarding && !onSelectAgent && !pythonSourceOnly && status?.login && <p className="text-sm">Account: {status.login}</p>}
     {onboarding ? onSelectAgent && !status?.configured ? <>
       {!reading && !failed && status && <a className="underline" href="/github">Connect GitHub</a>}
-    </> : <div className="flex flex-wrap gap-2">
-      <Button disabled={disabled || !status?.configured} onClick={() => void act({ name: "inspect" })}>{inventory ? "Refresh repositories" : "Load repositories"}</Button>
-      {onManageConnection && <Button variant="outline" disabled={disabled} onClick={onManageConnection}>Manage GitHub connection</Button>}
-      {onSelectAgent && status?.configured && <a className="underline self-center" href="https://github.com/new" target="_blank" rel="noreferrer">Create private repository</a>}
-    </div> : <>
+    </> : pythonSourceOnly && inventory ? null : connectionActions : <>
     <form className="space-y-2" onSubmit={event => {
       event.preventDefault()
       if (!disabled && !failed && token.trim()) void act({ name: "connect", content: token.trim() })
@@ -230,7 +232,7 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
     </form>}
     {(inventory || (autoAnalyzeProject && repo && status?.configured && !onSelectAgent)) &&
       (!onSelectAgent || (status?.configured && !failed)) && <div className="space-y-3">
-      {inventory && !onSelectAgent && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
+      {inventory && !onSelectAgent && !pythonSourceOnly && <p className="text-sm">{inventory.repositories.length} accessible repositories{inventory.complete ? "" : " · partial list"}</p>}
       {inventory && <><label className="grid gap-1 text-sm">Filter repositories
         <Input value={filter} disabled={disabled} onChange={event => setFilter(event.target.value)} />
       </label>
@@ -257,8 +259,8 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       </>}
       {commit && !directory && <Button variant="outline" disabled={disabled} onClick={() => chooseDirectory("")}>Load directory</Button>}
       {directory && <div className="space-y-2">
-        <p className="text-sm">Directory: {directory.directory || "/"} · <code>{directory.commit.slice(0, 12)}</code></p>
-        <p className="text-sm text-muted-foreground">Detected files: {directory.markers.join(", ") || "none"}</p>
+        <p className="text-sm">Directory: {directory.directory || "/"}{!pythonSourceOnly && <> · <code>{directory.commit.slice(0, 12)}</code></>}</p>
+        {!pythonSourceOnly && <p className="text-sm text-muted-foreground">Detected files: {directory.markers.join(", ") || "none"}</p>}
         {onSelectPython && !onSelectNode && !directory.directory && directory.directories.length > 0 &&
           <Button variant="outline" type="button" disabled={disabled} aria-expanded={subdirectories}
             onClick={() => setSubdirectories(open => !open)}>{subdirectories ? "Hide subdirectories" : "Choose subdirectory"}</Button>}
@@ -274,8 +276,8 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
             {onSelectStatic && directory.markers.includes("index.html") && <Button disabled={disabled}
               onClick={() => onSelectStatic({ repository: repo, commit: directory.commit, directory: directory.directory })}>Review static website</Button>}
             {onSelectPython && (!autoAnalyzeProject || analysisUnavailable || directory.markers.includes("requirements.txt")) && <Button disabled={disabled}
-              onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : "Continue to configuration"}</Button>}
-            {(!autoAnalyzeProject || analysisUnavailable) && <Button variant="outline" disabled={disabled}
+              onClick={() => onSelectPython({ repository: repo, commit: directory.commit, directory: directory.directory })}>{onSelectNode ? "Review as Python application" : pythonSourceOnly ? "Review configuration" : "Continue to configuration"}</Button>}
+            {!pythonSourceOnly && (!autoAnalyzeProject || analysisUnavailable) && <Button variant="outline" disabled={disabled}
               onClick={() => void act({ name: "analyze", path: repo, destination: directory.commit, root: directory.directory })}>
               {autoAnalyzeProject ? "Retry project analysis" : "Analyze project"}
             </Button>}
@@ -300,6 +302,10 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
           </>}
         </>}
       </div>}
+    </div>}
+    {pythonSourceOnly && inventory && <div className="space-y-2 border-t pt-3">
+      {!inventory.complete && <p className="text-xs text-muted-foreground">Partial repository list.</p>}
+      {connectionActions}
     </div>}
   </section>
 }
