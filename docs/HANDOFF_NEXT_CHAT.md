@@ -25,8 +25,10 @@ Read [AGENTS.md](../AGENTS.md) and [START_HERE.md](START_HERE.md). Resolve GitHu
 
 - The [real A8 Koszyk lifecycle](https://github.com/MichalMatu/pockethost-a8-agent/blob/e03889975675a189beee1ac0d17360dd226ff27c/.agent/hosts/pockethost-a4f991ea282c/supervisor/7a6ec712-bb39-429c-a2a9-f49a8f32984e/task-results/pockethost-python-koszyk-local-lifecycle-20261218-v1.json) passed private prepare, provision, start, exact release/port HTTP readiness and expected demo HTML. Only the dependency-free pinned test fixture was stopped and archived; the original catalog was unchanged. This is Python lifecycle evidence, not the full FR-04D fresh-install/owner acceptance.
 
+- The [real A8 Pomodoro lifecycle](https://github.com/MichalMatu/pockethost-a8-agent/blob/552441ce119761df399e1e94363e528fbda1e806/.agent/hosts/pockethost-a4f991ea282c/supervisor/7a6ec712-bb39-429c-a2a9-f49a8f32984e/task-results/pockethost-node-pomodoro-local-lifecycle-20261218-v1.json) passed pinned source, host plan, Node start, exact release readiness and local demo HTML. Only the test fixture was stopped and archived; existing Node catalog and runtime identities were unchanged.
+
 ## Next bounded work
 
 1. Use live evidence to select a concrete defect; do not repeat already-passed focused checks. Do not repeat the Python inventory test unless its behavior changes.
-2. Keep the Node demo lifecycle and FR-04D owner journey separately scoped. Fresh install, physical reboot and FR-05 are not certified here. No actual IleStoi/PhotoMap migration, public DNS change or production rollout is in scope.
+2. Keep FR-04D owner-journey acceptance separate from the verified demo lifecycles. Fresh install, physical reboot and FR-05 are not certified here. No actual IleStoi/PhotoMap migration, public DNS change or production rollout is in scope.
 3. For product changes, preflight exact clean LIVE, candidate/rollback SHA, pairing and protected services. Keep the existing UX-LOCK and ownership safeguards. Use focused QA and the guarded installer, then verify actual served source and protected inventories. No deployment for documentation changes. See [quality gates](QUALITY_GATES.md), [guarded iteration](DEV_ITERATION.md) and [Python hosting](PYTHON_HOSTING_PLAN.md).
