@@ -42,6 +42,13 @@ that endpoint or to the development panel. Keep website publication separate.
   shared across existing admin gateways and terminal admission. Reuse the
   login view, not that admission decision. The remote HTTPS cookie is Secure
   and restricted to the admin host; website publication stays independent.
+- English UI: reuse the existing **Public access** domain/subdomain interaction,
+  preview, status and canonical actions. Require a dedicated subdomain for the
+  panel; reject occupied addresses and never overwrite a website. Label the
+  local switch **Require sign-in on the local network** and the remote rule
+  **Sign-in always required for remote access**. Do not promise one prompt.
+  Report external availability only after an off-LAN check. Disabling the
+  remote path must not stop the LAN panel or published sites.
 - Qualify with synthetic data first, default off and loopback only. Protect all
   management API reads/writes; keep terminal, account recovery and access-mode
   changes local until separately qualified. The existing read-only status proof
