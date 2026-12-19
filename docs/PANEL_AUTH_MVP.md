@@ -21,6 +21,23 @@ One administrator account and one Security workspace. Existing credentials and p
 - UI: existing native feature-local CMS components, one canonical Security page, stable geometry and shared loading/error behavior. Immutable UX-LOCK; scoped exact exceptions only.
 - Qualify with synthetic fixtures on registered A8 QA, no real credential export. Prior scoped auth, runtime lifecycle and mode tests PASS; actual ON anonymous denial and OFF seven management GETs per origin PASS. Still unverified: actual authenticated production session, real password recovery, full browser journey and responsive visual acceptance. No repeat passed tests.
 
+## Remote access assessment
+
+The [A8 readiness observation](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md)
+covered trusted local control. Never route external traffic directly to
+that endpoint or to the development panel. Keep website publication separate.
+
+- For full administration, the recorded option is private access from
+  owner-authenticated devices. No remote entry was enabled by that check.
+- For a browser-only pilot, retain the separate read-only status preview.
+  [Local DEV evidence](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-18-remote-status-preview.md)
+  covers logout and stale forms on the prototype. The [pilot plan and local adapter test](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-18-remote-status-cloudflare-pilot-plan.md)
+  cover synthetic requests on loopback. Neither proves installation in the
+  served panel or a working external session.
+- The owner still needs to choose the access model. Keep live routing,
+  identity configuration and account changes behind [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
+  Continue private debugging independently.
+
 ## Exit / handoff back
 
 Close remaining owner journey under [FR-04](FRESH_INSTALL_ACCEPTANCE.md), recording real evidence and limitations; no FR-05 or public admin authorization.

@@ -12,6 +12,18 @@ and [universal wake text](https://github.com/MichalMatu/local-agent/blob/main/do
 Refresh the shared guide on first use, contract changes or lost context.
 The project rules and verified binding govern every action.
 
+## New Dot only
+
+Stop only the previous PocketHost schedule before starting the new one.
+Keep the universal wake text in Bridge. Use this once in the new chat.
+
+> Continue MichalMatu/PocketHost through GitHub Connector and the paired
+> Galaxy A8 Termux Local Agent. Read AGENTS.md, docs/AUTONOMOUS_WORK.md and docs/safety.md.
+> Follow Resume here now. Report public main, the last verified private
+> Standalone revision, any pending result and your first concrete action.
+> Continue independent work within standing authority. Keep remote access
+> offline and preserve existing sites and services.
+
 ## Start here on every wake
 
 1. Confirm this Dot is assigned to `MichalMatu/PocketHost`. Pin fresh `main`
@@ -19,7 +31,8 @@ The project rules and verified binding govern every action.
    and [safety](safety.md). Honor pauses.
 2. Read [Resume here](NEXT_STEPS.md#resume-here) up to the next heading,
    [last confirmed state](HANDOFF_NEXT_CHAT.md) and [blocked work](VALIDATION_FOLLOWUPS.md#blocked-work).
-   Only Resume here orders work. Older receipts and roadmaps never set priority.
+   Only Resume here orders work. Private checkpoints may describe a task
+   as pending after its final receipt has arrived. Check the exact result.
 3. Reconcile the [Local Agent](tooling/LOCAL_AGENT_FLOW.md) before writing.
    Check the exact identity, pending tasks and results by goal and ID.
    Never guess a binding, compete with an active writer or replay an uncertain effect.

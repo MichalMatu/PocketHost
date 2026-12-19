@@ -13,7 +13,7 @@ purpose: Last verified state, scoped evidence and acceptance limits
 [Workflow](AUTONOMOUS_WORK.md) · [Queue](NEXT_STEPS.md#resume-here) ·
 [Blockers](VALIDATION_FOLLOWUPS.md#blocked-work).
 
-The last confirmed served revision is `90952a9dd50627044c624433a9bd3297e36e075b`,
+The last confirmed served revision at 14:05 UTC on 19 December is `90952a9dd50627044c624433a9bd3297e36e075b`,
 following `f8eb03586cf22b5b700a41ef08d0a60d16de79be`.
 This is private device source. Public main is a separate reference.
 Check for newer [paired results](tooling/LOCAL_AGENT_FLOW.md) before acting.
@@ -27,6 +27,15 @@ disposable site, unchanged process, stale request refusal and unchanged
 active catalog. No real site, public route or DNS was changed.
 
 ## Evidence and limits
+
+- [A8 MVP checks](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md)
+  covered Python/SQLite data continuity, Node and Static version changes
+  and detached recovery on disposable projects. These are scoped API and
+  HTTP observations. A complete owner browser journey remains open.
+- [Incomplete backup handling](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-incomplete-backup-admission.md)
+  was verified with an isolated failure fixture. Preserve existing backups.
+- [Remote status scope](PANEL_AUTH_MVP.md#remote-access-assessment)
+  separates local preview evidence from the still gated Internet pilot.
 
 ## Verified UX and scope
 

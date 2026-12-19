@@ -37,8 +37,22 @@ Verify ID, binding, digest against the submitted task, terminal status,
 postcondition. A missing receipt is pending or unknown. Never edit tasks,
 claims, results or STOP, replay ambiguous effects or overlap reservations.
 
+### Compacted receipts
+
+If a result contains `result_oid` instead of inline `result`, fetch that
+Git blob by SHA in the same private repository with GitHub Connector.
+Match the full record's ID, host, installation, task digest and status
+to the compact entry, then inspect the nested command exits and output.
+If unavailable, look up the original published file in its path history.
+An unreadable or conflicting result remains unverified. Never resubmit
+the task to recover its output.
+
 ## Standard development flow
 
+- For a new session reuse matching receipts. If a current witness is
+  missing, use one bounded read-only A8 check of the clean checkout,
+  process owner and served revision. A prior verification task may also
+  create, change or archive a fixture. Never replay it as a status probe.
 - On the paired A8 attest the clean Standalone checkout, served base and
   protected processes. Use [guarded iteration](../DEV_ITERATION.md) for
   mapped QA, exact approved source, rollback and live postconditions.
