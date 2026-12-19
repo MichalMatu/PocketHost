@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-19
 purpose: Existing private-LAN GitHub account and pinned project onboarding
 ---
 
@@ -47,7 +47,7 @@ profile: draft preview, npm lock resolution, staging, dependency installation,
 private data provisioning, local activation, functional synthetic record and
 hash-preserving restart. The canonical pnpm project was not changed. This is
 not a real browser click-through, visual acceptance or general pnpm support.
-See [current handoff](HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout)
+See [Acceptance record](https://github.com/MichalMatu/PocketHost/blob/0838c2f725de80eccab48d273be6517fd4aa150b/docs/HANDOFF_NEXT_CHAT.md#github-and-application-onboarding--g1g2-closeout)
 for scoped qualification and G5 acceptance boundaries.
 
 This uses the existing owner-approved trusted private LAN panel, not a public

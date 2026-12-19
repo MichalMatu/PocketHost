@@ -1,17 +1,17 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-19
 purpose: Current FR-04 journey and deferred clean install gate
 ---
 
 # FR-04 — Fresh Install & User Journey
 
-FR-04A–C/D0 CLOSED_SCOPED; FR-04D OPEN. The owner previously authorized a one-time reset and physical installation on the selected A8 only. That authority is consumed; do not reset or reinstall it again. [Historical onboarding, diagnostics, exact UX exception and receipts](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md). Current state and next actions are solely in [handoff](HANDOFF_NEXT_CHAT.md).
+FR-04A–C/D0 CLOSED_SCOPED; FR-04D OPEN. The owner previously authorized a one-time reset and physical installation on the selected A8 only. That authority is consumed; do not reset or reinstall it again. [Historical onboarding, diagnostics, exact UX exception and receipts](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/FRESH_INSTALL_ACCEPTANCE.md). See [last verified state](HANDOFF_NEXT_CHAT.md) and [current queue](NEXT_STEPS.md#resume-here).
 
 ## FR-04D — Product journey
 
-Owner confirmed panel and private LAN, GitHub and current native Agent pairing. Actual API ON/OFF readback, three project creations and Static lifecycle passed. Use existing synthetic fixtures from handoff. Complete Node/Python source/stage/provision/runtime/health/logs/stop; owner UI confirmation; File Manager, terminal, monitoring and local backup/staging restore on test data. Quick/Named HTTPS only with separate applicable disposable hostname/account approval. No old data restoration, production migration, reboot or public panel.
+Owner confirmed panel and private LAN, GitHub and current native Agent pairing. Actual API ON/OFF readback, three project creations and Static lifecycle passed. Reuse the scoped Node/Python demo lifecycle evidence in the handoff. Check only missing owner-journey observations for source/stage/provision/runtime/health/logs/stop, owner UI confirmation, File Manager, terminal, monitoring and local backup/staging restore on test data. Quick/Named HTTPS only with separate applicable disposable hostname/account approval. No old data restoration, production migration, reboot or public panel.
 
 ## FR-04D3 — Complete Fresh Install / required runtime readiness
 

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-09
+last_reviewed: 2026-12-19
 purpose: Minimal guarded A8 code, QA and deployment discipline
 ---
 
@@ -9,7 +9,7 @@ purpose: Minimal guarded A8 code, QA and deployment discipline
 
 The owner granted standing approval for necessary **non-destructive** PocketHost tests, lint, formatting, typechecks, builds and guarded DEV deployments. This does not authorize customer-data operations, unrelated services, Local Agent upgrades, physical reboot, public/WAN changes, off-device transfers or destructive restore.
 
-The private `MichalMatu/local-agent:agent-control` transport is described in [Local Agent Termux](LOCAL_AGENT_TERMUX.md). All project code execution and source/UI QA run **only on the paired Samsung A8**, except the documented narrow, read-only Mac `scripts/test-lab` browser/GET scope. No Codex, Work, GitHub Actions or scheduled tasks.
+Use the [paired A8 transport](tooling/LOCAL_AGENT_FLOW.md). The A8 owns project execution, QA and deployment. Keep Mac observations within the [Test Lab contract](TEST_LAB.md). Chat Bridge resumes Dot only. No device scheduler.
 
 ## UX-LOCK after accepted closeout
 
@@ -46,9 +46,9 @@ through a verified same-source panel restart at `cbb16b7`.
 
 ## When runtime code changes again
 
-1. Fetch fresh `main`, ensure a clean isolated A8 QA checkout, confirm the actual deployed SHA, panel ownership, PID/start ticks, LAN HTTP, protected-service state and rollback eligibility. Never trust a historic live SHA.
+1. Pin public `main` for reference. Establish the exact private Standalone source separately. Ensure a clean registered A8 QA checkout, confirm the actual deployed SHA, panel ownership, PID/start ticks, LAN HTTP, protected-service state and rollback eligibility. Never trust a historic live SHA.
 2. Run relevant **separate** SHA-pinned A8 QA using `scripts/dev/verify-changed.mjs` and a verified ancestor, `--execute`, exact 40-hex `--approved-head` and selected `--approved-checks`. Available categories: `format,structure,boundaries,docs,markdown,root-lint,admin-lint,root-types,admin-types,node,ui,syntax`. Retain terminal receipts; use the smallest useful scope.
-3. For an accepted code candidate, publish **one** guarded A8 deploy task using `ops/termux/fast-flow.mjs --base=<verified-live-sha> --target=<exact-target-sha> --apply`. This command does **not** execute tests. Require terminal exact-SHA live owner/PID/ticks/HTTP and protected-service readback.
+3. For an accepted private Standalone candidate, follow the [paired stage and activation sequence](tooling/LOCAL_AGENT_FLOW.md#standard-development-flow) and the [latest receipt](HANDOFF_NEXT_CHAT.md#current-a8-state). Never substitute a public main deployment. Keep QA out of deployment. Require terminal exact-SHA live owner/PID/ticks/HTTP and protected-service readback.
 4. If a task is absent, UNKNOWN, interrupted or guard-failed, mark **HOLD**; never automatically replay or skip an unverified result. Do not overlap tasks on the same A8 resource.
 
 For the reviewed global `apps/admin/src/index.css` modification, pass `--reviewed-index-css` to the exact-SHA QA runner. The flag requires format, admin-types and UI checks, preserves all unrelated manual-review gates and reports `visualAcceptance: PENDING_BEFORE_AFTER`. Capture a matching read-only baseline before guarded deployment; run a separate A8 build and compare matching after screenshots before closing the UX change. The flag does not authorize stylesheet deletions or certify geometry.

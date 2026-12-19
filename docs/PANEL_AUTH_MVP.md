@@ -1,13 +1,13 @@
 ---
 status: implemented-scoped
 owner: core
-last_reviewed: 2026-12-14
+last_reviewed: 2026-12-19
 purpose: Current single-owner panel authentication and private development mode
 ---
 
 # FR-04D2 — PANEL-AUTH-MVP
 
-**DEPLOYED_SCOPED.** Owner confirmed panel recovery and selected login OFF; actual API admission verified in both modes. See [handoff](HANDOFF_NEXT_CHAT.md) for exact evidence and remaining owner acceptance. [Original implementation contract, superseded decisions and history](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/PANEL_AUTH_MVP.md).
+**DEPLOYED_SCOPED.** Owner confirmed panel recovery and selected login OFF; actual API admission verified in both modes. This records the earlier selection. Check the actual mode before use. [Remote owner access assessment](NEXT_STEPS.md#resume-here) remains separate from [live access changes](VALIDATION_FOLLOWUPS.md#blocked-work). [Original implementation contract, superseded decisions and history](https://github.com/MichalMatu/PocketHost/blob/c795109539a217e5233c1981b9e1d5e04e912f3e/docs/PANEL_AUTH_MVP.md).
 
 ## Work mode and boundaries
 

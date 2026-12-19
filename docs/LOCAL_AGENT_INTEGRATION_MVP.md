@@ -1,13 +1,13 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-19
 purpose: Bounded Local Agent integration MVP and acceptance
 ---
 
 # Local Agent Integration MVP
 
-**Current: CLOSED_SCOPED / ACCEPTED (13 December 2026).** A8 LIVE `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`. Owner activated bundled service in existing A8; independent legacy transport preserved. Real single-command E2E, exact local/remote receipt and panel count readback passed. Actual managed-only Pause, Stop, Start, Resume and byte-exact incremental raw console PASS. FR-03 release gates, guarded deployment and final readback PASS: both agents independently running, managed intake active, protected services unchanged, File Manager path protection and corrected 120 s pairing source verified. FR-04 Fresh Install and FR-05 whole-product acceptance remain separate and not yet authorized. See [current handoff](HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) and [release evidence](FINAL_RELEASE_ACCEPTANCE.md). The following retains approved scope.
+**CLOSED_SCOPED / ACCEPTED (13 December 2026).** A8 at acceptance `dfcfb1eb86bfd2150f80541c2f737b27bd3e57a4`. Owner activated bundled service in existing A8; independent legacy transport preserved. Real single-command E2E, exact local/remote receipt and panel count readback passed. Actual managed-only Pause, Stop, Start, Resume and byte-exact incremental raw console PASS. FR-03 release gates, guarded deployment and final readback PASS: both agents independently running, managed intake active, protected services unchanged, File Manager path protection and corrected 120 s pairing source verified. See [FR-04](FRESH_INSTALL_ACCEPTANCE.md) for current onboarding scope. FR-05 remains separate. See [Acceptance record](https://github.com/MichalMatu/PocketHost/blob/013591ef806a5c1f3b4bb6e301bd53a411c62424/docs/HANDOFF_NEXT_CHAT.md#local-agent-integration-mvp--deployed-scoped) and [release evidence](FINAL_RELEASE_ACCEPTANCE.md). The following retains approved scope.
 
 ## Goal and architecture
 

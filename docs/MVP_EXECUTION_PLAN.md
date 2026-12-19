@@ -1,7 +1,7 @@
 ---
 status: stable
 owner: product
-last_reviewed: 2026-12-15
+last_reviewed: 2026-12-19
 purpose: Concise accepted MVP features and evidence boundaries
 ---
 
@@ -25,11 +25,11 @@ purpose: Concise accepted MVP features and evidence boundaries
 
 ## Cloudflare CF-P01 — 12 December
 
-CLOSED_SCOPED / ACCEPTED: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Static real public HTTPS automated PASS; Node/Python manual owner acceptance PASS. Final read-only inventory found one active session per runtime; owner confirmed intentional retention; further Cloudflare packets remain separately gated.
+CLOSED_SCOPED / ACCEPTED: common temporary HTTPS publication path for Static, Node and Python. [Exact quality evidence](QUALITY_GATES.md#12-december--cf-p01-temporary-https-parity) and [acceptance boundary](https://github.com/MichalMatu/PocketHost/blob/013591ef806a5c1f3b4bb6e301bd53a411c62424/docs/HANDOFF_NEXT_CHAT.md#cf-p01--temporary-https-handoff). Static real public HTTPS automated PASS; Node/Python manual owner acceptance PASS. Final read-only inventory found one active session per runtime; owner confirmed intentional retention; further Cloudflare packets remain separately gated.
 
 ## Cloudflare CF-P02 — 12 December
 
-CLOSED_SCOPED / ACCEPTED: common Named publication for Static, Node and Python on one owned tunnel. Owner accepted three real HTTPS fixture markers, independent Static unpublish/republish and final shared UX. A8 LIVE `5c2c0d47bbdda9f4518bd0d0cc24ae4ad75fdfca`; focused QA, guarded deployment, Node HTTPS before/after, DNS/routing continuity and Static 3/3 visual checks PASS. Final inventory: three Quick sessions and one Node Named; Static/Python Named intentionally disabled. [Handoff](HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-closed-scoped), [evidence](QUALITY_GATES.md#12-december--cf-p02-named-publication-preflight). Ongoing HTTPS status refresh and expanded Lab recapture deferred; no production migration, full regression or recovery/endurance qualification implied.
+CLOSED_SCOPED / ACCEPTED: common Named publication for Static, Node and Python on one owned tunnel. Owner accepted three real HTTPS fixture markers, independent Static unpublish/republish and final shared UX. A8 LIVE `5c2c0d47bbdda9f4518bd0d0cc24ae4ad75fdfca`; focused QA, guarded deployment, Node HTTPS before/after, DNS/routing continuity and Static 3/3 visual checks PASS. Final inventory: three Quick sessions and one Node Named; Static/Python Named intentionally disabled. [Handoff](https://github.com/MichalMatu/PocketHost/blob/013591ef806a5c1f3b4bb6e301bd53a411c62424/docs/HANDOFF_NEXT_CHAT.md#cf-p02--named-publication-closed-scoped), [evidence](QUALITY_GATES.md#12-december--cf-p02-named-publication-preflight). Ongoing HTTPS status refresh and expanded Lab recapture deferred; no production migration, full regression or recovery/endurance qualification implied.
 
 ## Python Hosting scoped release — 10 December
 
@@ -37,7 +37,7 @@ Trusted Python Hosting is deployed on the A8 with a qualified Debian ARM64 guest
 
 ## Previous release acceptance — 9 December
 
-Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED. Final release QA at 4d7ace0: 237/237 files, 1465 PASS, 3 SKIP, zero ESLint warnings; guarded deployment, scoped browser readback and merged branch retirement PASS. The owner confirmed hands-on panel acceptance on 9 December; CL-01–07 are CLOSED_SCOPED. A8 QA/DEV ref synchronization and read-only panel preflight passed at `9b284294`. New development requires a separate authorized scope. See [final checklist](HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
+Historical private-LAN MVP acceptance remains valid within its recorded scope. ST-01–ST-04 stabilization is CLOSED_SCOPED. Final release QA at 4d7ace0: 237/237 files, 1465 PASS, 3 SKIP, zero ESLint warnings; guarded deployment, scoped browser readback and merged branch retirement PASS. The owner confirmed hands-on panel acceptance on 9 December; CL-01–07 are CLOSED_SCOPED. A8 QA/DEV ref synchronization and read-only panel preflight passed at `9b284294`. New development requires a separate authorized scope. See [final checklist](https://github.com/MichalMatu/PocketHost/blob/0838c2f725de80eccab48d273be6517fd4aa150b/docs/HANDOFF_NEXT_CHAT.md#final-clean-baseline-and-owner-acceptance--9-december). ST-02R is deferred to Companion/Shizuku, not a Basic Hosting gate. Physical reboot, off-device restore, WAN, and other separately gated operations remain outside routine QA.
 
 ## Functional audit follow-up
 

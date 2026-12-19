@@ -1,13 +1,13 @@
 ---
 status: active
 owner: product
-last_reviewed: 2026-12-17
-purpose: Ordered post-v1 backlog and scope boundaries
+last_reviewed: 2026-12-19
+purpose: Product direction, scoped acceptance and deferred work
 ---
 
 # PocketHost — post-v1 roadmap
 
-Use the [current handoff](HANDOFF_NEXT_CHAT.md) for active work and exact A8 evidence. [Complete historical plan and decisions](https://github.com/MichalMatu/PocketHost/blob/e54b246b63299b4345da47bfdbb356c1a68e573e/docs/ROADMAP.md) remain immutable; this page tracks current priority and deferred work.
+Only [Resume here](NEXT_STEPS.md#resume-here) orders work. The [handoff](HANDOFF_NEXT_CHAT.md) records A8 evidence. This page describes product scope and [historical decisions](https://github.com/MichalMatu/PocketHost/blob/e54b246b63299b4345da47bfdbb356c1a68e573e/docs/ROADMAP.md).
 
 ## Current state
 
@@ -15,8 +15,8 @@ CF-P01/02 accepted; CF-P03 closed scoped. CF-P04 migration and CF-P05 production
 
 ## Next owner UX packet and remaining MVP work
 
-1. Complete the selected panel UX batch; preserve UX-LOCK and reuse prior qualified checks. The Local Agent loading fix has a [separate guarded rollout](https://github.com/MichalMatu/pockethost-a8-agent/commit/b1e136a2ea1c1cb6a61ac93f381d13501f8cedd9).
-2. Keep the remaining FR-04D owner journey distinct: Python fixture lifecycle, Files, Terminal, monitoring, test-data recovery, real authenticated session and recovery. No replay of accepted Static/Node scenarios.
+1. For reproduced panel defects preserve UX-LOCK and reuse prior qualified checks. The Local Agent loading fix has a [separate guarded rollout](https://github.com/MichalMatu/pockethost-a8-agent/commit/b1e136a2ea1c1cb6a61ac93f381d13501f8cedd9).
+2. Keep the remaining FR-04D owner journey distinct: Files, Terminal, monitoring, test-data recovery, real authenticated session and recovery. Reuse the scoped Static, Node and Python evidence.
 3. FR-05 whole-product acceptance and physical clean-device qualification remain separate.
 4. Python GitHub Update is manual and deployed scoped. The PhotoMap read-only branch/preview check passed, but no staged live project update or automatic apply was qualified. Do not infer a newer revision from a different SHA.
 5. HLC P0 (00–04) and SSH Copy command accepted scoped. ULTRA FAST reused existing logical backup sizes and manual Node/Python release cleanup previews. Uniform totals and display-name rename are parked; portable export/import, duplication and automatic retention are separately gated. See [hosting lifecycle](HOSTING_LIFECYCLE_STORAGE.md).
@@ -36,7 +36,7 @@ Accepted in scope; historical evidence retained above.
 
 ## Next work packages — one task per chat
 
-Group the owner-selected fixes by surface; exact A8 verification before an owned standalone rollout. No full regression replay or docs-only deployment.
+The former per-chat limit is historical. Continue eligible rows from [Resume here](NEXT_STEPS.md#resume-here) in the same turn. Group the owner-selected fixes by surface; exact A8 verification before an owned standalone rollout. No full regression replay or docs-only deployment.
 
 ## Current owner-authorized work — Stabilization & Clean Baseline
 
@@ -72,7 +72,9 @@ S8 traffic qualified within scope; real traffic and S8B deferred. S9 selected im
 
 ## Deferred / separate owner scope
 
-CF-P04/05, TeleDrive, email routing, purchased domains, reboot G3, standalone updater and physical acceptance, public ingress/remote panel, Premium, off-device disaster recovery and external services. Do not alter live projects or protected services on routine consent.
+Remote owner access assessment is in the [queue](NEXT_STEPS.md#resume-here). Deployment remains subject to [panel limits](safety.md).
+
+CF-P04/05, TeleDrive, email routing, purchased domains, reboot G3, standalone updater and physical acceptance, live public ingress or remote panel activation, Premium, off-device disaster recovery and external services. Do not alter live projects or protected services on routine consent.
 
 ## Cross-sprint acceptance
 

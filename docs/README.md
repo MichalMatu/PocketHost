@@ -4,13 +4,15 @@ The current tree holds **maintained reference documents** only. Retired checkpoi
 
 ## Start and operate
 
+- [Dot and Chat Bridge](AUTONOMOUS_WORK.md), [universal wake text](https://github.com/MichalMatu/local-agent/blob/main/docs/WAKE_PROMPT.txt), [safety](safety.md), [queue](NEXT_STEPS.md#resume-here), [blocked work](VALIDATION_FOLLOWUPS.md#blocked-work).
+
 - [Clean installation on Termux](INSTALLATION.md), [final release acceptance](FINAL_RELEASE_ACCEPTANCE.md).
 - [Fresh Install acceptance](FRESH_INSTALL_ACCEPTANCE.md) — FR-04 owner-guided physical onboarding.
 - [Panel login and development access](PANEL_AUTH_MVP.md).
 
 - [Start here](START_HERE.md), [current handoff](HANDOFF_NEXT_CHAT.md), [MVP acceptance](MVP_EXECUTION_PLAN.md), [quality gates](QUALITY_GATES.md).
 - [Architecture](ARCHITECTURE.md), [code map](CODE_MAP.md), [module separation](MODULES.md).
-- [A8 Local Agent](LOCAL_AGENT_TERMUX.md), [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md), [guarded development](DEV_ITERATION.md), [documentation rules](AGENTS.md).
+- [A8 task flow](tooling/LOCAL_AGENT_FLOW.md), [Termux runtime](LOCAL_AGENT_TERMUX.md), [Local Agent Integration MVP](LOCAL_AGENT_INTEGRATION_MVP.md), [guarded development](DEV_ITERATION.md), [documentation rules](AGENTS.md).
 
 ## Detailed references
 
