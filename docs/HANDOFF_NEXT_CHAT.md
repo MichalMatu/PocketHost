@@ -13,9 +13,11 @@ purpose: Last verified state, scoped evidence and acceptance limits
 [Workflow](AUTONOMOUS_WORK.md) · [Queue](NEXT_STEPS.md#resume-here) ·
 [Blockers](VALIDATION_FOLLOWUPS.md#blocked-work).
 
-The last confirmed served revision at 14:05 UTC on 19 December is `90952a9dd50627044c624433a9bd3297e36e075b`,
+The last confirmed served revision at 14:41:24 UTC on 19 December is `90952a9dd50627044c624433a9bd3297e36e075b`,
 following `f8eb03586cf22b5b700a41ef08d0a60d16de79be`.
 This is private device source. Public main is a separate reference.
+The read-only witness matched the clean checkout, runit and gateway source markers,
+PID/start ticks and a served feature on HTTP 200. This was not a deployment.
 Check for newer [paired results](tooling/LOCAL_AGENT_FLOW.md) before acting.
 
 ## Current A8 state
@@ -34,6 +36,7 @@ active catalog. No real site, public route or DNS was changed.
   HTTP observations. A complete owner browser journey remains open.
 - [Incomplete backup handling](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-incomplete-backup-admission.md)
   was verified with an isolated failure fixture. Preserve existing backups.
+- [Scoped A8 monitoring verification](https://github.com/MichalMatu/pockethost-a8-agent/blob/450f478402faf84c62b8f1743badfc7b4d5bade1/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md#dot-continuation-live-ownership-and-monitoring) at 14:42:45 UTC confirmed the served route and read-only API. A disposable process appeared with unverified ownership and disappeared after exit. No browser or Files acceptance; the known Files fixture was inactive and no headless browser was found on the A8 PATH.
 - [Remote status scope](PANEL_AUTH_MVP.md#remote-access-assessment)
   separates local preview evidence from the still gated Internet pilot.
 
