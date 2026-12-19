@@ -34,9 +34,13 @@ that endpoint or to the development panel. Keep website publication separate.
   covers logout and stale forms on the prototype. The [pilot plan and local adapter test](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-18-remote-status-cloudflare-pilot-plan.md)
   cover synthetic requests on loopback. Neither proves installation in the
   served panel or a working external session.
-- The owner still needs to choose the access model. Keep live routing,
-  identity configuration and account changes behind [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
-  Continue private debugging independently.
+- The owner wants full administration from a regular browser with the existing
+  PocketHost login. A status-only preview does not satisfy this. The requested
+  public-hostname experience is not equivalent to the trusted-LAN origin or
+  hosted-site publication. Keep the existing panel/login and verify any separate
+  Internet-facing admission path before routing; do not make a generic website
+  proxy a trusted management origin. Live routing and identity configuration
+  remain behind [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
 
 ## Exit / handoff back
 
