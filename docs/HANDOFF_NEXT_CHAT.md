@@ -63,7 +63,7 @@ physical qualification and FR-05 remain distinct.
 
 ## PH-03 browser MVP
 
-Isolated A8 checks covered the two entry policies, a synthetic owner login and a disposable Static action over loopback. The English remote access card shares website domain fields and requires a subdomain. Neither adapter nor card is active in the served panel. The subsequent combined registered QA command stopped at the A8 memory limit; the exact candidate was staged, not deployed. A focused card diagnostic is queued. DNS, tunnels and the existing panel were not changed.
+Isolated A8 checks covered the two entry policies, a synthetic owner login and a disposable Static action over loopback. The English remote access card shares website domain fields and requires a subdomain. Neither adapter nor card is active in the served panel. The subsequent combined registered QA command stopped at the A8 memory limit; the exact candidate was staged, not deployed. The focused React interaction test for the English card passed under the existing memory budget. A separate A8 check is queued to verify Access assertions before the PocketHost session gate. Neither result qualifies a browser journey or actual Internet access. DNS, tunnels and the existing panel were not changed.
 
 ## Next bounded work
 
