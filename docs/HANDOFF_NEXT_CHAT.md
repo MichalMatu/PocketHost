@@ -33,6 +33,10 @@ was running; the Wi-Fi gateway was disabled. Restored the existing private
 Wi-Fi binding; the LAN panel returned HTTP 200 without a restart or change to
 Standalone source. [Private evidence](https://github.com/MichalMatu/pockethost-a8-agent/blob/fc817e2bcdfc6156c42eb4924ebcaaffb005cecd/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md#owner-reported-lan-outage). No public access changes.
 
+At 15:08:25 UTC fresh anonymous LAN requests to protected management APIs
+returned 401 after the owner changed the login mode. [Private evidence](https://github.com/MichalMatu/pockethost-a8-agent/blob/38807677ca018773e6b111e509e6d493dd2765f4/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md#local-sign-in-gate-after-owner-change).
+No account changes by the agent, and no separate test of a real authenticated session.
+
 ## Evidence and limits
 
 - [A8 MVP checks](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md)
