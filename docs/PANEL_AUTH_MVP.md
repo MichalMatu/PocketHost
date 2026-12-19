@@ -34,20 +34,19 @@ that endpoint or to the development panel. Keep website publication separate.
   covers logout and stale forms on the prototype. The [pilot plan and local adapter test](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-18-remote-status-cloudflare-pilot-plan.md)
   cover synthetic requests on loopback. Neither proves installation in the
   served panel or a working external session.
-- Owner rollout order: **private full administration first**, then a separate
-  browser-accessible public hostname protected by Cloudflare Access only after
-  outside-LAN acceptance of the private path. Keep one PocketHost account and
-  the existing sign-in; do not add a second login option to the UI.
-- Private candidate: one dedicated path from enrolled owner devices to the
-  single private panel address and port, not the full LAN. Confirm a supported,
-  always-on connector on the same LAN, and a client test device. Existing
-  website-publication connectors are not a substitute. See [Cloudflare's
-  private-network prerequisites](https://developers.cloudflare.com/cloudflare-one/setup/replace-vpn/device-to-network/).
-- Public follow-on: not yet selected for implementation. Keep the admission
-  path separate from hosted sites and the raw DEV/LAN endpoint. The status-only
-  prototype does not qualify full administration. Do not route before the
-  dedicated origin, explicit scope and admission tests are verified. See
-  [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
+- The owner paused the private-device wizard. Start with one browser login
+  and the existing owner account. On the trusted LAN, the local requirement may
+  be optional. On the separate remote entry, a verified PocketHost session
+  is always required for protected requests, regardless of the LAN switch.
+- The exact A8 source audit confirmed that the current development binding is
+  shared across existing admin gateways and terminal admission. Reuse the
+  login view, not that admission decision. The remote HTTPS cookie is Secure
+  and restricted to the admin host; website publication stays independent.
+- Qualify with synthetic data first, default off and loopback only. Protect all
+  management API reads/writes; keep terminal, account recovery and access-mode
+  changes local until separately qualified. The existing read-only status proof
+  is not a full-panel browser test. The Internet-facing path stays behind a
+  dedicated Cloudflare Access entry and the [PH-WAN gate](VALIDATION_FOLLOWUPS.md#blocked-work).
 
 ## Exit / handoff back
 
