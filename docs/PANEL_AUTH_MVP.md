@@ -34,13 +34,20 @@ that endpoint or to the development panel. Keep website publication separate.
   covers logout and stale forms on the prototype. The [pilot plan and local adapter test](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-18-remote-status-cloudflare-pilot-plan.md)
   cover synthetic requests on loopback. Neither proves installation in the
   served panel or a working external session.
-- The owner wants full administration from a regular browser with the existing
-  PocketHost login. A status-only preview does not satisfy this. The requested
-  public-hostname experience is not equivalent to the trusted-LAN origin or
-  hosted-site publication. Keep the existing panel/login and verify any separate
-  Internet-facing admission path before routing; do not make a generic website
-  proxy a trusted management origin. Live routing and identity configuration
-  remain behind [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
+- Owner rollout order: **private full administration first**, then a separate
+  browser-accessible public hostname protected by Cloudflare Access only after
+  outside-LAN acceptance of the private path. Keep one PocketHost account and
+  the existing sign-in; do not add a second login option to the UI.
+- Private candidate: one dedicated path from enrolled owner devices to the
+  single private panel address and port, not the full LAN. Confirm a supported,
+  always-on connector on the same LAN, and a client test device. Existing
+  website-publication connectors are not a substitute. See [Cloudflare's
+  private-network prerequisites](https://developers.cloudflare.com/cloudflare-one/setup/replace-vpn/device-to-network/).
+- Public follow-on: not yet selected for implementation. Keep the admission
+  path separate from hosted sites and the raw DEV/LAN endpoint. The status-only
+  prototype does not qualify full administration. Do not route before the
+  dedicated origin, explicit scope and admission tests are verified. See
+  [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work).
 
 ## Exit / handoff back
 
