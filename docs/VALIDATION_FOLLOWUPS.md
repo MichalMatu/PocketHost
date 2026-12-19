@@ -15,7 +15,7 @@ the trigger changes. A blocked rollout leaves local investigation open.
 
 | ID / owner | Blocker | Reopen when |
 | --- | --- | --- |
-| PH-WAN / owner | [Panel access](PANEL_AUTH_MVP.md) covers a private LAN. Hosted-site HTTPS acceptance does not qualify public administration. | Owner selects the access model and explicitly authorizes any required live network or login changes. Verify admission, rejection, rollback and recovery before exposure. |
+| PH-WAN / owner | [Panel access](PANEL_AUTH_MVP.md) covers a private LAN. Hosted-site HTTPS acceptance does not qualify public administration. | For full administration, first verify local login enforcement after the owner enables it. Owner selects the access model and explicitly authorizes necessary live network changes. Verify admission, rejection, rollback and recovery before exposure. |
 | FR-04D / owner | [Owner journey](FRESH_INSTALL_ACCEPTANCE.md) includes actual login and recovery. Synthetic app tests cover only their own lifecycle. | Owner performs the remaining account-specific actions and supplies the observation. Continue authorized private checks independently. |
 | PH-04 browser / DEV | The A8 monitoring route/API were verified, but no browser view was captured. The known disposable Files fixture was inactive, and no headless browser was found on the A8 PATH. | A verified disposable Files/recovery fixture and an observer allowed by the [Test Lab contract](TEST_LAB.md) can read the exact served revision. Do not use live owner data. |
 | FR-04D3 / device | [Physical clean installation](FRESH_INSTALL_ACCEPTANCE.md) deferred. The earlier reset authority was consumed. | A separate authorized clean-device window and exact target are available. Never reset this A8 to clear a blocker. |

@@ -14,14 +14,14 @@ purpose: Only active execution queue for PocketHost
 
 **PH-04 scoped HTTP/API evidence recorded; browser evidence still open.**
 The last A8 read-only witness matched the [served DEV revision](HANDOFF_NEXT_CHAT.md).
-No current defect was confirmed and the existing remote-access assessment is
-unchanged. Do not repeat these checks on an unchanged wake.
+The reported local panel outage was [resolved on the existing private Wi-Fi](HANDOFF_NEXT_CHAT.md#current-a8-state).
+No code defect was established. Do not repeat these checks on an unchanged wake.
 
 | ID | Next action | Done when |
 | --- | --- | --- |
 | PH-04 | When a verified disposable Files/recovery fixture and scoped browser observer are available, capture one private owner-journey read-only browser observation. Use the existing [Test Lab contract](TEST_LAB.md) where applicable. Do not use an owner project or install browser packages to fill this gap. | Record exact served revision, expected and observed browser state, and any blocker. No restore of real projects. |
 | PH-01 → PH-02 | On a new device receipt, user symptom or regression, reconcile current Standalone HEAD, owned process and served identity in the addressed A8 queue. Reproduce only a concrete defect on a disposable fixture, then apply the smallest fix and run [mapped checks](DEV_ITERATION.md). | Record exact evidence. For runtime changes verify guarded activation, actual served behavior and unchanged protected services. |
-| PH-03 | Reopen only on new evidence or an owner decision under [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work). Keep the existing [local prototype evidence](PANEL_AUTH_MVP.md#remote-access-assessment). | No repeated local prototype tests, remote configuration or exposure on an unchanged baseline. |
+| PH-03 | The owner wants to continue with remote access after enabling local administrator login. When the owner confirms the change, verify that a fresh anonymous LAN request to a protected API is denied. Retain the [local prototype evidence](PANEL_AUTH_MVP.md#remote-access-assessment). | Record the local auth check separately from the access model and exact live authorization under [PH-WAN](VALIDATION_FOLLOWUPS.md#blocked-work). No remote configuration or exposure yet. |
 
 ## Scope and method
 

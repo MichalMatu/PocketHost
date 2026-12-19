@@ -28,6 +28,11 @@ The terminal result confirmed pinned Static GitHub v1 → v2 → v1 on one
 disposable site, unchanged process, stale request refusal and unchanged
 active catalog. No real site, public route or DNS was changed.
 
+An owner-reported LAN outage was resolved at 14:51:31 UTC. The owned panel
+was running; the Wi-Fi gateway was disabled. Restored the existing private
+Wi-Fi binding; the LAN panel returned HTTP 200 without a restart or change to
+Standalone source. [Private evidence](https://github.com/MichalMatu/pockethost-a8-agent/blob/fc817e2bcdfc6156c42eb4924ebcaaffb005cecd/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md#owner-reported-lan-outage). No public access changes.
+
 ## Evidence and limits
 
 - [A8 MVP checks](https://github.com/MichalMatu/pockethost-a8-agent/blob/45855eb2fa8a8c119b9f894e7da31e5359ec02fe/docs/checkpoints/2026-12-19-mvp-sequential-acceptance.md)
