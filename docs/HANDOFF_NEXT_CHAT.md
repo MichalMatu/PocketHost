@@ -61,6 +61,10 @@ Recheck actual mode without credentials. [Website HTTPS](CLOUDFLARE_ROADMAP.md)
 does not establish remote administration. The [owner journey](FRESH_INSTALL_ACCEPTANCE.md),
 physical qualification and FR-05 remain distinct.
 
+## PH-03 browser MVP
+
+Isolated A8 checks covered the two entry policies, a synthetic owner login and a disposable Static action over loopback. The English remote access card shares website domain fields and requires a subdomain. Neither adapter nor card is active in the served panel. The subsequent combined registered QA command stopped at the A8 memory limit; the exact candidate was staged, not deployed. A focused card diagnostic is queued. DNS, tunnels and the existing panel were not changed.
+
 ## Next bounded work
 
 Only [Resume here](NEXT_STEPS.md#resume-here) selects the next action.
