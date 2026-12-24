@@ -15,6 +15,8 @@ purpose: Sole active execution queue; owner freeze after two services and Cloudf
 
 **CLOSED / owner pause (24 December, 01:05 CET):** both production services and owner admin availability verified on A8 and public HTTPS; Cloudflare reconciliation and scoped safe storage cleanup complete. No active executor work. Await the owner's next explicit development scope. Do not autonomously reopen any historical plan.
 
+**First development priority on owner-authorized resumption (24 December):** [shared AI/developer tool catalog](ROADMAP.md#tool-catalog-first). Begin with the existing operation inventory and a compact action manifest/read-only prototypes for low-capability models; expand through existing guarded workflows only. This is the next direction, not permission to start code, live operations or a new test cycle now.
+
 | Order | Acceptance and next action |
 | --- | --- |
 | 1 — PhotoMap media | DONE: all 2,196 media files / 4,238,560,670 bytes transferred through scoped authenticated USB and independently rehashed. No Download duplicate. Card had incompatible partition map. USB debugging is temporary; owner disables after all required data transfer. |
