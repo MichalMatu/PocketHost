@@ -1,0 +1,10 @@
+import { WorkspaceNavigation } from "@/components/workspace-navigation"
+import { diagnosticServices } from "@/config/service-workspaces"
+
+const items = [
+  ...diagnosticServices.map(item => ({ label: item.title, to: item.url })),
+]
+
+export function ServiceNavigation({ active }: { active: string }) {
+  return <WorkspaceNavigation label="Service sections" items={items} active={active} />
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krótki koszyk | PocketHost</title>
+<style>
+:root{font:1rem system-ui;background:#fff2da;color:#33281f}
+main{max-width:34rem;margin:8vh auto;padding:1.5rem}
+input,button{font:inherit;padding:.55rem;border:1px solid #82654b;border-radius:.4rem;background:#fffaf0;color:inherit}
+form,li{display:flex;align-items:center;justify-content:space-between;gap:.45rem;margin:.4rem 0}
+#entry{width:100%;min-width:0}ul{padding:0}li{padding:.4rem;border-bottom:1px solid #e8ceb1}
+</style>
+<main>
+<p>POCKETHOST · PYTHON</p>
+<h1>Krótki koszyk</h1>
+<p>Lista zakupów zapisana tylko w tej przeglądarce.</p>
+<form><input id="entry" aria-label="Produkt" maxlength="80" placeholder="np. chleb razowy" required><button>Dodaj</button></form>
+<p id="count" role="status"></p><ul id="items"></ul>
+</main>
+<script>
+const key = 'pockethost-shopping-v1';
+const items = document.querySelector('#items');
+const input = document.querySelector('#entry');
+let list = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  if (Array.isArray(saved)) list = saved.filter(item => typeof item?.name === 'string').slice(0, 100);
+} catch {}
+function render() {
+  items.replaceChildren();
+  document.querySelector('#count').textContent = 'Do kupienia: ' + list.filter(item => !item.done).length;
+  list.forEach((item, index) => {
+    const row = document.createElement('li');
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    const remove = document.createElement('button');
+    box.type = 'checkbox'; box.checked = item.done;
+    box.onchange = () => { item.done = box.checked; save(); };
+    label.append(box, ' ' + item.name);
+    remove.textContent = 'Usuń';
+    remove.setAttribute('aria-label', 'Usuń: ' + item.name);
+    remove.onclick = () => { list.splice(index, 1); save(); input.focus(); };
+    row.append(label, remove); items.append(row);
+  });
+}
+function save() {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+  render();
+}
+document.querySelector('form').onsubmit = event => {
+  event.preventDefault();
+  const name = input.value.trim();
+  if (name && list.length < 100) { list.push({ name, done: false }); input.value = ''; save(); }
+  input.focus();
+};
+render();
+</script>
+</html>

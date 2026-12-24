@@ -1,0 +1,188 @@
+import * as React from "react"
+import { ChevronDown } from "lucide-react"
+import { StandardPageLayout } from "@/components/layouts/standard-page-layout"
+import { RefreshStatus } from "@/components/refresh-status"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AndroidActionButton } from "@/app/shizuku/android-action-button"
+import { ShizukuNavigation } from "@/app/shizuku/shizuku-page-support"
+import { BrightnessModeControl } from "./brightness-mode-control"
+import {
+  parseShizukuStatus, parseShizukuSystem,
+  type ShizukuStatus, type ShizukuSystem,
+} from "@/lib/shizuku-schema"
+
+const timeoutOptions = [
+  { value: "15000", label: "15 seconds" },
+  { value: "30000", label: "30 seconds" },
+  { value: "60000", label: "1 minute" },
+  { value: "120000", label: "2 minutes" },
+  { value: "300000", label: "5 minutes" },
+  { value: "600000", label: "10 minutes" },
+  { value: "1800000", label: "30 minutes" },
+  { value: "3600000", label: "60 minutes" },
+]
+
+function timeoutLabel(ms: number | null | undefined) {
+  if (ms == null) return "Unavailable"
+  if (ms >= 60000 && ms % 60000 === 0) return ms / 60000 + " min"
+  return ms % 1000 === 0 ? ms / 1000 + " sec" : ms + " ms"
+}
+
+async function readSnapshot(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(url, {
+    method: "GET", cache: "no-store", credentials: "same-origin", signal,
+  })
+  if (!response.ok) throw new Error("HTTP " + response.status)
+  return response.json() as Promise<unknown>
+}
+
+export default function PhoneSettingsPage() {
+  const [status, setStatus] = React.useState<ShizukuStatus | null>(null)
+  const [system, setSystem] = React.useState<ShizukuSystem | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [error, setError] = React.useState<string | null>(null)
+  const [refreshKey, setRefreshKey] = React.useState(0)
+  const [brightnessDraft, setBrightnessDraft] = React.useState("")
+  const [timeoutDraft, setTimeoutDraft] = React.useState("")
+
+  React.useEffect(() => {
+    const controller = new AbortController()
+    const signal = controller.signal
+    const load = async () => {
+      let readingSettings = false
+      try {
+        const verified = parseShizukuStatus(await readSnapshot(
+          "/api/v1/shizuku/status",
+          AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+        ))
+        if (signal.aborted) return
+        setStatus(verified)
+        if (!verified.connected) {
+          setError("PocketHost Companion disconnected.")
+          return
+        }
+        if (!verified.authorized) {
+          setError("Shizuku authorization required.")
+          return
+        }
+        readingSettings = true
+        // Existing typed snapshot includes settings; future Companion versions can
+        // expose a smaller settings-only endpoint without changing these controls.
+        const snapshot = parseShizukuSystem(await readSnapshot(
+          "/api/v1/shizuku/system",
+          AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+        ))
+        if (!signal.aborted) setSystem(snapshot)
+      } catch {
+        if (!signal.aborted) setError(readingSettings
+          ? "Display settings unavailable."
+          : "Android bridge unavailable.")
+      } finally {
+        if (!signal.aborted) setLoading(false)
+      }
+    }
+    void load()
+    return () => controller.abort()
+  }, [refreshKey])
+
+  const connected = !loading && !error && status?.connected === true &&
+    status.authorized === true && system != null
+  const currentBrightness = system?.settings.brightness ?? null
+  const currentTimeout = system?.settings.screenTimeoutMs ?? null
+  const sample = system?.observedAt
+  const selectedBrightness = brightnessDraft || String(currentBrightness ?? 128)
+  const currentLabel = connected ? "Current" : "Last reported"
+
+  function refreshValues() {
+    setLoading(true)
+    setError(null)
+    setStatus(null)
+    setRefreshKey(key => key + 1)
+  }
+  function brightnessSaved() {
+    setBrightnessDraft("")
+    refreshValues()
+  }
+  function timeoutSaved() {
+    setTimeoutDraft("")
+    refreshValues()
+  }
+
+  return (
+    <StandardPageLayout title="Android & Shizuku" onRefresh={refreshValues} refreshDisabled={loading} refreshPending={loading}>
+      <ShizukuNavigation section="phone-settings" />
+      <div id="android-module-panel" role="tabpanel" aria-labelledby="android-tab-phone-settings" className="space-y-4 md:space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle><h2>Display & screen</h2></CardTitle>
+            <RefreshStatus pageRead pending={loading}>
+              {error || (loading ? <span className="sr-only">Checking display settings…</span> :
+                connected ? "Display settings verified" + (sample ? " · " + new Date(sample).toLocaleTimeString() : "") :
+                "Display settings unavailable.")}
+              {system?.settings.airplaneMode != null && <span className="text-xs">· Airplane mode: {system.settings.airplaneMode ? "On" : "Off"}</span>}
+            </RefreshStatus>
+          </CardHeader>
+          <CardContent>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
+                <div className="space-y-1">
+                  <h3 className="font-medium">Brightness</h3>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">{currentLabel}:{" "}
+                    <span className="font-medium tabular-nums text-foreground">
+                      {currentBrightness == null ? "Not verified" : currentBrightness + " / 255"}
+                    </span>
+                  </p>
+                  <label className="block text-sm" htmlFor="android-brightness">
+                    Brightness to set: <span className="font-medium tabular-nums">{!connected && currentBrightness == null && !brightnessDraft ? "—" : selectedBrightness + " / 255"}</span>
+                  </label>
+                  <input id="android-brightness" aria-label="Set screen brightness"
+                    type="range" min={0} max={255} step={1} value={selectedBrightness}
+                    className="block h-9 w-full accent-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!connected} onChange={event => setBrightnessDraft(event.target.value)} />
+                  {brightnessDraft !== "" &&
+                    <AndroidActionButton action="brightness" value={brightnessDraft} disabled={!connected}
+                      onSuccess={brightnessSaved}>Save brightness</AndroidActionButton>}
+                </div>
+                <BrightnessModeControl connected={connected} onValuesChanged={refreshValues} />
+                <p className="text-xs text-muted-foreground">
+                  Adaptive brightness can override the stored level.
+                </p>
+              </section>
+
+              <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
+                <div className="space-y-1">
+                  <h3 className="font-medium">Screen timeout</h3>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm text-muted-foreground">{currentLabel}:{" "}
+                    <span className="font-medium text-foreground">{currentTimeout == null
+                      ? "Not verified" : timeoutLabel(currentTimeout)}</span>
+                  </p>
+                  <label htmlFor="android-timeout" className="block text-sm">New timeout</label>
+                  <div className="relative">
+                    <select id="android-timeout" aria-label="Set screen timeout"
+                      className="h-9 w-full appearance-none rounded-lg border border-input bg-background px-3 pr-9 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
+                      value={timeoutDraft} disabled={!connected}
+                      onChange={event => setTimeoutDraft(event.target.value)}>
+                      <option value="">Choose a timeout</option>
+                      {timeoutOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  </div>
+                  {timeoutDraft !== "" &&
+                    <AndroidActionButton action="timeout" value={timeoutDraft} disabled={!connected}
+                      onSuccess={timeoutSaved}>Save timeout</AndroidActionButton>}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Changes require Save timeout; Android may enforce its own limits.
+                </p>
+              </section>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </StandardPageLayout>
+  )
+}

@@ -1,0 +1,40 @@
+import { useState, useRef, type ReactNode } from "react"
+import { WorkspaceCard } from "@/components/project-workspace"
+import { archiveBlockedHint, ProjectManagementActions } from "../../hosting/project-management-actions"
+import { archivePythonProject, type PythonProject, type PythonCatalog } from "./python-project-client"
+
+export function PythonArchivePanel({ project, token, enabled, onBusy, onArchived, stopAction, refreshVersion }: {
+  project: PythonProject; token: string; enabled: boolean; onBusy: (busy: boolean) => void
+  onArchived: (catalog: PythonCatalog) => void; stopAction?: ReactNode; refreshVersion: number
+}) {
+  const [failure, setFailure] = useState<{ version: number; message: string } | null>(null)
+  const flight = useRef(false)
+  const unprovisioned = project.state === "not-provisioned" && project.activeRelease === null && project.port === null
+  const stopped = project.state === "stopped" && project.activeRelease !== null && project.port !== null
+  const operationFailed = failure?.version === refreshVersion
+  const blocked = !enabled || (!unprovisioned && !stopped) || operationFailed
+  const canCheckRuntime = stopAction && project.activeRelease !== null &&
+    (project.state === "unknown" || project.state === "running")
+  const blockedReason = !enabled || operationFailed || !blocked ? null :
+    archiveBlockedHint(canCheckRuntime ? project.state : null, Boolean(canCheckRuntime))
+  const run = async () => {
+    if (blocked || flight.current) return
+    flight.current = true
+    onBusy(true)
+    try {
+      onArchived(await archivePythonProject(project, token))
+    } catch (cause) {
+      setFailure({ version: refreshVersion, message: cause instanceof Error ? cause.message :
+        "Project operation unconfirmed. Refresh the catalog before continuing." })
+    }
+    finally { flight.current = false; onBusy(false) }
+  }
+  return <WorkspaceCard title="Project management">
+    {canCheckRuntime && stopAction}
+    <ProjectManagementActions name={project.name} archiveTitle="Archive Python project"
+      scope={JSON.stringify([project.id, project.name, project.createdAt, project.state, project.candidateRelease, project.activeRelease, project.port, token, refreshVersion])}
+      enabled={!blocked} disabledReason={blockedReason}
+      onArchive={run} />
+    {operationFailed && <p role="alert" className="text-sm text-destructive">{failure.message}</p>}
+  </WorkspaceCard>
+}

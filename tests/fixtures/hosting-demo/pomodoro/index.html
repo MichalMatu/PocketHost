@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro | PocketHost</title>
+<style>
+:root{color-scheme:dark;font:1rem system-ui;background:#101b24;color:#eef6fa}
+main{max-width:34rem;margin:10vh auto;padding:1.5rem}
+output{display:block;font:700 clamp(4rem,20vw,8rem)/1.2 system-ui;font-variant-numeric:tabular-nums;color:#91e7bd}
+button{font:inherit;padding:.65rem .9rem;margin:.25rem;border-radius:.5rem;border:1px solid #91e7bd;background:#182b36;color:inherit}
+</style>
+<main>
+<p>POCKETHOST · NODE.JS</p>
+<h1>Pomodoro</h1>
+<p>25 minut na jedną rzecz. Potem 5 minut przerwy.</p>
+<output id="clock" aria-label="Pozostały czas">25:00</output>
+<div><button id="toggle">Start</button><button id="work">Skupienie</button><button id="rest">Przerwa</button></div>
+<p id="status" role="status">Tryb skupienia</p>
+</main>
+<script>
+const clock = document.querySelector('#clock');
+const toggle = document.querySelector('#toggle');
+const status = document.querySelector('#status');
+let remaining = 25 * 60, end = null;
+function render() {
+  const seconds = end === null ? remaining : Math.max(0, Math.ceil((end - Date.now()) / 1000));
+  clock.value = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+  if (end !== null && seconds === 0) {
+    end = null; remaining = 0; toggle.textContent = 'Start'; toggle.disabled = true;
+    status.textContent = 'Czas minął. Wybierz kolejny tryb.';
+  }
+}
+function select(seconds, message) {
+  remaining = seconds; end = null; status.textContent = message;
+  toggle.disabled = false; toggle.textContent = 'Start'; render();
+}
+toggle.onclick = () => {
+  if (end === null) { end = Date.now() + remaining * 1000; toggle.textContent = 'Pauza'; }
+  else { remaining = Math.max(1, Math.ceil((end - Date.now()) / 1000)); end = null; toggle.textContent = 'Wznów'; }
+  render();
+};
+document.querySelector('#work').onclick = () => select(1500, 'Tryb skupienia');
+document.querySelector('#rest').onclick = () => select(300, 'Krótka przerwa');
+setInterval(render, 250);
+</script>
+</html>

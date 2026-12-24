@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kostka pomysłów | PocketHost</title>
+<style>
+:root{font:1rem system-ui;color:#251a35;background:#f3eaff}
+main{max-width:36rem;margin:10vh auto;padding:1.5rem}
+button{font:inherit;padding:.7rem 1rem;border-radius:.5rem;border:1px solid #55367c;color:inherit;background:white}
+output{display:block;font-size:1.8rem;margin:1.3rem 0;min-height:4rem}
+</style>
+<main>
+<p>POCKETHOST · STATIC</p>
+<h1>Kostka pomysłów</h1>
+<p>Jedna mała rzecz, którą możesz zrobić w dziesięć minut.</p>
+<output id="idea">Naciśnij przycisk, żeby wylosować pomysł.</output>
+<button id="roll">Rzuć kostką</button>
+</main>
+<script>
+const ideas = ['Zapisz trzy pomysły na weekend.', 'Wyjdź na krótki spacer bez telefonu.',
+  'Uporządkuj jeden folder zdjęć.', 'Zrób zdjęcie czegoś zwyczajnego z nietypowego kąta.',
+  'Zrób herbatę i przeczytaj dwie strony książki.', 'Zapisz jedną rzecz, którą od dawna odkładasz.'];
+let last = -1;
+document.querySelector('#roll').onclick = () => {
+  const choices = ideas.map((_, index) => index).filter(index => index !== last);
+  last = choices[Math.floor(Math.random() * choices.length)];
+  document.querySelector('#idea').value = ideas[last];
+};
+</script>
+</html>

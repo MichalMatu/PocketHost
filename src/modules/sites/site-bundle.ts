@@ -1,0 +1,142 @@
+import {
+  safeName,
+  validateSiteBundle,
+  type SiteBundleFile,
+} from '../../shared/static-site-bundle-validation.ts';
+export {
+  validateSiteBundle,
+  type SiteBundleFile,
+} from '../../shared/static-site-bundle-validation.ts';
+import { inflateRawSync } from 'node:zlib';
+import {
+  siteCrc32,
+  MAX_SITE_BYTES,
+  MAX_SITE_FILES,
+  MAX_SITE_FILE_BYTES,
+} from '../../shared/static-site-assets.ts';
+
+export {
+  MAX_SITE_BYTES,
+  MAX_SITE_FILES,
+  MAX_SITE_FILE_BYTES,
+} from '../../shared/static-site-assets.ts';
+// Bounded ZIP transport overhead above the 8 MiB extracted site limit.
+export const MAX_UPLOAD_BYTES = 9 * 1024 * 1024;
+/** Parse only bounded classic ZIP with central directory; never shell out or extract paths. */
+export function decodeSiteZip(zip: Buffer): SiteBundleFile[] {
+  if (!Buffer.isBuffer(zip) || zip.length > MAX_UPLOAD_BYTES || zip.length < 22)
+    throw new RangeError('Invalid or oversized ZIP');
+  let eocd = -1;
+  for (let i = zip.length - 22; i >= Math.max(0, zip.length - 65557); i--) {
+    if (zip.readUInt32LE(i) === 0x06054b50 && i + 22 + zip.readUInt16LE(i + 20) === zip.length) {
+      eocd = i;
+      break;
+    }
+  }
+  if (
+    eocd < 0 ||
+    zip.readUInt16LE(eocd + 4) !== 0 ||
+    zip.readUInt16LE(eocd + 6) !== 0 ||
+    zip.readUInt16LE(eocd + 8) !== zip.readUInt16LE(eocd + 10)
+  )
+    throw new RangeError('Unsupported ZIP archive');
+  const count = zip.readUInt16LE(eocd + 10);
+  const centralSize = zip.readUInt32LE(eocd + 12);
+  const offset = zip.readUInt32LE(eocd + 16);
+  if (
+    !count ||
+    count > MAX_SITE_FILES + 30 ||
+    centralSize === 0xffffffff ||
+    offset === 0xffffffff ||
+    offset + centralSize > eocd
+  )
+    throw new RangeError('ZIP directory out of range');
+  const files: SiteBundleFile[] = [];
+  let cursor = offset;
+  let extracted = 0;
+  for (let index = 0; index < count; index++) {
+    if (cursor + 46 > offset + centralSize || zip.readUInt32LE(cursor) !== 0x02014b50)
+      throw new RangeError('Invalid ZIP directory entry');
+    const flags = zip.readUInt16LE(cursor + 8);
+    const method = zip.readUInt16LE(cursor + 10);
+    const expectedCrc = zip.readUInt32LE(cursor + 16);
+    const compressed = zip.readUInt32LE(cursor + 20);
+    const expanded = zip.readUInt32LE(cursor + 24);
+    const nameLen = zip.readUInt16LE(cursor + 28);
+    const extraLen = zip.readUInt16LE(cursor + 30);
+    const commentLen = zip.readUInt16LE(cursor + 32);
+    const mode = zip.readUInt32LE(cursor + 38) >>> 16;
+    const location = zip.readUInt32LE(cursor + 42);
+    const next = cursor + 46 + nameLen + extraLen + commentLen;
+    if (
+      next > offset + centralSize ||
+      flags & 1 ||
+      flags & 0x40 ||
+      ![0, 8].includes(method) ||
+      compressed === 0xffffffff ||
+      expanded === 0xffffffff ||
+      expanded > MAX_SITE_FILE_BYTES ||
+      location >= offset ||
+      (mode & 0o170000) === 0o120000
+    )
+      throw new RangeError('Unsupported or unsafe ZIP entry');
+    const filename = zip.toString('utf8', cursor + 46, cursor + 46 + nameLen);
+    cursor = next;
+    if (filename.endsWith('/')) continue;
+    safeName(filename);
+    if (location + 30 > offset || zip.readUInt32LE(location) !== 0x04034b50)
+      throw new RangeError('Invalid ZIP local header');
+    if (zip.readUInt16LE(location + 8) !== method)
+      throw new RangeError('ZIP compression header mismatch');
+    const localLen = zip.readUInt16LE(location + 26);
+    const localExtra = zip.readUInt16LE(location + 28);
+    const begin = location + 30 + localLen + localExtra;
+    if (
+      begin + compressed > offset ||
+      zip.toString('utf8', location + 30, location + 30 + localLen) !== filename
+    )
+      throw new RangeError('ZIP local entry out of bounds');
+    extracted += expanded;
+    if (extracted > MAX_SITE_BYTES || files.length >= MAX_SITE_FILES)
+      throw new RangeError('ZIP extraction budget exceeded');
+    const bytes =
+      method === 0
+        ? Buffer.from(zip.subarray(begin, begin + compressed))
+        : inflateRawSync(zip.subarray(begin, begin + compressed), {
+            maxOutputLength: MAX_SITE_FILE_BYTES + 1,
+          });
+    if (bytes.length !== expanded || siteCrc32(bytes) !== expectedCrc)
+      throw new RangeError('ZIP data integrity mismatch');
+    files.push({ name: filename, bytes });
+  }
+  if (cursor !== offset + centralSize) throw new RangeError('Unexpected ZIP directory content');
+  return validateSiteBundle(files);
+}
+
+/** Browser folder picker sends only bounded base64 assets, never host paths. */
+export function decodeSiteFolder(value: unknown): SiteBundleFile[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new RangeError('Invalid folder payload');
+  const root = value as Record<string, unknown>;
+  if (
+    Object.keys(root).length !== 1 ||
+    !Array.isArray(root.files) ||
+    root.files.length > MAX_SITE_FILES
+  )
+    throw new RangeError('Invalid folder file list');
+  const files = root.files.map((record: unknown) => {
+    if (!record || typeof record !== 'object' || Array.isArray(record))
+      throw new RangeError('Invalid folder file');
+    const item = record as Record<string, unknown>;
+    if (
+      Object.keys(item).length !== 2 ||
+      typeof item.name !== 'string' ||
+      typeof item.base64 !== 'string' ||
+      item.base64.length > MAX_SITE_FILE_BYTES * 1.4 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(item.base64)
+    )
+      throw new RangeError('Invalid base64 asset');
+    return { name: safeName(item.name), bytes: Buffer.from(item.base64, 'base64') };
+  });
+  return validateSiteBundle(files);
+}
