@@ -39,4 +39,4 @@ Former documentation-only module scopes are recorded in [module ownership](MODUL
 
 ## Historical evidence
 
-[Retained evidence index](checkpoints/README.md) and the pre-cleanup documentation snapshot (pre-v1 record retired). Preserve immutable Git commit history; do not squash the release audit trail.
+[Retained evidence index](checkpoints/README.md) contains scoped results retained in v1. Pre-v1 public Git history was deliberately retired; private operational evidence is not published.

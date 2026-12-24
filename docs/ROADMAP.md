@@ -2,47 +2,33 @@
 status: deferred-reference
 owner: product
 last_reviewed: 2026-12-24
-purpose: Product direction and parked development backlog; not execution authority
+purpose: Product direction and prioritized post-v1 proposals; not execution authority
 ---
 
 # PocketHost — post-v1 roadmap
 
-Only [Resume here](NEXT_STEPS.md#resume-here) orders work. The [handoff](HANDOFF_NEXT_CHAT.md) records verified live state. Owner cutline 23 December, 23:43 CET: complete IleStoi and PhotoMap on A8, reconcile Cloudflare, then pause code changes. Additional development direction will come from the owner.
+The MVP runs two actual services on Android. The next product direction should emphasize **AI-assisted setup and administration of a personal Android server**, not another broad feature or audit cycle. This roadmap is a proposal for the next owner decision, not an active implementation queue. [Resume here](NEXT_STEPS.md#resume-here) remains the sole execution authority; [handoff](HANDOFF_NEXT_CHAT.md) records measured state.
 
-## Current state
+## Priorities
 
-Static, Node and Python Hosting, Local Agent integration and protected owner-access flow have scoped acceptance; PR2 corrective work and exact A8 evidence are in [handoff](HANDOFF_NEXT_CHAT.md) and [audit](PRODUCT_READINESS_2_AUDIT.md). Migration is no longer deferred: owner separately authorized these two real services only. No broad whole-product, clean-device, Android reboot or off-device restore certification.
+| Priority | Proposal | Acceptance / boundary |
+| --- | --- | --- |
+| P0 — Make the existing product understandable | Public README, license, concise installation and pairing instructions, sanitized real screenshots later | A new reader understands Android hosting, AI control, limitations and exactly how to start. No application changes. |
+| P1 — One reliable first-run journey | On an explicitly approved disposable phone/Termux environment: fresh install, owner login, Local Agent pairing, one real read-only chat task, one small app deployed through the existing shared flow | Complete the missing FR-04D3 physical gate and genuine owner journey once; never reinstall the working production A8. |
+| P2 — Chat-controlled administration | One shared action contract over the existing agent/host capabilities: status, plan, configure, import, stage, start/stop, diagnose, publish when approved | Reuse existing APIs, adapters, runit and Git task/result protocol. Read-only first; explicit approval for sensitive effects, exact target and scope, preflight, idempotency, durable result, no uncertain replay, independent verify. No arbitrary public shell or new control daemon. |
+| P3 — Simplify from real use | Measure friction from the first-run/chat journey; remove duplicate paths, state, wording and dead code only with reference/dependency evidence | Keep existing platform primitives, shared UI and native host operations. Preserve production and established tests; mapped regression only for affected behavior. |
+| P4 — Reliability for an unattended server | Controlled reboot recovery and independent off-device restore, bounded large media backup where relevant | Separate authorized disposable tests and real recovery evidence; do not treat on-device snapshots as disaster recovery. |
+| P5 — Demand-driven extensions | Optional automatic GitHub deploy, larger workloads, premium owner services, Companion or other runtimes | Only prioritize validated user demand and separately scoped security/reliability. Avoid new runtimes or multiple control planes before core journey works. |
 
-## Completed
+## Parked backlog (not new assignments)
 
-Retain scoped accepted MVP features and verified capabilities in [MVP acceptance](MVP_EXECUTION_PLAN.md) and [quality evidence](QUALITY_GATES.md). Source qualification, actual deployment and physical/interactive acceptance remain distinct.
+- FR-04D3/FR-05: clean install, signed-in browser/remote owner flow, optional lifecycle/reboot acceptance.
+- A0–A9/R1–R4 residuals: dynamic capacity and saturation, durable state/physical crash, protected path and same-UID risks, installer/dependency and transport reliability, large transfers/ZIP extraction, off-device recovery.
+- Product expansion: selective additional app compatibility (PairDrop, Air Hockey and larger sources), PHP or other runtimes, Companion/Shizuku, notifications, Auto Deploy and Premium.
+- User-facing UX/debt: remove duplicated operations and improve measured friction; do not rework previously accepted layouts or repeat full audits without a new reason.
 
-## Deferred / separate owner scope
+See [validation follow-ups](VALIDATION_FOLLOWUPS.md), [PR2 evidence](PRODUCT_READINESS_2_AUDIT.md), [MVP acceptance](MVP_EXECUTION_PLAN.md), [Local Agent integration](LOCAL_AGENT_INTEGRATION_MVP.md) and [deferred features](DEFERRED_FEATURE_SPRINTS.md).
 
-A0–A9/R1–R4 residual findings, FR-04/FR-05, additional browser QA, physical clean-install/reboot, off-device recovery, new runtime/workload types, Premium, automatic GitHub deploy and future UX/debt work are parked until renewed owner direction. The owner will decide next improvements after the services and Cloudflare closeout; no automatic continuation on empty work queue.
+## Work policy
 
-## Next owner UX packet and remaining MVP work
-
-## Current feature — Termux capability catalog
-
-### 1C — scoped integration presentation (CLOSED_SCOPED)
-
-## Next work packages — one task per chat
-
-## Current owner-authorized work — Stabilization & Clean Baseline
-
-### C0 — source/evidence inventory (initial pass complete; action-level qualification continues in C2)
-
-### Execution order
-
-## Autonomous local continuation — 5 December
-
-## Current owner-authorized work — GitHub and application onboarding
-
-### Deferred — commercial GitHub integration
-
-### Deferred — UX-LOCK refinement
-
-## Remaining feature scopes
-
-## Cross-sprint acceptance
+One coherent user-visible outcome at a time: use existing functionality first, then implement only an observed gap. Reuse scoped PASS for unchanged inputs. A failure, changed contract, new platform or explicit release checkpoint justifies additional targeted testing, not repeating every historical gate. Keep the existing UX-LOCK, owner authorization, private transport and runtime ownership boundaries. Existing MVP services remain protected. No code change or production rollout without a new owner-approved scope.

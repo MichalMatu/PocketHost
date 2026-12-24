@@ -47,7 +47,7 @@ A1–A3 evaluations are closed within their recorded scopes. A3 terminal stop co
 
 ## After v1
 
-1. **Repository cleanup and handoff:** maintain a small current documentation tree and unmodified Git ancestry. No production service changes for docs-only maintenance.
+1. **Repository cleanup and handoff:** maintain a small current documentation tree from the accepted v1 public baseline. No production service changes for docs-only maintenance.
 2. **Selective upstream evaluation:** compare `himalayladha/termux-hosting-panel` ideas, licenses and tests before implementing feature-bounded replacements. See [reuse strategy](UPSTREAM_REUSE_STRATEGY.md).
 3. **Optional later work:** off-device Restic recovery, Android reboot G3, public ingress policy, broader runtimes and stronger isolation. Treat these as new product decisions, not retroactive reasons to fail the accepted private-LAN MVP.
 

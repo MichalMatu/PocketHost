@@ -56,8 +56,30 @@ With explicitly supplied `POCKETHOST_EXPECTED_SHA`, a malformed or empty pin fai
 
 ## After installation
 
-Open `http://127.0.0.1:8787/` in the Android browser. To access it from another device, explicitly enable the **private** LAN interface in Settings → Network access and open the URL displayed there. The bundled Agent is prepared but not configured; connect the GitHub account before pairing a new private execution repository. Keep the no-login admin interface off the public Internet.
+Open `http://127.0.0.1:8787/` in the Android browser. To access it from another device, explicitly enable the **private** LAN interface in Settings → Network access and open the URL displayed there. The bundled Agent is prepared but not configured; connect the GitHub account before pairing a new private execution repository. Keep management interfaces private; protected remote access requires both PocketHost authentication and Cloudflare Access. Never expose private development mode.
 
 This installer is **not an updater**. To upgrade an installed panel, first verify the currently live SHA and use a separately designed guarded update path. The older A8 `fast-flow.mjs` is device/checkout-specific and is not a generic standalone updater.
 
 On a new Android device, a real fresh-install acceptance test (dependencies, runit adoption, UI and LAN behavior) must be completed separately. Source/unit QA on the existing A8 does not equal that physical acceptance.
+
+## Prepare Android for reliable background hosting
+
+Configure these settings **after every fresh Termux installation**, including after uninstalling and reinstalling on a previously working phone. Android and manufacturer power management can suspend or terminate Termux and its child processes.
+
+- **Battery optimization:** Android Settings → Apps → Special access → Optimize battery usage → All apps → disable optimization for Termux. On newer Android versions, use Apps → Termux → Battery → Unrestricted (if available).
+- **Samsung / Android 9 (Galaxy A8):** Settings → Device care → Battery → App power management → Apps that won't be put to sleep. Add Termux and remove it from sleeping apps. On newer One UI, look for Battery → Background usage limits → Never sleeping apps. Menu names vary by firmware.
+- **Background operation:** allow background activity and background network access for Termux where offered. Avoid power-saving mode, automatic memory cleanup affecting Termux, force-stop and third-party task killers on a dedicated hosting phone. Keep its ongoing service notification enabled.
+- **Wake lock:** in Termux, run:
+
+  ```sh
+  termux-wake-lock
+  ```
+
+  This helps keep the CPU awake; it does not prevent every process kill. Battery optimization exemptions also matter. Release with `termux-wake-unlock` when no hosting or other workload needs it. Keep a dedicated server safely powered and ventilated.
+
+During installation or lengthy QA, keep Termux visible in the foreground with the display on if background execution is unreliable. Normal hosting should work with the display off: verify this after configuration by checking the panel and Local Agent from another device on the trusted LAN, then perform a longer soak. Do not treat SSH reachability alone as proof that child processes are healthy.
+
+**A8 field observation, 13 December 2026:** the owner reports that Termux previously ran for over a month before intentional uninstallation. After reinstalling, several QA commands ended with uncertain Android suspend/stop effects and exit 126, despite working SSH. The two outstanding Node regressions passed after the owner brought Termux to the foreground. This supports checking restored power/background settings first; the exact interruption cause and post-reinstall screen-off stability are not yet established. Do not blindly replay an UNKNOWN task: reconcile the actual checkout, process and operation state first.
+
+**Android 12+:** additional child-process (phantom process) and excessive-CPU limits may apply. These are distinct from the Android 9 A8 issue. See the [official Termux warning](https://github.com/termux/termux-app#termux-app-and-plugins), [Android Doze / App Standby guidance](https://developer.android.com/training/monitoring-device-state/doze-standby), [Samsung Android 9 Device care guidance](https://www.samsung.com/uk/support/mobile-devices/how-to-optimise-the-performance-of-a-galaxy-smartphone/) and [Samsung newer battery optimization guidance](https://www.samsung.com/us/support/galaxy-battery/optimization/). Do not apply global ADB settings, root modifications or install Companion/Shizuku just to address this baseline. Wake locks and runit are not guarantees against OS-level process termination or reboot; reboot persistence is a separate scope.
+
