@@ -90,10 +90,19 @@ else
 fi
 printf "Bootstrapping owned panel services...\n"
 (cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" ops/termux/cold-bootstrap-standalone.mjs "$SHA")
+LAN_IP=""
+if command -v ip >/dev/null 2>&1; then
+  LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)
+fi
 printf "\nPocketHost installed successfully.\n"
-printf "Open in the Android browser: http://127.0.0.1:8787/\n"
 printf "Panel health: verified (HTTP 200). Standard tools: verified. Local Agent: ready to configure.\n"
-printf "Source: %s\n" "$SHA"
-printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n"
-printf "Next: connect GitHub, then configure Local Agent.\n"
+printf "Source: %s\n\n" "$SHA"
+printf "Open the panel on this phone:\n  http://127.0.0.1:8787/\n\n"
+if [ -n "$LAN_IP" ]; then
+  printf "Open the panel from another device on your private LAN:\n  http://%s:8787/\n" "$LAN_IP"
+  printf "LAN access is off until you enable it in Settings > Network access.\n\n"
+else
+  printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n\n"
+fi
+printf "Next: create the owner account, connect GitHub, then configure Local Agent.\n"
 printf "This installer does not configure Android Termux:Boot or expose any public endpoint.\n"
