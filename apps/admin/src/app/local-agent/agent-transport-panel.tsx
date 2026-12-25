@@ -149,7 +149,8 @@ export function AgentTransportPanel({ refreshToken, onPaired, onPrepared, localC
         <label className="grid gap-1">Write token (optional)
           <Input type="password" autoComplete="off" disabled={busy || error} value={token} onChange={event => setToken(event.target.value)} />
         </label>
-        <p className="text-xs text-muted-foreground">Create a fine-grained token for this repository only. Grant Contents: Read and write; leave Metadata read-only. Paste it above, or leave empty if the existing credential has write access.{" "}<a className="underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token</a></p>
+        <p className="text-sm">Step: <a className="font-semibold underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create write token on GitHub</a></p>
+        <p className="text-xs text-muted-foreground">Create a fine-grained token for this repository only. Grant Contents: Read and write; leave Metadata read-only. Paste it above, or leave empty if the existing credential has write access.</p>
         <Button disabled={busy || error || !repo} onClick={() => void pair()}>{busy ? "Verifying and starting…" : "Save & Start"}</Button>
         </>}
       </> : <p>{setup?.state === "not-prepared" ? "Bundled Agent not prepared on this installation." : "Repository configuration not verified."}</p>}
