@@ -61,8 +61,8 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent", local
     if (["agent-stop", "ssh-stop", "ssh-restart"].includes(name) && !await confirmation.confirm({
       title: name === "agent-stop" ? "Stop Local Agent" : name === "ssh-stop" ? "Stop SSH" : "Restart SSH",
       description: name === "agent-stop" ? "Stop only the selected Local Agent service? No new tasks will run until Start." :
-        name === "ssh-stop" ? "Stop the dedicated A8 SSH service? Remote SSH sessions will disconnect." :
-        "Restart only the dedicated A8 SSH service?",
+        name === "ssh-stop" ? "Stop the dedicated SSH service? Remote SSH sessions will disconnect." :
+        "Restart only the dedicated SSH service?",
       confirmLabel: name === "ssh-restart" ? "Restart" : "Stop",
     })) return
     setBusy(name)
@@ -112,7 +112,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent", local
                   onClick={() => void operate("agent-resume")}>Resume intake</Button>}
             </div>
             {!data.agent.supportsPause && <p className="text-xs text-muted-foreground">
-              Pause intake becomes available after the new A8 Agent runtime is installed and verified.
+              Pause intake becomes available after the new Agent runtime is installed and verified.
             </p>}
             {data.current.length > 0 && <p className="text-xs text-muted-foreground">
               Stop is disabled while local claims lack results; ongoing effects must not be interrupted.
@@ -121,7 +121,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent", local
           </CardContent>
         </Card>}
         {scope === "ssh" && <Card>
-          <CardHeader><CardTitle className="text-base">Dedicated A8 SSH</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Dedicated SSH</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
             {feedback}
             {!data && !error && pendingContent}
@@ -176,7 +176,7 @@ export function LocalAgentOperationsPanel({ refreshToken, scope = "agent", local
         </CardContent>
       </Card>}
       {data && scope === "ssh" && <p className="text-xs text-muted-foreground">
-        Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected Galaxy A8 dedicated SSH service.
+        Snapshot: {formatAgentTime(data.observedAt)}. Controls affect only the selected device dedicated SSH service.
       </p>}
     {confirmation.dialog}
   </div>
