@@ -57,7 +57,7 @@ On the phone, install the standard PocketHost profile:
 termux-wake-lock; apt-get update && apt-get install -y -o Dpkg::Options::=--force-confnew curl openssl libc++ && curl -fsSL https://raw.githubusercontent.com/MichalMatu/PocketHost/main/install.sh | sh
 ```
 
-Open `http://127.0.0.1:8787/` in the Android browser. Enable private LAN access in Settings if you want to use another device. Optional services and publishing are explicitly configured; the installer does not expose your dashboard to the Internet.
+Open `http://127.0.0.1:8787/` in the Android browser. On a trusted private LAN, open the LAN address shown in Settings > Network access from another device; owner login is required. Optional services and publishing are explicitly configured; the installer does not expose your dashboard to the Internet.
 
 This is a **fresh-install command, not an updater**. The installer refuses an existing PocketHost setup. The current standard installer has incremental A8 qualification, but a full fresh-device run remains deferred. For requirements, known package and Android constraints, a release-pinned installation and troubleshooting, see the [installation guide](docs/INSTALLATION.md).
 
