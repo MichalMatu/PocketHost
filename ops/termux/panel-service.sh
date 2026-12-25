@@ -31,15 +31,12 @@ case "${1:-}" in
     # created, published, or started by enabling the feature.
     export POCKETHOST_ENABLE_OWNED_SITE_DEV=1
     export POCKETHOST_ENABLE_USER_SITES_DEV=1
-    # Node source/runtime execution remains separately gated. The LAN gateway
-    # cannot authorize custom Node source mutations without authentication.
-    # Enable private Node Hosting only when the A8 owner already provisioned
-    # a local, owner-only token. Never store the token in Git or shell argv.
-    # Invalid/missing token fails closed for Node, without disabling Static.
-    export POCKETHOST_ENABLE_NODE_HOSTING_DEV=0
-    export POCKETHOST_ENABLE_NODE_RUNTIME_DEV=0
-    export POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV=0
-    export POCKETHOST_ENABLE_NODE_BUILD_DEV=0
+    # Unified hosting authorization: the administrator panel session authorizes
+    # Node, Python and static hosting alike. No separate Node owner token.
+    export POCKETHOST_ENABLE_NODE_HOSTING_DEV=1
+    export POCKETHOST_ENABLE_NODE_RUNTIME_DEV=1
+    export POCKETHOST_ENABLE_NODE_DEPENDENCIES_DEV=1
+    export POCKETHOST_ENABLE_NODE_BUILD_DEV=1
     export POCKETHOST_ENABLE_NODE_PUBLIC_DEV=0
     unset POCKETHOST_NODE_OWNER_TOKEN
     export POCKETHOST_NODE_ACCESS_MODE=protected
