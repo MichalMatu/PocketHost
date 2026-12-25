@@ -54,7 +54,7 @@ Use a **fresh official Termux installation**. Android background restrictions ca
 On the phone, install the standard PocketHost profile:
 
 ```sh
-apt-get -o APT::Update::Error-Mode=any update && apt-get --no-remove -y install curl openssl && curl --version >/dev/null && bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/MichalMatu/PocketHost/main/install.sh | sh'
+termux-wake-lock; apt-get -o APT::Update::Error-Mode=any update && apt-get --no-remove -y -o Dpkg::Options::=--force-confnew install curl openssl libc++ && curl --version >/dev/null && bash -o pipefail -c 'curl -fsSL https://raw.githubusercontent.com/MichalMatu/PocketHost/main/install.sh | sh'
 ```
 
 Open `http://127.0.0.1:8787/` in the Android browser. Enable private LAN access in Settings if you want to use another device. Optional services and publishing are explicitly configured; the installer does not expose your dashboard to the Internet.
