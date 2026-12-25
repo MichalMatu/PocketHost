@@ -3,6 +3,7 @@
   "rootDirectories": ["apps", "docs", "src", "scripts", "tests", "native", "ops"],
   "requiredFiles": [
     "README.md",
+    "LICENSE",
     "AGENTS.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
@@ -31,7 +32,7 @@
     "install.sh",
     "docs/INSTALLATION.md"
   ],
-  "documentationDirectories": ["docs", "docs/adr", "docs/checkpoints", "docs/modules"],
+  "documentationDirectories": ["docs", "docs/adr", "docs/agents", "docs/checkpoints", "docs/modules", "docs/tooling"],
   "moduleRoot": "src/modules",
   "excludedDirectories": [".git", "node_modules", "dist", "build", "coverage", ".tmp"]
 }
