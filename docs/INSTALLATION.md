@@ -1,11 +1,37 @@
 ---
 status: active
 owner: core
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 purpose: Clean installation of PocketHost from a new official Termux instance
 ---
 
 # Clean Termux installation
+
+## Before installing
+
+Install Termux from **F-Droid** or the official **GitHub releases**, not
+Google Play. The Google Play build is a separate experimental branch and is
+not the supported PocketHost base. Install Termux plugins such as
+Termux:API from the same source as Termux itself; mixed signing keys do not
+work together.
+
+Verify the fresh base before running the installer:
+
+```sh
+termux-info | head -20
+```
+
+Expected values include `TERMUX_APK_RELEASE=F_DROID` or the GitHub release
+marker, a current `TERMUX_VERSION` such as `0.118.3`, and `aarch64` on
+64-bit phones. Android may warn that Termux was built for an older Android
+version; the official app targets an older SDK (`targetSdkVersion=28` in
+0.118.3). That warning affects app auto-updates, not package installation
+inside Termux.
+
+Prepare Android power settings **before** the installer command: set Termux
+battery usage to **Unrestricted**, keep the phone charging, and keep Termux
+in the foreground during installation. See
+[Prepare Android for reliable background hosting](#prepare-android-for-reliable-background-hosting).
 
 Use the single installer command in the [root README](../README.md) on a **fresh official Termux** Android installation. It installs required Termux and npm dependencies, creates `~/Projects/PocketHost-Standalone`, then uses the same guarded ownership markers and two panel runit service contracts as the existing A8 prototype. The A8-specific `cold-bootstrap-a8.mjs` and its live checkout are **not** invoked.
 
@@ -15,7 +41,18 @@ Use the single installer command in the [root README](../README.md) on a **fresh
 
 The README command refreshes signed indexes, requests `curl` and current `openssl` via native APT without removals, and checks that curl starts before retrieving the installer. The installer then prepares base tools, shared standard dependencies and the dedicated hosting runtime. A general `apt full-upgrade` is not part of this normal command. This fresh-only path may update necessary base dependencies; never run it as an updater on an existing host.
 
-If a fresh base still reports a missing SSL symbol, stop and inspect the exact solver/ABI compatibility transition. During the historical FR-04 attempt, a full upgrade restored curl 8.24.0, but the original symbol was not captured; that is recovery evidence, not a routine requirement or authorization for broad upgrades. Use APT directly because `pkg` can depend on curl. Review configuration prompts individually; never overwrite existing customized configuration blindly.
+During APT package setup, configuration-file prompts can appear, for
+example for `openssl.cnf`. On a genuinely fresh Termux with no custom
+configuration, choose **Y** to install the package maintainer's version.
+On an existing host, review each prompt individually.
+
+The installer explicitly requests current `openssl` and `libc++` with the
+bootstrap tools. On 25 December 2026 a fresh F-Droid Termux 0.118.3 on a
+Galaxy S22+ paired current Node.js with an older bootstrap `libc++`, and
+Node failed to start with a missing `__hash_memory` symbol before the
+installer refused to continue. If a fresh base still reports a missing
+SSL or C++ symbol, stop and inspect the exact solver/ABI compatibility
+transition. During the historical FR-04 attempt, a full upgrade restored curl 8.24.0, but the original symbol was not captured; that is recovery evidence, not a routine requirement or authorization for broad upgrades. Use APT directly because `pkg` can depend on curl. Review configuration prompts individually; never overwrite existing customized configuration blindly.
 
 For standard tools, a confirmed download-only 404 may trigger one strict signed-index refresh, followed by download retry only if the reviewed exact new-only plan remains unchanged. A changed plan, other download error, partial/unconfirmed apply or executable failure stops the operation. Do not retry an uncertain dpkg mutation or delete partial state.
 
