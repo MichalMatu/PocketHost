@@ -52,7 +52,7 @@ export function ActivePublicationsPanel({ refreshToken = 0 }: { refreshToken?: n
     (source.snapshot?.publications ?? []).filter(item => item.state !== "stopped").map(item => ({ item, kind: source.kind, label: source.label })))
   const count = rows.filter(row => isActivePublication(row.item)).length
   return <WorkspaceCard title="Active tunnels">
-    <RefreshStatus pageRead pending={pending} error={failed.length > 0}>
+    <RefreshStatus pageRead pending={pending} error={failed.length > 0 && rows.length > 0}>
       {failed.length && rows.length === 0 ? "No active publications. " + failed.map(source => source.label).join(", ") + " state could not be read." : failed.length ? "Publication state unavailable: " + failed.map(source => source.label).join(", ") :
         pending ? "Checking publications…" : count === 0 ? "No active publications" : count + " active publications"}
     </RefreshStatus>
