@@ -66,7 +66,11 @@ node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)" 
 [ -d "$EXPECTED_HOME/Projects" ] && [ ! -L "$EXPECTED_HOME/Projects" ] || mkdir -p "$EXPECTED_HOME/Projects"
 [ ! -L "$EXPECTED_HOME/Projects" ] || fail "unsafe Projects symlink"
 printf "Cloning PocketHost source (%s)...\n" "$REF"
-retry "$EXPECTED_PREFIX/bin/git" clone --depth 1 --branch "$REF" --single-branch "$ORIGIN" "$ROOT" || fail "source clone incomplete; inspect network and checkout state"
+clone_source() {
+  rm -rf "$ROOT.partial"
+  "$EXPECTED_PREFIX/bin/git" clone --depth 1 --branch "$REF" --single-branch "$ORIGIN" "$ROOT.partial" && mv "$ROOT.partial" "$ROOT"
+}
+retry clone_source || fail "source clone incomplete; inspect network and checkout state"
 [ "$("$EXPECTED_PREFIX/bin/git" -C "$ROOT" remote get-url origin)" = "$ORIGIN" ] || fail "unexpected origin"
 SHA=$("$EXPECTED_PREFIX/bin/git" -C "$ROOT" rev-parse HEAD)
 case "$SHA" in *[!a-f0-9]* | "") fail "invalid source commit" ;; esac
