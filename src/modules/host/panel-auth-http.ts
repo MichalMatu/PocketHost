@@ -41,7 +41,6 @@ const SHELL = new Set([
   '/system',
   '/packages',
   '/files',
-  '/setup',
   '/github',
   '/local-agent',
   '/security',
