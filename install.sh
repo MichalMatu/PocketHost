@@ -43,12 +43,16 @@ fi
 printf "Refreshing signed Termux package indexes...\n"
 "$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update || fail "package index refresh incomplete"
 printf "Installing PocketHost bootstrap prerequisites...\n"
-# On a fresh Termux only, request the current OpenSSL package explicitly so
-# the native solver resolves its compatibility dependencies with the base tools.
-"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install git curl nodejs python termux-services python-pip openssl || fail "bootstrap package installation incomplete; inspect APT output"
+# On a fresh Termux only, request the current OpenSSL and libc++ packages
+# explicitly so the native solver resolves compatibility dependencies with
+# the base tools. A fresh bootstrap can otherwise pair a current Node.js
+# binary with an older libc++ that lacks symbols it references.
+"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install git curl nodejs python termux-services python-pip openssl libc++ || fail "bootstrap package installation incomplete; inspect APT output"
 for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
+node --version >/dev/null 2>&1 || fail "Node.js does not start; inspect libc++ compatibility"
+npm --version >/dev/null 2>&1 || fail "npm does not start; inspect Node.js compatibility"
 node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)" || fail "Node.js 22+ is required"
 [ -d "$EXPECTED_HOME/Projects" ] && [ ! -L "$EXPECTED_HOME/Projects" ] || mkdir -p "$EXPECTED_HOME/Projects"
 [ ! -L "$EXPECTED_HOME/Projects" ] || fail "unsafe Projects symlink"
