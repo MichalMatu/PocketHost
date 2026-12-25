@@ -55,7 +55,7 @@ export function CloudflareTunnelPanel({ refreshToken = 0 }: { refreshToken?: num
         </div> : <>
         <section aria-label="Cloudflare setup readiness" className="space-y-3 border-t pt-3">
           <h3 className="font-medium">
-            {localReady ? "Local A8 connector detected · edge unverified" : "Local A8 connector not configured (optional)"}
+            {localReady ? "Local connector detected · edge unverified" : "Local connector not configured (optional)"}
           </h3>
           <div className="grid gap-2 text-sm sm:grid-cols-3">
             <div>
