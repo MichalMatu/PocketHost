@@ -48,7 +48,7 @@ export function panelSessionCookies(token: string | null, secure = false) {
       '; Path=' +
       path +
       '; HttpOnly; SameSite=Strict; Max-Age=' +
-      (token === null ? '0' : '28800') +
+      (token === null ? '0' : '604800') +
       (secure ? '; Secure' : ''),
   );
 }
