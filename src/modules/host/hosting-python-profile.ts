@@ -83,12 +83,12 @@ export function inspectPythonProfileProbe(output: string): 'probe-pass' | 'revie
   }
 }
 
-/** Exact 30-package dependency closure qualified on A8, 13 December.
+/** Exact 30-package dependency closure qualified on A8, 13 December; libexpat1 deb12u6 admitted from the 25 Dec S22+ fresh-install solver plan.
  * A changed solver closure requires a new review, not a silent upgrade.
  */
 export const PYTHON_GUEST_CLOSURE: Readonly<Record<string, string>> = {
   'ca-certificates': '20250419~deb12u2',
-  libexpat1: '2.5.0-1+deb12u5',
+  libexpat1: '2.5.0-1+deb12u6',
   'libgssapi-krb5-2': '1.20.1-2+deb12u5',
   libk5crypto3: '1.20.1-2+deb12u5',
   libkeyutils1: '1.6.3-2',
