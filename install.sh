@@ -47,7 +47,7 @@ printf "Installing PocketHost bootstrap prerequisites...\n"
 # explicitly so the native solver resolves compatibility dependencies with
 # the base tools. A fresh bootstrap can otherwise pair a current Node.js
 # binary with an older libc++ that lacks symbols it references.
-"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y install git curl nodejs python termux-services python-pip openssl libc++ || fail "bootstrap package installation incomplete; inspect APT output"
+"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y -o Dpkg::Options::=--force-confnew install git curl nodejs python termux-services python-pip openssl libc++ || fail "bootstrap package installation incomplete; inspect APT output"
 for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
