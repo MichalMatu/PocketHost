@@ -59,6 +59,7 @@ export default function GitHubPage() {
             loading ? "Reading Git status…" : "Local Git unverified"}
         </RefreshStatus>
         <p className="text-sm text-muted-foreground">Local HEAD: <code>{status?.head?.slice(0, 12) ?? "—"}</code>{status?.head && " · " + status.branch}</p>
+        <p className="text-sm">New device? <a className="font-semibold underline" href="/setup">Open the guided Setup</a> to connect GitHub and Local Agent step by step.</p>
         <GitHubAccountPanel refreshToken={refreshId} />
       </CardContent>
     </Card>
