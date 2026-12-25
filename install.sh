@@ -101,11 +101,6 @@ else
   done
   "$EXPECTED_PREFIX/bin/service-daemon" start
 fi
-mkdir -p "$STATE"
-if [ ! -e "$STATE/node-owner-token" ]; then
-  (umask 077; "$EXPECTED_PREFIX/bin/openssl" rand -hex 32 > "$STATE/node-owner-token")
-  chmod 600 "$STATE/node-owner-token"
-fi
 printf "Bootstrapping owned panel services...\n"
 (cd "$ROOT" && "$EXPECTED_PREFIX/bin/node" ops/termux/cold-bootstrap-standalone.mjs "$SHA")
 LAN_IP=""
