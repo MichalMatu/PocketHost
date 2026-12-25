@@ -103,7 +103,7 @@ export function AgentTransportPanel({ refreshToken, onPaired, onPrepared, localC
     if (!binding || setup?.state !== "configured" || error) return
     const base = ".agent/hosts/" + binding.hostId + "/supervisor/" + binding.installationId
     const text = [
-      "Use GitHub Connector to access the private repository " + binding.repository + ".",
+      "You are paired with a PocketHost Local Agent. Use the GitHub Connector to access the private repository " + binding.repository + ".",
       "Branch: agent-control. Exact host: " + binding.hostId + ". Installation: " + binding.installationId + ".",
       "Publish one immutable v1 task with a unique ID and exact target_host_id and target_installation_id in " + base + "/tasks/<id>.json.",
       "First test task JSON: " + JSON.stringify({
@@ -113,7 +113,7 @@ export function AgentTransportPanel({ refreshToken, onPaired, onPrepared, localC
         resources: ["repository:pockethost-acceptance"], command_timeout: 30,
         idle_timeout: 30, task_timeout: 120, memory_limit_mb: 128, output_policy: "summary",
       }),
-      "Read the corresponding " + base + "/task-results/<id>.json. Do not replay an unknown or unconfirmed execution.",
+      "Read the corresponding " + base + "/task-results/<id>.json. Verify status done and exit_code 0 before reporting success. One writer at a time; task_timeout must exceed command_timeout by at least 60 seconds. Do not replay an unknown or unconfirmed execution.",
     ].join("\n")
     await copy(text, "Pairing instructions copied.")
   }
@@ -140,7 +140,8 @@ export function AgentTransportPanel({ refreshToken, onPaired, onPrepared, localC
         <p>Branch: <strong>{setup.binding.branch}</strong> · Device: <strong>{setup.binding.hostId}</strong></p>
         {setup.version && <p>Bundled Agent: <strong>{setup.version}</strong> · {setup.service}</p>}
         {setup.retention && <p>Retained full results: <strong>{setup.retention}</strong></p>}
-        {!localControlsOnly && setup.state === "configured" && <ClipboardCopyButton label="Copy ChatGPT pairing instructions" disabled={error} onClick={() => void copyPairing()} />}
+        {!localControlsOnly && setup.state === "configured" && <p className="text-muted-foreground">Pairing prompt for your AI: paste it into the AI chat so it knows how to publish tasks to this Local Agent and read results.</p>}
+        {!localControlsOnly && setup.state === "configured" && <ClipboardCopyButton label="Copy AI pairing prompt" disabled={error} onClick={() => void copyPairing()} />}
       </> : setup?.state === "prepared-disabled" && !localControlsOnly ? <>
         <p>PocketHost Agent {setup.version} · ready to configure</p>
         <p className="text-muted-foreground">Use a new empty private repository (no README, license or .gitignore). GitHub writers can execute commands on this device.</p>
