@@ -11,6 +11,15 @@ ORIGIN="https://github.com/MichalMatu/PocketHost.git"
 REF="${POCKETHOST_REF:-main}"
 EXPECTED_SHA="${POCKETHOST_EXPECTED_SHA-}"
 fail() { printf "PocketHost installation refused: %s\n" "$*" >&2; exit 1; }
+retry() {
+  attempts=0
+  until "$@"; do
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 3 ] || return 1
+    printf "Retrying (%s/3): %s\n" "$attempts" "$*" >&2
+    sleep 5
+  done
+}
 [ "$#" -eq 0 ] || fail "usage: sh install.sh (set POCKETHOST_REF for a release tag)"
 [ "${PREFIX:-}" = "$EXPECTED_PREFIX" ] && [ "${HOME:-}" = "$EXPECTED_HOME" ] || fail "official Termux installation required"
 [ "$(id -u)" -ne 0 ] || fail "do not install as root"
@@ -41,13 +50,13 @@ if ! "$EXPECTED_PREFIX/bin/termux-wake-lock"; then
   printf "Warning: Termux wake-lock request failed; screen-off operation is not assured.\n" >&2
 fi
 printf "Refreshing signed Termux package indexes...\n"
-"$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update || fail "package index refresh incomplete"
+retry "$EXPECTED_PREFIX/bin/apt-get" -o APT::Update::Error-Mode=any update || fail "package index refresh incomplete"
 printf "Installing PocketHost bootstrap prerequisites...\n"
 # On a fresh Termux only, request the current OpenSSL and libc++ packages
 # explicitly so the native solver resolves compatibility dependencies with
 # the base tools. A fresh bootstrap can otherwise pair a current Node.js
 # binary with an older libc++ that lacks symbols it references.
-"$EXPECTED_PREFIX/bin/apt-get" --no-remove -y -o Dpkg::Options::=--force-confnew install git curl nodejs python termux-services python-pip openssl libc++ || fail "bootstrap package installation incomplete; inspect APT output"
+retry "$EXPECTED_PREFIX/bin/apt-get" --no-remove -y -o Dpkg::Options::=--force-confnew install git curl nodejs python termux-services python-pip openssl libc++ || fail "bootstrap package installation incomplete; inspect APT output"
 for binary in git node npm python3 pip sv sv-enable service-daemon curl; do
   command -v "$binary" >/dev/null 2>&1 || fail "missing required executable: $binary"
 done
@@ -57,15 +66,15 @@ node -e "if (Number(process.versions.node.split('.')[0]) < 22) process.exit(1)" 
 [ -d "$EXPECTED_HOME/Projects" ] && [ ! -L "$EXPECTED_HOME/Projects" ] || mkdir -p "$EXPECTED_HOME/Projects"
 [ ! -L "$EXPECTED_HOME/Projects" ] || fail "unsafe Projects symlink"
 printf "Cloning PocketHost source (%s)...\n" "$REF"
-"$EXPECTED_PREFIX/bin/git" clone --depth 1 --branch "$REF" --single-branch "$ORIGIN" "$ROOT"
+retry "$EXPECTED_PREFIX/bin/git" clone --depth 1 --branch "$REF" --single-branch "$ORIGIN" "$ROOT" || fail "source clone incomplete; inspect network and checkout state"
 [ "$("$EXPECTED_PREFIX/bin/git" -C "$ROOT" remote get-url origin)" = "$ORIGIN" ] || fail "unexpected origin"
 SHA=$("$EXPECTED_PREFIX/bin/git" -C "$ROOT" rev-parse HEAD)
 case "$SHA" in *[!a-f0-9]* | "") fail "invalid source commit" ;; esac
 [ "${#SHA}" -eq 40 ] || fail "source commit must be a full SHA"
 [ -z "$EXPECTED_SHA" ] || [ "$SHA" = "$EXPECTED_SHA" ] || fail "cloned source differs from expected commit; inspect checkout before retry"
 printf "Installing pinned npm dependencies...\n"
-(cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
-(cd "$ROOT/apps/admin" && npm ci --ignore-scripts --no-audit --no-fund)
+retry sh -c 'cd "$1" && npm ci --ignore-scripts --no-audit --no-fund' sh "$ROOT" || fail "npm dependencies incomplete; inspect network"
+retry sh -c 'cd "$1" && npm ci --ignore-scripts --no-audit --no-fund' sh "$ROOT/apps/admin" || fail "admin npm dependencies incomplete; inspect network"
 # Resolve standard tools from the same source contract used by Packages.
 # Before service registration/daemon startup; do not activate network tools.
 printf "Preparing verified standard Termux tools...\n"
