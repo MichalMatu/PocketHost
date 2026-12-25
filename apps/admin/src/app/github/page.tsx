@@ -59,7 +59,11 @@ export default function GitHubPage() {
             loading ? "Reading Git status…" : "Local Git unverified"}
         </RefreshStatus>
         <p className="text-sm text-muted-foreground">Local HEAD: <code>{status?.head?.slice(0, 12) ?? "—"}</code>{status?.head && " · " + status.branch}</p>
-        <p className="text-sm">New device? <a className="font-semibold underline" href="/setup">Open the guided Setup</a> to connect GitHub and Local Agent step by step.</p>
+        <ol className="list-decimal space-y-1 pl-5 text-sm">
+          <li>Create a new empty private repository for Local Agent tasks: <a className="font-semibold underline" href="https://github.com/new?name=pockethost-agent&visibility=private" target="_blank" rel="noreferrer">Create private repository on GitHub</a> (no README, license or .gitignore).</li>
+          <li>Create a fine-grained token for that repository only: Contents Read and write, Metadata Read-only.</li>
+          <li>Paste the token below, Connect, then Test connection. Next, open Local Agent to finish pairing.</li>
+        </ol>
         <GitHubAccountPanel refreshToken={refreshId} />
       </CardContent>
     </Card>
