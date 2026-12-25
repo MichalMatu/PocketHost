@@ -46,7 +46,7 @@ first remote task done in 0.355 s.
 
 - One-command installer with retries, resume and both panel links.
 - LAN link uses gateway port 18878; docs state owner login required in LAN.
-- Create-token links exposed as explicit steps in code (pending deployment).
+- Create-token links exposed as explicit steps; guided steps on GitHub page; pairing prompt described and improved. No duplicate Setup page or menu entry.
 
 ## Next
 
