@@ -22,8 +22,8 @@ it, the AI operates the device directly. Evidence and friction list:
 - NEXT_STEPS owner cutline: no autonomous product work; this wizard is new
   explicit owner direction and is recorded there.
 - Existing GitHub and Local Agent pages stay for advanced use. The wizard is a
-  separate Setup screen reusing the same APIs and state; no second account
-  system, no duplicated credential storage.
+  guided steps inside the existing GitHub and Local Agent pages; no separate
+  Setup screen, no duplicated panels, no second account system.
 
 ## Design rules
 
@@ -31,8 +31,9 @@ it, the AI operates the device directly. Evidence and friction list:
    private repository present or not, agent configured and running or not.
    The wizard can be opened at any time and shows the truth.
 2. One step per screen, one primary action, numbered steps.
-3. Exit and return at any time; the wizard never blocks the panel. A Setup
-   entry in the menu reopens it; when complete it shows status, not steps.
+3. Exit and return at any time; guidance never blocks the panel and has no
+   separate menu entry. Steps live where the action happens: GitHub page
+   steps 1-3, Local Agent page steps 4-5.
 4. The AI chat guides outside the panel; the wizard guides inside it. Each
    step states exactly what to click and what success looks like.
 
@@ -68,3 +69,12 @@ after the Debian rootfs step and prints both panel addresses, local
 - Reopening Setup after completion shows verified status from real checks.
 - Existing GitHub and Local Agent pages unchanged in behavior.
 - Mapped UI tests for each step state; no regression in pairing flow.
+
+## Closeup 2026-12-25
+
+Implemented without a duplicate Setup page: guided steps on the GitHub page,
+exposed token creation, pairing prompt description and improved prompt text on
+the Local Agent page. Clean-device evidence: one-command install PASS, owner
+account, LAN login, private transport repository, token, Save & Start, first
+remote task done. Remaining: UX-LOCK full verification on full history,
+documentation group migration, installer partial-clone cleanup.
