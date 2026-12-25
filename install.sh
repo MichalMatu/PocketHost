@@ -111,10 +111,10 @@ printf "Panel health: verified (HTTP 200). Standard tools: verified. Local Agent
 printf "Source: %s\n\n" "$SHA"
 printf "Open the panel on this phone:\n  http://127.0.0.1:8787/\n\n"
 if [ -n "$LAN_IP" ]; then
-  printf "Open the panel from another device on your private LAN:\n  http://%s:8787/\n" "$LAN_IP"
-  printf "LAN access is off until you enable it in Settings > Network access.\n\n"
+  printf "Open the panel from another device on your private LAN:\n  http://%s:18878/\n" "$LAN_IP"
+  printf "LAN access requires the owner login. Manage it in Settings > Network access.\n\n"
 else
-  printf "LAN: enable explicitly in Settings > Network access on a trusted private network.\n\n"
+  printf "LAN: open the panel address shown in Settings > Network access on a trusted private network; owner login is required.\n\n"
 fi
 printf "Next: create the owner account, connect GitHub, then configure Local Agent.\n"
 printf "This installer does not configure Android Termux:Boot or expose any public endpoint.\n"
