@@ -202,7 +202,16 @@ async function main() {
   console.error('Preparing standard hosting runtimes (Termux and Debian Python)...');
   const hostingPlan = await planHostingHostPackages();
   if (!['packages-present', 'preview-ready'].includes(hostingPlan.state))
-    throw new Error('Hosting package plan requires review');
+    throw new Error(
+      'Hosting package plan requires review: state=' +
+        hostingPlan.state +
+        ' missingBase=' +
+        hostingPlan.missingBase.join(',') +
+        ' missingPython=' +
+        hostingPlan.missingPython.join(',') +
+        ' versionConflicts=' +
+        hostingPlan.versionConflicts.join(','),
+    );
   const hosting = await prepareHostingRuntime(hostingPlan);
   selectPreparedPythonProfile(hosting.profile);
   report.pythonProfile = hosting.profile;
