@@ -93,7 +93,7 @@ With explicitly supplied `POCKETHOST_EXPECTED_SHA`, a malformed or empty pin fai
 
 ## After installation
 
-Open `http://127.0.0.1:8787/` in the Android browser. To access it from another device, explicitly enable the **private** LAN interface in Settings → Network access and open the URL displayed there. The bundled Agent is prepared but not configured; connect the GitHub account before pairing a new private execution repository. Keep management interfaces private; protected remote access requires both PocketHost authentication and Cloudflare Access. Never expose private development mode.
+Open `http://127.0.0.1:8787/` in the Android browser. To access it from another device on the trusted private LAN, open the LAN URL displayed in Settings → Network access (gateway port `18878`); owner login is required in the LAN. The bundled Agent is prepared but not configured; connect the GitHub account before pairing a new private execution repository. Keep management interfaces private; protected remote access requires both PocketHost authentication and Cloudflare Access. Never expose private development mode.
 
 This installer is **not an updater**. To upgrade an installed panel, first verify the currently live SHA and use a separately designed guarded update path. The older A8 `fast-flow.mjs` is device/checkout-specific and is not a generic standalone updater.
 
