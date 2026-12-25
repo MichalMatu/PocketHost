@@ -138,7 +138,8 @@ export function validateStructure(root = repositoryRoot) {
           rel.startsWith('scripts/') &&
           !rel.endsWith('.mjs') &&
           rel !== 'scripts/AGENTS.md' &&
-          rel !== 'scripts/test-lab/package.json'
+          rel !== 'scripts/test-lab/package.json' &&
+          rel !== 'scripts/quality/ux-lock-v1-baseline.json'
         )
           errors.push(`Unexpected script artifact: ${rel}`);
         if (
@@ -146,7 +147,8 @@ export function validateStructure(root = repositoryRoot) {
           !/\.test\.mjs$/.test(rel) &&
           rel !== 'tests/AGENTS.md' &&
           !hostingDemoPaths.has(rel) &&
-          !reviewedRootTestFixtures.has(rel)
+          !reviewedRootTestFixtures.has(rel) &&
+          rel !== 'tests/fixtures/ux-lock-legacy-source.json'
         )
           errors.push(`Unexpected test artifact: ${rel}`);
         if (rel.startsWith('docs/adr/') && !/^docs\/adr\/\d{4}-[a-z0-9-]+\.md$/.test(rel))
