@@ -4,10 +4,11 @@ PocketHost v1 retains current operating instructions, development contracts, qua
 
 ## Start and operate
 
-- [Dot and Chat Bridge](AUTONOMOUS_WORK.md), [universal wake text](https://github.com/MichalMatu/local-agent/blob/main/docs/WAKE_PROMPT.txt), [safety](safety.md), [current plan and closure](NEXT_STEPS.md), [validation follow-ups](VALIDATION_FOLLOWUPS.md).
+- [Agent work modes](agents/README.md): [Dot](agents/dot.md), [Muse](agents/muse.md), [Sonnet](agents/sonnet.md). [Dot and Chat Bridge](AUTONOMOUS_WORK.md), [universal wake text](https://github.com/MichalMatu/local-agent/blob/main/docs/WAKE_PROMPT.txt), [safety](safety.md), [current plan and closure](NEXT_STEPS.md), [validation follow-ups](VALIDATION_FOLLOWUPS.md).
 
 - [Clean installation on Termux](INSTALLATION.md), [final release acceptance](FINAL_RELEASE_ACCEPTANCE.md).
 - [Fresh Install acceptance](FRESH_INSTALL_ACCEPTANCE.md) — FR-04 owner-guided physical onboarding.
+- [Setup wizard](SETUP_WIZARD.md), [onboarding friction](ONBOARDING_FRICTION.md), [documentation structure plan](STRUCTURE_PLAN.md).
 - [Panel login and development access](PANEL_AUTH_MVP.md), [remote panel acceptance](REMOTE_PANEL_ACCEPTANCE.md).
 
 - [Start here](START_HERE.md), [current handoff](HANDOFF_NEXT_CHAT.md), [MVP acceptance](MVP_EXECUTION_PLAN.md), [quality gates](QUALITY_GATES.md).
