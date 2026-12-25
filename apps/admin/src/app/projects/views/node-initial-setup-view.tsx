@@ -172,7 +172,7 @@ export function NodeInitialSetupView({ controller: c, selection, onCheck, onExit
 
   if (launchRecovery && !editorDirty) return <>
     <WorkspaceCard title={busy && startingRelease === release ? "Starting application" : failedLaunch ? "Application did not start" : "Check startup result"}
-      description="Step 4 of 4 · Start on A8" action={back}>
+      description="Step 4 of 4 · Start on this device" action={back}>
       <p className="font-medium">{selected.name}</p>
       {busy && startingRelease === release ? <p role="status" className="text-sm">Waiting for the host to confirm startup…</p> :
         failedLaunch ? <p className="text-sm text-destructive">The host recorded a failed launch. There is no active release.</p> :
@@ -261,7 +261,7 @@ export function NodeInitialSetupView({ controller: c, selection, onCheck, onExit
     {!direct && !recovering && <NodeBuildView controller={c} standalone refreshVersion={refreshVersion} />}
   </>
 
-  return <WorkspaceCard title="Start application" description="Step 4 of 4 · Start on A8" action={back}>
+  return <WorkspaceCard title="Start application" description="Step 4 of 4 · Start on this device" action={back}>
     <p className="font-medium">{selected.name}</p>
     <p className="text-sm text-muted-foreground">The source is staged and the host has approved the preparation plan. Starting runs this application as the Termux user. Public access is a separate action.</p>
     {!direct && <label className="flex items-start gap-2 text-sm">
