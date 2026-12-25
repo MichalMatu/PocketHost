@@ -171,7 +171,37 @@ export async function prepareHostingRuntime(reviewed: {
 }): Promise<{ state: 'runtime-qualified'; profile: string }> {
   hostIdentity();
   const qualified = CLAIM + '/runtime-qualified.json';
-  if (exists(CLAIM)) {
+  // A bootstrap interrupted after rootfs creation but before guest package
+  // installation leaves creation/rootfs receipts and no qualified receipt.
+  // Resume that exact owned state instead of demanding a fresh device.
+  let resumed = false;
+  if (exists(CLAIM) && !exists(qualified)) {
+    ownedDir(CLAIM, true);
+    const creation = readReceipt(CLAIM + '/creation-claim.json');
+    const rootfs = readReceipt(CLAIM + '/rootfs-created.json');
+    const record = {
+      version: 1,
+      profile: PYTHON_PROFILE.name,
+      image: PYTHON_PROFILE.image,
+      image_config_digest: CONFIG,
+    };
+    for (const [receipt, state] of [
+      [creation, 'creating'],
+      [rootfs, 'rootfs-created'],
+    ] as const)
+      if (
+        receipt.version !== record.version ||
+        receipt.profile !== record.profile ||
+        receipt.image !== record.image ||
+        receipt.image_config_digest !== record.image_config_digest ||
+        receipt.state !== state
+      )
+        throw new Error('Python profile resume requires reconciliation');
+    if (exists(CLAIM + '/guest-package-claim.json'))
+      throw new Error('Python guest installation requires reconciliation');
+    resumed = true;
+  }
+  if (exists(CLAIM) && !resumed) {
     ownedDir(CLAIM, true);
     const r = readReceipt(qualified);
     if (
@@ -193,15 +223,17 @@ export async function prepareHostingRuntime(reviewed: {
     if (inspectPythonProfileProbe(probe) !== 'probe-pass') throw new Error('Guest probe failed');
     return { state: 'runtime-qualified', profile: PYTHON_PROFILE.name };
   }
-  if (exists(DATA) || exists(STATE + '/python-container'))
+  if (!resumed && (exists(DATA) || exists(STATE + '/python-container')))
+    throw new Error('Existing Python profile requires review');
+  if (resumed && exists(STATE + '/python-container'))
     throw new Error('Existing Python profile requires review');
   const disk = statfsSync(HOME, { bigint: true });
   if (disk.bavail * disk.bsize < BigInt(PYTHON_PROFILE.minimumFreeKiB) * 1024n)
     throw new Error('Python profile requires 4 GiB free disk');
   await prepareHostingHostPackages(reviewed);
-  if (exists(DATA) || exists(STATE + '/python-container'))
+  if (!resumed && (exists(DATA) || exists(STATE + '/python-container')))
     throw new Error('Python profile appeared during preparation');
-  mkdirSync(CLAIM, { mode: 0o700 });
+  if (!resumed) mkdirSync(CLAIM, { mode: 0o700 });
   syncDirectory(STATE);
   const record = {
     version: 1,
@@ -209,8 +241,10 @@ export async function prepareHostingRuntime(reviewed: {
     image: PYTHON_PROFILE.image,
     image_config_digest: CONFIG,
   };
-  put(CLAIM + '/creation-claim.json', JSON.stringify({ ...record, state: 'creating' }) + '\n');
-  await command(
+  if (!resumed)
+    put(CLAIM + '/creation-claim.json', JSON.stringify({ ...record, state: 'creating' }) + '\n');
+  if (!resumed)
+    await command(
     PD,
     [
       'install',
@@ -223,10 +257,11 @@ export async function prepareHostingRuntime(reviewed: {
     600000,
   );
   await guestIdentity();
-  put(
-    CLAIM + '/rootfs-created.json',
-    JSON.stringify({ ...record, state: 'rootfs-created' }) + '\n',
-  );
+  if (!resumed)
+    put(
+      CLAIM + '/rootfs-created.json',
+      JSON.stringify({ ...record, state: 'rootfs-created' }) + '\n',
+    );
   const before = await inventory();
   if (Object.keys(PYTHON_GUEST_CLOSURE).some((name) => before.has(name)))
     throw new Error('Unexpected base guest package inventory');
