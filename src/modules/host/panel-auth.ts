@@ -2,8 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { makePanelAccount, PanelAccountStore, verifyPanelPassword } from './panel-account.ts';
 
 const SESSION = /^[a-f0-9]{64}$/;
-const IDLE_MS = 30 * 60 * 1000;
-const ABSOLUTE_MS = 8 * 60 * 60 * 1000;
+const IDLE_MS = 12 * 60 * 60 * 1000; // owner LAN session: idle 12h
+const ABSOLUTE_MS = 7 * 24 * 60 * 60 * 1000; // absolute 7 days
 const LOGIN_WINDOW_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const MAX_SESSIONS = 16;
