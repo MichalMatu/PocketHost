@@ -267,9 +267,11 @@ export function GitHubAccountPanel({ refreshToken, onboarding = false, autoLoadR
       <label htmlFor="github-token" className="text-sm">Fine-grained GitHub token</label>
       <Input id="github-token" type="password" autoComplete="off" value={token} disabled={busy}
         onChange={event => setToken(event.target.value)} />
+      <p className="text-sm">
+        Step 1: <a className="font-semibold underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token on GitHub</a>
+      </p>
       <p className="text-xs text-muted-foreground">
-        Create a fine-grained token: choose a name, owner and expiry. Select the repositories you need, including your private Agent repository. Set Contents: Read-only (Metadata is read-only by default). Generate, paste above and Connect, then Test connection.
-        {" "}<a className="underline" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">Create token</a>
+        Choose a name, owner and expiry. Select the repositories you need, including your private Agent repository. Set Contents: Read-only (Metadata is read-only by default). Generate the token, paste it above and Connect, then Test connection.
       </p>
     </div>
     <div className="flex flex-wrap gap-2">
