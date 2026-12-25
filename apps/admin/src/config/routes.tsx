@@ -54,6 +54,7 @@ export const routes: RouteObject[] = [
   { path: "/services/ssh", lazy: servicePage("ssh") },
   { path: "/services/mqtt", lazy: servicePage("mqtt") },
   { path: "/services/:serviceId", lazy: page(() => import("@/app/services/service-detail-page")) },
+  { path: "/setup", lazy: page(() => import("@/app/setup/page")) },
   { path: "/github", lazy: page(() => import("@/app/github/page")) },
   { path: "/local-agent", lazy: page(() => import("@/app/local-agent/page")) },
   { path: "/security", lazy: page(() => import("@/app/security/page")) },
