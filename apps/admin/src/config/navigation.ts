@@ -26,6 +26,7 @@ export const navGroups = [
     label: "Management",
     items: [
       { title: "Services", url: "/services/cloudflare", icon: ListTree },
+      { title: "Setup", url: "/setup", icon: GitBranch },
       { title: "GitHub", url: "/github", icon: GitBranch },
       ...serviceWorkspaces.filter(({ kind }) => kind === "independent")
         .map(({ title, url, icon }) => ({ title, url, icon })),
