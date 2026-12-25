@@ -103,6 +103,9 @@ LAN_IP=""
 if command -v ip >/dev/null 2>&1; then
   LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)
 fi
+if [ -z "$LAN_IP" ] && command -v ifconfig >/dev/null 2>&1; then
+  LAN_IP=$(ifconfig 2>/dev/null | sed -n 's/.*inet \(192\.168\.[0-9.]*\).*/\1/p;s/.*inet \(10\.[0-9.]*\).*/\1/p;s/.*inet \(172\.[0-9.]*\).*/\1/p' | head -n 1)
+fi
 printf "\nPocketHost installed successfully.\n"
 printf "Panel health: verified (HTTP 200). Standard tools: verified. Local Agent: ready to configure.\n"
 printf "Source: %s\n\n" "$SHA"
