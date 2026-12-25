@@ -2,13 +2,13 @@ import { executeFixed, type Exec } from './termux-admin.ts';
 import { readInstalledTermuxPackageEvidence } from './termux-package-catalog.ts';
 
 /** Explicit admission for host preparation, not proof of guest readiness.
- * .104 was qualified previously; .105 is the reviewed 13 Dec solver candidate.
+ * .104 was qualified previously; .105, proot-distro 5.12.0 and libtalloc 2.6.0 are the reviewed 25 Dec fresh-install solver candidates.
  * A new candidate must pass the same guest/runtime checks before activation. */
 export const PYTHON_HOST_PACKAGES = {
   proot: ['5.1.107.104', '5.1.107.105'],
-  'proot-distro': ['5.11.0'],
+  'proot-distro': ['5.11.0', '5.12.0'],
   'libandroid-shmem': ['0.7'],
-  libtalloc: ['2.5.0'],
+  libtalloc: ['2.5.0', '2.6.0'],
 } as const;
 
 const BASE = ['git', 'curl', 'python', 'python-pip', 'termux-services'] as const;
