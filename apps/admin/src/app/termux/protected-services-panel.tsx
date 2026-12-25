@@ -185,7 +185,7 @@ function ServiceCard({ service, title, mode, refreshToken, explorer = false }: {
     <CardHeader>
       <CardTitle><h2>{title}</h2></CardTitle>
       <CardAction><Badge variant="outline">Protected · read-only</Badge></CardAction>
-      <CardDescription>System sshd is separate from the dedicated A8 listener.</CardDescription>
+      <CardDescription>System sshd is separate from the dedicated SSH listener.</CardDescription>
     </CardHeader>
     <CardContent className="space-y-3 text-sm">
       <RefreshStatus pageRead pending={loading}>
