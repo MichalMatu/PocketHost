@@ -22,7 +22,7 @@ export const serviceWorkspaces = [
   {
     id: "ssh", kind: "diagnostic",
     title: "SSH", url: "/services/ssh",
-    description: "Dedicated A8 SSH controls, terminal, profiles and protected sshd diagnostics",
+    description: "Dedicated SSH controls, terminal, profiles and protected sshd diagnostics",
     icon: Shield,
   },
   {
