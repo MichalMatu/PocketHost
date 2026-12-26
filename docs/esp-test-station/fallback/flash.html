@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PocketHost ESP flashing fallback</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; line-height: 1.45; }
+    main { max-width: 44rem; margin: auto; }
+    .warn { border: 1px solid #b45309; padding: 1rem; border-radius: .5rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ESP flashing fallback</h1>
+  <p class="warn">Ta strona nie flashuje bezpośrednio z przeglądarki na Androidzie. Wybierz plik <code>.bin</code> z Downloads, sprawdź rozmiar i SHA-256, a zapis wykonaj wyłącznie przez backend PocketHost po zalogowaniu właściciela i potwierdzeniu płytki.</p>
+  <p>Ścieżka bez roota nie ma komendy pełnego kasowania całego flasha.</p>
+  <label>
+    Firmware .bin
+    <input id="file" type="file" accept=".bin,application/octet-stream">
+  </label>
+  <dl>
+    <dt>Nazwa</dt><dd id="name">—</dd>
+    <dt>Rozmiar</dt><dd id="size">—</dd>
+    <dt>SHA-256</dt><dd><code id="sha">—</code></dd>
+  </dl>
+</main>
+<script>
+const input = document.getElementById('file');
+input.addEventListener('change', async () => {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('name').textContent = file.name;
+  document.getElementById('size').textContent = file.size + ' B';
+  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  document.getElementById('sha').textContent = [...new Uint8Array(digest)]
+    .map(b => b.toString(16).padStart(2, '0')).join('');
+});
+</script>
+</body>
+</html>
