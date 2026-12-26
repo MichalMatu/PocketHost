@@ -52,6 +52,10 @@ not repair one.
   verification and failure alerts are part of the feature, not options.
 - Acceptance: a selected private repository is backed up on schedule,
   verified, and restored into a clean checkout on the device.
+- Candidate to evaluate: a local Git forge module based on Forgejo in
+  Termux, managed as a separate service with its own data, backup and
+  licence boundary. Check whether it earns its place beside plain mirror
+  and snapshot backups before committing to it.
 
 ### 6. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
