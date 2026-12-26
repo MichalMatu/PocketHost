@@ -43,7 +43,17 @@ not repair one.
 - Survive phone restart: services return without owner intervention.
 - Acceptance: update and rollback verified on a disposable device.
 
-### 5. Packaging: one APK on a Termux fork
+### 5. Repository backups
+- Owner-selected repositories are copied to the device on a schedule or
+  interval configured through the AI action catalog.
+- Each backup keeps a mirror of all branches and tags plus dated snapshots,
+  so a force-push or deleted branch upstream does not erase the local copy.
+- Retention, storage quota, read-only repository credentials, integrity
+  verification and failure alerts are part of the feature, not options.
+- Acceptance: a selected private repository is backed up on schedule,
+  verified, and restored into a clean checkout on the device.
+
+### 6. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
   model.
