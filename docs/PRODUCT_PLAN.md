@@ -73,7 +73,37 @@ not repair one.
   PocketHost API, delivery is verified, and no credential appears in the
   project source, logs or repository.
 
-### 7. Packaging: one APK on a Termux fork
+### 7. One-click deploy from a GitHub repository
+- Gap found 2026-12-31 with the 3DCena calculator: today the owner would
+  have to build the project on a computer and upload the output folder by
+  hand. That is a product gap. The target flow is: point at a GitHub
+  repository, press play, everything configures itself, open the working
+  page.
+- PocketHost detects the project type and framework from the repository:
+  static HTML, Vite/React and similar frontend builds, Node, Python and
+  Go services. Detection reads the usual manifests and lockfiles and shows
+  the owner what it found before anything runs.
+- From the detection PocketHost derives and performs the whole pipeline:
+  dependency installation, build command, output directory, start
+  command, assigned port, HTTP readiness check and publication on a
+  subdomain. No manual build on another machine, no manual upload of
+  build output.
+- The same pipeline is available to an AI in chat through the action
+  catalog (section 2): import repository, plan, stage, start, publish
+  with approval, diagnose. Panel and chat are two front ends to one
+  deploy engine, never two implementations.
+- Failures are reported in plain language: which stage failed, the
+  relevant log lines, and the next action for the owner. A failed build
+  or start never replaces the currently working release; rollback to the
+  previous release is one action in the panel and in the action catalog.
+- Resource limits apply to installs and builds on the device, and a
+  build that exceeds them fails cleanly with a readable reason instead of
+  destabilising other projects.
+- Acceptance: the 3DCena repository selected in the panel ends as a
+  working page on a subdomain, with no manual build on a computer and no
+  manual upload of the dist folder.
+
+### 8. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
   model.
