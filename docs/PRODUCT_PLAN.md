@@ -57,7 +57,23 @@ not repair one.
   licence boundary. Check whether it earns its place beside plain mirror
   and snapshot backups before committing to it.
 
-### 6. Packaging: one APK on a Termux fork
+### 6. Email notifications for projects
+- Projects need outbound email out of the box: a shop or service hosted on
+  PocketHost must notify the owner about new requests without each project
+  carrying its own SMTP configuration.
+- One shared SMTP service in PocketHost, configured once by the owner
+  through the AI action catalog. Credentials live in PocketHost secret
+  storage, never in project files or repositories.
+- Projects send through a local PocketHost API with per-project limits, a
+  durable queue with retry, and delivery status the owner and the AI can
+  inspect. A project never sees the SMTP password.
+- First use case: notification about a new customer request from a hosted
+  shop, with a link to the admin view.
+- Acceptance: a hosted project sends a notification email through the
+  PocketHost API, delivery is verified, and no credential appears in the
+  project source, logs or repository.
+
+### 7. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
   model.
