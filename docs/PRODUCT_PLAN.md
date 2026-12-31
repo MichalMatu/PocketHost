@@ -121,6 +121,17 @@ not repair one.
   succeeds with no manual rename, or the panel shows the exact reason
   and fixes it with one click in the panel.
 
+- Gap found 2026-12-31 importing a folder from a Mac: the panel
+  rejected the import because the folder contained hidden system files
+  such as `.DS_Store` and told the owner to remove them by hand.
+  Import ignores known operating-system metadata files itself, including
+  `.DS_Store`, `Thumbs.db` and `desktop.ini`, tells the owner which
+  files it skipped, and imports everything else. The owner never cleans
+  system files out of a folder to satisfy the panel.
+- Acceptance: a folder containing `index.html` and `.DS_Store` imports
+  successfully with no manual cleanup, and the panel reports that
+  `.DS_Store` was skipped.
+
 ### 9. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
