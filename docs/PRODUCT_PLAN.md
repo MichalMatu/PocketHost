@@ -103,7 +103,25 @@ not repair one.
   working page on a subdomain, with no manual build on a computer and no
   manual upload of the dist folder.
 
-### 8. Packaging: one APK on a Termux fork
+### 8. Static import file naming UX
+- Gap found 2026-12-31 importing print-quote: the panel rejected the
+  single file `print-quote-index.html` with "Folder needs a nonempty
+  index.html at the root or inside one top-level folder", although the
+  folder was not empty. The only problem was the file name, and the
+  message did not say so.
+- Import accepts a single HTML file under any name and renames it to
+  `index.html` itself. The owner never renames files on a computer to
+  satisfy the panel.
+- If a name really cannot be accepted, the error says plainly which
+  file was selected and that the required name is exactly `index.html`,
+  and offers a rename button in the panel that fixes it in one click.
+  Error messages name the actual cause, never a misleading one such as
+  an empty folder when files were selected.
+- Acceptance: the owner uploads `print-quote-index.html` and the import
+  succeeds with no manual rename, or the panel shows the exact reason
+  and fixes it with one click in the panel.
+
+### 9. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
   model.
