@@ -132,6 +132,24 @@ not repair one.
   successfully with no manual cleanup, and the panel reports that
   `.DS_Store` was skipped.
 
+- Gap found 2026-12-31 importing print-quote, a one-file page of about
+  46 KB: the panel offers no way to add a single file, import requires a
+  folder, and pasting code is capped at about 32 KB, so the page passes
+  neither simple path. The owner called this an ordeal instead of plug
+  and play.
+- Import accepts a single HTML file under any name, with a size limit at
+  least as large as the static per-file upload limit. No folder is
+  required for a one-file site.
+- Pasting code accepts at least the same size as file upload, at least
+  2 MiB, with no 32 KB cap. If any limit remains, the panel states it
+  before pasting and shows the current size against it.
+- One flow covers the whole job: choose the file or paste the code, name
+  the site and subdomain, publish. No folder preparation, no renaming
+  and no cleaning system files such as `.DS_Store` on a computer.
+- Acceptance: the 46 KB print-quote `index.html` is added by one file
+  selection or by pasting, and published under a subdomain, with no
+  computer steps beyond choosing the file.
+
 ### 9. Packaging: one APK on a Termux fork
 - Minimal fork: branding, PocketHost preinstalled, start configuration.
   Zero changes to the Termux engine; rebase on upstream is the maintenance
